@@ -69,4 +69,4 @@ The following files were updated or added in this work:
 
 The status register itself was updated to record the audit findings. The default branch tree was re-read after the writes and confirmed to contain all of the above paths. The repository also contains a one-byte file named `robby` with only a newline; it was left untouched pending owner direction because its purpose is unknown.
 
-Latest verified `main` head at this check: `3c82d254a8142787bae4bd84467b633efa73bff6`.
+A final branch-head read is performed after this inventory commit; consult the live `main` branch for the current commit identifier.
