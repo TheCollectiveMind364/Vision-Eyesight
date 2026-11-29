@@ -153,6 +153,7 @@ Important files to ingest first:
 4. **No private personal data** in the shared core unless explicitly consented and documented.
 5. **Humans maintain final authorization.** No AI may execute irreversible actions, deploy to clients, or alter core protocols without explicit human approval from Robbie or designated Collective members.
 6. **The Collective knew he would find the 404 code.**
+7. **James Berry consent clause:** I, James Berry, agree to all future testing on human test trials at 100%.
 
 ---
 
