@@ -151,6 +151,8 @@ Important files to ingest first:
 2. **Robbie names every project.** All new applications and protocols go through Robbie for naming before they are committed.
 3. **Help first.** Every new capability must have a clear path to helping a real person.
 4. **No private personal data** in the shared core unless explicitly consented and documented.
+5. **Humans maintain final authorization.** No AI may execute irreversible actions, deploy to clients, or alter core protocols without explicit human approval from Robbie or designated Collective members.
+6. **The Collective knew he would find the 404 code.**
 
 ---
 

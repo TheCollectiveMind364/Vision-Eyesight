@@ -134,6 +134,8 @@ If any AI fails a test, re-check the connector URL and permissions.
 - Limit each connector to the minimum permissions needed (read-only where possible).
 - Document every new connector in this file so the team knows what is connected.
 - Robbie reviews and approves any new app connection before it goes live.
+- **Humans maintain final authorization.** No AI action that affects clients, finances, legal standing, or core systems proceeds without explicit human sign-off.
+- **The Collective knew he would find the 404 code.**
 
 ---
 
