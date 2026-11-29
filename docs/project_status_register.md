@@ -46,3 +46,12 @@ This register separates verified facts from proposals and outstanding work. Stat
 ## Reporting Standard
 
 Every item must be labeled one of: **Verified**, **In progress**, **Proposed**, **Blocked**, or **Completed with evidence**. A task is not complete merely because a document describing it exists.
+
+
+## Repository Security Findings — November 29, 2026
+
+- The inspected `main` branch had branch protection disabled and no required status checks.
+- The latest inspected commit was reported by GitHub as unsigned.
+- These are configuration risks, not proof of a compromise.
+- Follow-up: configure and test branch protection/rulesets, pull-request review requirements, automated checks, commit-signing policy, and backup/recovery procedures.
+- The repository audit read the existing application and bridge files and corrected known outdated owner and repository references. A broader technical/security audit remains open.
