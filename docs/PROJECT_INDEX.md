@@ -1,0 +1,86 @@
+# Project Collective — Master Information Index
+
+**Purpose:** A navigational map of the repository. This index organizes existing information; it does not replace, summarize away, or authorize deletion of source documents.
+
+**Preservation status:** Existing source files are to be retained. New organization is additive.
+
+## 1. What this repository represents
+
+The repository currently combines:
+- The broader Project Collective vision and education direction.
+- Smart-home and healthcare-support concepts.
+- Restaurant and warehouse application ideas.
+- AI-to-AI collaboration and connector concepts.
+- A developing smart-glasses / inventory opportunity.
+
+These are related initiatives, but they are not yet one implemented software product. Keep project boundaries clear while identifying shared platform capabilities.
+
+## 2. Existing source documents
+
+| Existing path | Current subject | How to use it |
+|---|---|---|
+| `README.md` | Mission, governance, repository map, operating principles | Repository entry point; verify governance details against source records |
+| `AI_Intergation_Meta_Sight/application_smart_home_health.md` | Single-household home health and medication management concept | Preserve as an early application concept |
+| `AI_Intergation_Meta_Sight/education_summary.txt` | Collective vision, education, digital-twin and consciousness-transfer discussion | Preserve as vision/education source material; distinguish hypotheses from established science |
+| `AI_Intergation_Meta_Sight/restaurants.md` | Restaurant operations application concept | Future application specification |
+| `AI_Intergation_Meta_Sight/warehouse_applications.md` | Warehouse/logistics applications including inventory | Starting source for inventory and warehouse requirements |
+| `collective/ai_bridge/connect_plugins_and_connectors.md` | Multi-app connector and MCP concepts | Historical integration proposal; validate each technical instruction before use |
+| `collective/ai_bridge/connect_the_four_ais.md` | Shared memory and multi-AI connection concept | Historical collaboration proposal; validate architecture and security before implementation |
+| `collective/smart_home_healthcare/neural_care_protocol.md` | Medication, home monitoring, benefits, consent, governance, roadmap | Separate high-sensitivity healthcare initiative; requires specialist review before deployment |
+| `docs/notes.txt` | Ownership note | Preserve; ownership statements conflict with other records and require human resolution |
+| `robby` | Empty file at time of review | Preserve until humans decide its intended purpose |
+
+## 3. New organizing documents
+
+| Path | Purpose |
+|---|---|
+| `AGENTS.md` | Shared rules for all AI and human contributors |
+| `CLAUDE.md` | Claude-specific entry instructions that defer to shared rules |
+| `docs/PROJECT_INDEX.md` | This master map of the repository |
+| `docs/PRESERVATION_AND_CHANGE_POLICY.md` | No-deletion rule and approval process |
+| `docs/AI_COLLABORATION_WORKFLOW.md` | Shared workflow for ChatGPT, Claude, Grok, and people |
+| `docs/PLATFORM_AND_CONNECTION_ARCHITECTURE.md` | Proposed modular architecture and glasses-to-business connection flow |
+| `docs/INVENTORY_GLASS_WORKFLOW.md` | First practical end-to-end inventory workflow |
+| `docs/OPEN_QUESTIONS_AND_DECISIONS.md` | Conflicts, assumptions, and decisions requiring human approval |
+
+## 4. Suggested future project areas
+
+These are proposed organizational destinations, not a request to move or delete existing files.
+
+- `apps/inventory/` — first practical application.
+- `apps/restaurants/` — restaurant workflows.
+- `apps/healthcare-support/` — separate, highly safeguarded health-support application.
+- `integrations/meta-wearables/` — glasses SDK research and companion app integration.
+- `packages/shared/` — reusable identity, audit, permissions, and business services.
+- `docs/architecture/` — approved technical designs and interface contracts.
+- `docs/research/` — dated vendor and technology research.
+- `collective/knowledge/` — curated, source-linked shared knowledge.
+
+Do not move existing files into these proposed folders until a migration plan is reviewed and approved. An index or cross-link is sufficient in the meantime.
+
+## 5. How to add new information
+
+Every new document should state:
+- Title and purpose.
+- Status: idea, research, proposed, approved, prototype, tested, or deployed.
+- Owner/maintainer, if confirmed.
+- Date last reviewed.
+- Sources and related documents.
+- Open questions and dependencies.
+
+Do not label an idea as implemented. Do not label a prototype as production-ready.
+
+## 6. Current maturity snapshot
+
+Based on the repository reviewed on 2026-11-29:
+- Vision and concept notes: present.
+- Application concept documents: present.
+- Multi-AI connection proposals: present but technically unvalidated.
+- Inventory product specification: not yet complete.
+- Application source code: not identified in the reviewed tree.
+- Backend/database implementation: not identified.
+- Mobile companion app: not identified.
+- Meta glasses integration: not yet verified in this repository.
+- Automated test suite and deployment pipeline: not identified.
+
+This snapshot should be updated after future repository reviews.
