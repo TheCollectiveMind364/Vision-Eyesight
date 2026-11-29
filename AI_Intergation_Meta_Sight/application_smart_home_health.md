@@ -1,38 +1,39 @@
 # Application Smart Home Health
-
-**Project Collective — AI-Assisted Home Health Monitoring**
+**The Collective — AI-Assisted Home Support**
 
 ## Status
-In development. Single-household deployment.
+Concept specification. Single-household pilot is not verified as deployed.
 
-## Core Function: Medication Management (Priority One)
-- Track prescribed medication schedule
-- Active verification that doses are taken on time
-- Alerts when a dose window is missed
-- Log adherence history for review
+## Core Function: Medication Routine Support
+- Maintain a resident-authorized schedule from a reliable prescription source.
+- Provide reminders and record resident-reported confirmations.
+- Do not represent a reminder acknowledgement as proof the medication was swallowed.
+- Never recommend medication changes or dose adjustments.
+- Escalate missed reminders only according to a resident-approved contact plan.
 
-## Health Monitoring Inputs
-- Blood pressure monitor
-- Blood sugar monitor
-- Heart rate tracking
-- Diet logging
-- All data flows through the AI system for pattern detection
+## Potential Health Monitoring Inputs
+- Blood pressure monitor.
+- Blood glucose device.
+- Heart-rate wearable.
+- Resident-entered diet and nutrition information.
 
-## Passive House Scanning Layer
-- AI actively scans the home as the resident moves through it
-- Checks for: cleanliness, dishes done, tools needing scrubbing, grocery levels, basic needs stocked
-- Catches early decline signals — skipped meals, missed dose windows, neglected spaces — before symptoms appear
+Device compatibility, accuracy, data provenance, and clinical interpretation must be reviewed. AI-generated patterns are not diagnoses and do not establish medication efficacy.
 
-## Legal / Consent
-- Single household, written consent from resident
-- No hospital reporting at this stage
-- Cloud vs. local data routing to be decided before any multi-home expansion
-- Health telemetry is high-value data — storage decisions carry leverage implications
+## Home Routine Support
+With informed, specific, revocable consent, the system may help track household tasks, grocery levels, meal routines, and resident-defined needs. Do not infer a diagnosis or health decline from household observations alone.
 
-## Future Phase
-- Reporting integration with hospitals and care providers
-- Multi-home deployment under Project Collective
+## Legal, Privacy, and Consent
+- Obtain written, informed, specific, revocable resident consent.
+- Verify any representative's legal authority.
+- Disclose sensor use, data access, retention, sharing, and withdrawal procedures.
+- No hospital reporting or external health-data sharing without separate legal, privacy, security, and clinical review.
+- Decide and document local/cloud data routing before any real deployment.
+- Never claim regulatory compliance without documented assessment.
 
-## Notes
-- Part of the Collective's mission: help people through technology
-- Education before deployment
+## Future Phases
+- Carefully reviewed provider reporting.
+- Benefits and assistance navigation using current official eligibility information.
+- Multi-household architecture only after the single-household design has passed safety, privacy, and security review.
+
+## Governance
+James Robert Berry is recorded as owner and operator in `docs/notes.txt`. Human approval is required for pilots, external sharing, and production deployment.
