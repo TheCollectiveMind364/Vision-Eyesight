@@ -102,3 +102,18 @@ Every assignment must have a named human or AI contributor, a defined deliverabl
 - [ ] Record follow-up items.
 
 **Status:** Adopted as the project's operating policy by owner direction recorded November 29, 2026. Implementation and contributor compliance must be tracked; this document alone does not prove that check-ins are occurring.
+
+
+## Repository Protection and Audit Findings
+
+The GitHub `main` branch was inspected on November 29, 2026. GitHub reported branch protection disabled, with no required status checks. The latest inspected commit was reported as unsigned. These settings do not invalidate the content, but they leave the default branch without repository-enforced review gates.
+
+Required follow-up:
+- Enable branch protection or an equivalent ruleset for `main`.
+- Require pull requests for material changes where practical.
+- Require at least one independent review for material changes, with owner approval for consequential changes.
+- Add automated checks for formatting, links, and relevant application tests.
+- Decide and document commit-signing policy.
+- Keep a recovery path and periodic backups.
+
+These controls must be configured and then independently tested; this document does not claim they are already enabled.
