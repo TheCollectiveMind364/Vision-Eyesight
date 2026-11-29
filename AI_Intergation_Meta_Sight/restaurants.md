@@ -1,31 +1,33 @@
 # Restaurants Application
-**Project Collective**
+**The Collective — Restaurant Operations**
 
 ## Status
-In development. Application framework for restaurant operations.
+Application framework; pilot and deployment are not yet verified.
 
 ## Mission
-AI-assisted tools that support restaurant staff, improve service consistency, and reduce operational friction. Education before deployment. Assistive systems that help people, not replace them.
+AI-assisted tools that support restaurant staff, improve service consistency, and reduce operational friction. Education before deployment. Assistive systems that help people, not replace human judgment.
 
 ## Core Areas
-- Order accuracy and timing support
-- Inventory and waste reduction
-- Staff scheduling aligned with real demand
-- Training and recipe/procedure guidance
-- Customer feedback pattern detection (non-identifying)
-- Health and safety compliance checks
+- Order accuracy and timing support.
+- Inventory visibility and waste reduction.
+- Staff scheduling support aligned with demand and applicable labor rules.
+- Training and recipe/procedure guidance.
+- Customer feedback pattern analysis using minimized, non-identifying data where possible.
+- Food safety and compliance reminders, subject to qualified human review.
 
 ## Principles
-- Humans maintain final authorization on all critical decisions
-- Staff consent required for any monitoring features
-- Clear separation between assistive alerts and operational decisions
-- Every feature must help staff or improve the dining experience in a measurable way
-- Robbie names every project before it is committed
+- Humans retain final authorization for critical decisions.
+- Any worker monitoring must have a lawful basis, clear notice, proportionality, and required consent; avoid covert surveillance.
+- Separate assistive alerts from management decisions.
+- Measure whether each feature helps staff or improves the dining experience.
+- James Robert Berry, as owner/operator, retains project naming and approval authority.
+- Protect customer, employee, payment, and business information.
 
 ## Next Steps
-- Define first pilot restaurant or use case
-- Identify required integrations (POS, inventory, scheduling)
-- Draft consent framework for staff and operators
+- Define a pilot restaurant and low-risk use case.
+- Identify POS, inventory, scheduling, and training integrations.
+- Review security, privacy, labor, accessibility, food-safety, and contractual requirements.
+- Establish baseline metrics and a supervised test plan.
 
 ---
-Part of the Collective. Help people first.
+Part of The Collective. Help people first.
