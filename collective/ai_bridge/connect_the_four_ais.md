@@ -48,9 +48,9 @@ Track each connection separately:
 
 | Platform / AI | Required evidence | Status |
 |---|---|---|
-| GitHub | Repository, branch, scope, read/write test | ChatGPT GitHub integration: repository access verified Nov 29, 2026 |
+| GitHub | Repository, branch, scope, read/write test | ChatGPT + Grok GitHub integrations: repository access verified Nov 29, 2026 |
 | ChatGPT | Ability to retrieve approved files and submit an authorized change | GitHub connector access verified; shared multi-AI memory not verified |
-| Grok | Successful access to the approved repository or bridge endpoint | Not verified |
+| Grok | Successful access to the approved repository or bridge endpoint | **Verified Nov 29, 2026** — read + write confirmed (created `docs/connection_flow_meta_glasses.md` and updated status register) |
 | Claude | Successful access to the approved repository or bridge endpoint | Not verified |
 | Gemini | Successful access to the approved repository or bridge endpoint | Not verified |
 | Notion | Approved workspace/page access and test | Not verified in this repository audit |
