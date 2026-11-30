@@ -142,3 +142,12 @@ Suggested package boundaries:
 ## 8. Verification rule
 
 Every milestone must be marked **Proposed**, **In progress**, **Verified**, **Blocked**, or **Completed with evidence**. A design document, successful repository commit, or simulated preview is not proof of physical-glasses connectivity. Record test device, OS, glasses model/firmware, Meta AI app version, DAT SDK version, test steps, expected result, actual result, and evidence. Never claim 100% error-free operation; report measured test coverage and known limitations.
+
+
+## 9. Acquisition handoff and source scaffold update (November 29, 2026)
+
+The exact message and official links intended for the person sourcing the glasses are recorded in [Collective Vision Hardware Handoff](collective_vision_hardware_handoff.md). The Android source scaffold is located in `apps/collective-vision-android/`.
+
+The first Kotlin file, `app/src/main/java/com/collective/vision/session/VisionSessionState.kt`, defines provider-neutral connection/session/preview states and guarded lifecycle transitions. It is foundation code only: it does not invoke Meta DAT, render a camera preview, or establish a connection.
+
+The official Meta CameraAccess sample was reviewed at commit `73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4`. Integrate its current SDK patterns rather than inventing Meta API calls. The app scaffold currently has no Gradle project files and has not been built.
