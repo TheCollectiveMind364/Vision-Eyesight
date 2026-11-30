@@ -169,3 +169,15 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Adds camera privacy safeguards, read-only-first integration, IT/OT segmentation, connector certification labels, and a phased rollout beginning with synthetic data and one authorized read-only pilot.
 - Updated: `docs/hive_brain_honeycomb_architecture.md` to make multi-venue/device interoperability part of the Brain architecture.
 - Status: **Architecture documented only. No universal connector, real camera integration, multi-venue service, or device registry has been implemented or validated.**
+
+
+## November 30, 2026 — Priority Scope, Wearables, Smart-Home Integration, and Information Boundaries
+
+- Updated: `docs/governance_and_operations.md` with Rule 9, establishing the owner's approved application scope and explicit information-transfer boundary.
+- Priority application areas are Home Health and Smart Living; Ice Cream Parlor and Restaurant Applications; Warehouse Applications; and Meta Smart Glasses as an interface/integration target across those areas.
+- Home Health and Smart Living must always consider smartwatches, other wearables, and relevant smart-home technologies as priority integration capabilities.
+- Added automatic updating/synchronization as a design requirement where supported by device/vendor APIs, connectivity, explicit permissions and consent, and applicable law. Data freshness, source, sync state, failures, manual review, and offline behavior must be visible.
+- The Hive Mind and all other out-of-scope projects/conversations remain separate. Contributors may not automatically access, reference, import, or transfer that information. A specific owner instruction is required for each cross-boundary task or transfer.
+- Any authorized transfer must be limited to the specified material, placed in the correct project folder, source-attributed, status-labeled, and checked against existing records.
+- Important limitation: this policy documents contributor behavior; technical isolation still depends on separately configured and tested repository, account, and connector permissions.
+- Status: **Governance policy committed. Device integrations and automatic synchronization remain design requirements; no new smartwatch or smart-home connection is claimed as implemented or tested.**
