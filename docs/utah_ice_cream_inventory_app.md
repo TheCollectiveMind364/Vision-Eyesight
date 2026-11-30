@@ -24,6 +24,17 @@ Each freezer record should include equipment ID, location, target range configur
 
 Each dry-storage location should include shelf/bin ID, permitted product categories, stock limits if useful, and inspection notes.
 
+### Spatial mapping workflow using Meta glasses
+
+The glasses should help create a digital map of the physical storage areas before inventory is entered:
+
+1. An authorized worker walks the area and uses the glasses camera/voice interface to capture the layout of freezers, shelves, racks, aisles, and bins.
+2. The app creates a draft floor/storage map with named areas and proposed location IDs. It should use visible labels or attachable QR/barcode markers as stable location anchors; visual recognition alone may not reliably identify the same shelf on every visit.
+3. A worker reviews and confirms each mapped location on the Android phone or supported glasses interface. Uncertain or obstructed locations stay marked **Needs confirmation**.
+4. The approved map becomes the location list used by inventory records. Staff can then select or scan the exact freezer, shelf, or bin when entering stock.
+
+The map is an operational layout, not a certified building plan, fire-evacuation map, or safety inspection. The exact spatial-mapping capabilities available through Meta's supported developer interfaces must be tested before promising automatic room-scale mapping. A camera walkthrough may assist with mapping, but must not be represented as precise measurement without a validated measurement method.
+
 ## 3. Inventory records
 
 For each product or ingredient, capture:
@@ -40,6 +51,22 @@ For each product or ingredient, capture:
 - Cost per unit and last purchase price, with role-based access
 
 Support barcode scanning, manual entry, purchase/receiving entry, stock counts, waste/spoilage records, transfers between locations, and adjustment reasons. Never silently overwrite inventory history.
+
+### Initial human data entry and computer cross-check
+
+After the storage map is confirmed, staff enter the product details for the first inventory setup. The form should support:
+
+- Quantity/count and unit (each, case, tub, bag, box, pound, ounce, etc.)
+- Package size, net weight, gross weight where relevant, and dimensions (length, width, height)
+- Product name, brand, flavor/type, SKU/barcode, and supplier
+- Storage location from the confirmed map
+- Lot/batch and date information where applicable
+
+The app then performs a **verification pass**. It can compare the entry with barcode/catalog data, supplier product specifications, package-label text or images, expected units, and prior records. It should flag impossible unit combinations, missing values, duplicate products, unusual size/weight differences, and counts that conflict with the last verified count or a receiving record.
+
+The computer must not silently change a worker's entry or claim it physically measured an item when it only read a label or inferred from an image. Every field should show its source and confidence (for example: worker-entered, barcode/catalog match, label read, or system-calculated).
+
+When values disagree, create a discrepancy record showing the entered value, comparison value, source, and reason for the flag. Mark it **Needs human review**. An authorized worker checks the actual package or recounts the stock, enters the correction, and records the reason. For consequential changes, a manager approves the correction. Preserve the original entry and full audit history.
 
 ## 4. Core workflows
 
@@ -90,7 +117,7 @@ Alerts should identify the location, item/equipment, observed value, timestamp, 
 
 **Phase 2 — integrations:** evaluate POS, supplier invoices, accounting, and Bluetooth/IoT temperature sensors. Each integration requires a security review, supported API confirmation, and explicit business authorization.
 
-**Phase 3 — Meta glasses:** optional hands-free barcode/visual lookup, voice queries such as “How many vanilla tubs are in freezer two?”, and step-by-step put-away prompts. Any camera, microphone, or worker data collection must be disclosed and authorized. Glasses are not required for core operation.
+**Phase 3 — Meta glasses:** guided storage-area walkthrough and draft location mapping; optional hands-free barcode/visual lookup; voice queries such as “How many vanilla tubs are in freezer two?”; and step-by-step put-away prompts. The glasses help capture and navigate information, while staff confirm the map and enter or verify initial physical quantities, sizes, weights, and dimensions. The software cross-checks entries against available product data and flags discrepancies for human correction. Any camera, microphone, or worker data collection must be disclosed and authorized. Glasses are not required for core operation.
 
 **Offline operation:** allow authorized counts and receiving to be queued locally with timestamps; synchronize safely when connectivity returns, resolve conflicts explicitly, and never silently discard records.
 
@@ -101,6 +128,9 @@ Track purchase cost, unit cost, waste cost, stock valuation, reorder proposals, 
 ## 10. Pilot acceptance tests
 
 - Every storage location has a unique ID and verified label.
+- A glasses-assisted walkthrough can create a draft map; a worker can confirm, correct, and approve each location before inventory use.
+- Initial item measurements and counts can be entered by staff, with the source of each value recorded.
+- Automated checks can identify seeded discrepancies, explain the comparison source, and route them to human review without overwriting the original entry.
 - A staff member can receive, locate, count, transfer, and record waste for an item.
 - Inventory changes retain user, timestamp, reason, and prior/new quantity.
 - Low-stock, date, and equipment exceptions are tested with simulated data before live alerts.
@@ -121,3 +151,8 @@ Track purchase cost, unit cost, waste cost, stock valuation, reorder proposals, 
 
 **Owner / Operator:** James Robert Berry  
 **Governance:** The Collective's human owner retains approval over deployments, integrations, spending, and consequential operational changes.
+
+
+## 12. Mapping and verification design principle
+
+**Map first, enter data second, cross-check third, human-correct fourth.** The computer is a validation assistant, not the authority on physical stock. It may identify likely errors and reconcile trustworthy reference data, but a person confirms actual quantities and resolves discrepancies. Keep a timestamped audit trail of the original entry, automated flags, human correction, and any required manager approval.
