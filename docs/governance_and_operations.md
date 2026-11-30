@@ -117,3 +117,43 @@ Required follow-up:
 - Keep a recovery path and periodic backups.
 
 These controls must be configured and then independently tested; this document does not claim they are already enabled.
+
+
+## Rule 9 — Project Scope, Information Separation, and Explicit Transfer Authorization
+
+**Effective record date:** November 30, 2026  
+**Status:** Adopted by owner direction in the November 30, 2026 conversation.
+
+### 9.1 Current priority application areas
+
+Until the owner changes this scope, the highest-priority application work is:
+
+1. **Home Health and Smart Living:** home-health support, residential independence, health-support workflows, smartwatches and other wearable technology, and smart-home technology and connected devices.
+2. **Ice Cream Parlor and Restaurant Applications:** the existing ice cream parlor application and related restaurant operations.
+3. **Warehouse Applications:** inventory, storage, receiving, logistics, and operational workflows.
+4. **Meta Smart Glasses:** an approved interface and integration target supporting the above application areas; it is not the only permitted device interface.
+
+The Home Health and Smart Living category must always consider smartwatch/wearable integration and relevant smart-home technologies as priority capabilities. The design should support automatic updating and synchronization of authorized device data where the device, vendor API, connectivity, user consent, and applicable law permit it. Automatic updating is a design requirement, not a claim that a live integration already exists. Show data freshness, source, sync status, permissions, and failures; provide manual review and safe offline behavior.
+
+### 9.2 Restricted reference boundary
+
+The Hive Mind and any other projects or conversations outside the approved application scope remain separate. AI contributors must not automatically search, import, cite, summarize, or use those materials when performing unrelated work for The Collective. Access or cross-reference is permitted only when the owner explicitly instructs the contributor to do so for a defined task.
+
+### 9.3 Explicit transfer into The Collective
+
+No information from a separate project or conversation may be added to this repository or treated as Collective project knowledge unless the owner explicitly authorizes that transfer. When authorized, contributors must:
+- identify the specific material being transferred;
+- place it in the appropriate project folder or document;
+- preserve its source, date, and verification status;
+- check for conflicts with existing project records; and
+- record the transfer without importing unrelated surrounding material.
+
+A general request to work on The Collective is not blanket permission to access every separate project or conversation.
+
+### 9.4 Scope changes
+
+Only the human owner may expand, narrow, or replace these project boundaries. Contributors must ask for clarification when an instruction appears to cross the boundary or when the intended destination is unclear.
+
+### 9.5 Practical limitation
+
+These are contributor operating and information-handling rules. They do not technically prevent a person or service with repository or account access from viewing information it is authorized to access. Repository visibility, account permissions, connector permissions, and data access controls must be configured and tested separately.
