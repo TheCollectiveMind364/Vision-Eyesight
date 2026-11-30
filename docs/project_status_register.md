@@ -92,3 +92,12 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Updated: `docs/utah_ice_cream_inventory_app.md` with a glasses-assisted storage-area mapping workflow, stable location anchors, staff confirmation, initial human entry of quantity/size/weight/dimensions, automated cross-checks, discrepancy flags, and human correction with audit history.
 - Technical qualification: room-scale mapping and exact spatial capabilities through Meta's supported developer interfaces remain unverified and must be prototyped. The app must not claim image-based estimates are physical measurements.
 - Status: **Proposed workflow documented; implementation and Meta API feasibility testing remain open.**
+
+
+## November 29, 2026 — Glasses-First Inventory Estimate and Savings Demonstration
+
+- Updated: `docs/utah_ice_cream_inventory_app.md` to define a two-stage workflow.
+- Stage A: glasses-assisted walkthrough and preliminary visual estimate, without requiring full item-by-item manual entry; product identification and public web reference lookups are labeled with sources, dates, confidence, and uncertainty.
+- Stage B: later formal inventory setup, physical/human confirmation, reconciliation against the preliminary estimate, and financial reporting based on actual purchase costs and measured operating outcomes.
+- Safeguards: hidden/obscured stock is not invented; public prices are not treated as supplier costs; estimated value is not represented as verified accounting value; savings are not promised before baseline measurement.
+- Status: **Workflow documented; computer-vision accuracy, Meta developer API capability, web lookup reliability, and pilot savings remain untested.**
