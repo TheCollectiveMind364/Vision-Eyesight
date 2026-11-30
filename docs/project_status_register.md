@@ -101,3 +101,11 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Stage B: later formal inventory setup, physical/human confirmation, reconciliation against the preliminary estimate, and financial reporting based on actual purchase costs and measured operating outcomes.
 - Safeguards: hidden/obscured stock is not invented; public prices are not treated as supplier costs; estimated value is not represented as verified accounting value; savings are not promised before baseline measurement.
 - Status: **Workflow documented; computer-vision accuracy, Meta developer API capability, web lookup reliability, and pilot savings remain untested.**
+
+
+## November 29, 2026 — Theoretical Ice Cream Parlor Layout and Attention Protocol
+
+- Updated: `docs/utah_ice_cream_inventory_app.md` with a clearly labeled, not-to-scale conceptual block layout and stable IDs for Freezers 1–4, Counter Freezers 1–2, Dry Storage Rooms 1–2, and the Storage Closet.
+- Added: `docs/operating_protocols/five_second_attention_rule.md` as a high-priority Collective operating protocol. It directs participating assistants to issue one polite attention cue after approximately five seconds of relevant silence, while respecting active speech and requests to wait.
+- Safety qualification: silence is never consent or approval; platform timing limitations must not be misrepresented.
+- Status: **Both documents committed. Final read-back verification follows.**
