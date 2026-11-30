@@ -51,7 +51,6 @@ This register separates verified facts from proposals and outstanding work. Stat
 
 Every item must be labeled one of: **Verified**, **In progress**, **Proposed**, **Blocked**, or **Completed with evidence**. A task is not complete merely because a document describing it exists.
 
-
 ## Repository Security Findings — November 29, 2026
 
 - The inspected `main` branch had branch protection disabled and no required status checks.
@@ -59,7 +58,6 @@ Every item must be labeled one of: **Verified**, **In progress**, **Proposed**, 
 - These are configuration risks, not proof of a compromise.
 - Follow-up: configure and test branch protection/rulesets, pull-request review requirements, automated checks, commit-signing policy, and backup/recovery procedures.
 - The repository audit read the existing application and bridge files and corrected known outdated owner and repository references. A broader technical/security audit remains open.
-
 
 ## November 29, 2026 Repository Update Record
 
@@ -78,7 +76,6 @@ The repository also contains a one-byte file named `robby` with only a newline; 
 
 A final branch-head read is performed after this inventory commit; consult the live `main` branch for the current commit identifier.
 
-
 ## November 29, 2026 — Utah Ice Cream Inventory App
 
 - Added: `docs/utah_ice_cream_inventory_app.md`, a proposed Android-first inventory and storage-management specification for a Utah ice cream parlor.
@@ -86,13 +83,11 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Utah food-safety requirements are identified as configuration and human-review constraints; the specification does not claim regulatory approval or replace required logs and procedures.
 - Status: **Proposed specification added; no app has been built, deployed, or tested.**
 
-
 ## November 29, 2026 — Inventory Mapping and Verification Workflow
 
 - Updated: `docs/utah_ice_cream_inventory_app.md` with a glasses-assisted storage-area mapping workflow, stable location anchors, staff confirmation, initial human entry of quantity/size/weight/dimensions, automated cross-checks, discrepancy flags, and human correction with audit history.
 - Technical qualification: room-scale mapping and exact spatial capabilities through Meta's supported developer interfaces remain unverified and must be prototyped. The app must not claim image-based estimates are physical measurements.
 - Status: **Proposed workflow documented; implementation and Meta API feasibility testing remain open.**
-
 
 ## November 29, 2026 — Glasses-First Inventory Estimate and Savings Demonstration
 
@@ -102,14 +97,12 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Safeguards: hidden/obscured stock is not invented; public prices are not treated as supplier costs; estimated value is not represented as verified accounting value; savings are not promised before baseline measurement.
 - Status: **Workflow documented; computer-vision accuracy, Meta developer API capability, web lookup reliability, and pilot savings remain untested.**
 
-
 ## November 29, 2026 — Theoretical Ice Cream Parlor Layout and Attention Protocol
 
 - Updated: `docs/utah_ice_cream_inventory_app.md` with a clearly labeled, not-to-scale conceptual block layout and stable IDs for Freezers 1–4, Counter Freezers 1–2, Dry Storage Rooms 1–2, and the Storage Closet.
 - Added: `docs/operating_protocols/five_second_attention_rule.md` as a high-priority Collective operating protocol. It directs participating assistants to issue one polite attention cue after approximately five seconds of relevant silence, while respecting active speech and requests to wait.
 - Safety qualification: silence is never consent or approval; platform timing limitations must not be misrepresented.
 - Status: **Both documents committed. Final read-back verification follows.**
-
 
 ## November 29, 2026 — Existing Ice Cream Shop Application
 
@@ -119,3 +112,13 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Explicitly distinguished the actual shop layout (not yet verified) from the separate theoretical layout in the inventory-app specification.
 - Application type/legal relationship (employment/operator, management agreement, lease, or purchase) remains unresolved. No authority to bind the company, spend funds, or access confidential records is assumed.
 - Status: **Working file committed; Robbie's review and application-type clarification remain open.**
+
+## November 29, 2026 — Collective Vision Android MVP
+
+- Selected **Ray-Ban Meta Gen 2** as the initial target hardware; this is a development target, not a statement that a physical pair has been connected or tested.
+- Added: `docs/collective_vision_android_mvp.md`, a staged Android/Kotlin build specification using Meta's official Wearables Device Access Toolkit and CameraAccess sample.
+- Confirmed from Meta's current FAQ that Gen 2 is in the supported device list; capability availability can vary by model.
+- Defined the first acceptance milestone as a working glasses-to-Android live camera preview, with MockDeviceKit used before physical hardware testing.
+- Recorded a key limitation: PCM audio received through the camera stream is documented as experimental and unavailable for production publishing; production microphone/audio behavior must be verified separately.
+- Security requirements include explicit camera activation, visible recording/transmission state, user stop controls, least privilege, encryption, retention controls, and legal review before workplace deployment.
+- Status: **Build specification committed; no Android app code, Meta developer registration, physical glasses connection, or end-to-end AI pipeline has yet been completed or verified.**
