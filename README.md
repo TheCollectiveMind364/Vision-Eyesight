@@ -18,10 +18,13 @@ Build useful, understandable, secure AI systems that make life easier and expand
 
 ## Repository Map
 
-- `docs/` — governance, project plans, public education, website, and application specifications.
+- `docs/` — governance, project plans, public education, website, application specifications, and system architecture.
+- `docs/hive_brain_honeycomb_architecture.md` — supervisory Brain and distributed honeycomb-node architecture.
+- `docs/operating_protocols/operation_black_out_adaptive_purge.md` — adaptive, affected-scope isolation and purge protocol.
 - `collective/ai_bridge/` — shared AI communication and connector integration.
 - `collective/smart_home_healthcare/` — health-support application protocols.
 - `AI_Intergation_Meta_Sight/` — early application research and integration concepts.
+- `apps/collective-vision-android/` — initial Android/Kotlin source scaffold for Meta-glasses integration.
 
 ## Operating Rule
 
