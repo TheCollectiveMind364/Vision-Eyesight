@@ -85,3 +85,10 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Scope includes freezers, dry shelves/storage, item quantities, receiving, stock counts, rotation dates, waste, reorder proposals, equipment checks, role permissions, financial controls, offline operation, and a phased optional Meta-glasses interface.
 - Utah food-safety requirements are identified as configuration and human-review constraints; the specification does not claim regulatory approval or replace required logs and procedures.
 - Status: **Proposed specification added; no app has been built, deployed, or tested.**
+
+
+## November 29, 2026 — Inventory Mapping and Verification Workflow
+
+- Updated: `docs/utah_ice_cream_inventory_app.md` with a glasses-assisted storage-area mapping workflow, stable location anchors, staff confirmation, initial human entry of quantity/size/weight/dimensions, automated cross-checks, discrepancy flags, and human correction with audit history.
+- Technical qualification: room-scale mapping and exact spatial capabilities through Meta's supported developer interfaces remain unverified and must be prototyped. The app must not claim image-based estimates are physical measurements.
+- Status: **Proposed workflow documented; implementation and Meta API feasibility testing remain open.**
