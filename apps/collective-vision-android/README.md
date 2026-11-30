@@ -1,0 +1,47 @@
+# Collective Vision — Android source scaffold
+
+**Status:** Initial Kotlin session-state source scaffold; not a complete or build-verified Android application.
+
+## Target and first milestone
+
+- Initial hardware: Ray-Ban Meta Gen 2.
+- Phone bridge: Android.
+- First acceptance milestone: connect glasses and show the live camera preview in the Android app.
+- Official integration source: Meta's CameraAccess sample, pinned for review to commit `73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4`.
+
+## Official source to integrate
+
+- Sample overview and setup: https://github.com/meta/meta-wearables-dat-android/tree/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess
+- Main activity: https://github.com/meta/meta-wearables-dat-android/blob/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess/app/src/main/java/com/meta/wearable/dat/externalsampleapps/cameraaccess/MainActivity.kt
+- Camera lifecycle implementation: https://github.com/meta/meta-wearables-dat-android/blob/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess/app/src/main/java/com/meta/wearable/dat/externalsampleapps/cameraaccess/camera/CameraViewModel.kt
+- Wearables registration/device management: https://github.com/meta/meta-wearables-dat-android/blob/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess/app/src/main/java/com/meta/wearable/dat/externalsampleapps/cameraaccess/wearables/WearablesViewModel.kt
+
+Meta's sample is the authoritative implementation reference for DAT calls. The Kotlin file in this directory is original Collective session-state foundation code; it does not pretend to implement Meta's SDK or camera streaming.
+
+## Developer setup
+
+1. An authorized person registers the application in the Meta Wearables Developer Center: https://developers.meta.com/wearables/
+2. Review the DAT guide: https://developers.meta.com/wearables/device-access-toolkit/
+3. Follow the current official sample prerequisites and build instructions.
+4. Store `mwdat_application_id` and `mwdat_client_token` only in local developer configuration (for example, ignored `local.properties`) or approved secret storage. Never commit credentials.
+5. Enable Developer Mode in the Meta AI app and follow Meta's supported registration/pairing flow.
+
+## Planned source layout
+
+- `app/src/main/java/com/collective/vision/session/` — provider-neutral session state and transitions.
+- `app/src/main/java/com/collective/vision/device/meta/` — Meta DAT adapter, to be implemented from the pinned official sample.
+- `app/src/main/java/com/collective/vision/camera/` — preview and capture UI.
+- `app/src/main/java/com/collective/vision/privacy/` — consent, visible camera/transmission state, and stop controls.
+- `app/src/main/java/com/collective/vision/network/` — later authenticated API gateway client.
+- `app/src/test/` — state-transition tests.
+
+## Not yet implemented or verified
+
+- No Gradle Android project/build files have been added yet.
+- No Meta DAT calls are implemented in the Collective source scaffold.
+- No app has been built or installed.
+- No developer application credentials have been created or stored.
+- No physical glasses have been paired or tested.
+- No live preview, upload, or AI request has been demonstrated.
+
+See [the full MVP specification](../../docs/collective_vision_android_mvp.md) and [the hardware handoff note](../../docs/collective_vision_hardware_handoff.md).
