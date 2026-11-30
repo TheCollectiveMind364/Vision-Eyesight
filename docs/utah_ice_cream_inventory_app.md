@@ -37,6 +37,23 @@ The map is an operational layout, not a certified building plan, fire-evacuation
 
 ## 3. Inventory records
 
+### Preliminary visual inventory estimate — no item-by-item entry
+
+The first visit is a **discovery/estimate stage**, not the official inventory setup. The goal is to give the owner a useful rough picture before staff spend time entering and categorizing every item.
+
+1. A worker walks the freezers and dry-storage areas wearing supported Meta glasses. The app captures permitted views and organizes observations by mapped storage location.
+2. Computer vision may identify visible product types, package labels, and countable units. It may estimate visible quantities only where individual units can reasonably be distinguished.
+3. The system records estimates with a confidence level and an evidence label: visually counted, label recognized, partially obscured, or not observable. It must mark closed containers, stacked/hidden stock, and uncertain quantities as unknown or estimated—not pretend to see through them.
+4. With an authorized internet lookup, the app may match visible brand/SKU/product details to public product pages or catalogs. It can collect reference package sizes and publicly listed prices, with source and retrieval date. Public web prices are comparison estimates, not proof of what this shop paid or what its supplier currently charges.
+5. The owner receives a preliminary report by storage area: likely product categories, estimated visible counts or ranges, identified products, unknowns, and an estimated inventory-value range. The report must clearly separate confirmed facts from visual estimates and public-price assumptions.
+
+No worker is required to enter the complete inventory during this first walkthrough. The system must not treat the estimate as an official count, accounting value, food-safety record, or verified stock position.
+
+### Official inventory setup and reconciliation
+
+After the owner reviews the preliminary report, staff can choose to move into the formal inventory stage. They then confirm product identities, units, actual quantities, package sizes/weights, suppliers, lot/date details, and actual purchase costs using packages, invoices, supplier records, or physical counts. The app compares this verified data with the earlier visual estimate and highlights differences for human review. The official inventory becomes the reconciled, human-confirmed record; the preliminary estimate remains available for comparison and is never silently overwritten.
+
+
 For each product or ingredient, capture:
 
 - Product name and category (ice cream flavor, mix-in, cone, topping, packaging, cleaning supply, etc.)
@@ -117,18 +134,21 @@ Alerts should identify the location, item/equipment, observed value, timestamp, 
 
 **Phase 2 — integrations:** evaluate POS, supplier invoices, accounting, and Bluetooth/IoT temperature sensors. Each integration requires a security review, supported API confirmation, and explicit business authorization.
 
-**Phase 3 — Meta glasses:** guided storage-area walkthrough and draft location mapping; optional hands-free barcode/visual lookup; voice queries such as “How many vanilla tubs are in freezer two?”; and step-by-step put-away prompts. The glasses help capture and navigate information, while staff confirm the map and enter or verify initial physical quantities, sizes, weights, and dimensions. The software cross-checks entries against available product data and flags discrepancies for human correction. Any camera, microphone, or worker data collection must be disclosed and authorized. Glasses are not required for core operation.
+**Phase 3 — Meta glasses:** guided storage-area walkthrough and draft location mapping; visual recognition of visible products and countable units for a clearly labeled preliminary estimate; optional web lookup of identified product specifications and public reference prices; and voice queries such as “What products appear to be in freezer two?” The glasses are an observation interface, not a guarantee of complete stock detection. Staff later establish the official inventory through physical confirmation and records. Any camera, microphone, or worker data collection must be disclosed and authorized. Glasses are not required for core operation.
 
 **Offline operation:** allow authorized counts and receiving to be queued locally with timestamps; synchronize safely when connectivity returns, resolve conflicts explicitly, and never silently discard records.
 
 ## 9. Financial controls
 
-Track purchase cost, unit cost, waste cost, stock valuation, reorder proposals, and supplier price changes. The system may recommend orders but must not place orders, spend money, or change supplier contracts without manager approval. Reports should distinguish actual costs from estimates.
+Track preliminary estimated inventory value separately from verified inventory value. For verified reporting, use actual purchase invoices, supplier records, or confirmed unit costs—not public retail prices as a substitute. After a baseline period, compare recorded waste, emergency purchases, stockouts, expiry losses, and time spent on manual counts against later periods. Report measured savings only when supported by records; label projections and assumptions separately. The system may recommend orders but must not place orders, spend money, or change supplier contracts without manager approval.
 
 ## 10. Pilot acceptance tests
 
 - Every storage location has a unique ID and verified label.
 - A glasses-assisted walkthrough can create a draft map; a worker can confirm, correct, and approve each location before inventory use.
+- A preliminary visual inventory report can be generated without item-by-item manual entry, with uncertainty and hidden/obscured stock clearly identified.
+- Public web lookups record product match, source, and retrieval date and remain separate from the shop's actual supplier costs.
+- Formal inventory reconciliation preserves the preliminary estimate and the later human-confirmed count for comparison.
 - Initial item measurements and counts can be entered by staff, with the source of each value recorded.
 - Automated checks can identify seeded discrepancies, explain the comparison source, and route them to human review without overwriting the original entry.
 - A staff member can receive, locate, count, transfer, and record waste for an item.
@@ -156,3 +176,10 @@ Track purchase cost, unit cost, waste cost, stock valuation, reorder proposals, 
 ## 12. Mapping and verification design principle
 
 **Map first, enter data second, cross-check third, human-correct fourth.** The computer is a validation assistant, not the authority on physical stock. It may identify likely errors and reconcile trustworthy reference data, but a person confirms actual quantities and resolves discrepancies. Keep a timestamped audit trail of the original entry, automated flags, human correction, and any required manager approval.
+
+
+## 13. Two-stage value demonstration
+
+**Stage A — Quick estimate:** show the owner an initial, clearly qualified estimate of visible stock and possible retail/reference value. Show unknowns and confidence; do not represent it as verified inventory or actual business asset value.
+
+**Stage B — Verified baseline and measured results:** after formal setup, establish confirmed quantities and actual acquisition costs. Over an agreed measurement period, track waste, expired stock, stockouts, emergency purchases, reorder accuracy, and staff time. Compare the results with a documented baseline and report the financial effect. Avoid promising savings in advance; distinguish measured savings, cost avoidance, and projections.
