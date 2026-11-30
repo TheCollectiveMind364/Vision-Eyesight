@@ -158,3 +158,14 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Official Meta documentation reviewed: DAT supports Android and iOS; the Android camera-streaming guide notes Bluetooth transport tradeoffs. Public documentation does not guarantee all DAT functions or camera streaming will continue during a full WAN outage. Physical-device tests are required.
 - Updated: `docs/collective_vision_android_mvp.md` to link the offline design.
 - Status: **Architecture documented only. No offline mode, Bluetooth fallback, local gateway, queued synchronization, or WAN-off hardware behavior has been implemented or verified.**
+
+
+## November 30, 2026 — Universal Venue, Camera, and Site-Technology Integration
+
+- Added: `docs/universal_venue_device_integration_architecture.md`.
+- Captures the owner's requirement that future Collective applications support multiple venues and a broad range of site technologies and camera systems, not only Meta glasses.
+- Defines one supervisory Brain, venue-scoped workspaces, local integration gateways, modular device/protocol/vendor adapters, common event/capability schemas, and independent venue security boundaries.
+- Lists candidate integration families (official camera/VMS APIs, ONVIF/RTSP where supported, MQTT/HTTPS, OPC UA, approved BACnet gateways, business APIs/webhooks, and official wearable SDKs). These are candidates, not verified universal support.
+- Adds camera privacy safeguards, read-only-first integration, IT/OT segmentation, connector certification labels, and a phased rollout beginning with synthetic data and one authorized read-only pilot.
+- Updated: `docs/hive_brain_honeycomb_architecture.md` to make multi-venue/device interoperability part of the Brain architecture.
+- Status: **Architecture documented only. No universal connector, real camera integration, multi-venue service, or device registry has been implemented or validated.**
