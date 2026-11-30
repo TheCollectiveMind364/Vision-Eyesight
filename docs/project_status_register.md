@@ -77,3 +77,11 @@ Later afternoon (Grok coordination pass):
 The repository also contains a one-byte file named `robby` with only a newline; it remains untouched pending owner direction because its purpose is unknown.
 
 A final branch-head read is performed after this inventory commit; consult the live `main` branch for the current commit identifier.
+
+
+## November 29, 2026 — Utah Ice Cream Inventory App
+
+- Added: `docs/utah_ice_cream_inventory_app.md`, a proposed Android-first inventory and storage-management specification for a Utah ice cream parlor.
+- Scope includes freezers, dry shelves/storage, item quantities, receiving, stock counts, rotation dates, waste, reorder proposals, equipment checks, role permissions, financial controls, offline operation, and a phased optional Meta-glasses interface.
+- Utah food-safety requirements are identified as configuration and human-review constraints; the specification does not claim regulatory approval or replace required logs and procedures.
+- Status: **Proposed specification added; no app has been built, deployed, or tested.**
