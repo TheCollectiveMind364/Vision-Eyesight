@@ -157,3 +157,16 @@ Only the human owner may expand, narrow, or replace these project boundaries. Co
 ### 9.5 Practical limitation
 
 These are contributor operating and information-handling rules. They do not technically prevent a person or service with repository or account access from viewing information it is authorized to access. Repository visibility, account permissions, connector permissions, and data access controls must be configured and tested separately.
+
+
+## Rule 10 — Contributor Reference and Acknowledgment
+
+Before beginning or continuing work on The Collective, each contributor must review the current versions of this governance document and the project status register. Contributors must use the approved scope and information-separation rules when planning, researching, drafting, coding, reviewing, or communicating about Collective work.
+
+Each contributor should explicitly acknowledge:
+- that they have reviewed the current governance and project-scope rules;
+- which assigned application area they are working on;
+- that out-of-scope projects and conversations will not be accessed or referenced without a specific owner instruction; and
+- any limitations in their ability to access, retain, or enforce these rules.
+
+A contributor's acknowledgment is not proof of technical isolation or ongoing compliance. The owner or designated operator must track acknowledgments and verify behavior. Do not claim that contributors have been notified, have read the policy, or are compliant until that is independently confirmed.
