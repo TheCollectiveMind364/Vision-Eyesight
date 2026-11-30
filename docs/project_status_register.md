@@ -181,3 +181,11 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Any authorized transfer must be limited to the specified material, placed in the correct project folder, source-attributed, status-labeled, and checked against existing records.
 - Important limitation: this policy documents contributor behavior; technical isolation still depends on separately configured and tested repository, account, and connector permissions.
 - Status: **Governance policy committed. Device integrations and automatic synchronization remain design requirements; no new smartwatch or smart-home connection is claimed as implemented or tested.**
+
+
+## November 30, 2026 — Contributor Policy Handoff
+
+- Updated: `docs/governance_and_operations.md` with Rule 10, requiring each contributor to review the current governance document and project status register before Collective work, then acknowledge scope boundaries and assigned work.
+- Contributor acknowledgment and compliance are **pending owner distribution and individual confirmation**. No claim is made that other contributors have already been notified, have read the policy, or comply.
+- Owner plans to distribute the repository reference to the other contributors.
+- Status: **Policy committed; handoff awaiting owner distribution and contributor acknowledgments.**
