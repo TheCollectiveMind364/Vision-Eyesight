@@ -148,3 +148,13 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Safety rule: network loss alone is not proof of compromise. Default order is preserve safety, isolate, preserve evidence, contain, recover, and selectively purge only when necessary and authorized.
 - Automatic actions are limited to pre-authorized, bounded, reversible containment. Destructive deletion, key destruction, or deletion of protected records is not automatic by default and requires the stated authorization and retention checks.
 - Status: **Protocol design documented only; no automatic purge code, deployment, or test is claimed.**
+
+
+## November 30, 2026 — Collective Vision Offline Connectivity and Recovery Sync
+
+- Added: `docs/collective_vision_offline_connectivity_and_sync.md`, a proposed hybrid transport and offline-first design.
+- Design separates the supported glasses-to-phone DAT session, phone-to-cloud Wi-Fi/cellular path, optional local Wi-Fi/gateway path, and limited Bluetooth fallback according to supported device capabilities.
+- Defines encrypted store-and-forward queues, event IDs, integrity metadata, acknowledgement states, bounded retries, idempotent processing, conflict handling, retention limits, and clear offline/sync status.
+- Official Meta documentation reviewed: DAT supports Android and iOS; the Android camera-streaming guide notes Bluetooth transport tradeoffs. Public documentation does not guarantee all DAT functions or camera streaming will continue during a full WAN outage. Physical-device tests are required.
+- Updated: `docs/collective_vision_android_mvp.md` to link the offline design.
+- Status: **Architecture documented only. No offline mode, Bluetooth fallback, local gateway, queued synchronization, or WAN-off hardware behavior has been implemented or verified.**
