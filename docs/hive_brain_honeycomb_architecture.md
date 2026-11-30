@@ -74,7 +74,13 @@ AI-generated recommendations remain advisory unless a specific low-risk action h
 7. Pilot one low-risk workflow with owner approval.
 8. Expand only after documented test evidence and review.
 
-## 9. Acceptance criteria
+## 9. Venue and device interoperability
+
+The Brain supervises a vendor-neutral venue/device fabric. See [Universal Venue, Camera, and Site-Technology Integration Architecture](universal_venue_device_integration_architecture.md) for the Venue/Node model, adapter layer, candidate protocols, camera privacy boundary, tenant isolation, connector validation, and rollout requirements.
+
+The Brain must not assume all devices are directly compatible or grant every node global access. Each device connector must declare its exact supported capabilities and venue-scoped permissions. Cross-venue coordination is permitted only for explicitly authorized data and workflows.
+
+## 10. Acceptance criteria
 
 The architecture is not implementation-complete until tests demonstrate authenticated node registration, least-privilege message delivery, rejection of unauthorized/replayed/expired commands, bounded retry behavior, partition detection, safe local operation, recovery, conflict handling, and auditable state transitions.
 
