@@ -122,3 +122,13 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Recorded a key limitation: PCM audio received through the camera stream is documented as experimental and unavailable for production publishing; production microphone/audio behavior must be verified separately.
 - Security requirements include explicit camera activation, visible recording/transmission state, user stop controls, least privilege, encryption, retention controls, and legal review before workplace deployment.
 - Status: **Build specification committed; no Android app code, Meta developer registration, physical glasses connection, or end-to-end AI pipeline has yet been completed or verified.**
+
+
+## November 29, 2026 — Collective Vision Handoff and Initial Source Scaffold
+
+- Added: `docs/collective_vision_hardware_handoff.md` with the exact message and official Meta links supplied for the person sourcing the glasses.
+- Confirmed target remains **Ray-Ban Meta Gen 2**; purchase, account registration, pairing, and physical testing are not confirmed.
+- Added: `apps/collective-vision-android/README.md` to define the Android source location, pinned official Meta CameraAccess reference, developer setup, planned package layout, and current limitations.
+- Added: `apps/collective-vision-android/app/src/main/java/com/collective/vision/session/VisionSessionState.kt`, a provider-neutral Kotlin lifecycle state model. It does not yet call Meta DAT or stream camera frames.
+- Official Meta CameraAccess sample reviewed at commit `73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4`; the upstream sample remains the source of truth for SDK integration.
+- Status: **Handoff and initial Kotlin state-model files committed; Android project build, DAT integration, mock-device tests, and physical glasses verification remain incomplete.**
