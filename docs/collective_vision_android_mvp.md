@@ -151,3 +151,18 @@ The exact message and official links intended for the person sourcing the glasse
 The first Kotlin file, `app/src/main/java/com/collective/vision/session/VisionSessionState.kt`, defines provider-neutral connection/session/preview states and guarded lifecycle transitions. It is foundation code only: it does not invoke Meta DAT, render a camera preview, or establish a connection.
 
 The official Meta CameraAccess sample was reviewed at commit `73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4`. Integrate its current SDK patterns rather than inventing Meta API calls. The app scaffold currently has no Gradle project files and has not been built.
+
+
+## 10. Offline connectivity and recovery synchronization
+
+The offline-first design is specified separately in [Collective Vision Offline Connectivity and Sync](collective_vision_offline_connectivity_and_sync.md). The app must use supported Meta DAT device sessions and must not assume that Bluetooth, Wi-Fi, a phone hotspot, or a local gateway can carry every capability on every model.
+
+Key requirements:
+- Use Wi-Fi/cellular for remote Hive services when available; use a supported local network for nearby nodes when WAN is unavailable.
+- Use Bluetooth only for capabilities and data rates supported by the selected DAT SDK and hardware.
+- Queue approved local events in encrypted phone/gateway storage; do not assume glasses-side persistent recording.
+- Synchronize with unique IDs, integrity checks, acknowledgements, bounded retries, idempotent processing, and conflict handling.
+- Clearly distinguish offline, connected, syncing, synchronized, and failed states.
+- Verify WAN-off session and camera behavior on the physical target before promising offline glasses operation.
+
+**Status:** Architecture documented; implementation and hardware validation remain open.
