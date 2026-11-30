@@ -109,3 +109,13 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Added: `docs/operating_protocols/five_second_attention_rule.md` as a high-priority Collective operating protocol. It directs participating assistants to issue one polite attention cue after approximately five seconds of relevant silence, while respecting active speech and requests to wait.
 - Safety qualification: silence is never consent or approval; platform timing limitations must not be misrepresented.
 - Status: **Both documents committed. Final read-back verification follows.**
+
+
+## November 29, 2026 — Existing Ice Cream Shop Application
+
+- Added: `docs/applications/utah_ice_cream_shop_existing_operations_application.md` for the application concerning the existing shop at 115 Regent Street, Suite 115A, Salt Lake City, Utah.
+- Confirmed project constraint: use the existing premises, layout, equipment, and infrastructure as they are; this is not a renovation or redesign proposal.
+- Required Robbie review: Sections 1–5 (existing facility, daily operations, financial operations, customer experience, and management) are pending because Robbie was the primary source of the information. Robbie must address and verify them before they are treated as established facts.
+- Explicitly distinguished the actual shop layout (not yet verified) from the separate theoretical layout in the inventory-app specification.
+- Application type/legal relationship (employment/operator, management agreement, lease, or purchase) remains unresolved. No authority to bind the company, spend funds, or access confidential records is assumed.
+- Status: **Working file committed; Robbie's review and application-type clarification remain open.**
