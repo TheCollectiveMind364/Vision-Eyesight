@@ -121,7 +121,7 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Defined the first acceptance milestone as a working glasses-to-Android live camera preview, with MockDeviceKit used before physical hardware testing.
 - Recorded a key limitation: PCM audio received through the camera stream is documented as experimental and unavailable for production publishing; production microphone/audio behavior must be verified separately.
 - Security requirements include explicit camera activation, visible recording/transmission state, user stop controls, least privilege, encryption, retention controls, and legal review before workplace deployment.
-- Status: **Build specification committed; no Android app code, Meta developer registration, physical glasses connection, or end-to-end AI pipeline has yet been completed or verified.**
+- Status at initial specification entry: **Build specification committed; no Android app code, Meta developer registration, physical glasses connection, or end-to-end AI pipeline had yet been completed or verified.** The later source-scaffold entry below records the Kotlin state-model file added afterward; it is not a complete or build-verified app.
 
 
 ## November 29, 2026 — Collective Vision Handoff and Initial Source Scaffold
