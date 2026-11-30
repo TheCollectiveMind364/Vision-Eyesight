@@ -183,3 +183,55 @@ Track preliminary estimated inventory value separately from verified inventory v
 **Stage A — Quick estimate:** show the owner an initial, clearly qualified estimate of visible stock and possible retail/reference value. Show unknowns and confidence; do not represent it as verified inventory or actual business asset value.
 
 **Stage B — Verified baseline and measured results:** after formal setup, establish confirmed quantities and actual acquisition costs. Over an agreed measurement period, track waste, expired stock, stockouts, emergency purchases, reorder accuracy, and staff time. Compare the results with a documented baseline and report the financial effect. Avoid promising savings in advance; distinguish measured savings, cost avoidance, and projections.
+
+
+## 14. Theoretical facility layout — initial location register
+
+This is a conceptual layout for planning and software prototyping only. It is **not to scale** and does not assert the actual positions, dimensions, doors, aisles, or adjacencies of the Utah parlor. The actual facility must be walked and mapped before the map is treated as accurate.
+
+### Initial named zones
+
+| Location ID | Display label | Type |
+|---|---|---|
+| FRZ-01 | Freezer 1 | Freezer |
+| FRZ-02 | Freezer 2 | Freezer |
+| FRZ-03 | Freezer 3 | Freezer |
+| FRZ-04 | Freezer 4 | Freezer |
+| CTR-FRZ-01 | Counter Freezer 1 | Counter/display freezer |
+| CTR-FRZ-02 | Counter Freezer 2 | Counter/display freezer |
+| DRY-01 | Dry Storage Room 1 | Dry storage |
+| DRY-02 | Dry Storage Room 2 | Dry storage |
+| CLST-01 | Storage Closet | Storage closet |
+
+### Conceptual block diagram
+
+```text
+                 THEORETICAL FLOOR PLAN — NOT TO SCALE
+
++----------------------+   +----------------------+
+| FREEZER 1            |   | FREEZER 2            |
+| FRZ-01               |   | FRZ-02               |
++----------------------+   +----------------------+
+
++----------------------+   +----------------------+
+| FREEZER 3            |   | FREEZER 4            |
+| FRZ-03               |   | FRZ-04               |
++----------------------+   +----------------------+
+
++----------------------+   +----------------------+
+| COUNTER FREEZER 1    |   | COUNTER FREEZER 2    |
+| CTR-FRZ-01           |   | CTR-FRZ-02           |
++----------------------+   +----------------------+
+
++----------------------+   +----------------------+
+| DRY STORAGE ROOM 1   |   | DRY STORAGE ROOM 2   |
+| DRY-01               |   | DRY-02               |
++----------------------+   +----------------------+
+
+             +----------------------+
+             | STORAGE CLOSET        |
+             | CLST-01               |
+             +----------------------+
+```
+
+The diagram deliberately does not imply that these zones are physically adjacent or in this order. During the real walkthrough, the glasses-assisted mapping workflow will capture their actual positions, entrances, aisle relationships, shelves/bins, and stable QR or visual location markers. Staff will confirm the draft map before it is used operationally.
