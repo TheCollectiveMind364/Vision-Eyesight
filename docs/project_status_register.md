@@ -132,3 +132,19 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Added: `apps/collective-vision-android/app/src/main/java/com/collective/vision/session/VisionSessionState.kt`, a provider-neutral Kotlin lifecycle state model. It does not yet call Meta DAT or stream camera frames.
 - Official Meta CameraAccess sample reviewed at commit `73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4`; the upstream sample remains the source of truth for SDK integration.
 - Status: **Handoff and initial Kotlin state-model files committed; Android project build, DAT integration, mock-device tests, and physical glasses verification remain incomplete.**
+
+## November 30, 2026 — Hive Brain Honeycomb Neural-Link Concept
+
+- Added: `docs/hive_brain_honeycomb_architecture.md`.
+- Records the Brain as supervisory coordination plane and specialized nodes as a honeycomb network capable of authenticated, permission-scoped communication across locations.
+- Defines node identity, least privilege, message metadata, acknowledgement states, local autonomy, network-partition behavior, recovery, audit, and human authority.
+- Status: **Concept architecture documented; no production Brain service, always-on mesh, or tested offline coordination is claimed.**
+
+## November 30, 2026 — Operation Black Out
+
+- Added: `docs/operating_protocols/operation_black_out_adaptive_purge.md`.
+- Records the owner's selected settings: **Adaptive** response and **Affected** scope.
+- Defines isolation, assessment, containment, adaptive remediation, recovery, and return-to-service states.
+- Safety rule: network loss alone is not proof of compromise. Default order is preserve safety, isolate, preserve evidence, contain, recover, and selectively purge only when necessary and authorized.
+- Automatic actions are limited to pre-authorized, bounded, reversible containment. Destructive deletion, key destruction, or deletion of protected records is not automatic by default and requires the stated authorization and retention checks.
+- Status: **Protocol design documented only; no automatic purge code, deployment, or test is claimed.**
