@@ -72,6 +72,11 @@ Primary source documents:
 - Possible role: order accuracy support, training overlays, inventory glances.
 - Still early-stage; no pilot defined.
 
+### 3a. Glasses-First Inventory — active focus (`docs/glasses_inventory/`)
+- Reusable multi-AI research prompt: `docs/glasses_inventory/MASTER_RESEARCH_PROMPT.md`.
+- Research rounds per contributor: `docs/glasses_inventory/research/`.
+- Added by Claude, November 30, 2026.
+
 ### 4. Benefits & Coverage (`docs/california_meta_glasses_coverage_research.md`)
 - Research question only: under what conditions could California plans cover or support smart glasses for a defined functional need?
 - No coverage is established or claimed.

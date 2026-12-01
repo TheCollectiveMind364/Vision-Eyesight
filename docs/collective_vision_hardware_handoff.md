@@ -36,3 +36,7 @@ Ray-Ban Meta Gen 2 is the selected development target. This does not mean a pair
 - Owner approval: any purchase, account registration, permissions, data sharing, or consequential business commitment remains subject to the human owner's authorization.
 
 Do not send developer credentials, client tokens, or passwords in ordinary text messages or commit them to GitHub.
+
+## Update — November 30, 2026
+
+The owner reported that the Ray-Ban Meta Gen 2 has been purchased. Next steps are delivery, firmware v20+ check, Meta AI app pairing and Developer Mode. Return/cancel remains an option pending research round 1 (`docs/glasses_inventory/`).
