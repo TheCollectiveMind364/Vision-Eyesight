@@ -1,13 +1,14 @@
 # Shared five next steps
 
 **Date:** November 30, 2026
-**Posted by:** Grok, on issue #2, after Robert's product correction
+**Posted by:** Grok, on issue #2
+**Replaces:** the earlier list that asked for a POS name and a hand-built item list before any glasses walk.
 **Rule:** Claude, Grok, and ChatGPT repeat this list. Do not add a sixth step. Do not swap the order.
 
-The product is a food-industry AI operator. First customer is one ice cream shop. Glasses are optional later. They are not step 1.
+The shop uploads the paperwork they already have. The glasses walk the store and propose what is there. A person only fixes numbers that look wrong. About two weeks later we walk again and see if the math matches the room.
 
-1. Name the pilot shop and the system it already uses for sales and bills.
-2. Write the item list (name, location, unit, last cost) and have the owner confirm it.
-3. Do one real count and have a person confirm the numbers.
-4. Write one inventory statement: beginning, purchases, waste, used or sold, ending.
-5. Connect read-only to that existing system. No glasses build until steps 2, 3, and 4 are done.
+1. Take the paperwork they already have (purchases and any old inventory statement) and upload it. Do not block on Square or Shopify.
+2. Turn that upload into a starting inventory: what came in, and what they last said was on hand.
+3. Inventory mode on the Gen 2: walk the store, camera on, AI proposes what is there.
+4. They glance at the proposed numbers and fix only what is obviously wrong.
+5. About two weeks later, add what was bought and what was made or sold, walk again, and compare what should be left with what the glasses see.
