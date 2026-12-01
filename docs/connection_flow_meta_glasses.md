@@ -6,6 +6,8 @@
 
 This document shows how the Meta smart glasses / Meta Sight concepts connect to every other active workstream. It is an organizing layer only. All original source documents remain in place.
 
+**November 30, 2026:** Gen 2 purchased. Current decision brief, competition, kill criteria, and the reusable research prompt live in [docs/glasses_inventory_go_no_go.md](glasses_inventory_go_no_go.md). First pilot is a small ice-cream inventory count, not a warehouse system.
+
 ---
 
 ## Core Idea (Current Understanding)
@@ -13,6 +15,7 @@ This document shows how the Meta smart glasses / Meta Sight concepts connect to 
 Meta smart glasses (and related mixed-reality devices) are treated as a **potential hands-free interface and sensor layer**, not as a required platform. They can feed information into, and receive guidance from, the broader Collective systems while remaining under human control.
 
 Primary source documents:
+- `docs/glasses_inventory_go_no_go.md` (go/no-go and reusable prompt)
 - `docs/california_meta_glasses_coverage_research.md`
 - `docs/manufacturing_distribution_ai_hub.md` (glasses as one possible interface)
 - `AI_Intergation_Meta_Sight/` folder (early application sketches)
@@ -22,34 +25,34 @@ Primary source documents:
 ## Connection Map
 
 ```
-                    ┌─────────────────────────────────────┐
+                    ┌────────────────────────────────────┐
                     │         Human Owner / James         │
                     │     Final approval on everything    │
-                    └─────────────────┬───────────────────┘
+                    └────────────────┬─────────────────┘
                                       │
-                    ┌─────────────────▼───────────────────┐
+                    ┌────────────────▼─────────────────┐
                     │     Repository (Source of Truth)    │
                     │  TheCollectiveMind364/Future-Endeavors │
-                    └─────────────────┬───────────────────┘
+                    └────────────────┬─────────────────┘
                                       │
-          ┌───────────────────────────┼───────────────────────────┐
+          ┌──────────────────────────┬─────────────────────────┐
           │                           │                           │
-┌─────────▼─────────┐     ┌───────────▼──────────┐     ┌─────────▼─────────┐
+┌─────────▼─────────┐     ┌──────────▼──────────┐     ┌─────────▼─────────┐
 │  AI Bridge /      │     │  Meta Glasses Layer  │     │  Website &        │
-│  Multi-AI Memory  │◄────┤  (interface + data)  ├────►│  Public Education │
-└─────────┬─────────┘     └───────────┬──────────┘     └─────────┬─────────┘
+│  Multi-AI Memory  │◄────│  (interface + data)  ├────►│  Public Education │
+└─────────┬─────────┘     └──────────┬──────────┘     └─────────┬─────────┘
           │                           │                           │
-          │               ┌───────────┴──────────┐                │
+          │               ┌──────────┴──────────┐                │
           │               │                      │                │
-┌─────────▼─────────┐ ┌───▼──────────────┐ ┌─────▼────────────┐   │
+┌─────────▼─────────┐ ┌───▼──────────────┐ ┌─────▼─────────────┐   │
 │ Smart Home /      │ │ Manufacturing &  │ │ Restaurants &    │   │
 │ Healthcare        │ │ Warehouse / Dist │ │ Other Ops        │   │
 │ (Neural Care)     │ │                  │ │                  │   │
-└───────────────────┘ └──────────────────┘ └──────────────────┘   │
+└──────────────────┘ └─────────────────┘ └─────────────────┘   │
           │                           │                           │
-          └───────────────────────────┼───────────────────────────┘
+          └────────────────────────────┬────────────────────────┘
                                       │
-                    ┌─────────────────▼───────────────────┐
+                    ┌────────────────▼──────────────────┐
                     │     Benefits / Coverage Research    │
                     │  (California health-plan pathway)   │
                     └─────────────────────────────────────┘
@@ -94,11 +97,12 @@ Primary source documents:
 1. `README.md`
 2. `docs/governance_and_operations.md`
 3. `docs/project_status_register.md`
-4. This file (`docs/connection_flow_meta_glasses.md`)
-5. `docs/california_meta_glasses_coverage_research.md`
-6. `docs/manufacturing_distribution_ai_hub.md`
-7. `collective/smart_home_healthcare/neural_care_protocol.md`
-8. `collective/ai_bridge/connect_the_four_ais.md`
+4. `docs/glasses_inventory_go_no_go.md`
+5. This file (`docs/connection_flow_meta_glasses.md`)
+6. `docs/california_meta_glasses_coverage_research.md`
+7. `docs/manufacturing_distribution_ai_hub.md`
+8. `collective/smart_home_healthcare/neural_care_protocol.md`
+9. `collective/ai_bridge/connect_the_four_ais.md`
 
 ---
 
@@ -110,4 +114,4 @@ Primary source documents:
 - Any proposal to rename folders (e.g., fixing the `AI_Intergation_Meta_Sight` typo) or archive material must be proposed with a reason and wait for human decision.
 
 **Owner / Operator:** James Robert Berry  
-**Last updated by:** Grok (xAI) — November 29, 2026
+**Last updated by:** Grok (xAI) — November 30, 2026
