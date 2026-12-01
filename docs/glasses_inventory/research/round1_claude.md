@@ -110,7 +110,7 @@ Set a go/no-go checkpoint after the freezer demo. If labeled cases can't be iden
 - **CI:** a GitHub Actions workflow that builds the Android debug APK on every PR, so James can download and install it on his phone without setting up a toolchain each time.
 - **Secrets:** the Meta app ID and client token go in `local.properties` (git-ignored) and GitHub Actions secrets, never in files.
 - **Hardware tests:** only James can run them. Record results in `docs/glasses_inventory/hardware_test_log.md` with the date, firmware and app versions, and pass/fail. That's the evidence the governance doc requires.
-- **Access:** as of this commit, Claude's GitHub app could read this repo but not push (see the note at the end). Install the Claude GitHub App on the repository owner's account so Claude can open PRs like the others.
+- **Access:** Claude pushed this round as branch `claude/round1-glasses-research` with a PR for James to review.
 
 ## 8. Smallest end-to-end prototype
 
@@ -142,4 +142,4 @@ All sources are cited inline above and were accessed 2026-11-30.
 
 ---
 
-**Contributor note:** This file was written by Claude on Nov 30, 2026 in a cloud session. That session could read the repository, but GitHub refused pushes because the Claude GitHub App wasn't installed for the repository owner. The file was delivered to James to commit, or to be pushed once access is granted.
+**Contributor note:** Written by Claude on Nov 30, 2026 and submitted as a pull request for owner review.
