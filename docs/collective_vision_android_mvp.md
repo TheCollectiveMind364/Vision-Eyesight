@@ -166,3 +166,13 @@ Key requirements:
 - Verify WAN-off session and camera behavior on the physical target before promising offline glasses operation.
 
 **Status:** Architecture documented; implementation and hardware validation remain open.
+
+
+## 11. Contributor coordination — Robbie application work (November 30, 2026)
+
+- **Acknowledgment:** Robbie's planned contribution to the Collective Vision application work is recognized and welcomed.
+- **Our assigned workstream:** Continue the Android implementation path in this repository, using Kotlin and Meta's official Wearables Device Access Toolkit / CameraAccess sample. The Android MVP's first acceptance target remains a verified glasses-to-Android live camera preview.
+- **Robbie's workstream:** Robbie is expected to work on an Android or iPhone application version. The precise platform allocation and whether this is a parallel implementation, an iOS counterpart, or a shared/cross-platform contribution must be confirmed with Robbie before assigning overlapping code ownership.
+- **Coordination boundary:** Do not overwrite, merge, or treat unreviewed external work as adopted. Exchange implementation details through documented proposals or pull requests; cross-check SDK/API claims, security/privacy controls, build results, and compatibility before integration.
+- **Governance:** James Robert Berry retains final authority over scope changes, architecture decisions, repository merges, credentials, spending, and deployment. This acknowledgment does not imply that Robbie's implementation has been received, reviewed, or merged.
+- **Status:** Robbie's participation is acknowledged as planned; platform split, deliverables, branch/repository location, and schedule remain to be confirmed. Our Android workstream remains active.
