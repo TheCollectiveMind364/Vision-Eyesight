@@ -19,6 +19,7 @@ We are not locked to one restaurant. Any shelf we can stand in front of is a val
 - A person only fixes a number that is obviously wrong. They do not type the shelf in by hand first.
 - Accuracy he wants: about 97–98%, because a person counting is around 90%, and the savings have to be real. We have not measured this. The shelf test is how we measure it.
 - What the model sees is the front. It does not see the row behind.
+- A bad first count is not thrown away. The same footage is reviewed, marked good or not good, and stored with the day.
 
 ## What Robert does next
 
@@ -32,6 +33,22 @@ This is the whole human start. No app required.
 
 That is the first proof. Ten rows like that tell us if we are near 90% or near 98%.
 
+## Finish the count: review the footage
+
+Robert, November 30: if the first pass cannot say how much bread was there, do not invent a number. Look at the footage just taken, say whether it is good enough, and keep that with the day's record.
+
+Each shelf visit stores:
+
+- the photo or short clip
+- place, time, and what the row was supposed to be
+- the first count, plus a flag: good, or not good
+- if not good, a second look at the same footage: a new count, or "retake"
+- who or what reviewed it
+
+"Not good" means blur, cut-off row, glare, or the model refusing to commit. The second look uses the same pictures. It does not require walking back unless the pictures themselves are useless.
+
+The store is a normal database of those records, one row per shelf per visit. A day of photos is megabytes to a few gigabytes. Do not plan a fantasy-sized drive. Do not save an always-on recording of the store.
+
 ## What the other AIs build
 
 The Android folder `apps/collective-vision-android` is not an installable app. It has one Kotlin file and no Gradle project. Robert's phone is an iPhone, so do not make Android the first build.
@@ -42,7 +59,8 @@ Build a phone web page he can open in Safari:
 2. He takes a photo of one row.
 3. The photo goes to a vision model.
 4. The screen shows the item name and about how many are visible. Say "visible," not "in stock."
-5. He can type the real count next to it. Save place, time, model count, and real count.
+5. If the picture is bad or the model is unsure, mark it "not good" and keep the photo for a second look.
+6. He can type the real count next to it. Save place, time, model count, review flag, and real count.
 
 After ten logged rows, and only then:
 
@@ -56,9 +74,10 @@ After ten logged rows, and only then:
 - If those misses are too big, add a detector (YOLO-style) that draws one box per visible item and counts the boxes. Keep the vision model for the name on the package.
 - Off-the-shelf image matching is weak on real shelves (one 2026 shelf test had untuned CLIP near 41% top-1 SKU accuracy versus about 89% when the model was trained on shelf photos). Do not start by training a SKU model.
 - Retail detectors on public shelf sets often land well below a perfect count once items are blocked. Treat published accuracy numbers as lab results, not as our result.
+- NomadGo claimed 99% and Starbucks retired that tool in May 2026 after store-floor miscounts. A review flag is how we avoid writing a bad number down as fact.
 
 ## Assignment
 
-Claude and ChatGPT: read this file and build the Safari page. Do not open with the glasses SDK. Do not write another strategy document. Put the page in the repo as a pull request.
+Claude and ChatGPT: read this file and build the Safari page, including the good / not-good flag and saved photo. Do not open with the glasses SDK. Do not write another strategy document. Put the page in the repo as a pull request.
 
 Robert: take the first row of photos.
