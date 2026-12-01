@@ -189,3 +189,11 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Contributor acknowledgment and compliance are **pending owner distribution and individual confirmation**. No claim is made that other contributors have already been notified, have read the policy, or comply.
 - Owner plans to distribute the repository reference to the other contributors.
 - Status: **Policy committed; handoff awaiting owner distribution and contributor acknowledgments.**
+
+## November 30, 2026 — Glasses Purchased; Research Round 1 Started
+
+- Owner reported that a pair of **Ray-Ban Meta Gen 2** glasses was **purchased** on November 30, 2026. The order can still be cancelled or returned. Delivery, pairing and physical testing are **not yet confirmed**.
+- Added: `docs/glasses_inventory/MASTER_RESEARCH_PROMPT.md`, a reusable prompt so Claude, Grok and ChatGPT each research feasibility, competition, need, reasons for and against, timeline, GitHub workflow and build plan independently, in numbered rounds.
+- Added: `docs/glasses_inventory/research/round1_claude.md` (Claude's round-1 findings). It recommends keeping the Gen 2. Key verified constraint: the DAT camera stream is capped at 720×1280 / 30 fps over Bluetooth. DAT 1.0 (stable) supports Gen 1/Gen 2.
+- Pending: round-1 files from Grok and ChatGPT, then a consolidated round-1 file with decisions for the owner.
+- Status: **Research only. No app has been built, and no glasses have been connected.**
