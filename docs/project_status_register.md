@@ -197,3 +197,13 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Added: `docs/glasses_inventory/research/round1_claude.md` (Claude's round-1 findings). It recommends keeping the Gen 2. Key verified constraint: the DAT camera stream is capped at 720×1280 / 30 fps over Bluetooth. DAT 1.0 (stable) supports Gen 1/Gen 2.
 - Pending: round-1 files from Grok and ChatGPT, then a consolidated round-1 file with decisions for the owner.
 - Status: **Research only. No app has been built, and no glasses have been connected.**
+
+
+## November 30, 2026 — Collective Vision Contributor Coordination: Robbie
+
+- **Acknowledged:** Robbie's planned contribution to the Collective Vision mobile application work is recognized.
+- **Our workstream:** Continue the Android/Kotlin implementation in this repository, with the first milestone unchanged: verify a glasses-to-Android live camera preview through Meta DAT.
+- **Robbie's workstream:** Robbie is expected to work on an Android or iPhone application version. The exact platform split (including whether Robbie is taking the iPhone/iOS track or contributing a parallel Android implementation) remains to be confirmed; no conflicting ownership is assumed.
+- **Coordination:** External changes are proposals until reviewed. Use documented handoffs or pull requests; cross-check code, official SDK/API compatibility, privacy/security controls, and reproducible build/test evidence before integration.
+- **Authority:** James Robert Berry retains final approval over architecture, scope, merges, credentials, spending, and deployment. This acknowledgment is not acceptance of unreviewed code and does not claim that Robbie's work has been delivered or merged.
+- **Status:** **Contribution acknowledged; platform allocation and deliverables pending confirmation. Android workstream remains active.**
