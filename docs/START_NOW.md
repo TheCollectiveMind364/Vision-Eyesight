@@ -20,6 +20,7 @@ We are not locked to one restaurant. Any shelf we can stand in front of is a val
 - Accuracy he wants: about 97–98%, because a person counting is around 90%, and the savings have to be real. We have not measured this. The shelf test is how we measure it.
 - What the model sees is the front. It does not see the row behind.
 - A bad first count is not thrown away. The same footage is reviewed, marked good or not good, and stored with the day.
+- Photos and clips do not live in the GitHub repo. Recent ones sit in working storage. After a while they move to archive storage. They are not deleted.
 
 ## What Robert does next
 
@@ -47,7 +48,16 @@ Each shelf visit stores:
 
 "Not good" means blur, cut-off row, glare, or the model refusing to commit. The second look uses the same pictures. It does not require walking back unless the pictures themselves are useless.
 
-The store is a normal database of those records, one row per shelf per visit. A day of photos is megabytes to a few gigabytes. Do not plan a fantasy-sized drive. Do not save an always-on recording of the store.
+## Where the footage lives
+
+Robert, November 30, correcting an earlier misread: the extra drive is real. It exists so the repository does not fill up with pictures. GitHub keeps the code, the counts, and a link. The picture files sit in separate storage.
+
+Two places, not one:
+
+- Working storage holds the recent days, so a review can still open the photo.
+- Archive storage is where a day moves after that window. The record stays. The file is not deleted. It just does not sit in the repo or in the hot bucket forever.
+
+Do not commit photos or video into the git repo. Do not save an always-on recording of the store. A day of shelf photos is the unit that gets archived.
 
 ## What the other AIs build
 
@@ -61,6 +71,7 @@ Build a phone web page he can open in Safari:
 4. The screen shows the item name and about how many are visible. Say "visible," not "in stock."
 5. If the picture is bad or the model is unsure, mark it "not good" and keep the photo for a second look.
 6. He can type the real count next to it. Save place, time, model count, review flag, and real count.
+7. Save the image outside the git repo, with a link on the count row. Old days move to archive. Do not delete them.
 
 After ten logged rows, and only then:
 
@@ -78,6 +89,6 @@ After ten logged rows, and only then:
 
 ## Assignment
 
-Claude and ChatGPT: read this file and build the Safari page, including the good / not-good flag and saved photo. Do not open with the glasses SDK. Do not write another strategy document. Put the page in the repo as a pull request.
+Claude and ChatGPT: read this file and build the Safari page, including the good / not-good flag and saved photo. Photos go to object storage, not into git. Old days move to archive and are not deleted. Do not open with the glasses SDK. Do not write another strategy document. Put the page in the repo as a pull request.
 
 Robert: take the first row of photos.
