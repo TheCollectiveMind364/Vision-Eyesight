@@ -1,6 +1,6 @@
 # The Collective — Project Status Register
 
-**Last consolidated:** November 29, 2026 (afternoon update)  
+**Last consolidated:** December 1, 2026  
 **Repository:** `TheCollectiveMind364/Future-Endeavors`
 
 This register separates verified facts from proposals and outstanding work. Status changes require evidence.
@@ -8,6 +8,7 @@ This register separates verified facts from proposals and outstanding work. Stat
 ## Verified
 
 - The private repository `TheCollectiveMind364/Future-Endeavors` exists and uses the `main` default branch.
+- James Robert Berry confirms Robbie has full project access and input and has equal co-final authority for The Collective / The Hive project and repository decisions.
 - The connected ChatGPT GitHub integration listed the repository and reported admin, maintain, push, pull, and triage permissions.
 - **Grok (xAI) GitHub integration now has verified read and write access** to the repository (confirmed November 29, 2026 by successful file reads and creation of `docs/connection_flow_meta_glasses.md`).
 - Repository files were successfully read through the connected GitHub integrations.
@@ -206,7 +207,7 @@ A final branch-head read is performed after this inventory commit; consult the l
 - **Workstream coordination:** The Android/iOS platform split and specific deliverables may still be coordinated between the co-authorities; this does not limit Robbie's project-wide decision authority.
 - **Review standard:** Code, official SDK/API compatibility, privacy/security controls, and reproducible build/test evidence must still be cross-checked. Equal authority does not waive technical review, security controls, or evidence requirements.
 - **Legal boundary:** The project co-authority designation does not itself grant LLC membership, ownership, officer status, company signatory authority, or authority to bind Future Endeavors LLC. Separate legal/company authorization is required for those powers.
-- **Technical access:** Governance authority is recorded here; actual GitHub account permissions and connected-system access must be independently verified in the relevant platform settings.
+- **Access and input:** James confirms Robbie has full project access and input. This governance update does not itself change GitHub account permissions or connected-system credentials.
 
 
 ## December 1, 2026 — Equal Co-Final Project Authority
