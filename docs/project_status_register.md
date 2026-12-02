@@ -201,9 +201,18 @@ A final branch-head read is performed after this inventory commit; consult the l
 
 ## November 30, 2026 — Collective Vision Contributor Coordination: Robbie
 
-- **Acknowledged:** Robbie's planned contribution to the Collective Vision mobile application work is recognized.
-- **Our workstream:** Continue the Android/Kotlin implementation in this repository, with the first milestone unchanged: verify a glasses-to-Android live camera preview through Meta DAT.
-- **Robbie's workstream:** Robbie is expected to work on an Android or iPhone application version. The exact platform split (including whether Robbie is taking the iPhone/iOS track or contributing a parallel Android implementation) remains to be confirmed; no conflicting ownership is assumed.
-- **Coordination:** External changes are proposals until reviewed. Use documented handoffs or pull requests; cross-check code, official SDK/API compatibility, privacy/security controls, and reproducible build/test evidence before integration.
-- **Authority:** James Robert Berry retains final approval over architecture, scope, merges, credentials, spending, and deployment. This acknowledgment is not acceptance of unreviewed code and does not claim that Robbie's work has been delivered or merged.
-- **Status:** **Contribution acknowledged; platform allocation and deliverables pending confirmation. Android workstream remains active.**
+- **Project authority:** Robbie and James Robert Berry have equal co-final authority and input across The Collective / The Hive project and repository decisions. Either may authorize project decisions independently; unresolved objections to consequential actions pause the disputed action until resolved.
+- **Robbie's participation:** Robbie is a full project participant and co-authority, not a contributor whose project input or authorization is subordinate to James. No repeated acknowledgment is required.
+- **Workstream coordination:** The Android/iOS platform split and specific deliverables may still be coordinated between the co-authorities; this does not limit Robbie's project-wide decision authority.
+- **Review standard:** Code, official SDK/API compatibility, privacy/security controls, and reproducible build/test evidence must still be cross-checked. Equal authority does not waive technical review, security controls, or evidence requirements.
+- **Legal boundary:** The project co-authority designation does not itself grant LLC membership, ownership, officer status, company signatory authority, or authority to bind Future Endeavors LLC. Separate legal/company authorization is required for those powers.
+- **Technical access:** Governance authority is recorded here; actual GitHub account permissions and connected-system access must be independently verified in the relevant platform settings.
+
+
+## December 1, 2026 — Equal Co-Final Project Authority
+
+- Updated: `docs/governance_and_operations.md`, `README.md`, and `docs/legal_compliance_and_authority_signoff.md` to record James Robert Berry and Robbie as equal co-final authorities for internal The Collective / The Hive project and repository decisions.
+- Either co-authority may authorize project decisions independently. An unresolved objection to a consequential action pauses that action until resolved; neither co-authority has a unilateral tie-break.
+- The designation does not itself change Future Endeavors LLC ownership, membership, officer status, company signatory authority, or legal/financial authority to bind the LLC. Those matters remain subject to controlling legal documents and separate written company authorization.
+- Robbie's participation and project-wide input do not depend on repeated acknowledgment. Actual GitHub and connected-system permissions remain a separate technical configuration and verification matter.
+- Status: **Governance policy updated by James Robert Berry's explicit direction; technical account permissions and any separate company-authority documents are not changed by this repository update.**
