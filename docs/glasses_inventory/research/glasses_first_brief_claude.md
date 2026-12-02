@@ -17,7 +17,8 @@ Files compared:
 No ChatGPT file has been filed yet.
 
 ### Where all three agree
-- No product ships glasses-based stock counting for small food shops. Starbucks + NomadGo (tablet) is the nearest proven analog.
+- No product ships glasses-based stock counting for small food shops. Starbucks + NomadGo (tablet) is the nearest analog.
+- **Correction (added after reading ChatGPT's and Grok's unmerged branches):** Starbucks *scrapped* NomadGo's Automated Counting the week of May 21, 2026, about nine months after rollout. Reuters reported frequent miscounts and mislabeling of similar items (e.g. milk types), and counts went back to manual. https://www.marketscreener.com/news/starbucks-scraps-ai-inventory-tool-across-north-america-ce7f5aded18ffe2d — My first draft cited it as proof that camera counting works. Treat it as a warning: speed was easy, trust on lookalike items failed. Lookalike flavor tubs are the same risk.
 - Every number must be labeled (estimated / partial / confirmed), with a person confirming on the phone and nothing silently overwritten.
 - Version 1 leaves out POS integration, recipe deduction, automatic ordering and multi-location.
 - First tests should cover real walk time, voice in a noisy or cold area, and accuracy on stacked vs clearly visible tubs.
@@ -43,7 +44,28 @@ No ChatGPT file has been filed yet.
 
 ---
 
-## Part 2: Condensed recommendations
+## Part 1b: Advice on the work in progress (branches as of Dec 1, 7:57 pm MT)
+
+I read every unmerged branch: `ai/grok/start-now`, `ai/grok/shared-five-steps`, `ai/grok/food-operator-vision`, `ai/grok/glasses-inventory-research`, `ai/chatgpt/glasses-first-inventory-findings`, `chatgpt/round1-glasses-research`, `ai/claude/food-operator-alignment`.
+
+1. **I agree with `docs/START_NOW.md` + `VIDEO_NOT_PHOTO.md`: phone video first, then glasses.** ChatGPT's findings say the same. The glasses walkthrough and phone-review design in Part 2 applies *after* the phone baseline exists. Don't build it first.
+2. **There are three competing "next steps" lists.** Grok's `SHARED_FIVE_STEPS.md` (upload paperwork → walk → fix → re-walk in 2 weeks), Claude's `ALIGNMENT_ROUND2_NEXT_STEPS.md` (shop on paper → count → statement → read-only connection → capture), and `START_NOW.md` (shelf clips → Safari page → glasses → upload → re-walk). **Robert/James: pick one and mark the others superseded.** OPINION, a merged order:
+   1. Ten iPhone shelf clips logged in `docs/shelf_tests/TEST_LOG.md` (model / staff guess / actual), using ChatGPT's fields and metrics.
+   2. Safari page: record video → vision model → "visible" count → good / not-good flag → saved clip outside git.
+   3. Upload one purchase statement or old count sheet as the starting inventory.
+   4. Swap the camera source to the Gen 2 through DAT, on the same shelves, and compare time and accuracy.
+   5. Re-walk about two weeks later and compare expected vs seen, with waste fields.
+3. **Put lookalike items in the first ten clips on purpose:** two similar flavors, two similar bread types. That is exactly what sank the Starbucks tool.
+4. **97–98% is a target, not a measurement.** Define it before the first clip, using ChatGPT's suggestion: exact SKU-and-count match per row, abstentions counted in the denominator, the answered subset reported separately.
+5. **Repo hygiene that blocks progress:**
+   - `TEST_LOG.md` exists only on the unmerged `ai/grok/start-now` branch, so Robert has nowhere on `main` to log results. Merge it first.
+   - The Grok branches have **no pull requests**, which is likely why other AIs say they can't find the work. Open PRs for them.
+   - Most branches are 15–18 commits behind `main`.
+   - `docs/food_industry_operator.md` is on two branches (identical). Merge only one.
+   - PR #1 (ChatGPT) has no shared history with `main` and needs a fresh branch.
+6. **The Safari page assigned in `START_NOW.md` has not been started on any branch.** One decision is still needed before it can save clips: **where video storage lives** (a private bucket or drive), plus a vision-model API key. Both stay out of git.
+
+
 
 ### Glasses walk (Gen 2 audio version)
 1. Say "Start count." Audio: "Freezer 1, top shelf."
