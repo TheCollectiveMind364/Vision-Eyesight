@@ -65,7 +65,7 @@ Camera support must be purpose-limited and venue-specific:
 - Require explicit authorization for live viewing, recording, analytics, retention, export, and sharing.
 - Provide notices and obtain consent where required; consider workers, customers, residents, visitors, and bystanders.
 - Do not infer that a business owner or device owner can consent on behalf of every person captured.
-- Do not enable facial recognition, biometric identification, audio recording, or person tracking by default. Treat these as separate high-risk features requiring a specific legal basis, necessity assessment, specialist review, and owner approval.
+- Do not enable facial recognition, biometric identification, audio recording, or person tracking by default. Treat these as separate high-risk features requiring a specific legal basis, necessity assessment, specialist review, approval from either project co-authority, and any additional legal or site-owner authorization required.
 - Enforce camera-level and venue-level access, audit every view/export/administrative action, and support revocation.
 - Keep raw footage within the venue boundary by default unless an approved workflow and retention/legal review authorize transfer.
 - Respect camera manufacturer terms, privacy zones, physical signage, applicable recording laws, and evidence-preservation obligations.
