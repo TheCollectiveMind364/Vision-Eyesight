@@ -1,6 +1,6 @@
 # The Collective — Legal Compliance, Transparency, and Authority Sign-Off Standard
 
-**Document status:** Adopted as a governing requirement by owner direction; implementation and jurisdiction-specific review remain open.  
+**Document status:** Adopted as a governing requirement by direction from a project co-authority; implementation and jurisdiction-specific review remain open.  
 **Record date:** November 30, 2026  
 **Owner and Operator:** James Robert Berry  
 **Applies to:** All current and future Collective workstreams, AI agents, software, devices, integrations, pilots, contractors, partners, and business operations.
@@ -34,7 +34,9 @@ A project-specific compliance checklist must be added when a workstream enters e
 
 ## 3. Authority and decision rights
 
-The human owner retains final internal authority for The Collective, subject to applicable law, company governing documents, contracts, and authority legally reserved to other parties or regulators.
+For internal The Collective / The Hive project and repository decisions, James Robert Berry and Robbie are equal co-final authorities. Either may authorize a project decision independently. If either raises an unresolved objection to a consequential decision, the disputed action pauses until they resolve it; neither has a unilateral tie-break.
+
+James Robert Berry remains identified as the owner and operator of Future Endeavors LLC. The project co-authority designation does not by itself make Robbie an LLC member, owner, officer, agent, or authorized company signatory, and does not authorize either person to bind the company, enter contracts, incur company obligations, move company funds, or make legal/financial commitments unless that authority is separately established under the LLC's governing documents and written company authorization. Applicable law, contracts, regulator authority, and rights reserved to other parties always control.
 
 AI contributors may research, draft, analyze, test, and recommend within explicitly granted scopes. They may not independently:
 - bind the company or represent that they have legal authority;
@@ -55,10 +57,10 @@ No activity may cross the applicable gate without recorded approval:
 |---|---|
 | Concept and internal research | Defined purpose, owner, scope, and data classification |
 | Repository or system change | Current-source review, change record, test evidence, and required reviewer |
-| Personal-data collection or human testing | Data-flow description, notice/consent analysis, safeguards, retention plan, and owner approval |
-| Sensitive or regulated use | Qualified specialist review as applicable, legal/regulatory assessment, risk controls, and owner approval |
+| Personal-data collection or human testing | Data-flow description, notice/consent analysis, safeguards, retention plan, and approval from either project co-authority |
+| Sensitive or regulated use | Qualified specialist review as applicable, legal/regulatory assessment, risk controls, and approval from either project co-authority |
 | External pilot or customer/worker use | Written scope, participant/customer notices, permissions, contracts where needed, safety plan, support and incident process |
-| Production deployment or public release | All applicable prior gates closed, independent verification, rollback plan, owner sign-off, and any external authorization required by law |
+| Production deployment or public release | All applicable prior gates closed, independent verification, rollback plan, sign-off from either project co-authority, and any external authorization required by law |
 | Financial/legal commitment | Owner or formally authorized company representative; legal/financial professional review where appropriate |
 
 An approval is specific to the version, scope, purpose, environment, and time period recorded. Material changes require renewed review. Silence, informal conversation, an AI recommendation, or a previous approval for a different version is not approval.
@@ -101,7 +103,7 @@ For each deployment, identify the countries, states, localities, sectors, and af
 
 The initial operating review should examine United States federal requirements and California requirements where operations, people, data, or business activity create a California nexus. Utah and other jurisdictions must be added for the relevant shop, pilots, customers, workers, or data. International expansion requires a separate jurisdictional assessment before launch. This is a planning baseline, not a final determination that California is the only or controlling jurisdiction.
 
-Qualified counsel, accountants, licensed professionals, regulators, or other competent authorities must be involved when the subject requires their advice, license, approval, or determination. Internal owner sign-off never substitutes for an external legal requirement or another person's consent.
+Qualified counsel, accountants, licensed professionals, regulators, or other competent authorities must be involved when the subject requires their advice, license, approval, or determination. Internal sign-off from either project co-authority never substitutes for an external legal requirement or another person's consent.
 
 ## 8. Stop-work and exception handling
 
@@ -113,7 +115,7 @@ Exceptions must never waive applicable law, required consent, regulator approval
 
 Material claims and policy changes must be cross-checked against current primary sources where possible. Record source URLs, retrieval/review dates, reviewer, test results, and unresolved uncertainty. Legal requirements must be rechecked before launch and periodically thereafter because laws, regulations, contracts, and platform terms change.
 
-Repository Rule 2 remains in force: target at least 99% confidence for reviewed updates, without promising zero errors or 100% certainty. High-impact releases require independent review and documented owner approval.
+Repository Rule 2 remains in force: target at least 99% confidence for reviewed updates, without promising zero errors or 100% certainty. High-impact releases require independent review and documented approval from either project co-authority. This internal approval does not replace any separate company signatory authority, professional review, regulator approval, or third-party consent.
 
 ## 10. Central approval register
 
@@ -121,7 +123,7 @@ Maintain the register at `docs/approval_register.md`. The register tracks decisi
 
 ## 11. Current implementation status
 
-- Governing requirement: recorded by owner direction on November 30, 2026.
+- Governing requirement: recorded by direction from a project co-authority on November 30, 2026.
 - Central approval register: to be created and maintained.
 - Jurisdictional baseline: United States federal and California review proposed as the initial baseline; owner confirmation of operating scope remains outstanding. Add Utah for the Utah shop and any other applicable jurisdictions.
 - Legal, privacy, security, healthcare, employment, financial, and accessibility reviews: project-specific and not yet evidenced merely by adoption of this document.
