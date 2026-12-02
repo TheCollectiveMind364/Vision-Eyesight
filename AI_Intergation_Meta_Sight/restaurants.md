@@ -20,7 +20,7 @@ AI-assisted tools that support restaurant staff, improve service consistency, an
 - Any worker monitoring must have a lawful basis, clear notice, proportionality, and required consent; avoid covert surveillance.
 - Separate assistive alerts from management decisions.
 - Measure whether each feature helps staff or improves the dining experience.
-- James Robert Berry, as owner/operator, retains project naming and approval authority.
+- James Robert Berry remains owner/operator of Future Endeavors LLC; project naming, direction, and internal approvals are shared equally with Robbie as co-final project authority. This does not itself grant company signatory or legal authority.
 - Protect customer, employee, payment, and business information.
 
 ## Next Steps
