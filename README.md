@@ -10,9 +10,9 @@ Build useful, understandable, secure AI systems that make life easier and expand
 
 ## Governance
 
-- **Future Endeavors LLC owner/operator:** James Robert Berry.
+- **The Collective owner/operator:** James Robert Berry.
 - **Equal project co-final authorities:** James Robert Berry and Robbie have equal final authorization and input within The Collective / The Hive project and repository scope. Either may authorize project decisions independently; unresolved objections to consequential actions pause the disputed action until resolved.
-- **Legal boundary:** This project designation does not by itself change LLC ownership, membership, officer status, signatory authority, or authority to bind Future Endeavors LLC. Those rights require separate legal/company authorization.
+- **Legal boundary:** This project designation does not by itself change The Collective ownership, membership, officer status, signatory authority, or authority to bind The Collective. Those rights require separate legal/company authorization.
 - **AI contributors:** AI systems may research, draft, analyze, coordinate, test, and recommend within their authorized scopes. They do not acquire ownership or independent legal authority.
 - **Verification:** Material repository changes require evidence-based review and cross-checking. The target is at least 99% confidence for reviewed updates; zero-error outcomes cannot be guaranteed.
 - **Check-ins:** Daily system-operator reporting and a separate weekly manual one-on-one check-in with each contributor are required.
