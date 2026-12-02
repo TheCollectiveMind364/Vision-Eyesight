@@ -10,8 +10,8 @@ Establish a controlled shared knowledge and communication layer so authorized AI
 
 ## Current Repository Source of Truth
 
-- Repository: `TheCollectiveMind364/Future-Endeavors`
-- Canonical URL: https://github.com/TheCollectiveMind364/Future-Endeavors
+- Repository: `TheCollectiveMind364/The-Collective`
+- Canonical URL: https://github.com/TheCollectiveMind364/The-Collective
 - Default branch: `main`
 - The connected GitHub integration has confirmed repository read, write, and admin permissions. This confirms the integration's permissions, not that every AI contributor or external application is connected.
 
@@ -83,4 +83,4 @@ The referenced pages were not substantively reviewed in the prior work. Treat th
 6. Add controlled write access only after security and audit tests.
 7. Maintain a connection register with status, evidence, owner, and last test date.
 
-**Important:** Earlier setup notes that referenced `jamesberry23641-ai/Future-Endeavors` are obsolete. Use `TheCollectiveMind364/Future-Endeavors` only.
+**Important:** Earlier setup notes that referenced `jamesberry23641-ai/The-Collective` are obsolete. Use `TheCollectiveMind364/The-Collective` only.
