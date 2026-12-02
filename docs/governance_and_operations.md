@@ -112,7 +112,7 @@ Every assignment must have a named human or AI contributor, a defined deliverabl
 - [ ] Agree on next actions and deadlines.
 - [ ] Record follow-up items.
 
-**Status:** Adopted as the project's operating policy by owner direction recorded November 29, 2026. Implementation and contributor compliance must be tracked; this document alone does not prove that check-ins are occurring.
+**Status:** Original operating policy adopted November 29, 2026; equal co-final project authority amendment adopted by James Robert Berry's explicit direction on December 1, 2026. Implementation and contributor compliance must be tracked; this document alone does not prove that check-ins are occurring.
 
 
 ## Repository Protection and Audit Findings
