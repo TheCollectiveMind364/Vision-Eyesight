@@ -2,7 +2,8 @@
 
 **Project:** The Collective / Collective SI  
 **Repository nickname:** The Hive  
-**Owner and final authority:** James Robert Berry  
+**Equal project co-final authorities:** James Robert Berry and Robbie  
+**Future Endeavors LLC owner/operator:** James Robert Berry  
 **Status:** Concept architecture; not implemented or validated.
 
 ## 1. Vision
@@ -17,7 +18,7 @@ The Brain is the supervisory coordination layer for The Collective. The system i
 - **Honeycomb nodes:** specialized services, devices, AI agents, applications, facilities, and human workstations. Each node has a defined purpose, owner, capabilities, permissions, and health state.
 - **Communication fabric:** authenticated message exchange, event routing, acknowledgements, retries, ordering metadata, and store-and-forward delivery.
 - **Local autonomy:** each node retains only the minimum approved policy, task context, and cached data required for safe operation during isolation.
-- **Human control plane:** the owner and authorized humans retain final authority over consequential decisions, legal/financial commitments, access changes, deployments, and destructive actions.
+- **Human control plane:** James Robert Berry and Robbie hold equal co-final authority over internal project decisions. Applicable law, company governing documents, required company signatory authority, and third-party rights remain controlling for legal/financial commitments and other matters outside project authority.
 
 ## 3. Node identity and trust
 
@@ -71,7 +72,7 @@ AI-generated recommendations remain advisory unless a specific low-risk action h
 4. Demonstrate network partition and safe offline operation.
 5. Add policy distribution, audit, and conflict reconciliation.
 6. Run threat modeling and failure-injection tests.
-7. Pilot one low-risk workflow with owner approval.
+7. Pilot one low-risk workflow with approval from either project co-authority, plus any separate legal, safety, privacy, or external approvals required.
 8. Expand only after documented test evidence and review.
 
 ## 9. Venue and device interoperability
