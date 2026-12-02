@@ -68,3 +68,4 @@ README.md; docs/governance_and_operations.md; docs/project_status_register.md; d
 | Round | Date | Contributors filed | Consolidated? | Key decision |
 |---|---|---|---|---|
 | round1 | 2026-11-30 | Claude | No | Keep or return Gen 2 (see `research/round1_claude.md`) |
+| glasses-first UX brief | 2026-12-01 | Grok (`docs/glasses_inventory_research_brief.md`), Claude (`research/glasses_first_brief_claude.md`, includes comparison) | Partial (comparison in Claude file; ChatGPT not yet filed) | Audio-only v1 on Gen 2, or buy Display glasses for in-lens visuals |
