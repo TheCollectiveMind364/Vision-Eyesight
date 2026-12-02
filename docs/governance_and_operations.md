@@ -53,6 +53,8 @@ In addition to daily reporting, the owner requires a separate manual one-on-one 
 
 ## Rule 5 — Source of Truth and Change Management
 
+**Authority precedence:** Rule 1 is the controlling statement of equal project co-final authority. It supersedes earlier project-document wording that described James Robert Berry as the sole final authority for internal Collective project decisions. References identifying James as the owner/operator of Future Endeavors LLC remain unchanged. This precedence does not confer LLC membership, company signatory authority, or legal/financial powers on Robbie.
+
 - The canonical project repository is `TheCollectiveMind364/Future-Endeavors`, branch `main`.
 - Existing records must be inspected before editing.
 - Update the appropriate existing file when one exists; create a new document only for a distinct subject or a missing project area.
@@ -120,7 +122,7 @@ The GitHub `main` branch was inspected on November 29, 2026. GitHub reported bra
 Required follow-up:
 - Enable branch protection or an equivalent ruleset for `main`.
 - Require pull requests for material changes where practical.
-- Require at least one independent review for material changes, with owner approval for consequential changes.
+- Require at least one independent review for material changes, with approval from either project co-authority for consequential project changes. Separate company/legal approvals remain governed by the applicable authority documents.
 - Add automated checks for formatting, links, and relevant application tests.
 - Decide and document commit-signing policy.
 - Keep a recovery path and periodic backups.
