@@ -1,7 +1,7 @@
 # The Collective — Legal Compliance, Transparency, and Authority Sign-Off Standard
 
 **Document status:** Adopted as a governing requirement by direction from a project co-authority; implementation and jurisdiction-specific review remain open.  
-**Record date:** November 30, 2026  
+**Record date:** December 1, 2026  
 **Owner and Operator:** James Robert Berry  
 **Applies to:** All current and future Collective workstreams, AI agents, software, devices, integrations, pilots, contractors, partners, and business operations.
 
