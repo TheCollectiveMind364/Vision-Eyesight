@@ -176,6 +176,6 @@ All contributors must use the current governance document and project status reg
 
 Robbie's equal co-final project authority is established by Rule 1 and does not depend on repeated acknowledgments, special contributor status, or separate approval of his participation. He has equal input and decision standing within the project scope.
 
-This document records project authority; it does not itself configure GitHub organization membership, repository permissions, connected-app permissions, credentials, or access to external systems. Those technical permissions must be provisioned and verified separately. No contributor should be told that technical access is active until the relevant platform confirms it.
+The owner confirms that Robbie has full project access and input. This governance record formalizes his equal project authority; it does not itself alter GitHub organization membership, repository permissions, connected-app permissions, credentials, or access to external systems. Any account-level permission change remains a separate platform action.
 
 Other contributors should identify their assigned application area, review the current scope and information-separation rules, and disclose any limitations in their ability to access, retain, or enforce these rules.
