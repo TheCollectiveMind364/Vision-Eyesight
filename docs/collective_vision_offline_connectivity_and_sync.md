@@ -139,6 +139,6 @@ Run tests on the actual target Android phone, supported glasses, firmware, Meta 
 5. Test WAN-off behavior with physical glasses and the selected DAT SDK.
 6. Add local Wi-Fi gateway support only after the simpler phone-based architecture is measured.
 7. Add optional local AI only after hardware capacity, model license, privacy, and quality are reviewed.
-8. Require owner sign-off and any applicable legal/security review before a field pilot or production deployment.
+8. Require approval from either project co-authority and any applicable legal/security review before a field pilot or production deployment. Separate company signatory authority and external approvals remain required where applicable.
 
 **Current status:** Design only. No Bluetooth fallback, offline capture queue, local gateway, local AI, or automatic synchronization has been implemented or hardware-tested.
