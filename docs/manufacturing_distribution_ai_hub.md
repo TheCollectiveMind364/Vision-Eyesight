@@ -60,7 +60,7 @@ Potential uses include hands-free task lists, barcode or item identification, vi
 4. Prototype with read-only data and simulated instructions.
 5. Conduct security, safety, privacy, accessibility, and labor review.
 6. Run a supervised pilot with measurable success criteria.
-7. Expand only after owner approval and evidence-based review.
+7. Expand only after approval from either project co-authority and evidence-based review, plus any separate legal, safety, privacy, or company approvals required.
 
 ## Success Measures
 
