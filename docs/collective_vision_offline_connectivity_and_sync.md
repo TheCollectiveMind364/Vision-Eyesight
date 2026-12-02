@@ -2,7 +2,7 @@
 
 **Project:** The Collective / Collective SI  
 **Equal project co-final authorities:** James Robert Berry and Robbie  
-**Future Endeavors LLC owner/operator:** James Robert Berry  
+**The Collective owner/operator:** James Robert Berry  
 **Status:** Proposed architecture; no offline behavior or transport fallback has been implemented or tested.  
 **Date:** November 30, 2026  
 **Related:** [Android MVP specification](collective_vision_android_mvp.md), [Hive Brain architecture](hive_brain_honeycomb_architecture.md), [Legal compliance and authority sign-off](legal_compliance_and_authority_signoff.md).
