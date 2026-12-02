@@ -10,7 +10,7 @@ Create a dependable, permissioned way for approved AI contributors to work with 
 
 ## Repository
 
-Canonical repository: https://github.com/TheCollectiveMind364/Future-Endeavors  
+Canonical repository: https://github.com/TheCollectiveMind364/The-Collective  
 Default branch: `main`
 
 ## Applications Identified for Evaluation
@@ -62,7 +62,7 @@ For each connection, record:
 
 ## Current Known GitHub Status — November 29, 2026
 
-The ChatGPT GitHub integration successfully listed the private repository `TheCollectiveMind364/Future-Endeavors` and reported admin, maintain, push, pull, and triage permissions. Repository content was fetched successfully. This does not establish that Claude, Grok, Gemini, or any other service has equivalent access.
+The ChatGPT GitHub integration successfully listed the private repository `TheCollectiveMind364/The-Collective` and reported admin, maintain, push, pull, and triage permissions. Repository content was fetched successfully. This does not establish that Claude, Grok, Gemini, or any other service has equivalent access.
 
 ## Approval
 
