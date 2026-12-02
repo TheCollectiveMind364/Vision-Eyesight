@@ -2,7 +2,7 @@
 
 **Project:** The Collective / Collective SI  
 **Equal project co-final authorities:** James Robert Berry and Robbie  
-**Future Endeavors LLC owner/operator:** James Robert Berry  
+**The Collective owner/operator:** James Robert Berry  
 **Initial hardware target:** Ray-Ban Meta Gen 2  
 **Host device:** Android phone (Motorola, Android 16 reported by owner)  
 **Status:** Build specification committed; application code, SDK registration, and device tests are not yet complete.  
