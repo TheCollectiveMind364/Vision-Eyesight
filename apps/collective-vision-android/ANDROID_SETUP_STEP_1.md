@@ -4,7 +4,7 @@
 
 ## Confirmed starting point
 
-- Repository: `TheCollectiveMind364/Future-Endeavors`
+- Repository: `TheCollectiveMind364/The-Collective`
 - App workstream: `apps/collective-vision-android/`
 - Hardware target: Ray-Ban Meta Gen 2
 - Phone target: Android; owner has reported a Motorola phone running Android 16.
