@@ -30,7 +30,7 @@ Primary source documents:
                                       │
                     ┌─────────────────▼───────────────────┐
                     │     Repository (Source of Truth)    │
-                    │  TheCollectiveMind364/Future-Endeavors │
+                    │  TheCollectiveMind364/The-Collective │
                     └─────────────────┬───────────────────┘
                                       │
           ┌───────────────────────────┼───────────────────────────┐
@@ -115,6 +115,6 @@ Primary source documents:
 - Updates to this map should be additive or clarifying only unless either project co-authority approves a structural change.
 - Any proposal to rename folders (e.g., fixing the `AI_Intergation_Meta_Sight` typo) or archive material must be proposed with a reason and wait for human decision.
 
-**Future Endeavors LLC Owner / Operator:** James Robert Berry  
+**The Collective Owner / Operator:** James Robert Berry  
 **Equal The Collective Project Co-Authorities:** James Robert Berry and Robbie  
 **Last updated by:** Grok (xAI) — November 29, 2026
