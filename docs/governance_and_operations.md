@@ -6,7 +6,7 @@
 
 ## Purpose
 
-These rules govern how human and AI contributors collaborate on The Collective and maintain this repository. They preserve accountability and recognize James Robert Berry and Robbie as equal co-final authorities for project and repository decisions, subject to applicable law and the separate legal authority of Future Endeavors LLC.
+These rules govern how human and AI contributors collaborate on The Collective and maintain this repository. They preserve accountability and recognize James Robert Berry and Robbie as equal co-final authorities for project and repository decisions, subject to applicable law and the separate legal authority of The Collective.
 
 ## Rule 1 — Equal Co-Final Project Authority
 
@@ -14,7 +14,7 @@ James Robert Berry and Robbie are equal co-final authorities for The Collective 
 
 Neither is subordinate to the other, and neither requires the other's routine acknowledgment to contribute, review, propose, or authorize work within this project authority. Either co-authority may authorize a project decision independently. If either raises an unresolved objection to a consequential decision, the disputed action pauses until they resolve it; neither has a unilateral tie-break over the other's objection. Either may call for an immediate safety, privacy, security, or legal stop-work pause.
 
-This project designation does not by itself change the legal ownership or membership of Future Endeavors LLC, appoint either person as a company officer, create agency or signatory authority, or authorize either person to bind the LLC, sign contracts, incur company obligations, move company funds, or make legal/financial commitments. Those powers must be established separately under the LLC's governing documents and any required written company authorization. James Robert Berry remains identified as the owner and operator of Future Endeavors LLC unless controlling legal records are formally changed.
+This project designation does not by itself change the legal ownership or membership of The Collective, appoint either person as a company officer, create agency or signatory authority, or authorize either person to bind The Collective, sign contracts, incur company obligations, move company funds, or make legal/financial commitments. Those powers must be established separately under The Collective's governing documents and any required written company authorization. James Robert Berry remains identified as the owner and operator of The Collective unless controlling legal records are formally changed.
 
 AI contributors may research, analyze, draft, test, coordinate, and recommend within approved scopes. They do not independently acquire human decision authority, legal authority, company ownership, or permission to make binding commitments.
 
@@ -53,9 +53,9 @@ In addition to daily reporting, the owner requires a separate manual one-on-one 
 
 ## Rule 5 — Source of Truth and Change Management
 
-**Authority precedence:** Rule 1 is the controlling statement of equal project co-final authority. It supersedes earlier project-document wording that described James Robert Berry as the sole final authority for internal Collective project decisions. References identifying James as the owner/operator of Future Endeavors LLC remain unchanged. This precedence does not confer LLC membership, company signatory authority, or legal/financial powers on Robbie.
+**Authority precedence:** Rule 1 is the controlling statement of equal project co-final authority. It supersedes earlier project-document wording that described James Robert Berry as the sole final authority for internal Collective project decisions. References identifying James as the owner/operator of The Collective remain unchanged. This precedence does not confer The Collective membership, company signatory authority, or legal/financial powers on Robbie.
 
-- The canonical project repository is `TheCollectiveMind364/Future-Endeavors`, branch `main`.
+- The canonical project repository is `TheCollectiveMind364/The-Collective`, branch `main`.
 - Existing records must be inspected before editing.
 - Update the appropriate existing file when one exists; create a new document only for a distinct subject or a missing project area.
 - Preserve decision history. Mark superseded information rather than silently presenting it as current.
@@ -84,7 +84,7 @@ Explicit authorization from at least one co-authority is required before:
 - Starting a project pilot or collecting sensitive data.
 - Changing project scope, governance, contributor authority, or core protocols.
 
-Where a decision would bind Future Endeavors LLC, create a legal or financial obligation, move company funds, enter a contract, or represent the company to a third party, this project authority alone is insufficient. The person acting must separately hold the required company authority under the LLC's governing documents and written delegations, and must obtain any professional, regulatory, counterparty, or other approval required by law.
+Where a decision would bind The Collective, create a legal or financial obligation, move company funds, enter a contract, or represent the company to a third party, this project authority alone is insufficient. The person acting must separately hold the required company authority under The Collective's governing documents and written delegations, and must obtain any professional, regulatory, counterparty, or other approval required by law.
 
 If either co-authority expressly objects to a consequential action, pause that action until the disagreement is resolved. No silence, informal conversation, AI recommendation, or previous approval for a different version or purpose constitutes approval.
 
