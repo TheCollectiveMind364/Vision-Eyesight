@@ -127,5 +127,5 @@ The reducer must be pure and deterministic. Add unit tests for:
 - **Physical hardware:** Ray-Ban Meta Gen 2 availability and test readiness remain to be confirmed.
 - **Android implementation:** continue design, source review, and test preparation; do not claim a build or hardware validation before it occurs.
 
-Issue: https://github.com/TheCollectiveMind364/Future-Endeavors/issues/7
+Issue: https://github.com/TheCollectiveMind364/The-Collective/issues/7
 Official sample: https://github.com/meta/meta-wearables-dat-android/tree/main/samples/CameraAccess
