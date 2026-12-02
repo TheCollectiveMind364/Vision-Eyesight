@@ -3,7 +3,7 @@
 **Project:** The Collective / Collective SI  
 **Repository nickname:** The Hive  
 **Equal project co-final authorities:** James Robert Berry and Robbie  
-**Future Endeavors LLC owner/operator:** James Robert Berry  
+**The Collective owner/operator:** James Robert Berry  
 **Decision recorded:** November 30, 2026  
 **Mode selected by James Robert Berry:** Adaptive  
 **Scope selected by James Robert Berry:** Affected  
