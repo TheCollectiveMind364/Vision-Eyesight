@@ -27,6 +27,19 @@ flowchart LR
 
 **Integration constraint:** use Meta's Wearables Device Access Toolkit (DAT) as the supported access path. Do not assume the glasses expose a direct camera stream to arbitrary third-party apps.
 
+## First-screen interaction
+
+The owner approved the initial app identity and button labels:
+
+- App display name: **Collective Vision**
+- Product identity: **Powered by The Hive**
+- Primary connection action: **Open Eyes**
+- Preview action: **Start Vision**
+- Pause action: **Pause Vision**
+- Session shutdown/disconnect action: **Close Eyes**
+
+These labels are documented in [the first-screen UI specification](FIRST_SCREEN_UI_SPEC.md). The specification defines state-aware behavior and privacy requirements; it is not an implemented UI.
+
 ## Official source to integrate
 
 - Sample overview and setup: https://github.com/meta/meta-wearables-dat-android/tree/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess
@@ -62,4 +75,4 @@ Meta's sample is the authoritative implementation reference for DAT calls. The K
 - No physical glasses have been paired or tested.
 - No live preview, upload, or AI request has been demonstrated.
 
-See [the full MVP specification](../../docs/collective_vision_android_mvp.md) and [the hardware handoff note](../../docs/collective_vision_hardware_handoff.md).
+See [the full MVP specification](../../docs/collective_vision_android_mvp.md), [the hardware handoff note](../../docs/collective_vision_hardware_handoff.md), and [the phone-side APK work plan](PHONE_SIDE_APK_WORK_PLAN.md).
