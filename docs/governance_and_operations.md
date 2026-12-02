@@ -1,6 +1,6 @@
 # The Collective — Governance and Operating Rules
 
-**Effective record date:** November 29, 2026  
+**Effective record date:** December 1, 2026  
 **Project:** The Collective / Collective SI  
 **Owner and Operator:** James Robert Berry
 
