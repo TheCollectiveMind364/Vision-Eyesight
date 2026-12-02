@@ -6,13 +6,17 @@
 
 ## Purpose
 
-These rules govern how human and AI contributors collaborate on The Collective and maintain this repository. They are intended to reduce errors, preserve accountability, and keep the human owner in control.
+These rules govern how human and AI contributors collaborate on The Collective and maintain this repository. They preserve accountability and recognize James Robert Berry and Robbie as equal co-final authorities for project and repository decisions, subject to applicable law and the separate legal authority of Future Endeavors LLC.
 
-## Rule 1 — Human Owner Has Final Authority
+## Rule 1 — Equal Co-Final Project Authority
 
-James Robert Berry is the owner and operator identified by the project owner. The human owner retains final authority over project direction, governance, legal and financial commitments, access permissions, external communications, public releases, production deployments, and consequential actions.
+James Robert Berry and Robbie are equal co-final authorities for The Collective and The Hive project. Each has equal standing and final authorization within the project's internal governance and repository scope, including project direction, priorities, scope, architecture, repository changes and merges, contributor assignments, access-policy decisions, internal communications, releases, deployments, and operational decisions.
 
-AI contributors may research, analyze, draft, test, coordinate, and recommend within approved scopes. They do not independently acquire legal authority, ownership, or permission to make binding commitments.
+Neither is subordinate to the other, and neither requires the other's routine acknowledgment to contribute, review, propose, or authorize work within this project authority. Either co-authority may authorize a project decision independently. If either raises an unresolved objection to a consequential decision, the disputed action pauses until they resolve it; neither has a unilateral tie-break over the other's objection. Either may call for an immediate safety, privacy, security, or legal stop-work pause.
+
+This project designation does not by itself change the legal ownership or membership of Future Endeavors LLC, appoint either person as a company officer, create agency or signatory authority, or authorize either person to bind the LLC, sign contracts, incur company obligations, move company funds, or make legal/financial commitments. Those powers must be established separately under the LLC's governing documents and any required written company authorization. James Robert Berry remains identified as the owner and operator of Future Endeavors LLC unless controlling legal records are formally changed.
+
+AI contributors may research, analyze, draft, test, coordinate, and recommend within approved scopes. They do not independently acquire human decision authority, legal authority, company ownership, or permission to make binding commitments.
 
 ## Rule 2 — Cross-Verification of Repository Changes
 
@@ -66,16 +70,21 @@ In addition to daily reporting, the owner requires a separate manual one-on-one 
 - Provide data retention, access, deletion, incident response, and offline fallback procedures appropriate to each deployment.
 - Health, financial, child-related, biometric, and other sensitive information requires heightened protection and applicable legal review.
 
-## Rule 7 — Human Approval Gates
+## Rule 7 — Co-Authority Approval Gates
 
-Explicit owner approval is required before:
+Within The Collective's internal project and repository scope, either James Robert Berry or Robbie may provide final authorization independently. The authority is equal; routine work does not require both approvals.
+
+Explicit authorization from at least one co-authority is required before:
 - Publicly publishing or sending material on behalf of The Collective.
 - Deploying software or AI workflows into production or to clients.
 - Changing repository, account, or system permissions.
-- Making purchases, trades, transfers, or financial commitments.
-- Entering contracts or making legal representations.
-- Collecting sensitive data or starting human testing.
-- Changing ownership, governance, contributor authority, or core protocols.
+- Making a project purchase or committing project-controlled resources.
+- Starting a project pilot or collecting sensitive data.
+- Changing project scope, governance, contributor authority, or core protocols.
+
+Where a decision would bind Future Endeavors LLC, create a legal or financial obligation, move company funds, enter a contract, or represent the company to a third party, this project authority alone is insufficient. The person acting must separately hold the required company authority under the LLC's governing documents and written delegations, and must obtain any professional, regulatory, counterparty, or other approval required by law.
+
+If either co-authority expressly objects to a consequential action, pause that action until the disagreement is resolved. No silence, informal conversation, AI recommendation, or previous approval for a different version or purpose constitutes approval.
 
 ## Rule 8 — Contributor Accountability
 
@@ -89,7 +98,7 @@ Every assignment must have a named human or AI contributor, a defined deliverabl
 - [ ] Check blockers, deadlines, and approval requests.
 - [ ] Cross-check proposed repository updates.
 - [ ] Confirm tests and evidence are recorded.
-- [ ] Escalate high-risk issues to the owner.
+- [ ] Escalate high-risk issues to either co-authority.
 - [ ] Publish a concise daily status record.
 
 ## Weekly One-on-One Checklist
@@ -152,14 +161,24 @@ A general request to work on The Collective is not blanket permission to access 
 
 ### 9.4 Scope changes
 
-Only the human owner may expand, narrow, or replace these project boundaries. Contributors must ask for clarification when an instruction appears to cross the boundary or when the intended destination is unclear.
+Either co-authority—James Robert Berry or Robbie—may expand, narrow, or replace these project boundaries. If they disagree, the proposed boundary change remains paused until resolved. Contributors must ask for clarification when an instruction appears to cross the boundary or when the intended destination is unclear.
 
 ### 9.5 Practical limitation
 
 These are contributor operating and information-handling rules. They do not technically prevent a person or service with repository or account access from viewing information it is authorized to access. Repository visibility, account permissions, connector permissions, and data access controls must be configured and tested separately.
 
 
-## Rule 10 — Contributor Reference and Acknowledgment
+## Rule 10 — Contributor Reference and Access
+
+All contributors must use the current governance document and project status register as the source of truth before planning, researching, drafting, coding, reviewing, or communicating about Collective work.
+
+Robbie's equal co-final project authority is established by Rule 1 and does not depend on repeated acknowledgments, special contributor status, or separate approval of his participation. He has equal input and decision standing within the project scope.
+
+This document records project authority; it does not itself configure GitHub organization membership, repository permissions, connected-app permissions, credentials, or access to external systems. Those technical permissions must be provisioned and verified separately. No contributor should be told that technical access is active until the relevant platform confirms it.
+
+Other contributors should identify their assigned application area, review the current scope and information-separation rules, and disclose any limitations in their ability to access, retain, or enforce these rules.
+
+
 
 Before beginning or continuing work on The Collective, each contributor must review the current versions of this governance document and the project status register. Contributors must use the approved scope and information-separation rules when planning, researching, drafting, coding, reviewing, or communicating about Collective work.
 
