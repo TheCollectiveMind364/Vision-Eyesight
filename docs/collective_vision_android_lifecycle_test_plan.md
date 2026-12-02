@@ -3,7 +3,7 @@
 **Status:** Test plan defined; execution blocked until a supported Android development workstation and project build are available.  
 **Target:** Ray-Ban Meta Gen 2 → Android phone → live camera preview.  
 **Implementation reference:** Meta's official Wearables DAT CameraAccess sample.  
-**Governance:** James Robert Berry retains final authority over scope, credentials, merges, spending, and deployment.
+**Governance:** James Robert Berry and Robbie hold equal co-final authority over internal project scope, repository decisions, and approvals. Company spending, legal commitments, and signatory authority remain subject to separate company authorization and applicable law.
 
 ## 1. Purpose and test boundary
 
