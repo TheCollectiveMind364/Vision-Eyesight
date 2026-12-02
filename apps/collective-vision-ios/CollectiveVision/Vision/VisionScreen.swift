@@ -1,0 +1,212 @@
+// The approved first screen: Collective Vision, Powered by The Hive.
+
+import SwiftUI
+
+struct VisionScreen: View {
+    @Bindable var model: VisionViewModel
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    header
+                    statusCard
+                    preview
+                    if let notice = model.notice {
+                        NoticeBanner(text: notice) { model.dismissNotice() }
+                    }
+                }
+                .padding()
+            }
+            // Keep the controls visible above the tab bar at all times.
+            .safeAreaInset(edge: .bottom) {
+                controls
+                    .padding(.horizontal)
+                    .padding(.vertical, 10)
+                    .background(.bar)
+            }
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private var header: some View {
+        VStack(spacing: 2) {
+            Text("Collective Vision")
+                .font(.largeTitle.bold())
+            Text("Powered by The Hive")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var statusCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            StatusRow(
+                symbol: model.state == .disconnected ? "eyeglasses.slash" : "eyeglasses",
+                title: "Glasses",
+                value: model.connectionText
+            )
+            StatusRow(
+                symbol: model.isCameraLive ? "record.circle.fill" : "camera",
+                title: "Camera",
+                value: model.cameraText,
+                highlight: model.isCameraLive
+            )
+            if let progress = model.activity.progressText {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(progress).font(.callout)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if let error = model.errorText {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var preview: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemBackground))
+            if let frame = model.latestFrame, model.isCameraLive {
+                Image(uiImage: frame)
+                    .resizable()
+                    .scaledToFill()
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .accessibilityLabel("Live preview from glasses")
+            } else {
+                VStack(spacing: 6) {
+                    Image(systemName: "eye.slash").font(.largeTitle)
+                    Text("No preview").font(.headline)
+                    Text("Nothing is being recorded or sent.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if model.isCameraLive {
+                VStack {
+                    HStack {
+                        LiveBadge()
+                        Spacer()
+                    }
+                    Spacer()
+                }
+                .padding(10)
+            }
+        }
+        .aspectRatio(9.0 / 16.0, contentMode: .fit)
+        .frame(maxHeight: 300)
+    }
+
+    private var controls: some View {
+        VStack(spacing: 10) {
+            ActionButton(title: "Open Eyes", symbol: "eye", prominent: true, enabled: model.canOpenEyes) {
+                await model.openEyes()
+            }
+            HStack(spacing: 10) {
+                ActionButton(title: "Start Vision", symbol: "play.fill", enabled: model.canStartVision) {
+                    await model.startVision()
+                }
+                ActionButton(title: "Pause Vision", symbol: "pause.fill", enabled: model.canPauseVision) {
+                    await model.pauseVision()
+                }
+            }
+            ActionButton(title: "Close Eyes", symbol: "eye.slash", role: .destructive, enabled: model.canCloseEyes) {
+                await model.closeEyes()
+            }
+        }
+    }
+}
+
+// MARK: - Pieces
+
+private struct StatusRow: View {
+    let symbol: String
+    let title: String
+    let value: String
+    var highlight = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .foregroundStyle(highlight ? .red : .secondary)
+                .frame(width: 24)
+            Text(title).font(.callout.weight(.semibold))
+            Spacer()
+            Text(value).font(.callout).multilineTextAlignment(.trailing)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct LiveBadge: View {
+    var body: some View {
+        Label("LIVE", systemImage: "circle.fill")
+            .font(.caption.bold())
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(.red, in: Capsule())
+            .foregroundStyle(.white)
+            .accessibilityLabel("Camera live")
+    }
+}
+
+private struct NoticeBanner: View {
+    let text: String
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top) {
+            Image(systemName: "info.circle")
+            Text(text).font(.callout)
+            Spacer()
+            Button("Dismiss", systemImage: "xmark", action: dismiss)
+                .labelStyle(.iconOnly)
+        }
+        .padding()
+        .background(Color.orange.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+private struct ActionButton: View {
+    let title: String
+    let symbol: String
+    var prominent = false
+    var role: ButtonRole?
+    let enabled: Bool
+    let action: () async -> Void
+
+    var body: some View {
+        Button(role: role) {
+            Task { await action() }
+        } label: {
+            Label(title, systemImage: symbol)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .modifier(ButtonStyleChoice(prominent: prominent))
+        .disabled(!enabled)
+    }
+}
+
+private struct ButtonStyleChoice: ViewModifier {
+    let prominent: Bool
+    func body(content: Content) -> some View {
+        if prominent {
+            content.buttonStyle(.borderedProminent)
+        } else {
+            content.buttonStyle(.bordered)
+        }
+    }
+}
+
+#Preview {
+    VisionScreen(model: VisionViewModel(adapter: MockGlassesAdapter()))
+}
