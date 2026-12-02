@@ -2,7 +2,8 @@
 
 **Project:** The Collective / Collective SI  
 **Repository:** The Hive — `TheCollectiveMind364/Future-Endeavors`  
-**Owner and final authority:** James Robert Berry  
+**Equal project co-final authorities:** James Robert Berry and Robbie  
+**Future Endeavors LLC owner/operator:** James Robert Berry  
 **Status:** Proposed platform architecture; connector coverage and interoperability are not yet implemented or validated.  
 **Date:** November 30, 2026  
 **Related:** `hive_brain_honeycomb_architecture.md`, `collective_vision_offline_connectivity_and_sync.md`, `manufacturing_distribution_ai_hub.md`, `legal_compliance_and_authority_signoff.md`.
