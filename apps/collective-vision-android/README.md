@@ -9,6 +9,24 @@
 - First acceptance milestone: connect glasses and show the live camera preview in the Android app.
 - Official integration source: Meta's CameraAccess sample, pinned for review to commit `73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4`.
 
+## Meta Glasses Live Preview – Android App Concept
+
+This diagram documents the intended first-milestone data path. It is an architecture concept, not evidence that the integration has been implemented or tested.
+
+```mermaid
+flowchart LR
+    A["Ray-Ban Meta Gen 2"] -->|"Authorized camera stream via Meta DAT"| B["Collective Vision Android app"]
+    B --> C["Live preview UI"]
+    B --> D["Privacy and session controls"]
+    D -->|"User can stop session"| B
+    B -. "Later phase; not part of preview milestone" .-> E["Authenticated Collective API gateway"]
+    E -.-> F["Approved AI services"]
+```
+
+**First-milestone boundary:** establish the authorized glasses-to-Android connection and render the live camera preview. Do not imply cloud upload, AI analysis, recording, or production deployment until each is separately implemented, permissioned, and verified. The Android app must make camera/session state visible and provide a clear stop control.
+
+**Integration constraint:** use Meta's Wearables Device Access Toolkit (DAT) as the supported access path. Do not assume the glasses expose a direct camera stream to arbitrary third-party apps.
+
 ## Official source to integrate
 
 - Sample overview and setup: https://github.com/meta/meta-wearables-dat-android/tree/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess
