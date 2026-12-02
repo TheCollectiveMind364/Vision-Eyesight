@@ -3,7 +3,7 @@
 **Project:** The Collective / Collective SI  
 **Repository nickname:** The Hive  
 **Equal project co-final authorities:** James Robert Berry and Robbie  
-**Future Endeavors LLC owner/operator:** James Robert Berry  
+**The Collective owner/operator:** James Robert Berry  
 **Status:** Concept architecture; not implemented or validated.
 
 ## 1. Vision
