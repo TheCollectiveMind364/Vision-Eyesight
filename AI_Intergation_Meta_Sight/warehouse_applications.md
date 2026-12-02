@@ -20,7 +20,7 @@ AI-assisted tools that improve safety, efficiency, and worker well-being in ware
 - Data collection must be necessary, proportionate, transparent, and lawfully authorized.
 - Do not use unvalidated AI in place of certified safety systems, equipment interlocks, or emergency procedures.
 - Every feature must have a clear, measurable benefit to workers or operators.
-- James Robert Berry remains owner/operator of Future Endeavors LLC; project naming, direction, and internal approvals are shared equally with Robbie as co-final project authority. This does not itself grant company signatory or legal authority.
+- James Robert Berry remains owner/operator of The Collective; project naming, direction, and internal approvals are shared equally with Robbie as co-final project authority. This does not itself grant company signatory or legal authority.
 - Maintain manual and offline procedures for critical workflows.
 
 ## Next Steps
