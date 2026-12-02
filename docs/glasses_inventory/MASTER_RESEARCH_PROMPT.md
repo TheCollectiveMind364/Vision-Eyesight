@@ -58,7 +58,7 @@ README.md; docs/governance_and_operations.md; docs/project_status_register.md; d
 - Be blunt. A well-argued "don't do this" or "return the glasses" is a valid answer.
 - Follow docs/governance_and_operations.md: AI output is a proposal until reviewed; never claim something was built, tested or deployed unless it was; never commit credentials; don't delete or overwrite other contributors' files. Add new files, or make small additive edits.
 - Write your result to docs/glasses_inventory/research/<ROUND>_<CONTRIBUTOR>.md with these headings: Summary (5 bullets max) / Recommendation / 1–10 answers / Sources / Open questions for the project co-authorities.
-- If you can commit, use a branch named <CONTRIBUTOR>/<ROUND>-glasses-research and open a pull request into main for James to approve. If you can't, return the full markdown so James can paste it in.
+- If you can commit, use a branch named <CONTRIBUTOR>/<ROUND>-glasses-research and open a pull request into main for review and final authorization by either project co-authority, James or Robbie. If you can't, return the full markdown so either co-authority can arrange the update.
 ```
 
 ---
