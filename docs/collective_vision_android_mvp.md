@@ -1,7 +1,8 @@
 # Collective Vision — Android MVP Build Specification
 
 **Project:** The Collective / Collective SI  
-**Owner / final authority:** James Robert Berry  
+**Equal project co-final authorities:** James Robert Berry and Robbie  
+**The Collective owner/operator:** James Robert Berry  
 **Initial hardware target:** Ray-Ban Meta Gen 2  
 **Host device:** Android phone (Motorola, Android 16 reported by owner)  
 **Status:** Build specification committed; application code, SDK registration, and device tests are not yet complete.  
@@ -170,9 +171,8 @@ Key requirements:
 
 ## 11. Contributor coordination — Robbie application work (November 30, 2026)
 
-- **Acknowledgment:** Robbie's planned contribution to the Collective Vision application work is recognized and welcomed.
-- **Our assigned workstream:** Continue the Android implementation path in this repository, using Kotlin and Meta's official Wearables Device Access Toolkit / CameraAccess sample. The Android MVP's first acceptance target remains a verified glasses-to-Android live camera preview.
-- **Robbie's workstream:** Robbie is expected to work on an Android or iPhone application version. The precise platform allocation and whether this is a parallel implementation, an iOS counterpart, or a shared/cross-platform contribution must be confirmed with Robbie before assigning overlapping code ownership.
+- **Project authority:** James Robert Berry and Robbie hold equal co-final authority over Collective Vision scope, architecture, repository decisions, reviews, and project approvals.
+- **Workstream coordination:** Android/iOS platform assignments and deliverables are coordinated between the co-authorities; workstream allocation does not reduce either person's project-wide authority.
 - **Coordination boundary:** Do not overwrite, merge, or treat unreviewed external work as adopted. Exchange implementation details through documented proposals or pull requests; cross-check SDK/API claims, security/privacy controls, build results, and compatibility before integration.
-- **Governance:** James Robert Berry retains final authority over scope changes, architecture decisions, repository merges, credentials, spending, and deployment. This acknowledgment does not imply that Robbie's implementation has been received, reviewed, or merged.
-- **Status:** Robbie's participation is acknowledged as planned; platform split, deliverables, branch/repository location, and schedule remain to be confirmed. Our Android workstream remains active.
+- **Approval boundary:** Either co-authority may authorize internal project decisions independently. An unresolved objection to a consequential action pauses that action. Company contracts, spending, legal commitments, and signatory authority remain subject to separate company authorization and applicable law.
+- **Status:** Robbie is a full project participant and equal co-final authority. No repeated acknowledgment is required. The Android workstream remains active.

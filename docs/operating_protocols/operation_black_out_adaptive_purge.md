@@ -2,10 +2,12 @@
 
 **Project:** The Collective / Collective SI  
 **Repository nickname:** The Hive  
-**Owner and final authority:** James Robert Berry  
+**Equal project co-final authorities:** James Robert Berry and Robbie  
+**The Collective owner/operator:** James Robert Berry  
 **Decision recorded:** November 30, 2026  
-**Owner-selected mode:** Adaptive  
-**Owner-selected scope:** Affected  
+**Mode selected by James Robert Berry:** Adaptive  
+**Scope selected by James Robert Berry:** Affected  
+**Current project authorization:** James Robert Berry and Robbie are equal co-final project authorities; either may authorize internal project actions within the policy, subject to required legal/company authority and the stop-work rule.  
 **Status:** Protocol design only; no automatic purge implementation or test is claimed.
 
 ## 1. Purpose and trigger

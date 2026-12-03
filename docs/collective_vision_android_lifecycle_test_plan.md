@@ -3,7 +3,7 @@
 **Status:** Test plan defined; execution blocked until a supported Android development workstation and project build are available.  
 **Target:** Ray-Ban Meta Gen 2 → Android phone → live camera preview.  
 **Implementation reference:** Meta's official Wearables DAT CameraAccess sample.  
-**Governance:** James Robert Berry retains final authority over scope, credentials, merges, spending, and deployment.
+**Governance:** James Robert Berry and Robbie hold equal co-final authority over internal project scope, repository decisions, and approvals. Company spending, legal commitments, and signatory authority remain subject to separate company authorization and applicable law.
 
 ## 1. Purpose and test boundary
 
@@ -127,5 +127,5 @@ The reducer must be pure and deterministic. Add unit tests for:
 - **Physical hardware:** Ray-Ban Meta Gen 2 availability and test readiness remain to be confirmed.
 - **Android implementation:** continue design, source review, and test preparation; do not claim a build or hardware validation before it occurs.
 
-Issue: https://github.com/TheCollectiveMind364/Future-Endeavors/issues/7
+Issue: https://github.com/TheCollectiveMind364/The-Collective/issues/7
 Official sample: https://github.com/meta/meta-wearables-dat-android/tree/main/samples/CameraAccess

@@ -1,13 +1,14 @@
 # The Collective — Project Status Register
 
-**Last consolidated:** November 29, 2026 (afternoon update)  
-**Repository:** `TheCollectiveMind364/Future-Endeavors`
+**Last consolidated:** December 1, 2026  
+**Repository:** `TheCollectiveMind364/The-Collective`
 
 This register separates verified facts from proposals and outstanding work. Status changes require evidence.
 
 ## Verified
 
-- The private repository `TheCollectiveMind364/Future-Endeavors` exists and uses the `main` default branch.
+- The private repository `TheCollectiveMind364/The-Collective` exists and uses the `main` default branch.
+- James Robert Berry confirms Robbie has full project access and input and has equal co-final authority for The Collective / The Hive project and repository decisions.
 - The connected ChatGPT GitHub integration listed the repository and reported admin, maintain, push, pull, and triage permissions.
 - **Grok (xAI) GitHub integration now has verified read and write access** to the repository (confirmed November 29, 2026 by successful file reads and creation of `docs/connection_flow_meta_glasses.md`).
 - Repository files were successfully read through the connected GitHub integrations.
@@ -201,6 +202,7 @@ A final branch-head read is performed after this inventory commit; consult the l
 
 ## November 30, 2026 — Collective Vision Contributor Coordination: Robbie
 
+<<<<<<< HEAD
 - **Acknowledged:** Robbie's planned contribution to the Collective Vision mobile application work is recognized.
 - **Our workstream:** Continue the Android/Kotlin implementation in this repository, with the first milestone unchanged: verify a glasses-to-Android live camera preview through Meta DAT.
 - **Robbie's workstream:** Robbie is expected to work on an Android or iPhone application version. The exact platform split (including whether Robbie is taking the iPhone/iOS track or contributing a parallel Android implementation) remains to be confirmed; no conflicting ownership is assumed.
@@ -217,3 +219,20 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Not done: Meta Wearables SDK not added; no physical glasses or physical iPhone tested; no Apple Developer team set.
 - Branch: `ai/claude/ios-collective-vision`. No existing information was changed.
 - Status: **Prototype running in simulator with simulated glasses. Real-device integration not started.**
+=======
+- **Project authority:** Robbie and James Robert Berry have equal co-final authority and input across The Collective / The Hive project and repository decisions. Either may authorize project decisions independently; unresolved objections to consequential actions pause the disputed action until resolved.
+- **Robbie's participation:** Robbie is a full project participant and co-authority, not a contributor whose project input or authorization is subordinate to James. No repeated acknowledgment is required.
+- **Workstream coordination:** The Android/iOS platform split and specific deliverables may still be coordinated between the co-authorities; this does not limit Robbie's project-wide decision authority.
+- **Review standard:** Code, official SDK/API compatibility, privacy/security controls, and reproducible build/test evidence must still be cross-checked. Equal authority does not waive technical review, security controls, or evidence requirements.
+- **Legal boundary:** The project co-authority designation does not itself grant The Collective membership, ownership, officer status, company signatory authority, or authority to bind The Collective. Separate legal/company authorization is required for those powers.
+- **Access and input:** James confirms Robbie has full project access and input. This governance update does not itself change GitHub account permissions or connected-system credentials.
+
+
+## December 1, 2026 — Equal Co-Final Project Authority
+
+- Updated: `docs/governance_and_operations.md`, `README.md`, `docs/legal_compliance_and_authority_signoff.md`, `docs/hive_brain_honeycomb_architecture.md`, `docs/collective_vision_android_mvp.md`, `docs/collective_vision_offline_connectivity_and_sync.md`, `docs/universal_venue_device_integration_architecture.md`, `docs/operating_protocols/operation_black_out_adaptive_purge.md`, `docs/collective_vision_android_lifecycle_test_plan.md`, `docs/glasses_inventory/MASTER_RESEARCH_PROMPT.md`, `docs/connection_flow_meta_glasses.md`, `docs/manufacturing_distribution_ai_hub.md`, `AI_Intergation_Meta_Sight/restaurants.md`, and `AI_Intergation_Meta_Sight/warehouse_applications.md` to reflect equal project co-final authority.
+- Either co-authority may authorize project decisions independently. An unresolved objection to a consequential action pauses that action until resolved; neither co-authority has a unilateral tie-break.
+- The designation does not itself change The Collective ownership, membership, officer status, company signatory authority, or legal/financial authority to bind The Collective. Those matters remain subject to controlling legal documents and separate written company authorization.
+- Robbie's participation and project-wide input do not depend on repeated acknowledgment. Actual GitHub and connected-system permissions remain a separate technical configuration and verification matter.
+- Status: **Governance policy updated by James Robert Berry's explicit direction; technical account permissions and any separate company-authority documents are not changed by this repository update.**
+>>>>>>> origin/main

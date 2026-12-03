@@ -1,7 +1,8 @@
 # Collective Vision — Offline Connectivity, Local Operation, and Recovery Sync
 
 **Project:** The Collective / Collective SI  
-**Owner and final authority:** James Robert Berry  
+**Equal project co-final authorities:** James Robert Berry and Robbie  
+**The Collective owner/operator:** James Robert Berry  
 **Status:** Proposed architecture; no offline behavior or transport fallback has been implemented or tested.  
 **Date:** November 30, 2026  
 **Related:** [Android MVP specification](collective_vision_android_mvp.md), [Hive Brain architecture](hive_brain_honeycomb_architecture.md), [Legal compliance and authority sign-off](legal_compliance_and_authority_signoff.md).
@@ -138,6 +139,6 @@ Run tests on the actual target Android phone, supported glasses, firmware, Meta 
 5. Test WAN-off behavior with physical glasses and the selected DAT SDK.
 6. Add local Wi-Fi gateway support only after the simpler phone-based architecture is measured.
 7. Add optional local AI only after hardware capacity, model license, privacy, and quality are reviewed.
-8. Require owner sign-off and any applicable legal/security review before a field pilot or production deployment.
+8. Require approval from either project co-authority and any applicable legal/security review before a field pilot or production deployment. Separate company signatory authority and external approvals remain required where applicable.
 
 **Current status:** Design only. No Bluetooth fallback, offline capture queue, local gateway, local AI, or automatic synchronization has been implemented or hardware-tested.
