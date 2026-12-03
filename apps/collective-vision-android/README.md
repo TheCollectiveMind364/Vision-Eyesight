@@ -1,52 +1,82 @@
-# Collective Vision — Android application foundation
+# Collective Vision — Android source scaffold
 
-**Status:** Native Android project and Hive Pulse first-screen foundation added. Build and test execution are not yet verified. Meta DAT integration and live preview are not implemented.
+**Status:** Native Android Gradle project and Hive Pulse Compose first-screen foundation added on feature/collective-vision-android-foundation; build and test verification pending. Meta DAT integration and live preview are not implemented.
 
-## App identity
+## Target and first milestone
 
-- Display name: **Collective Vision**
+- Initial hardware: Ray-Ban Meta Gen 2.
+- Phone bridge: Android.
+- First acceptance milestone: connect glasses and show the live camera preview in the Android app.
+- Official integration source: Meta's CameraAccess sample, pinned for review to commit `73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4`.
+
+## Meta Glasses Live Preview – Android App Concept
+
+This diagram documents the intended first-milestone data path. It is an architecture concept, not evidence that the integration has been implemented or tested.
+
+```mermaid
+flowchart LR
+    A["Ray-Ban Meta Gen 2"] -->|"Authorized camera stream via Meta DAT"| B["Collective Vision Android app"]
+    B --> C["Live preview UI"]
+    B --> D["Privacy and session controls"]
+    D -->|"User can stop session"| B
+    B -. "Later phase; not part of preview milestone" .-> E["Authenticated Collective API gateway"]
+    E -.-> F["Approved AI services"]
+```
+
+**First-milestone boundary:** establish the authorized glasses-to-Android connection and render the live camera preview. Do not imply cloud upload, AI analysis, recording, or production deployment until each is separately implemented, permissioned, and verified. The Android app must make camera/session state visible and provide a clear stop control.
+
+**Integration constraint:** use Meta's Wearables Device Access Toolkit (DAT) as the supported access path. Do not assume the glasses expose a direct camera stream to arbitrary third-party apps.
+
+## First-screen interaction
+
+The owner approved the initial app identity and button labels:
+
+- App display name: **Collective Vision**
 - Product identity: **Powered by The Hive**
-- Proposed application ID: com.collective.vision (verify availability and Meta registration requirements before release)
-- Android project: Kotlin, Jetpack Compose, Material 3
-- Initial hardware target: Ray-Ban Meta Gen 2 through Meta's supported Wearables Device Access Toolkit (DAT)
+- Primary connection action: **Open Eyes**
+- Preview action: **Start Vision**
+- Pause action: **Pause Vision**
+- Session shutdown/disconnect action: **Close Eyes**
 
-## What this branch adds
+These labels are documented in [the first-screen UI specification](FIRST_SCREEN_UI_SPEC.md). The specification defines state-aware behavior and privacy requirements; it is not an implemented UI.
 
-- Gradle Kotlin DSL project and app module configuration.
-- Minimal launcher manifest with no camera, microphone, network, or storage permissions.
-- Hive Pulse Compose screen with connection state, camera state, preview placeholder, Open Eyes, Start Vision, Pause Vision, Close Eyes, and a persistent Stop Vision control.
-- Existing provider-neutral session reducer retained unchanged.
-- Unit tests for the approved lifecycle, invalid transitions, and explicit failure state.
+## Android foundation added on the feature branch
 
-The screen intentionally does not simulate a successful connection or preview. Until a real adapter is integrated, Open Eyes reports that connection is unavailable and lifecycle controls remain disabled unless their required confirmed state exists. Stop Vision is always visible and becomes enabled only in a confirmed preview-active state.
+The Hive Pulse Compose screen includes device and camera status, Open Eyes, Start Vision, Pause Vision, Close Eyes, and an always-visible STOP VISION control. It does not simulate a connection or preview. The STOP control is enabled only when preview-active state is confirmed. No camera or microphone permission is declared in the foundation manifest.
 
-## Build configuration notes
+## Official source to integrate
 
-- Configured for Android Gradle Plugin 8.13.2, Kotlin 2.2.21, Java 17, and compile/target SDK 36.
-- minSdk 26 is provisional, not a confirmed Meta DAT compatibility claim. Recheck SDK and toolchain versions against the pinned official Meta CameraAccess sample before DAT integration.
-- The Gradle wrapper is not included; use a compatible installed Gradle toolchain or add the wrapper from a verified Android workstation.
-- No APK build, installation, unit-test run, Meta authorization, glasses pairing, or live preview is claimed.
+- Sample overview and setup: https://github.com/meta/meta-wearables-dat-android/tree/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess
+- Main activity: https://github.com/meta/meta-wearables-dat-android/blob/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess/app/src/main/java/com/meta/wearable/dat/externalsampleapps/cameraaccess/MainActivity.kt
+- Camera lifecycle implementation: https://github.com/meta/meta-wearables-dat-android/blob/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess/app/src/main/java/com/meta/wearable/dat/externalsampleapps/cameraaccess/camera/CameraViewModel.kt
+- Wearables registration/device management: https://github.com/meta/meta-wearables-dat-android/blob/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess/app/src/main/java/com/meta/wearable/dat/externalsampleapps/cameraaccess/wearables/WearablesViewModel.kt
 
-## Meta integration boundary
+Meta's sample is the authoritative implementation reference for DAT calls. The Kotlin file in this directory is original Collective session-state foundation code; it does not pretend to implement Meta's SDK or camera streaming.
 
-Use Meta's official sample as the source of truth for DAT APIs and lifecycle callbacks. Do not invent SDK calls or bypass Meta pairing/authorization. Add the adapter only after validating the current sample, SDK version, application registration requirements, and supported Android versions.
+## Developer setup
 
-- Meta CameraAccess sample: https://github.com/meta/meta-wearables-dat-android/tree/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess
-- Meta Wearables Developer Center: https://developers.meta.com/wearables/
-- Meta Wearables DAT guide: https://developers.meta.com/wearables/device-access-toolkit/
+1. An authorized person registers the application in the Meta Wearables Developer Center: https://developers.meta.com/wearables/
+2. Review the DAT guide: https://developers.meta.com/wearables/device-access-toolkit/
+3. Follow the current official sample prerequisites and build instructions.
+4. Store `mwdat_application_id` and `mwdat_client_token` only in local developer configuration (for example, ignored `local.properties`) or approved secret storage. Never commit credentials.
+5. Enable Developer Mode in the Meta AI app and follow Meta's supported registration/pairing flow.
 
-## Source layout
+## Planned source layout
 
-- app/src/main/java/com/collective/vision/MainActivity.kt — Compose first screen.
-- app/src/main/java/com/collective/vision/session/VisionSessionState.kt — provider-neutral lifecycle reducer.
-- app/src/test/java/com/collective/vision/session/VisionSessionStateTest.kt — reducer unit tests.
-- app/src/main/AndroidManifest.xml — launcher app manifest.
+- `app/src/main/java/com/collective/vision/session/` — provider-neutral session state and transitions.
+- `app/src/main/java/com/collective/vision/device/meta/` — Meta DAT adapter, to be implemented from the pinned official sample.
+- `app/src/main/java/com/collective/vision/camera/` — preview and capture UI.
+- `app/src/main/java/com/collective/vision/privacy/` — consent, visible camera/transmission state, and stop controls.
+- `app/src/main/java/com/collective/vision/network/` — later authenticated API gateway client.
+- `app/src/test/` — state-transition tests.
 
-## Security and privacy
+## Not yet implemented or verified
 
-- No credentials or signing material belong in the repository.
-- No camera/microphone permission is declared until a feature requires it and its consent flow is implemented.
-- No recording, audio, cloud upload, AI analysis, or background capture is included.
-- A UI foundation is not evidence of DAT authorization, camera access, or device compatibility.
+- Gradle project and app-module configuration are now present on the feature branch; no build has yet been verified.
+- No Meta DAT calls are implemented in the Collective source scaffold.
+- No app has been built or installed; reducer unit-test source has been added but has not been run.
+- No developer application credentials have been created or stored.
+- No physical glasses have been paired or tested.
+- No live preview, upload, or AI request has been demonstrated.
 
-See FIRST_SCREEN_UI_SPEC.md, SESSION_STATE_TEST_MATRIX.md, and PHONE_SIDE_APK_WORK_PLAN.md.
+See [the full MVP specification](../../docs/collective_vision_android_mvp.md), [the hardware handoff note](../../docs/collective_vision_hardware_handoff.md), and [the phone-side APK work plan](PHONE_SIDE_APK_WORK_PLAN.md).
