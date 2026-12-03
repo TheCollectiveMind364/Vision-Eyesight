@@ -202,6 +202,24 @@ A final branch-head read is performed after this inventory commit; consult the l
 
 ## November 30, 2026 — Collective Vision Contributor Coordination: Robbie
 
+<<<<<<< HEAD
+- **Acknowledged:** Robbie's planned contribution to the Collective Vision mobile application work is recognized.
+- **Our workstream:** Continue the Android/Kotlin implementation in this repository, with the first milestone unchanged: verify a glasses-to-Android live camera preview through Meta DAT.
+- **Robbie's workstream:** Robbie is expected to work on an Android or iPhone application version. The exact platform split (including whether Robbie is taking the iPhone/iOS track or contributing a parallel Android implementation) remains to be confirmed; no conflicting ownership is assumed.
+- **Coordination:** External changes are proposals until reviewed. Use documented handoffs or pull requests; cross-check code, official SDK/API compatibility, privacy/security controls, and reproducible build/test evidence before integration.
+- **Authority:** James Robert Berry retains final approval over architecture, scope, merges, credentials, spending, and deployment. This acknowledgment is not acceptance of unreviewed code and does not claim that Robbie's work has been delivered or merged.
+- **Status:** **Contribution acknowledged; platform allocation and deliverables pending confirmation. Android workstream remains active.**
+
+## December 1, 2026 — Collective Vision iOS app shell (Claude)
+
+- Added: `apps/collective-vision-ios/`, a native SwiftUI iPhone app following the iOS-first decision in `docs/ios_dat_setup.md`.
+- Implements the owner-approved first screen from `apps/collective-vision-android/FIRST_SCREEN_UI_SPEC.md` (Open Eyes, Start Vision, Pause Vision, Close Eyes; Powered by The Hive) against simulated glasses, behind a `GlassesAdapter` boundary where Meta's SDK will plug in.
+- Adds a four-tab layout (Vision, Count, Purchases, Review) matching the first experiment in the food operations direction. Only Vision is built; the others are labeled "Not built yet."
+- Verified: built with Xcode 27.2; 13 automated tests passed on the iOS 27.2 iPhone 17 simulator; the Open Eyes → Start Vision → Close Eyes cycle was checked by hand in the simulator.
+- Not done: Meta Wearables SDK not added; no physical glasses or physical iPhone tested; no Apple Developer team set.
+- Branch: `ai/claude/ios-collective-vision`. No existing information was changed.
+- Status: **Prototype running in simulator with simulated glasses. Real-device integration not started.**
+=======
 - **Project authority:** Robbie and James Robert Berry have equal co-final authority and input across The Collective / The Hive project and repository decisions. Either may authorize project decisions independently; unresolved objections to consequential actions pause the disputed action until resolved.
 - **Robbie's participation:** Robbie is a full project participant and co-authority, not a contributor whose project input or authorization is subordinate to James. No repeated acknowledgment is required.
 - **Workstream coordination:** The Android/iOS platform split and specific deliverables may still be coordinated between the co-authorities; this does not limit Robbie's project-wide decision authority.
@@ -217,3 +235,4 @@ A final branch-head read is performed after this inventory commit; consult the l
 - The designation does not itself change The Collective ownership, membership, officer status, company signatory authority, or legal/financial authority to bind The Collective. Those matters remain subject to controlling legal documents and separate written company authorization.
 - Robbie's participation and project-wide input do not depend on repeated acknowledgment. Actual GitHub and connected-system permissions remain a separate technical configuration and verification matter.
 - Status: **Governance policy updated by James Robert Berry's explicit direction; technical account permissions and any separate company-authority documents are not changed by this repository update.**
+>>>>>>> origin/main

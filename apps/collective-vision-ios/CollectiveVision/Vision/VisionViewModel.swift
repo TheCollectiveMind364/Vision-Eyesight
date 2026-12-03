@@ -1,0 +1,173 @@
+// Drives the first screen: Open Eyes, Start Vision, Pause Vision, Close Eyes.
+// Behavior follows apps/collective-vision-android/FIRST_SCREEN_UI_SPEC.md.
+// The screen state only changes after the adapter confirms each step.
+
+import SwiftUI
+
+@MainActor
+@Observable
+final class VisionViewModel {
+    enum Activity: Equatable {
+        case idle, connecting, starting, pausing, closing
+
+        var progressText: String? {
+            switch self {
+            case .idle: return nil
+            case .connecting: return "Opening eyes…"
+            case .starting: return "Starting vision…"
+            case .pausing: return "Pausing vision…"
+            case .closing: return "Closing session…"
+            }
+        }
+    }
+
+    private(set) var state: VisionSessionState = .disconnected
+    private(set) var activity: Activity = .idle
+    /// A non-blocking notice, e.g. a failed connect. The state above stays truthful.
+    private(set) var notice: String?
+    private(set) var latestFrame: UIImage?
+
+    /// Where teardown stopped if Close Eyes failed partway, so a retry resumes safely.
+    private var cleanupFrom: VisionSessionState?
+
+    private let adapter: GlassesAdapter
+
+    init(adapter: GlassesAdapter) {
+        self.adapter = adapter
+        adapter.onFrame = { [weak self] frame in
+            guard let self, self.state == .previewActive else { return }
+            self.latestFrame = frame
+        }
+    }
+
+    // MARK: - What the screen shows
+
+    var connectionText: String {
+        switch state {
+        case .disconnected: return "Disconnected"
+        case .connected: return "Connected"
+        case .sessionActive: return "Connected · session active"
+        case .previewActive: return "Connected · live preview active"
+        case .failed: return "Needs attention"
+        }
+    }
+
+    var isCameraLive: Bool { state == .previewActive }
+
+    var cameraText: String {
+        isCameraLive ? "Camera live — preview running" : "Camera inactive — no preview running"
+    }
+
+    var errorText: String? {
+        if case .failed(let message) = state { return message }
+        return nil
+    }
+
+    var canOpenEyes: Bool { activity == .idle && state == .disconnected }
+    var canStartVision: Bool { activity == .idle && (state == .connected || state == .sessionActive) }
+    var canPauseVision: Bool { activity == .idle && state == .previewActive }
+    var canCloseEyes: Bool {
+        guard activity == .idle else { return false }
+        switch state {
+        case .disconnected: return false
+        case .connected, .sessionActive, .previewActive, .failed: return true
+        }
+    }
+
+    // MARK: - Actions
+
+    func openEyes() async {
+        guard canOpenEyes else { return }
+        notice = nil
+        activity = .connecting
+        defer { activity = .idle }
+        do {
+            try await adapter.connect()
+            apply(.deviceConnected)
+        } catch {
+            notice = message(for: error, fallback: .deviceUnavailable)
+        }
+    }
+
+    func startVision() async {
+        guard canStartVision else { return }
+        notice = nil
+        activity = .starting
+        defer { activity = .idle }
+        do {
+            if state == .connected {
+                try await adapter.startSession()
+                apply(.sessionStarted)
+            }
+            try await adapter.startPreview()
+            apply(.previewStarted)
+        } catch {
+            // The device is still connected, so say so rather than showing a false error state.
+            notice = message(for: error, fallback: .previewFailed)
+        }
+    }
+
+    func pauseVision() async {
+        guard canPauseVision else { return }
+        notice = nil
+        activity = .pausing
+        defer { activity = .idle }
+        do {
+            try await adapter.stopPreview()
+            apply(.previewStopped)
+            latestFrame = nil
+        } catch {
+            notice = "Couldn't pause vision. Try again or Close Eyes."
+        }
+    }
+
+    /// Ordered teardown: stop preview, end session, then disconnect.
+    func closeEyes() async {
+        guard canCloseEyes else { return }
+        notice = nil
+        activity = .closing
+        defer { activity = .idle }
+
+        var step: VisionSessionState
+        if case .failed = state {
+            step = cleanupFrom ?? .connected
+            state = step
+        } else {
+            step = state
+        }
+
+        do {
+            if step == .previewActive {
+                try await adapter.stopPreview()
+                apply(.previewStopped)
+                latestFrame = nil
+                step = .sessionActive
+            }
+            if step == .sessionActive {
+                try await adapter.endSession()
+                apply(.sessionEnded)
+                step = .connected
+            }
+            if step == .connected {
+                try await adapter.disconnect()
+                apply(.deviceDisconnected)
+            }
+            cleanupFrom = nil
+        } catch {
+            cleanupFrom = step
+            apply(.operationFailed(message: GlassesAdapterError.teardownFailed.userMessage))
+        }
+    }
+
+    func dismissNotice() { notice = nil }
+
+    // MARK: - Helpers
+
+    private func apply(_ event: VisionSessionEvent) {
+        state = reduceVisionSession(state, event)
+    }
+
+    private func message(for error: Error, fallback: GlassesAdapterError) -> String {
+        (error as? GlassesAdapterError)?.userMessage ?? fallback.userMessage
+    }
+}
