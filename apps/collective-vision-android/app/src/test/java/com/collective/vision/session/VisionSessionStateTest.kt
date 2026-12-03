@@ -1,0 +1,53 @@
+package com.collective.vision.session
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class VisionSessionStateTest {
+    @Test
+    fun followsApprovedLifecycleInOrder() {
+        var state: VisionSessionState = VisionSessionState.Disconnected
+        state = reduceVisionSession(state, VisionSessionEvent.DeviceConnected)
+        assertEquals(VisionSessionState.Connected, state)
+        state = reduceVisionSession(state, VisionSessionEvent.SessionStarted)
+        assertEquals(VisionSessionState.SessionActive, state)
+        state = reduceVisionSession(state, VisionSessionEvent.PreviewStarted)
+        assertEquals(VisionSessionState.PreviewActive, state)
+        state = reduceVisionSession(state, VisionSessionEvent.PreviewStopped)
+        assertEquals(VisionSessionState.SessionActive, state)
+        state = reduceVisionSession(state, VisionSessionEvent.SessionEnded)
+        assertEquals(VisionSessionState.Connected, state)
+        state = reduceVisionSession(state, VisionSessionEvent.DeviceDisconnected)
+        assertEquals(VisionSessionState.Disconnected, state)
+    }
+
+    @Test
+    fun invalidTransitionsLeaveStateUnchanged() {
+        val cases = listOf(
+            VisionSessionState.Disconnected to VisionSessionEvent.SessionStarted,
+            VisionSessionState.Disconnected to VisionSessionEvent.PreviewStarted,
+            VisionSessionState.Connected to VisionSessionEvent.PreviewStarted,
+            VisionSessionState.Connected to VisionSessionEvent.SessionEnded,
+            VisionSessionState.SessionActive to VisionSessionEvent.DeviceDisconnected,
+            VisionSessionState.SessionActive to VisionSessionEvent.PreviewStopped,
+            VisionSessionState.PreviewActive to VisionSessionEvent.SessionStarted,
+            VisionSessionState.PreviewActive to VisionSessionEvent.SessionEnded,
+            VisionSessionState.PreviewActive to VisionSessionEvent.DeviceDisconnected,
+            VisionSessionState.Disconnected to VisionSessionEvent.DeviceDisconnected
+        )
+        cases.forEach { (initial, event) ->
+            assertEquals(initial, reduceVisionSession(initial, event))
+        }
+    }
+
+    @Test
+    fun operationFailureIsExplicit() {
+        assertEquals(
+            VisionSessionState.Failed("Device unavailable"),
+            reduceVisionSession(
+                VisionSessionState.Connected,
+                VisionSessionEvent.OperationFailed("Device unavailable")
+            )
+        )
+    }
+}
