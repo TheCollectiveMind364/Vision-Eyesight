@@ -1,20 +1,24 @@
 # Collective Vision — Session State Test Matrix
 
-**Purpose:** Define repeatable tests for the Kotlin reducer and eventual Meta DAT adapter.
+**Purpose:** Turn the approved first-screen lifecycle into explicit, repeatable tests for the Kotlin reducer and the eventual Meta DAT adapter.
 
-**Status:** Reducer unit-test source has been added. Tests have not yet been executed; do not treat this matrix as passed.
+**Status:** Reducer unit-test source has been added on the feature branch. Tests have not yet been executed; do not treat this matrix as passed.
 
-## State model
+## State model under test
 
-- Disconnected
-- Connected
-- SessionActive
-- PreviewActive
-- Failed(message)
+The current provider-neutral reducer defines these states:
 
-Intended lifecycle: Disconnected → Connected → SessionActive → PreviewActive → SessionActive → Connected → Disconnected.
+- `Disconnected`
+- `Connected`
+- `SessionActive`
+- `PreviewActive`
+- `Failed(message)`
 
-## Positive transitions
+The intended successful lifecycle is:
+
+`Disconnected → Connected → SessionActive → PreviewActive → SessionActive → Connected → Disconnected`
+
+## Required positive transition tests
 
 | Starting state | Event | Expected state |
 |---|---|---|
@@ -26,11 +30,11 @@ Intended lifecycle: Disconnected → Connected → SessionActive → PreviewActi
 | Connected | DeviceDisconnected | Disconnected |
 | Any defined state | OperationFailed(message) | Failed(message) |
 
-The test source asserts exact state equality for the complete lifecycle and explicit failure state.
+Each positive test should assert exact state equality, not only a display label.
 
-## Invalid transitions
+## Required invalid-transition tests
 
-Invalid lifecycle events must leave the current state unchanged:
+Invalid lifecycle events must leave the current state unchanged. At minimum, test:
 
 - Disconnected + SessionStarted
 - Disconnected + PreviewStarted
@@ -43,26 +47,40 @@ Invalid lifecycle events must leave the current state unchanged:
 - PreviewActive + DeviceDisconnected
 - Disconnected + DeviceDisconnected
 
-The test source includes these cases. They protect ordered teardown: stop preview, end session, then disconnect.
+These tests protect the required teardown order: stop preview, end session, then disconnect.
 
-## Remaining adapter/UI tests
+## Failure and recovery cases requiring an explicit adapter/UI decision
 
-- Preserve confirmed device/session/preview facts separately from errors where required.
-- Define cleanup-pending behavior after failure.
-- Test safe retry versus full teardown/reconnect.
-- Prevent late callbacks from an old session changing a newer session.
-- Ignore or surface duplicate and out-of-order SDK callbacks.
-- Add fake-DAT adapter tests for success, denial, unavailable device, timeout, duplicate callbacks, and teardown failure.
-- Test MockDeviceKit separately from physical Ray-Ban Meta Gen 2 hardware.
+The current reducer moves to `Failed(message)` on an operation failure, but it does not define recovery transitions out of `Failed`. Before implementation, specify and test:
 
-## Build and evidence
+1. Whether a failed operation preserves the last confirmed connection/session/preview facts separately from the error.
+2. How cleanup is requested after failure, and how the UI distinguishes cleanup pending from confirmed disconnection.
+3. Which failures may be retried safely and which require a full teardown/reconnect.
+4. How a late callback from an old session is prevented from changing the state of a newer session.
+5. How duplicate or out-of-order SDK callbacks are ignored or surfaced.
 
-When a verified Android toolchain is available:
-- Run ./gradlew testDebugUnitTest and record the exact result.
-- Build the debug APK and record checksum and package metadata.
-- Record commit SHA, build variant, Android version, DAT SDK version, test device, and test result.
+Do not solve these cases by optimistically displaying Connected, Preview active, or Disconnected.
+
+## UI acceptance checks
+
+- App launch shows Disconnected and camera inactive.
+- Open Eyes starts connection only; it never starts preview.
+- Start Vision is enabled only after connection and session are confirmed.
+- Preview-active state is visibly and accessibly indicated.
+- Pause Vision stops frame delivery, not merely the display surface.
+- Close Eyes performs stop-preview → end-session → disconnect.
+- A teardown error remains visible until the SDK confirms the resulting state.
+- No audio, recording, cloud upload, AI analysis, or background capture occurs in this first milestone.
+
+## Execution requirements
+
+- Reducer unit-test source is present under app/src/test; run it once a verified Android toolchain is available.
+- Run unit tests and record the exact Gradle task and result.
+- Add adapter tests with a fake DAT boundary for success, denial, unavailable device, timeout, duplicate callbacks, and teardown failure.
+- Run MockDeviceKit tests separately from physical Ray-Ban Meta Gen 2 tests.
+- Record commit SHA, app/build variant, Android version, DAT SDK version, test device, and test result.
 - Never label this specification as passed until tests have actually run.
 
 ## Current boundary
 
-The project foundation and Compose first screen are present in this branch. No Gradle wrapper, Meta DAT adapter, app build, installed APK, physical pairing, or live preview is claimed.
+The Gradle project, launcher manifest, Compose first screen, and reducer unit-test source are present on the feature branch. No Gradle wrapper, Meta DAT adapter, app build, installed APK, physical glasses pairing, or live preview is claimed. The first build milestone is a verified build and test run, followed by validation of Meta's unmodified CameraAccess sample.
