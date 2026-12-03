@@ -5,9 +5,10 @@
 ## Current Status
 
 - iOS app shell (PR #10) is **merged** and running in the simulator.
-- App is usable on simulator (white screen issue resolved).
+- App is usable on simulator.
 - Apple Personal Team ID obtained: `P6BXM952TY`
 - Meta Wearables Developer Center app registration completed with Team ID.
+- **Meta DAT Swift package added** (`https://github.com/meta/meta-wearables-dat-ios`) and project still builds/runs cleanly.
 - Platform split confirmed:
   - Robbie → iOS (Mac + iPhone + glasses)
   - James → Android
@@ -24,7 +25,7 @@
 
 1. Install app on physical iPhone.
 2. Enable Developer Mode in Meta AI app once glasses arrive (~Dec 22).
-3. Add Meta DAT Swift package and test registration flow.
+3. Wire registration + handleUrl callback and test with Mock Device Kit, then physical glasses.
 4. Run first glasses connection test.
 
 ## Related
