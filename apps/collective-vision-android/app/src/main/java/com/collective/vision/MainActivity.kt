@@ -67,7 +67,7 @@ private fun CollectiveVisionScreen() {
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 24.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -135,7 +135,6 @@ private fun CollectiveVisionScreen() {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Text(statusMessage, Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
             }
-            Spacer(Modifier.weight(1f))
             Text(
                 "Privacy first • No recording • No microphone • No upload",
                 style = MaterialTheme.typography.labelSmall,
