@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
     private var deviceCount by mutableStateOf(0)
     private var sessionUiState by mutableStateOf(VisionSessionUiState.Disconnected)
     private var previewActive by mutableStateOf(false)
+    private var cameraStreamState: StreamState? = null
     private var cameraLabel by mutableStateOf("Camera inactive — no preview running")
     private var statusMessage by mutableStateOf("Grant Bluetooth access to initialize the Meta Wearables connection.")
     private var previewBitmap by mutableStateOf<Bitmap?>(null)
@@ -208,6 +209,7 @@ class MainActivity : ComponentActivity() {
                             sessionUiState = VisionSessionUiState.Disconnected
                             previewActive = false
                             cameraLabel = "Camera inactive — no preview running"
+                            cameraStreamState = state
                             previewBitmap = null
                             frameJob?.cancel()
                             streamStateJob?.cancel()
@@ -266,7 +268,7 @@ class MainActivity : ComponentActivity() {
             statusMessage = "The glasses session is not active. Reconnect before starting preview."
             return
         }
-        if (streamStateJob?.isActive == true && cameraLabel == "Camera preview active") return
+        if (streamStateJob?.isActive == true && cameraStreamState == StreamState.STREAMING) return
 
         statusMessage = "Requesting the glasses camera stream…"
         activeSession.addCamera(
@@ -277,22 +279,37 @@ class MainActivity : ComponentActivity() {
             streamStateJob?.cancel()
             streamStateJob = lifecycleScope.launch {
                 var streamWasActive = false
+                var streamWasStopping = false
                 stream.state.collect { state ->
+                    cameraStreamState = state
                     when (state) {
                         StreamState.STREAMING -> {
+                            streamWasStopping = false
                             streamWasActive = true
+                            previewActive = true
                             previewActive = true
                             cameraLabel = "Camera preview active"
                             statusMessage = "Live glasses preview is running on this phone."
                         }
                         StreamState.PAUSED -> {
+                            streamWasStopping = false
+                            previewActive = false
                             cameraLabel = "Camera paused by device"
                             statusMessage = "The glasses paused the stream. It may resume from the device."
                         }
-                        StreamState.STARTING, StreamState.STARTED -> cameraLabel = "Starting camera preview…"
-                        StreamState.STOPPING -> cameraLabel = "Stopping camera preview…"
+                        StreamState.STARTING, StreamState.STARTED -> {
+                            streamWasStopping = false
+                            previewActive = false
+                            cameraLabel = "Starting camera preview…"
+                        }
+                        StreamState.STOPPING -> {
+                            streamWasStopping = true
+                            previewActive = false
+                            cameraLabel = "Stopping camera preview…"
+                        }
                         StreamState.STOPPED, StreamState.CLOSED -> {
-                            val wasStopping = cameraLabel == "Stopping camera preview…"
+                            previewActive = false
+                            val wasStopping = streamWasStopping
                             cameraLabel = "Camera inactive — no preview running"
                             previewBitmap = null
                             if ((streamWasActive || wasStopping) && currentCamera?.stream === stream) {
@@ -334,6 +351,7 @@ class MainActivity : ComponentActivity() {
             }
             stream.start().onFailure { error, _ ->
                 camera.close()
+                cameraStreamState = null
                 if (currentCamera === camera) currentCamera = null
                 statusMessage = "The glasses camera could not start. Check camera permission and device availability."
                 previewActive = false
@@ -342,6 +360,7 @@ class MainActivity : ComponentActivity() {
         }.onFailure { error, _ ->
             statusMessage = "Could not open the glasses camera. Check camera permission and device availability."
             previewActive = false
+            cameraStreamState = null
             cameraLabel = "Camera inactive — no preview running"
         }
     }
@@ -402,6 +421,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         frameJob?.cancel()
+        cameraStreamState = null
         streamStateJob?.cancel()
         sessionStateJob?.cancel()
         sessionErrorJob?.cancel()
