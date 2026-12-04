@@ -27,7 +27,7 @@ The application ID is configured in Gradle; confirm it matches the app registrat
 - Stops the preview when the app moves to the background.
 - Shows connection/session state separately from camera-preview state.
 
-The preview uses the SDK's default decoded YUV frame path (`compressVideo` is not enabled). The current conversion assumes planar YUV 4:2:0. Validate the frame layout, color, rotation, and performance against MockDevice and supported glasses before accepting live preview as complete.
+The preview uses the SDK's default decoded YUV frame path (`compressVideo` is not enabled). The converter currently assumes tightly packed planar I420 (Y, U, V), validates that the buffer length is exactly `width * height * 3 / 2`, and rejects other lengths rather than displaying a potentially corrupted frame. Meta's public Android guidance documents decoded YUV data but does not specify the plane layout or row/pixel strides. Confirm I420 layout, color, rotation, and performance against MockDevice and supported glasses before accepting live preview as complete.
 
 ## Privacy boundary
 
@@ -54,11 +54,13 @@ The DAT Android SDK is published to Maven Central. The official SDK repository a
 
 ## Build and verification
 
-The GitHub Actions workflow runs:
+The GitHub Actions workflow currently installs Gradle 8.13 and runs:
 
 ```bash
 gradle -p apps/collective-vision-android testDebugUnitTest assembleDebug
 ```
+
+A committed Gradle wrapper is still a follow-up task so local and CI builds can use the project's pinned Gradle distribution.
 
 It uploads `collective-vision-debug-apk` only when the build and tests succeed. A successful CI build verifies compilation and the configured unit tests; it does not prove installation, Meta registration, glasses pairing, or a working camera preview.
 
