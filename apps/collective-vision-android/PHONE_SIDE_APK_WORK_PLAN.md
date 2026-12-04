@@ -74,7 +74,7 @@ When a verified APK is available:
 
 The repository contains a complete Gradle Android app module, launcher manifest, Meta DAT 1.1.0 dependencies, registration/session/camera-stream integration, a pinned Gradle 8.13 wrapper, and a GitHub Actions workflow. CI uses `./gradlew testDebugUnitTest assembleDebug` and uploads a debug APK only after success. Workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and produced the current-head debug APK artifact.
 
-The owner's phone can review and install a verified APK; CI supplies the Android build toolchain. Meta app credentials belong only in the ignored local `apps/collective-vision-android/local.properties` file or approved secret storage, never in commits or logs.
+The owner's phone can review and install a verified APK; CI supplies the Android build toolchain. For Developer Mode, Meta requires `mwdat_application_id=0` and `mwdat_client_token=0`; the Gradle defaults now supply these values. For a registered app, keep the actual credentials only in the ignored local `apps/collective-vision-android/local.properties` file or approved secret storage, never in commits or logs.
 
 ## Security and release gates
 
