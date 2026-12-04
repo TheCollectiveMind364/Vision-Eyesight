@@ -94,6 +94,10 @@ class MainActivity : ComponentActivity() {
     private val wearablePermissionLauncher =
         registerForActivityResult(Wearables.RequestPermissionContract()) { result ->
             val permission = result.getOrDefault(PermissionStatus.Denied)
+            if (!cameraStartGuard.isHeld) {
+                // STOP may have been pressed while the Meta AI permission prompt was open.
+                return@registerForActivityResult
+            }
             if (permission == PermissionStatus.Granted) {
                 startCameraStream()
             } else {
@@ -264,11 +268,13 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             Wearables.checkPermissionStatus(Permission.CAMERA)
                 .onSuccess { permission ->
-                    if (permission == PermissionStatus.Granted) {
-                        startCameraStream()
-                    } else {
-                        statusMessage = "Camera access must be approved in the Meta AI app before preview can start."
-                        wearablePermissionLauncher.launch(Permission.CAMERA)
+                    if (cameraStartGuard.isHeld) {
+                        if (permission == PermissionStatus.Granted) {
+                            startCameraStream()
+                        } else {
+                            statusMessage = "Camera access must be approved in the Meta AI app before preview can start."
+                            wearablePermissionLauncher.launch(Permission.CAMERA)
+                        }
                     }
                 }
                 .onFailure { error, _ ->
@@ -280,6 +286,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startCameraStream() {
+        if (!cameraStartGuard.isHeld) return
         val activeSession = session
         if (activeSession == null || activeSession.state.value != DeviceSessionState.STARTED) {
             finishCameraStart()
@@ -297,6 +304,14 @@ class MainActivity : ComponentActivity() {
         activeSession.addCamera(
             StreamConfiguration(videoQuality = VideoQuality.LOW, frameRate = 15),
         ).onSuccess { camera ->
+            if (!cameraStartGuard.isHeld ||
+                session !== activeSession ||
+                activeSession.state.value != DeviceSessionState.STARTED
+            ) {
+                camera.close()
+                finishCameraStart()
+                return@onSuccess
+            }
             currentCamera = camera
             val stream = camera.stream
             streamStateJob?.cancel()
@@ -410,7 +425,10 @@ class MainActivity : ComponentActivity() {
         }
         val currentCameraField = currentCamera
         if (currentCameraField == null) {
-            statusMessage = "No live preview is active."
+            // Also cancels a permission check or Meta AI permission prompt that has not
+            // produced a camera object yet. Late callbacks check the guard before starting.
+            finishCameraStart()
+            statusMessage = "Camera startup cancelled. No live preview is active."
             return
         }
         statusMessage = "Stopping camera frames…"
