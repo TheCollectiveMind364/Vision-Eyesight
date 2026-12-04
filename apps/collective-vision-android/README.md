@@ -1,6 +1,6 @@
 # Collective Vision — Android app
 
-**Status:** The Android app and Meta Wearables Device Access Toolkit (DAT) 1.1.0 integration are implemented on `feature/collective-vision-android-foundation`. CI run #39 passed on commit `7ee4c6c`; the pinned Gradle 8.13 wrapper is now committed and the updated wrapper-based CI workflow is awaiting its first run. MockDevice and physical-glasses validation remain outstanding.
+**Status:** The Android app and Meta Wearables Device Access Toolkit (DAT) 1.1.0 integration are implemented on `feature/collective-vision-android-foundation`. The committed Gradle 8.13 wrapper is used by CI. Workflow run #40 passed on the exact current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and uploaded a debug APK. MockDevice and physical-glasses validation remain outstanding.
 
 ## First milestone
 
@@ -67,11 +67,11 @@ The committed Gradle wrapper pins Gradle 8.13 and verifies the distribution chec
 
 The CI job supplies empty `mwdat_application_id` and `mwdat_client_token` placeholders when no local `local.properties` exists. Such a debug APK is intended for Meta Developer Mode testing; registered-app credentials must be configured privately. A successful CI build verifies compilation and the configured unit tests; it does not prove installation, Meta registration, glasses pairing, or a working camera preview.
 
-See PR #13's commit-specific workflow runs for verification. Do not use an APK from an older commit as proof of a newer PR head.
+Workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and uploaded the corresponding debug APK. Use only artifacts built from the exact commit being tested.
 
 ## Remaining acceptance work
 
-- [ ] Current wrapper-based PR head completes CI build and unit tests and uploads its APK.
+- [x] Current wrapper-based PR head completes CI build and unit tests and uploads its APK.
 - [ ] Install the current-head debug APK on a supported Android phone.
 - [ ] Validate registration and session lifecycle with Meta MockDevice.
 - [ ] Validate camera permission and preview with supported Ray-Ban Meta glasses.

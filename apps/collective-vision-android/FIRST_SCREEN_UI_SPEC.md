@@ -1,6 +1,6 @@
 # Collective Vision — First-Screen UI and Interaction Specification
 
-**Status:** Owner-approved behavior; Compose screen and Meta Wearables DAT registration/session/camera-stream integration are implemented on the feature branch. CI and device/runtime verification remain pending.
+**Status:** Owner-approved behavior; Compose screen and Meta Wearables DAT registration/session/camera-stream integration are implemented on the feature branch. The committed Gradle 8.13 wrapper and wrapper-based CI are verified: workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131`. Device/runtime verification remains pending.
 **App display name:** Collective Vision
 **Product identity:** Powered by The Hive
 **Android application ID:** `com.collective.vision` (configured in Gradle; Meta Developer Center registration match still requires confirmation)
@@ -68,7 +68,7 @@ Do not expose tokens, internal stack traces, personal data, or raw SDK diagnosti
 
 ## 7. Implementation boundary and handoff
 
-The Gradle project, Compose screen, Meta DAT 1.1.0 registration/session/camera flow, and decoded YUV preview path are present on the feature branch. Earlier integration commits passed CI and produced a debug APK; the current PR head still needs its own CI result. MockDevice and physical-glasses validation remain outstanding. Preview conversion assumes planar YUV 4:2:0 and must be checked against real frames.
+The Gradle project, Compose screen, Meta DAT 1.1.0 registration/session/camera flow, decoded YUV preview path, and checksum-pinned Gradle 8.13 wrapper are present on the feature branch. Workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and uploaded a debug APK. MockDevice and physical-glasses validation remain outstanding. Preview conversion assumes planar YUV 4:2:0 and must be checked against real frames.
 
 ## 8. Acceptance checks for the first screen
 

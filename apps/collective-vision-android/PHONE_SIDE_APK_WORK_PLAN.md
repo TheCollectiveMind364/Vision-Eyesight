@@ -2,7 +2,7 @@
 
 **Purpose:** Keep development moving from the owner's Android phone while Android/Meta device validation is handled by an assigned tester when credentials or hardware are available.
 
-**Scope:** Build and validate the Android companion app and its installable APK path. The feature branch contains the Gradle project, Compose screen, and Meta Wearables DAT integration. CI has passed on earlier integration commits; the latest recorded PR-head run was cancelled before checkout and provides no build/test result.
+**Scope:** Build and validate the Android companion app and its installable APK path. The feature branch contains the Gradle project, Compose screen, Meta Wearables DAT integration, and a committed Gradle 8.13 wrapper. Workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and uploaded a debug APK. Device-level acceptance remains outstanding.
 
 ## Ownership split
 
@@ -72,7 +72,7 @@ When a verified APK is available:
 
 ## APK build path and current limitation
 
-The repository now contains a complete Gradle Android app module, launcher manifest, Meta DAT 1.1.0 dependencies, registration/session/camera-stream integration, and a GitHub Actions workflow. The workflow runs `testDebugUnitTest assembleDebug` and uploads a debug APK only after success. An earlier DAT integration commit passed CI and produced a debug APK artifact. The latest recorded PR-head run was cancelled before checkout and produced no APK; use only an artifact built from the exact current head after a successful run.
+The repository contains a complete Gradle Android app module, launcher manifest, Meta DAT 1.1.0 dependencies, registration/session/camera-stream integration, a pinned Gradle 8.13 wrapper, and a GitHub Actions workflow. CI uses `./gradlew testDebugUnitTest assembleDebug` and uploads a debug APK only after success. Workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and produced the current-head debug APK artifact.
 
 The owner's phone can review and install a verified APK; CI supplies the Android build toolchain. Meta app credentials belong only in the ignored local `apps/collective-vision-android/local.properties` file or approved secret storage, never in commits or logs.
 
@@ -89,7 +89,7 @@ The owner's phone can review and install a verified APK; CI supplies the Android
 
 ## Android / glasses validation checklist
 
-- [ ] Confirm CI build and unit-test result for the current PR head.
+- [x] Confirm CI build and unit-test result for the current PR head.
 - [ ] Configure Developer Mode or valid app credentials privately; do not send secrets in chat or commit them.
 - [ ] Install the verified debug APK and report commit SHA, package ID, version, and result.
 - [ ] Test registration/session lifecycle with Meta MockDevice.
@@ -98,4 +98,4 @@ The owner's phone can review and install a verified APK; CI supplies the Android
 
 ## Current status
 
-**The Android app and Meta DAT integration are present on feature/collective-vision-android-foundation and submitted for review.** Earlier DAT integration commits passed CI and produced a debug APK. The latest recorded PR-head CI run was cancelled before checkout; a successful run for the updated head is still required. Installation, Meta MockDevice validation, and physical-glasses validation remain outstanding.
+**The Android app and Meta DAT integration are present on feature/collective-vision-android-foundation and submitted for review.** Workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131`, and a debug APK was uploaded. Installation, Meta MockDevice validation, and physical-glasses validation remain outstanding.

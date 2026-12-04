@@ -2,11 +2,11 @@
 
 **Purpose:** Keep the provider-neutral reducer tests and Meta DAT adapter/runtime acceptance checks explicit and repeatable.
 
-**Status:** Reducer unit-test source and the DAT registration/session/camera-stream path are present. Earlier integration commits passed the configured CI unit-test/build job. The latest recorded PR-head run was cancelled before checkout, so it provides no build or test result. Device-level acceptance tests are not yet performed.
+**Status:** Reducer unit-test source and the DAT registration/session/camera-stream path are present. The committed Gradle 8.13 wrapper is used by CI. Workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and uploaded a debug APK. Device-level acceptance tests are not yet performed.
 
 ## State model under test
 
-The provider-neutral reducer test model defines these states. The live Android screen currently observes Meta SDK registration, `DeviceSessionState`, and `StreamState` directly; the reducer remains separately tested as a provider-neutral lifecycle contract.
+The provider-neutral reducer test model defines these states. The live Android screen observes Meta SDK registration, `DeviceSessionState`, and `StreamState` directly; the reducer remains separately tested as a provider-neutral lifecycle contract.
 
 - `Disconnected`
 - `Connected`
@@ -29,8 +29,9 @@ The intended successful lifecycle is:
 | SessionActive | SessionEnded | Connected |
 | Connected | DeviceDisconnected | Disconnected |
 | Any defined state | OperationFailed(message) | Failed(message) |
+| Failed(message) | ResetAfterFailure | Disconnected |
 
-Each positive test should assert exact state equality, not only a display label.
+Each positive test should assert exact state equality, not only a display label. The current reducer tests cover the ordered lifecycle, explicit failure, reset-after-failure, reset no-op on healthy states, and invalid transitions.
 
 ## Required invalid-transition tests
 
@@ -51,7 +52,9 @@ These tests protect the required teardown order: stop preview, end session, then
 
 ## Failure and recovery cases requiring an explicit adapter/UI decision
 
-The current reducer moves to `Failed(message)` on an operation failure, but it does not define recovery transitions out of `Failed`. Before implementation, specify and test:
+The provider-neutral reducer explicitly supports `ResetAfterFailure` from `Failed(message)` to `Disconnected`. It intentionally does not reset a healthy state. The reducer remains a provider-neutral contract; the live Android screen currently maps DAT session states directly to `VisionSessionUiState`.
+
+Before relying on recovery behavior in the DAT adapter, specify and test:
 
 1. Whether a failed operation preserves the last confirmed connection/session/preview facts separately from the error.
 2. How cleanup is requested after failure, and how the UI distinguishes cleanup pending from confirmed disconnection.
@@ -74,13 +77,13 @@ Do not solve these cases by optimistically displaying Connected, Preview active,
 
 ## Execution requirements
 
-- Reducer unit-test source is present under app/src/test. The CI job runs `gradle -p apps/collective-vision-android testDebugUnitTest assembleDebug`.
-- Earlier integration commit `cf82abf31d2ba555201ce928a1fac61e678bf4e8` passed the configured build/test job and uploaded a debug APK (workflow run 47265554231). The latest recorded PR-head run (workflow run 47277241899) was cancelled during checkout; no APK was produced. A successful run for the current PR head is required before its artifact is considered current.
+- Reducer unit-test source is present under app/src/test. CI runs `./gradlew testDebugUnitTest assembleDebug` from `apps/collective-vision-android/`.
+- Workflow run #40 passed the configured build/test job on exact current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and uploaded the matching debug APK.
 - Add adapter tests with a fake DAT boundary for success, denial, unavailable device, timeout, duplicate callbacks, and teardown failure.
 - Run Meta MockDevice tests separately from physical Ray-Ban Meta Gen 2 tests.
 - Record commit SHA, app/build variant, Android version, DAT SDK version, test device, and test result.
-- Never label this specification as passed until tests have actually run.
+- Never label device acceptance as passed until tests have actually run.
 
 ## Current boundary
 
-The Gradle project, launcher manifest, Compose first screen, Meta DAT 1.1.0 registration/session/camera-stream path, and reducer unit-test source are present on the feature branch. Earlier CI runs passed and produced an APK for an earlier commit; the latest recorded PR-head CI run was cancelled before checkout, and all device-level tests remain outstanding. No installed APK, MockDevice test, physical-glasses pairing, or successful live preview is claimed.
+The Gradle project, launcher manifest, Compose first screen, Meta DAT 1.1.0 registration/session/camera-stream path, reducer unit-test source, and pinned Gradle 8.13 wrapper are present on the feature branch. CI run #40 passed and produced a debug APK for the exact current PR head. Installation, MockDevice testing, physical-glasses pairing, and successful live preview remain outstanding.
