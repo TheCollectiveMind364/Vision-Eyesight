@@ -236,7 +236,7 @@ class MainActivity : ComponentActivity() {
             created.start()
         }.onFailure { error, _ ->
             startPreviewAfterSessionStarts = false
-            sessionUiState = VisionSessionUiState.Failed("Could not connect to glasses")
+            sessionUiState = VisionSessionUiState.Failed
             statusMessage = "Could not connect to the glasses. Check that they are nearby, powered on, and available."
         }
     }
