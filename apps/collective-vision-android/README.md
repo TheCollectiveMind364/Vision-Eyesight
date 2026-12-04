@@ -34,7 +34,7 @@ The preview uses the SDK's default decoded YUV frame path (`compressVideo` is no
 
 This milestone does not implement photo capture, video recording, microphone/audio, cloud upload, AI processing, or background capture. The preview is user-started and stopped when the app backgrounds. The manifest declares Android CAMERA permission to match Meta's official CameraAccess integration setup. It also declares INTERNET because Meta's official CameraAccess sample lists it among the permissions required by the DAT SDK; this app itself does not upload preview frames or add cloud processing. The app does not invoke the phone camera or request phone-camera access at runtime; camera authorization for the glasses is handled through the DAT permission flow in Meta AI. RECORD_AUDIO is not declared or requested.
 
-The manifest registers an app-specific `collectivevision://` callback scheme, following the official sample's app-specific deep-link pattern. The actual Meta registration callback should still be verified during app authorization testing.
+The manifest registers an app-specific `collectivevision://` callback scheme, matching the official CameraAccess sample's intent-filter pattern (the sample uses its own `cameraaccess://` scheme and does not add an app-level `onNewIntent` handler). This app likewise does not add an unverified callback handler; confirm the real registered-app authorization round trip on MockDevice and supported glasses before treating deep-link behavior as accepted.
 
 ## Developer setup
 
