@@ -137,16 +137,23 @@ class MainActivity : ComponentActivity() {
         if (sdkReady) return
         try {
             Wearables.initialize(this)
-            sdkReady = true
-            statusMessage = "Meta Wearables is ready. Choose Open Eyes to authorize this app in Meta AI."
-            lifecycleScope.launch {
-                Wearables.registrationState.collect { state ->
-                    registered = state.name == "REGISTERED" || state.name == "UNREGISTERING"
+                .onSuccess {
+                    sdkReady = true
+                    statusMessage = "Meta Wearables is ready. Choose Open Eyes to authorize this app in Meta AI."
+                    lifecycleScope.launch {
+                        Wearables.registrationState.collect { state ->
+                            registered = state.name == "REGISTERED" || state.name == "UNREGISTERING"
+                        }
+                    }
+                    lifecycleScope.launch {
+                        Wearables.devices.collect { devices -> deviceCount = devices.size }
+                    }
                 }
-            }
-            lifecycleScope.launch {
-                Wearables.devices.collect { devices -> deviceCount = devices.size }
-            }
+                .onFailure { _, _ ->
+                    sdkReady = false
+                    registered = false
+                    statusMessage = "Could not initialize Meta Wearables. Check the app setup and try again."
+                }
         } catch (error: Exception) {
             statusMessage = "Could not initialize Meta Wearables. Check the app setup and try again."
         }
