@@ -34,9 +34,11 @@ internal object I420FrameConverter {
                 val u = (bytes[uStart + chromaRow + column / 2].toInt() and 0xff) - 128
                 val v = (bytes[vStart + chromaRow + column / 2].toInt() and 0xff) - 128
                 val luminance = y.coerceAtLeast(0) * 1192
-                val red = ((luminance + 1634 * v) shr 10).coerceIn(0, 255)
-                val green = ((luminance - 833 * v - 400 * u) shr 10).coerceIn(0, 255)
-                val blue = ((luminance + 2066 * u) shr 10).coerceIn(0, 255)
+                // Round to the nearest 8-bit channel value; without the half-step offset,
+                // nominal full-range white (Y=235, U=V=128) truncates to 254.
+                val red = ((luminance + 1634 * v + 512) shr 10).coerceIn(0, 255)
+                val green = ((luminance - 833 * v - 400 * u + 512) shr 10).coerceIn(0, 255)
+                val blue = ((luminance + 2066 * u + 512) shr 10).coerceIn(0, 255)
                 pixels[row * width + column] =
                     (0xff shl 24) or (red shl 16) or (green shl 8) or blue
             }
