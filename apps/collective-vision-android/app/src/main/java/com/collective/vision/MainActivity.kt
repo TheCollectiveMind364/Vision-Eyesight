@@ -221,6 +221,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestCameraPermissionAndStart() {
+        cameraLabel = "Checking glasses camera permission…"
         lifecycleScope.launch {
             Wearables.checkPermissionStatus(Permission.CAMERA)
                 .onSuccess { permission ->
@@ -232,6 +233,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 .onFailure { error, _ ->
+                    cameraLabel = "Camera inactive — no preview running"
                     statusMessage = "Could not check glasses camera permission: ${error.description}"
                 }
         }
@@ -253,9 +255,11 @@ class MainActivity : ComponentActivity() {
             val stream = camera.stream
             streamStateJob?.cancel()
             streamStateJob = lifecycleScope.launch {
+                var streamWasActive = false
                 stream.state.collect { state ->
                     when (state) {
                         StreamState.STREAMING -> {
+                            streamWasActive = true
                             cameraLabel = "Camera preview active"
                             statusMessage = "Live glasses preview is running on this phone."
                         }
@@ -268,6 +272,13 @@ class MainActivity : ComponentActivity() {
                         StreamState.STOPPED, StreamState.CLOSED -> {
                             cameraLabel = "Camera inactive — no preview running"
                             previewBitmap = null
+                            if (streamWasActive && currentCamera?.stream === stream) {
+                                currentCamera?.close()
+                                currentCamera = null
+                                if (session?.state?.value == DeviceSessionState.STARTED) {
+                                    statusMessage = "Preview stopped. The glasses session remains connected."
+                                }
+                            }
                         }
                         else -> Unit
                     }
@@ -321,19 +332,6 @@ class MainActivity : ComponentActivity() {
         statusMessage = "Stopping camera frames…"
         currentCameraField.stop()
         frameJob?.cancel()
-        lifecycleScope.launch {
-            currentCameraField.stream.state.collect { state ->
-                if (state == StreamState.STOPPED || state == StreamState.CLOSED) {
-                    currentCameraField.close()
-                    currentCamera = null
-                    streamStateJob?.cancel()
-                    cameraLabel = "Camera inactive — no preview running"
-                    previewBitmap = null
-                    statusMessage = "Preview stopped. The glasses session remains connected."
-                    return@collect
-                }
-            }
-        }
     }
 
     private var currentCamera: com.meta.wearable.dat.camera.Camera? = null
@@ -474,7 +472,7 @@ private fun CollectiveVisionScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
                         onClick = onStartVision,
-                        enabled = registered && !isPreviewActive && sessionLabel != "Connecting",
+                        enabled = registered && !isPreviewActive && cameraLabel == "Camera inactive — no preview running" && sessionLabel != "Connecting",
                         modifier = Modifier.weight(1f).height(52.dp),
                     ) { Text("Start Vision") }
                     OutlinedButton(
