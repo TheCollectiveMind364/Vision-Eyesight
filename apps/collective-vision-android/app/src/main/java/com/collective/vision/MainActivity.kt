@@ -206,7 +206,6 @@ class MainActivity : ComponentActivity() {
                         DeviceSessionState.STOPPED -> {
                             sessionUiState = VisionSessionUiState.Disconnected
                             previewActive = false
-                            previewActive = false
                             cameraLabel = "Camera inactive — no preview running"
                             previewBitmap = null
                             frameJob?.cancel()
