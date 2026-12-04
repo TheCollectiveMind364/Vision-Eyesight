@@ -2,7 +2,7 @@
 
 **Purpose:** Keep development moving from the owner's Android phone while Android/Meta device validation is handled by an assigned tester when credentials or hardware are available.
 
-**Scope:** Build and validate the Android companion app and its installable APK path. The feature branch now contains the Gradle project, Hive Pulse Compose screen, and Meta Wearables DAT integration. APK/build verification is still pending.
+**Scope:** Build and validate the Android companion app and its installable APK path. The feature branch contains the Gradle project, Compose screen, and Meta Wearables DAT integration. CI has passed on earlier integration commits; the latest PR head still needs its own completed run.
 
 ## Ownership split
 
@@ -37,17 +37,16 @@ Record the actual Android device model, Android version, security patch level, a
 
 **Output:** Confirmed test-phone profile.
 
-### P2 — Lock the first app screen
-Proposed minimum screen:
-- App title: Collective Vision
-- Connection state: Disconnected / Connected / Session active / Preview active / Error
-- Primary action: Connect
-- Session action: Start session / End session
-- Preview action: Start preview / Stop preview
-- Persistent, obvious Stop control while preview is active
-- Short privacy note: camera preview starts only after explicit user action; no automatic upload or recording in this milestone
+### P2 — First screen implemented
+The owner-approved first screen is implemented with these controls:
+- App title: Collective Vision; product identity: Powered by The Hive
+- **Open Eyes** — Meta AI authorization/registration
+- **Start Vision** — create the glasses session and start preview after camera permission
+- **Pause Vision** — stop the camera capability while retaining the session
+- **Close Eyes** — end the session and request unregistration
+- Always-visible **STOP VISION** control, enabled only when preview is confirmed active
 
-**Output:** Owner-approved screen and control labels.
+**Output:** Compose screen and DAT lifecycle integration on the feature branch; device behavior still requires validation.
 
 ### P3 — Lock the APK identity
 Prepare, but do not silently finalize, these values:
@@ -73,7 +72,7 @@ When a verified APK is available:
 
 ## APK build path and current limitation
 
-The repository now contains a complete Gradle Android app module, launcher manifest, Meta DAT 1.1.0 dependencies, registration/session/camera-stream integration, and a GitHub Actions workflow. The workflow runs `testDebugUnitTest assembleDebug` and uploads a debug APK only after success. The DAT integration build is currently awaiting CI verification, so no installable APK is claimed yet.
+The repository now contains a complete Gradle Android app module, launcher manifest, Meta DAT 1.1.0 dependencies, registration/session/camera-stream integration, and a GitHub Actions workflow. The workflow runs `testDebugUnitTest assembleDebug` and uploads a debug APK only after success. An earlier DAT integration commit passed CI and produced a debug APK artifact. The current PR head has a separate build/test run in progress; use only an artifact built from the exact current head for installation.
 
 The owner's phone can review and install a verified APK; CI supplies the Android build toolchain. Meta app credentials belong only in the ignored local `apps/collective-vision-android/local.properties` file or approved secret storage, never in commits or logs.
 
@@ -88,7 +87,7 @@ The owner's phone can review and install a verified APK; CI supplies the Android
 - MockDeviceKit success and physical-glasses success must be recorded as different test results.
 - The owner retains final approval for scope, credentials, signing, distribution, spending, and deployment.
 
-## Robbie handoff checklist
+## Android / glasses validation checklist
 
 - [ ] Confirm CI build and unit-test result for the current PR head.
 - [ ] Configure Developer Mode or valid app credentials privately; do not send secrets in chat or commit them.
@@ -99,4 +98,4 @@ The owner's phone can review and install a verified APK; CI supplies the Android
 
 ## Current status
 
-**The Android app and Meta DAT integration are present on feature/collective-vision-android-foundation and submitted for review.** The current CI build/test run is pending; APK installation, Meta MockDevice validation, and physical-glasses validation remain outstanding. No successful DAT-integrated build, passing test, or device test is claimed by this document.
+**The Android app and Meta DAT integration are present on feature/collective-vision-android-foundation and submitted for review.** Earlier DAT integration commits passed CI and produced a debug APK. The current PR head's CI run is still pending; installation, Meta MockDevice validation, and physical-glasses validation remain outstanding.
