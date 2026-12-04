@@ -336,7 +336,12 @@ class MainActivity : ComponentActivity() {
         try {
             currentCameraField.stop()
         } catch (error: Exception) {
-            statusMessage = "The camera did not stop cleanly. Use Close Eyes to end the glasses session."
+            statusMessage = "Camera stop failed. Ending the device session for safety."
+            try {
+                activeSession.stop()
+            } catch (sessionError: Exception) {
+                statusMessage = "Camera and session shutdown failed. Close the app and retry before using the glasses again."
+            }
             return
         }
         frameJob?.cancel()
