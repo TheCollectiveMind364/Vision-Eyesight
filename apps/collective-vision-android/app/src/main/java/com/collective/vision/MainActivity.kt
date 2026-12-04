@@ -67,6 +67,8 @@ class MainActivity : ComponentActivity() {
     private var deviceCount by mutableStateOf(0)
     private var sessionUiState by mutableStateOf(VisionSessionUiState.Disconnected)
     private var previewActive by mutableStateOf(false)
+    private var cameraStartInProgress by mutableStateOf(false)
+    private val cameraStartGuard = CameraStartGuard()
     private var cameraStreamState: StreamState? = null
     private var cameraLabel by mutableStateOf("Camera inactive — no preview running")
     private var statusMessage by mutableStateOf("Grant Bluetooth access to initialize the Meta Wearables connection.")
@@ -95,6 +97,7 @@ class MainActivity : ComponentActivity() {
             if (permission == PermissionStatus.Granted) {
                 startCameraStream()
             } else {
+                finishCameraStart()
                 cameraLabel = "Camera inactive — no preview running"
                 statusMessage = "Camera access was not granted in the Meta AI app. No preview is running."
             }
@@ -110,6 +113,7 @@ class MainActivity : ComponentActivity() {
                     deviceCount = deviceCount,
                     sessionUiState = sessionUiState,
                     previewActive = previewActive,
+                    cameraStartInProgress = cameraStartInProgress,
                     cameraLabel = cameraLabel,
                     statusMessage = statusMessage,
                     previewBitmap = previewBitmap,
@@ -224,6 +228,7 @@ class MainActivity : ComponentActivity() {
                             cameraStreamState = null
                             currentCamera?.close()
                             currentCamera = null
+                            finishCameraStart()
                             session = null
                             if (closeAfterSessionStops) {
                                 closeAfterSessionStops = false
@@ -253,6 +258,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestCameraPermissionAndStart() {
+        if (!cameraStartGuard.tryAcquire()) return
+        cameraStartInProgress = true
         cameraLabel = "Checking glasses camera permission…"
         lifecycleScope.launch {
             Wearables.checkPermissionStatus(Permission.CAMERA)
@@ -265,6 +272,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 .onFailure { error, _ ->
+                    finishCameraStart()
                     cameraLabel = "Camera inactive — no preview running"
                     statusMessage = "Could not verify camera permission. Check the Meta AI app authorization and try again."
                 }
@@ -274,10 +282,16 @@ class MainActivity : ComponentActivity() {
     private fun startCameraStream() {
         val activeSession = session
         if (activeSession == null || activeSession.state.value != DeviceSessionState.STARTED) {
+            finishCameraStart()
             statusMessage = "The glasses session is not active. Reconnect before starting preview."
             return
         }
-        if (streamStateJob?.isActive == true && cameraStreamState == StreamState.STREAMING) return
+        if (currentCamera != null ||
+            (streamStateJob?.isActive == true && cameraStreamState == StreamState.STREAMING)
+        ) {
+            finishCameraStart()
+            return
+        }
 
         statusMessage = "Requesting the glasses camera stream…"
         activeSession.addCamera(
@@ -296,6 +310,7 @@ class MainActivity : ComponentActivity() {
                             streamWasStopping = false
                             streamWasActive = true
                             previewActive = true
+                            finishCameraStart()
                             cameraLabel = "Camera preview active"
                             statusMessage = "Live glasses preview is running on this phone."
                         }
@@ -317,6 +332,7 @@ class MainActivity : ComponentActivity() {
                         }
                         StreamState.STOPPED, StreamState.CLOSED -> {
                             previewActive = false
+                            finishCameraStart()
                             val wasStopping = streamWasStopping
                             cameraLabel = "Camera inactive — no preview running"
                             previewBitmap = null
@@ -365,6 +381,7 @@ class MainActivity : ComponentActivity() {
                 streamStateJob?.cancel()
                 streamStateJob = null
                 camera.close()
+                finishCameraStart()
                 cameraStreamState = null
                 if (currentCamera === camera) currentCamera = null
                 statusMessage = "The glasses camera could not start. Check camera permission and device availability."
@@ -372,11 +389,17 @@ class MainActivity : ComponentActivity() {
                 cameraLabel = "Camera inactive — no preview running"
             }
         }.onFailure { error, _ ->
+            finishCameraStart()
             statusMessage = "Could not open the glasses camera. Check camera permission and device availability."
             previewActive = false
             cameraStreamState = null
             cameraLabel = "Camera inactive — no preview running"
         }
+    }
+
+    private fun finishCameraStart() {
+        cameraStartGuard.release()
+        cameraStartInProgress = false
     }
 
     private fun pauseVision() {
@@ -395,6 +418,7 @@ class MainActivity : ComponentActivity() {
         previewBitmap = null
         frameJob?.cancel()
         frameJob = null
+        finishCameraStart()
         try {
             currentCameraField.stop()
         } catch (error: Exception) {
@@ -422,6 +446,7 @@ class MainActivity : ComponentActivity() {
         previewBitmap = null
         frameJob?.cancel()
         frameJob = null
+        finishCameraStart()
         try {
             currentCamera?.stop()
             activeSession.stop()
@@ -446,6 +471,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         frameJob?.cancel()
+        finishCameraStart()
         cameraStreamState = null
         streamStateJob?.cancel()
         sessionStateJob?.cancel()
@@ -464,6 +490,7 @@ private fun CollectiveVisionScreen(
     deviceCount: Int,
     sessionUiState: VisionSessionUiState,
     previewActive: Boolean,
+    cameraStartInProgress: Boolean,
     cameraLabel: String,
     statusMessage: String,
     previewBitmap: Bitmap?,
@@ -539,7 +566,7 @@ private fun CollectiveVisionScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
                         onClick = onStartVision,
-                        enabled = registered && !isPreviewActive && sessionUiState in setOf(VisionSessionUiState.Disconnected, VisionSessionUiState.Active, VisionSessionUiState.Failed),
+                        enabled = registered && !isPreviewActive && !cameraStartInProgress && sessionUiState in setOf(VisionSessionUiState.Disconnected, VisionSessionUiState.Active, VisionSessionUiState.Failed),
                         modifier = Modifier.weight(1f).height(52.dp),
                     ) { Text("Start Vision") }
                     OutlinedButton(
