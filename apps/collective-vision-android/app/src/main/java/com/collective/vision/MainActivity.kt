@@ -517,7 +517,7 @@ private fun CollectiveVisionScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
                         onClick = onStartVision,
-                        enabled = registered && !isPreviewActive && sessionUiState in setOf(VisionSessionUiState.Disconnected, VisionSessionUiState.Active),
+                        enabled = registered && !isPreviewActive && sessionUiState in setOf(VisionSessionUiState.Disconnected, VisionSessionUiState.Active, VisionSessionUiState.Failed),
                         modifier = Modifier.weight(1f).height(52.dp),
                     ) { Text("Start Vision") }
                     OutlinedButton(
