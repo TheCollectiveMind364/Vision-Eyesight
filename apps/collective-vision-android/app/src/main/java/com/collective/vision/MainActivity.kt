@@ -287,7 +287,6 @@ class MainActivity : ComponentActivity() {
                             streamWasStopping = false
                             streamWasActive = true
                             previewActive = true
-                            previewActive = true
                             cameraLabel = "Camera preview active"
                             statusMessage = "Live glasses preview is running on this phone."
                         }
