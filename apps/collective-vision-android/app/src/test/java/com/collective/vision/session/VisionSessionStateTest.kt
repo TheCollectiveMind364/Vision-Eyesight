@@ -51,3 +51,21 @@ class VisionSessionStateTest {
         )
     }
 }
+
+
+class MetaSessionStateMappingTest {
+    @Test
+    fun mapsEveryKnownDatSessionState() {
+        assertEquals(VisionSessionUiState.Connecting, com.meta.wearable.dat.core.session.DeviceSessionState.STARTING.toVisionSessionUiState())
+        assertEquals(VisionSessionUiState.Active, com.meta.wearable.dat.core.session.DeviceSessionState.STARTED.toVisionSessionUiState())
+        assertEquals(VisionSessionUiState.Paused, com.meta.wearable.dat.core.session.DeviceSessionState.PAUSED.toVisionSessionUiState())
+        assertEquals(VisionSessionUiState.Stopping, com.meta.wearable.dat.core.session.DeviceSessionState.STOPPING.toVisionSessionUiState())
+        assertEquals(VisionSessionUiState.Disconnected, com.meta.wearable.dat.core.session.DeviceSessionState.STOPPED.toVisionSessionUiState())
+    }
+
+    @Test
+    fun sessionLabelsAreNotUsedAsLifecycleState() {
+        assertEquals("Session active", VisionSessionUiState.Active.label)
+        assertEquals("Session paused by device", VisionSessionUiState.Paused.label)
+    }
+}
