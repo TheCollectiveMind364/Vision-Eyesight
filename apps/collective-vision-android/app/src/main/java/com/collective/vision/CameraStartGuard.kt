@@ -1,20 +1,28 @@
 package com.collective.vision
 
 /**
- * Prevents overlapping asynchronous camera permission/configuration/start requests.
+ * Identifies each asynchronous camera-start attempt. Cancelling an attempt invalidates
+ * its token so late permission or camera callbacks cannot affect a later retry.
  * All calls are made from the activity's main thread.
  */
 internal class CameraStartGuard {
-    var isHeld: Boolean = false
-        private set
+    private var generation: Long = 0
+    private var activeToken: Long? = null
 
-    fun tryAcquire(): Boolean {
-        if (isHeld) return false
-        isHeld = true
-        return true
+    fun tryAcquire(): Long? {
+        if (activeToken != null) return null
+        generation += 1
+        return generation.also { activeToken = it }
     }
 
-    fun release() {
-        isHeld = false
+    fun isCurrent(token: Long): Boolean = activeToken == token
+
+    fun release(token: Long) {
+        if (isCurrent(token)) activeToken = null
+    }
+
+    fun cancel() {
+        generation += 1
+        activeToken = null
     }
 }
