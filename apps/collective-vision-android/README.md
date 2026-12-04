@@ -23,7 +23,7 @@ The application ID is configured in Gradle; confirm it matches the app registrat
 - **Start Vision** creates an `AutoDeviceSelector` device session, waits for the session to reach `STARTED`, checks DAT camera permission, and requests permission through Meta AI when needed.
 - Starts a low-resolution 15 FPS DAT camera stream and displays incoming decoded YUV frames.
 - **Pause Vision** and the always-visible **STOP VISION** control stop the camera capability while retaining the session.
-- **Close Eyes** ends the session and requests app unregistration.
+- **Close Eyes** ends the active device session while keeping app authorization intact; unregistration is intentionally not part of this session control.
 - Stops the preview when the app moves to the background.
 - Shows connection/session state separately from camera-preview state.
 
