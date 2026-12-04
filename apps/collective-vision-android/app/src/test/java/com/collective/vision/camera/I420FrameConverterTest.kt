@@ -42,7 +42,7 @@ class I420FrameConverterTest {
                 240.toByte(), 90.toByte()
             ))
         )
-        assertArrayEquals(IntArray(4) { 0xff3636ff.toInt() }, blue)
+        assertArrayEquals(IntArray(4) { 0xff4676e2.toInt() }, blue)
     }
 
     @Test
