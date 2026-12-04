@@ -50,6 +50,7 @@ import com.meta.wearable.dat.core.Wearables
 import com.meta.wearable.dat.core.selectors.AutoDeviceSelector
 import com.meta.wearable.dat.core.session.DeviceSession
 import com.meta.wearable.dat.core.session.DeviceSessionState
+import com.collective.vision.camera.I420FrameConverter
 import com.collective.vision.session.VisionSessionUiState
 import com.collective.vision.session.toVisionSessionUiState
 import com.meta.wearable.dat.core.types.Permission
@@ -318,7 +319,10 @@ class MainActivity : ComponentActivity() {
                         val now = SystemClock.elapsedRealtime()
                         if (now - lastFrameMs >= 100L) {
                             lastFrameMs = now
-                            val bitmap = yuv420ToBitmap(frame.width, frame.height, frame.buffer)
+                            val pixels = I420FrameConverter.toArgb(frame.width, frame.height, frame.buffer)
+                            val bitmap = pixels?.let {
+                                Bitmap.createBitmap(it, frame.width, frame.height, Bitmap.Config.ARGB_8888)
+                            }
                             if (bitmap != null) {
                                 withContext(Dispatchers.Main) {
                                     previewBitmap = bitmap
@@ -406,33 +410,6 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun yuv420ToBitmap(width: Int, height: Int, source: java.nio.ByteBuffer): Bitmap? {
-        if (width <= 0 || height <= 0 || width % 2 != 0 || height % 2 != 0) return null
-        val input = source.duplicate()
-        val ySize = width * height
-        val chromaSize = ySize / 4
-        if (input.remaining() < ySize + chromaSize * 2) return null
-        val bytes = ByteArray(ySize + chromaSize * 2)
-        input.get(bytes)
-        val pixels = IntArray(ySize)
-        val uStart = ySize
-        val vStart = ySize + chromaSize
-        for (row in 0 until height) {
-            val chromaRow = (row / 2) * (width / 2)
-            for (column in 0 until width) {
-                val y = (bytes[row * width + column].toInt() and 0xff) - 16
-                val u = (bytes[uStart + chromaRow + column / 2].toInt() and 0xff) - 128
-                val v = (bytes[vStart + chromaRow + column / 2].toInt() and 0xff) - 128
-                val luminance = (y.coerceAtLeast(0) * 1192)
-                val red = ((luminance + 1634 * v) shr 10).coerceIn(0, 255)
-                val green = ((luminance - 833 * v - 400 * u) shr 10).coerceIn(0, 255)
-                val blue = ((luminance + 2066 * u) shr 10).coerceIn(0, 255)
-                pixels[row * width + column] =
-                    (0xff shl 24) or (red shl 16) or (green shl 8) or blue
-            }
-        }
-        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
-    }
 }
 
 @Composable
