@@ -39,7 +39,7 @@ The manifest registers an app-specific `collectivevision://` callback scheme, fo
 ## Developer setup
 
 1. Register the app through [Meta Wearables Developer Center](https://developers.meta.com/wearables/).
-2. For local development, enable Developer Mode in the Meta AI app and follow Meta's supported authorization flow.
+2. For local development, enable Developer Mode in the Meta AI app. Meta's SDK requires both manifest placeholders to be the literal value `0` in Developer Mode; the Gradle defaults now do this automatically.
 3. Create a local-only `local.properties` file in `apps/collective-vision-android/` when using registered-app credentials:
 
    ```properties
@@ -65,7 +65,7 @@ From `apps/collective-vision-android/`:
 
 The committed Gradle wrapper pins Gradle 8.13 and verifies the distribution checksum. GitHub Actions uses this same wrapper to run unit tests and assemble the debug APK, then uploads `collective-vision-debug-apk` only when the build and tests succeed.
 
-The CI job supplies empty `mwdat_application_id` and `mwdat_client_token` placeholders when no local `local.properties` exists. Such a debug APK is intended for Meta Developer Mode testing; registered-app credentials must be configured privately. A successful CI build verifies compilation and the configured unit tests; it does not prove installation, Meta registration, glasses pairing, or a working camera preview.
+When no local `local.properties` exists, the debug build uses Meta's documented Developer Mode values: `mwdat_application_id=0` and `mwdat_client_token=0`. This is intentional, not an empty credential configuration. For a registered app, override both values in the ignored local `local.properties` file with the credentials from Wearables Developer Center. A successful CI build verifies compilation and the configured unit tests; it does not prove installation, Meta registration, glasses pairing, or a working camera preview.
 
 Workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and uploaded the corresponding debug APK. Use only artifacts built from the exact commit being tested.
 
