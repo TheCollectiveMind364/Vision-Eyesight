@@ -3,13 +3,23 @@ name: Collective Vision Android
 on:
   pull_request:
     paths:
-      - "apps/collective-vision-android/**"
+      - "apps/collective-vision-android/app/**"
+      - "apps/collective-vision-android/build.gradle.kts"
+      - "apps/collective-vision-android/settings.gradle.kts"
+      - "apps/collective-vision-android/gradle.properties"
+      - "apps/collective-vision-android/gradle/**"
+      - "apps/collective-vision-android/gradlew"
       - ".github/workflows/collective-vision-android.yml"
   push:
     branches:
       - main
     paths:
-      - "apps/collective-vision-android/**"
+      - "apps/collective-vision-android/app/**"
+      - "apps/collective-vision-android/build.gradle.kts"
+      - "apps/collective-vision-android/settings.gradle.kts"
+      - "apps/collective-vision-android/gradle.properties"
+      - "apps/collective-vision-android/gradle/**"
+      - "apps/collective-vision-android/gradlew"
       - ".github/workflows/collective-vision-android.yml"
 
 permissions:
