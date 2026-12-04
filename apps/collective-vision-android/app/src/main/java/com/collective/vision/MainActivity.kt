@@ -94,16 +94,15 @@ class MainActivity : ComponentActivity() {
     private val wearablePermissionLauncher =
         registerForActivityResult(Wearables.RequestPermissionContract()) { result ->
             val permission = result.getOrDefault(PermissionStatus.Denied)
-            if (!cameraStartGuard.isHeld) {
+            if (cameraStartGuard.isHeld) {
                 // STOP may have been pressed while the Meta AI permission prompt was open.
-                return@registerForActivityResult
-            }
-            if (permission == PermissionStatus.Granted) {
-                startCameraStream()
-            } else {
-                finishCameraStart()
-                cameraLabel = "Camera inactive — no preview running"
-                statusMessage = "Camera access was not granted in the Meta AI app. No preview is running."
+                if (permission == PermissionStatus.Granted) {
+                    startCameraStream()
+                } else {
+                    finishCameraStart()
+                    cameraLabel = "Camera inactive — no preview running"
+                    statusMessage = "Camera access was not granted in the Meta AI app. No preview is running."
+                }
             }
         }
 
