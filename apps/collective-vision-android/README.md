@@ -31,7 +31,7 @@ The preview uses the SDK's default decoded YUV frame path (`compressVideo` is no
 
 ## Privacy boundary
 
-This milestone does not implement photo capture, video recording, microphone/audio, cloud upload, AI processing, or background capture. The preview is user-started and stopped when the app backgrounds. The app does not request Android CAMERA or RECORD_AUDIO permissions because this implementation uses the DAT glasses-camera permission flow and does not use the phone camera or microphone.
+This milestone does not implement photo capture, video recording, microphone/audio, cloud upload, AI processing, or background capture. The preview is user-started and stopped when the app backgrounds. The manifest declares Android CAMERA permission to match Meta's official CameraAccess integration setup. The app does not invoke the phone camera or request phone-camera access at runtime; camera authorization for the glasses is handled through the DAT permission flow in Meta AI. RECORD_AUDIO is not declared or requested.
 
 ## Developer setup
 
