@@ -50,6 +50,8 @@ import com.meta.wearable.dat.core.Wearables
 import com.meta.wearable.dat.core.selectors.AutoDeviceSelector
 import com.meta.wearable.dat.core.session.DeviceSession
 import com.meta.wearable.dat.core.session.DeviceSessionState
+import com.collective.vision.session.VisionSessionUiState
+import com.collective.vision.session.toVisionSessionUiState
 import com.meta.wearable.dat.core.types.Permission
 import com.meta.wearable.dat.core.types.PermissionStatus
 import kotlinx.coroutines.Dispatchers
@@ -62,7 +64,8 @@ class MainActivity : ComponentActivity() {
     private var sdkReady by mutableStateOf(false)
     private var registered by mutableStateOf(false)
     private var deviceCount by mutableStateOf(0)
-    private var sessionLabel by mutableStateOf("Not connected")
+    private var sessionUiState by mutableStateOf(VisionSessionUiState.Disconnected)
+    private var previewActive by mutableStateOf(false)
     private var cameraLabel by mutableStateOf("Camera inactive — no preview running")
     private var statusMessage by mutableStateOf("Grant Bluetooth access to initialize the Meta Wearables connection.")
     private var previewBitmap by mutableStateOf<Bitmap?>(null)
@@ -103,7 +106,8 @@ class MainActivity : ComponentActivity() {
                     sdkReady = sdkReady,
                     registered = registered,
                     deviceCount = deviceCount,
-                    sessionLabel = sessionLabel,
+                    sessionUiState = sessionUiState,
+                    previewActive = previewActive,
                     cameraLabel = cameraLabel,
                     statusMessage = statusMessage,
                     previewBitmap = previewBitmap,
@@ -165,42 +169,44 @@ class MainActivity : ComponentActivity() {
             return
         }
         val existing = session
-        if (existing != null && existing.state.value == DeviceSessionState.STARTED) {
+        if (existing != null && sessionUiState == VisionSessionUiState.Active) {
             requestCameraPermissionAndStart()
             return
         }
         if (existing != null) {
-            statusMessage = when (existing.state.value) {
-                DeviceSessionState.STARTING -> "Vision is already connecting. Please wait."
-                DeviceSessionState.PAUSED -> "The glasses paused the session. Wait for the device to resume."
-                DeviceSessionState.STOPPING -> "Vision is already closing. Wait for it to stop."
-                DeviceSessionState.STOPPED -> "The previous session is finishing cleanup. Try again shortly."
+            statusMessage = when (sessionUiState) {
+                VisionSessionUiState.Connecting -> "Vision is already connecting. Please wait."
+                VisionSessionUiState.Paused -> "The glasses paused the session. Wait for the device to resume."
+                VisionSessionUiState.Stopping -> "Vision is already closing. Wait for it to stop."
+                VisionSessionUiState.Failed -> "The previous session failed. Close Eyes and retry."
                 else -> "A glasses session is already in progress. Please wait."
             }
             return
         }
 
         statusMessage = "Connecting to the selected glasses…"
-        sessionLabel = "Connecting"
+        sessionUiState = VisionSessionUiState.Connecting
         startPreviewAfterSessionStarts = true
         Wearables.createSession(AutoDeviceSelector()).onSuccess { created ->
             session = created
             sessionStateJob?.cancel()
             sessionStateJob = lifecycleScope.launch {
                 created.state.collect { state ->
+                    sessionUiState = state.toVisionSessionUiState()
                     when (state) {
-                        DeviceSessionState.STARTING -> sessionLabel = "Connecting"
+                        DeviceSessionState.STARTING -> Unit
                         DeviceSessionState.STARTED -> {
-                            sessionLabel = "Session active"
                             if (startPreviewAfterSessionStarts) {
                                 startPreviewAfterSessionStarts = false
                                 requestCameraPermissionAndStart()
                             }
                         }
-                        DeviceSessionState.PAUSED -> sessionLabel = "Session paused by device"
-                        DeviceSessionState.STOPPING -> sessionLabel = "Closing session"
+                        DeviceSessionState.PAUSED -> Unit
+                        DeviceSessionState.STOPPING -> Unit
                         DeviceSessionState.STOPPED -> {
-                            sessionLabel = "Not connected"
+                            sessionUiState = VisionSessionUiState.Disconnected
+                            previewActive = false
+                            previewActive = false
                             cameraLabel = "Camera inactive — no preview running"
                             previewBitmap = null
                             frameJob?.cancel()
@@ -230,7 +236,7 @@ class MainActivity : ComponentActivity() {
             created.start()
         }.onFailure { error, _ ->
             startPreviewAfterSessionStarts = false
-            sessionLabel = "Not connected"
+            sessionUiState = VisionSessionUiState.Failed("Could not connect to glasses")
             statusMessage = "Could not connect to the glasses. Check that they are nearby, powered on, and available."
         }
     }
@@ -275,6 +281,7 @@ class MainActivity : ComponentActivity() {
                     when (state) {
                         StreamState.STREAMING -> {
                             streamWasActive = true
+                            previewActive = true
                             cameraLabel = "Camera preview active"
                             statusMessage = "Live glasses preview is running on this phone."
                         }
@@ -326,10 +333,12 @@ class MainActivity : ComponentActivity() {
                 camera.close()
                 if (currentCamera === camera) currentCamera = null
                 statusMessage = "The glasses camera could not start. Check camera permission and device availability."
+                previewActive = false
                 cameraLabel = "Camera inactive — no preview running"
             }
         }.onFailure { error, _ ->
             statusMessage = "Could not open the glasses camera. Check camera permission and device availability."
+            previewActive = false
             cameraLabel = "Camera inactive — no preview running"
         }
     }
@@ -432,7 +441,8 @@ private fun CollectiveVisionScreen(
     sdkReady: Boolean,
     registered: Boolean,
     deviceCount: Int,
-    sessionLabel: String,
+    sessionUiState: VisionSessionUiState,
+    previewActive: Boolean,
     cameraLabel: String,
     statusMessage: String,
     previewBitmap: Bitmap?,
@@ -442,8 +452,8 @@ private fun CollectiveVisionScreen(
     onCloseEyes: () -> Unit,
     onStopVision: () -> Unit,
 ) {
-    val isPreviewActive = cameraLabel == "Camera preview active"
-    val hasSession = sessionLabel == "Session active" || sessionLabel == "Session paused by device"
+    val isPreviewActive = previewActive
+    val hasSession = sessionUiState != VisionSessionUiState.Disconnected
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
             Column(
@@ -478,7 +488,7 @@ private fun CollectiveVisionScreen(
                             },
                         )
                         Text("Available glasses: $deviceCount")
-                        Text("Session: $sessionLabel")
+                        Text("Session: ${sessionUiState.label}")
                         Text(cameraLabel, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
@@ -508,7 +518,7 @@ private fun CollectiveVisionScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
                         onClick = onStartVision,
-                        enabled = registered && !isPreviewActive && cameraLabel == "Camera inactive — no preview running" && sessionLabel != "Connecting",
+                        enabled = registered && !isPreviewActive && sessionUiState in setOf(VisionSessionUiState.Disconnected, VisionSessionUiState.Active),
                         modifier = Modifier.weight(1f).height(52.dp),
                     ) { Text("Start Vision") }
                     OutlinedButton(
