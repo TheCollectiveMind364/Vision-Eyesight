@@ -2,7 +2,7 @@
 
 **Purpose:** Keep development moving from the owner's Android phone while Android/Meta device validation is handled by an assigned tester when credentials or hardware are available.
 
-**Scope:** Build and validate the Android companion app and its installable APK path. The feature branch contains the Gradle project, Compose screen, Meta Wearables DAT integration, and a committed Gradle 8.13 wrapper. Workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and uploaded a debug APK. Device-level acceptance remains outstanding.
+**Scope:** Build and validate the Android companion app and its installable APK path. The feature branch contains the Gradle project, Compose screen, Meta Wearables DAT integration, and a committed Gradle 8.13 wrapper. Workflow run #44 passed on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de` and uploaded a debug APK. Later commits require their own successful workflow. Device-level acceptance remains outstanding.
 
 ## Ownership split
 
@@ -72,7 +72,7 @@ When a verified APK is available:
 
 ## APK build path and current limitation
 
-The repository contains a complete Gradle Android app module, launcher manifest, Meta DAT 1.1.0 dependencies, registration/session/camera-stream integration, a pinned Gradle 8.13 wrapper, and a GitHub Actions workflow. CI uses `./gradlew testDebugUnitTest assembleDebug` and uploads a debug APK only after success. Workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and produced the current-head debug APK artifact.
+The repository contains a complete Gradle Android app module, launcher manifest, Meta DAT 1.1.0 dependencies, registration/session/camera-stream integration, a pinned Gradle 8.13 wrapper, and a GitHub Actions workflow. CI uses `./gradlew testDebugUnitTest assembleDebug` and uploads a debug APK only after success. Workflow run #44 passed on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de`; use an APK only when its workflow matches the exact commit under test.
 
 The owner's phone can review and install a verified APK; CI supplies the Android build toolchain. For Developer Mode, Meta requires `mwdat_application_id=0` and `mwdat_client_token=0`; the Gradle defaults now supply these values. For a registered app, keep the actual credentials only in the ignored local `apps/collective-vision-android/local.properties` file or approved secret storage, never in commits or logs.
 
@@ -98,4 +98,4 @@ The owner's phone can review and install a verified APK; CI supplies the Android
 
 ## Current status
 
-**The Android app and Meta DAT integration are present on feature/collective-vision-android-foundation and submitted for review.** Workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131`, and a debug APK was uploaded. Installation, Meta MockDevice validation, and physical-glasses validation remain outstanding.
+**The Android app and Meta DAT integration are present on feature/collective-vision-android-foundation and submitted for review.** Workflow run #44 passed on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de`; later commits require their own successful build. Installation, Meta MockDevice validation, and physical-glasses validation remain outstanding.

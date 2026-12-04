@@ -1,6 +1,6 @@
 # Collective Vision — Android app
 
-**Status:** The Android app and Meta Wearables Device Access Toolkit (DAT) 1.1.0 integration are implemented on `feature/collective-vision-android-foundation`. The committed Gradle 8.13 wrapper is used by CI. Workflow run #40 passed on the exact current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and uploaded a debug APK. MockDevice and physical-glasses validation remain outstanding.
+**Status:** The Android app and Meta Wearables Device Access Toolkit (DAT) 1.1.0 integration are implemented on `feature/collective-vision-android-foundation`. The committed Gradle 8.13 wrapper is used by CI. Workflow run #44 passed on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de` and uploaded a debug APK. Later camera lifecycle changes require their own successful CI run before their APK is used. MockDevice and physical-glasses validation remain outstanding.
 
 ## First milestone
 
@@ -67,7 +67,7 @@ The committed Gradle wrapper pins Gradle 8.13 and verifies the distribution chec
 
 When no local `local.properties` exists, the debug build uses Meta's documented Developer Mode values: `mwdat_application_id=0` and `mwdat_client_token=0`. This is intentional, not an empty credential configuration. For a registered app, override both values in the ignored local `local.properties` file with the credentials from Wearables Developer Center. A successful CI build verifies compilation and the configured unit tests; it does not prove installation, Meta registration, glasses pairing, or a working camera preview.
 
-Workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and uploaded the corresponding debug APK. Use only artifacts built from the exact commit being tested.
+Workflow run #44 passed on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de` and uploaded the corresponding debug APK. Later commits must pass their own workflow before their APK is used for device testing.
 
 ## Remaining acceptance work
 

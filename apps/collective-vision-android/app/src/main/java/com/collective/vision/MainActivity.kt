@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
     private var cameraStartInProgress by mutableStateOf(false)
     private val cameraStartGuard = CameraStartGuard()
     private var pendingCameraPermissionToken: Long? = null
+    private var wearablePermissionPromptOutstanding = false
     private var cameraStreamState: StreamState? = null
     private var cameraLabel by mutableStateOf("Camera inactive — no preview running")
     private var statusMessage by mutableStateOf("Grant Bluetooth access to initialize the Meta Wearables connection.")
@@ -94,6 +95,7 @@ class MainActivity : ComponentActivity() {
 
     private val wearablePermissionLauncher =
         registerForActivityResult(Wearables.RequestPermissionContract()) { result ->
+            wearablePermissionPromptOutstanding = false
             val token = pendingCameraPermissionToken
             pendingCameraPermissionToken = null
             val permission = result.getOrDefault(PermissionStatus.Denied)
@@ -263,6 +265,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestCameraPermissionAndStart() {
+        if (wearablePermissionPromptOutstanding) {
+            statusMessage = "Finish or dismiss the existing camera permission prompt before retrying."
+            return
+        }
         val token = cameraStartGuard.tryAcquire() ?: return
         cameraStartInProgress = true
         cameraLabel = "Checking glasses camera permission…"
@@ -275,7 +281,14 @@ class MainActivity : ComponentActivity() {
                         } else {
                             statusMessage = "Camera access must be approved in the Meta AI app before preview can start."
                             pendingCameraPermissionToken = token
-                            wearablePermissionLauncher.launch(Permission.CAMERA)
+                            wearablePermissionPromptOutstanding = true
+                            try {
+                                wearablePermissionLauncher.launch(Permission.CAMERA)
+                            } catch (error: Exception) {
+                                wearablePermissionPromptOutstanding = false
+                                finishCameraStart(token)
+                                statusMessage = "Could not open the Meta AI camera permission prompt. Try again."
+                            }
                         }
                     }
                 }

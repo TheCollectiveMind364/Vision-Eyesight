@@ -68,7 +68,7 @@ Do not expose tokens, internal stack traces, personal data, or raw SDK diagnosti
 
 ## 7. Implementation boundary and handoff
 
-The Gradle project, Compose screen, Meta DAT 1.1.0 registration/session/camera flow, decoded YUV preview path, and checksum-pinned Gradle 8.13 wrapper are present on the feature branch. Workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131` and uploaded a debug APK. MockDevice and physical-glasses validation remain outstanding. Preview conversion assumes planar YUV 4:2:0 and must be checked against real frames.
+The Gradle project, Compose screen, Meta DAT 1.1.0 registration/session/camera flow, decoded YUV preview path, and checksum-pinned Gradle 8.13 wrapper are present on the feature branch. Workflow run #44 passed on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de` and uploaded a debug APK. Later commits require their own successful workflow. MockDevice and physical-glasses validation remain outstanding. Preview conversion assumes planar YUV 4:2:0 and must be checked against real frames.
 
 ## 8. Acceptance checks for the first screen
 
