@@ -17,8 +17,10 @@ internal class CameraStartGuard {
 
     fun isCurrent(token: Long): Boolean = activeToken == token
 
-    fun release(token: Long) {
-        if (isCurrent(token)) activeToken = null
+    fun release(token: Long): Boolean {
+        if (!isCurrent(token)) return false
+        activeToken = null
+        return true
     }
 
     fun cancel() {

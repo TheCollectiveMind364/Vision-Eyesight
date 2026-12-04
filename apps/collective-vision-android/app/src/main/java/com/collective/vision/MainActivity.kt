@@ -419,8 +419,9 @@ class MainActivity : ComponentActivity() {
             cameraStartGuard.cancel()
             pendingCameraPermissionToken = null
         } else {
-            cameraStartGuard.release(token)
+            val released = cameraStartGuard.release(token)
             if (pendingCameraPermissionToken == token) pendingCameraPermissionToken = null
+            if (!released) return
         }
         cameraStartInProgress = false
     }
