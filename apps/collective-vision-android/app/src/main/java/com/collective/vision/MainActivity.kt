@@ -201,7 +201,7 @@ class MainActivity : ComponentActivity() {
                             if (closeAfterSessionStops) {
                                 closeAfterSessionStops = false
                                 if (registered) Wearables.startUnregistration(this@MainActivity)
-                                statusMessage = "Session closed. Device authorization has been released."
+                                statusMessage = "Session ended. Completing app unregistration in Meta AI…"
                             }
                         }
                         else -> Unit
@@ -342,7 +342,7 @@ class MainActivity : ComponentActivity() {
         if (activeSession == null) {
             if (registered) {
                 Wearables.startUnregistration(this)
-                statusMessage = "Device authorization closed."
+                statusMessage = "Unregistration requested. Complete any confirmation in the Meta AI app."
             } else {
                 statusMessage = "No active device session."
             }
