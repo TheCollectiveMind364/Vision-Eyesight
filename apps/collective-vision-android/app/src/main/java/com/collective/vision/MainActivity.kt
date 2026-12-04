@@ -200,8 +200,8 @@ class MainActivity : ComponentActivity() {
                             session = null
                             if (closeAfterSessionStops) {
                                 closeAfterSessionStops = false
-                                if (registered) Wearables.startUnregistration(this@MainActivity)
-                                statusMessage = "Session ended. Completing app unregistration in Meta AI…"
+                                if (registered) requestUnregistration()
+                                else statusMessage = "Session ended."
                             }
                         }
                         else -> Unit
@@ -210,7 +210,7 @@ class MainActivity : ComponentActivity() {
             }
             lifecycleScope.launch {
                 created.errors.collect { error ->
-                    statusMessage = "Glasses connection error: ${error.description}"
+                    statusMessage = "The glasses session was interrupted. Check the device connection and try again."
                 }
             }
             created.start()
@@ -235,7 +235,8 @@ class MainActivity : ComponentActivity() {
                 }
                 .onFailure { error, _ ->
                     cameraLabel = "Camera inactive — no preview running"
-                    statusMessage = "Could not check glasses camera permission: ${error.description}"
+                    cameraLabel = "Camera inactive — no preview running"
+                    statusMessage = "Could not verify camera permission. Check the Meta AI app authorization and try again."
                 }
         }
     }
@@ -271,9 +272,10 @@ class MainActivity : ComponentActivity() {
                         StreamState.STARTING, StreamState.STARTED -> cameraLabel = "Starting camera preview…"
                         StreamState.STOPPING -> cameraLabel = "Stopping camera preview…"
                         StreamState.STOPPED, StreamState.CLOSED -> {
+                            val wasStopping = cameraLabel == "Stopping camera preview…"
                             cameraLabel = "Camera inactive — no preview running"
                             previewBitmap = null
-                            if (streamWasActive && currentCamera?.stream === stream) {
+                            if ((streamWasActive || wasStopping) && currentCamera?.stream === stream) {
                                 currentCamera?.close()
                                 currentCamera = null
                                 if (session?.state?.value == DeviceSessionState.STARTED) {
@@ -310,11 +312,11 @@ class MainActivity : ComponentActivity() {
             stream.start().onFailure { error, _ ->
                 camera.close()
                 if (currentCamera === camera) currentCamera = null
-                statusMessage = "Could not start camera preview: ${error.description}"
+                statusMessage = "The glasses camera could not start. Check camera permission and device availability."
                 cameraLabel = "Camera inactive — no preview running"
             }
         }.onFailure { error, _ ->
-            statusMessage = "Could not attach the glasses camera: ${error.description}"
+            statusMessage = "Could not open the glasses camera. Check camera permission and device availability."
             cameraLabel = "Camera inactive — no preview running"
         }
     }
@@ -331,7 +333,13 @@ class MainActivity : ComponentActivity() {
             return
         }
         statusMessage = "Stopping camera frames…"
-        currentCameraField.stop()
+        cameraLabel = "Stopping camera preview…"
+        try {
+            currentCameraField.stop()
+        } catch (error: Exception) {
+            statusMessage = "The camera did not stop cleanly. Use Close Eyes to end the glasses session."
+            return
+        }
         frameJob?.cancel()
     }
 
@@ -341,8 +349,7 @@ class MainActivity : ComponentActivity() {
         val activeSession = session
         if (activeSession == null) {
             if (registered) {
-                Wearables.startUnregistration(this)
-                statusMessage = "Unregistration requested. Complete any confirmation in the Meta AI app."
+                requestUnregistration()
             } else {
                 statusMessage = "No active device session."
             }
@@ -351,7 +358,29 @@ class MainActivity : ComponentActivity() {
         closeAfterSessionStops = true
         startPreviewAfterSessionStarts = false
         statusMessage = "Closing camera and ending the glasses session…"
-        activeSession.stop()
+        try {
+            activeSession.stop()
+        } catch (error: Exception) {
+            closeAfterSessionStops = false
+            statusMessage = "The glasses session could not be closed cleanly. Try Close Eyes again."
+        }
+    }
+
+    private fun requestUnregistration() {
+        try {
+            Wearables.startUnregistration(this)
+            statusMessage = "Unregistration requested. Complete any confirmation in the Meta AI app."
+        } catch (error: Exception) {
+            statusMessage = "Could not open the Meta AI unregistration flow. Check the Meta AI app and try again."
+        }
+    }
+
+    override fun onStop() {
+        if (currentCamera != null) {
+            statusMessage = "App moved to background. Stopping camera preview for privacy."
+            pauseVision()
+        }
+        super.onStop()
     }
 
     override fun onDestroy() {
