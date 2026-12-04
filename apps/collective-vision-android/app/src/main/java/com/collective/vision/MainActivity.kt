@@ -1,8 +1,14 @@
 package com.collective.vision
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,8 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -24,124 +30,492 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.collective.vision.session.VisionSessionState
+import com.meta.wearable.dat.camera.addCamera
+import com.meta.wearable.dat.camera.types.StreamConfiguration
+import com.meta.wearable.dat.camera.types.StreamState
+import com.meta.wearable.dat.camera.types.VideoQuality
+import com.meta.wearable.dat.core.Wearables
+import com.meta.wearable.dat.core.selectors.AutoDeviceSelector
+import com.meta.wearable.dat.core.session.DeviceSession
+import com.meta.wearable.dat.core.session.DeviceSessionState
+import com.meta.wearable.dat.core.types.Permission
+import com.meta.wearable.dat.core.types.PermissionStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private var sdkReady by mutableStateOf(false)
+    private var registered by mutableStateOf(false)
+    private var deviceCount by mutableStateOf(0)
+    private var sessionLabel by mutableStateOf("Not connected")
+    private var cameraLabel by mutableStateOf("Camera inactive — no preview running")
+    private var statusMessage by mutableStateOf("Grant Bluetooth access to initialize the Meta Wearables connection.")
+    private var previewBitmap by mutableStateOf<Bitmap?>(null)
+
+    private var session: DeviceSession? = null
+    private var frameJob: Job? = null
+    private var sessionStateJob: Job? = null
+    private var streamStateJob: Job? = null
+    private var closeAfterSessionStops = false
+    private var startPreviewAfterSessionStarts = false
+    private var lastBitmapUpdateMs = 0L
+
+    private val androidPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+            if (results.values.all { it }) {
+                initializeWearables()
+            } else {
+                statusMessage = "Bluetooth permission is required to discover and connect to glasses."
+            }
+        }
+
+    private val wearablePermissionLauncher =
+        registerForActivityResult(Wearables.RequestPermissionContract()) { result ->
+            val permission = result.getOrDefault(PermissionStatus.Denied)
+            if (permission == PermissionStatus.Granted) {
+                startCameraStream()
+            } else {
+                statusMessage = "Camera access was not granted in the Meta AI app. No preview is running."
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { CollectiveVisionScreen() } }
+        setContent {
+            MaterialTheme {
+                CollectiveVisionScreen(
+                    sdkReady = sdkReady,
+                    registered = registered,
+                    deviceCount = deviceCount,
+                    sessionLabel = sessionLabel,
+                    cameraLabel = cameraLabel,
+                    statusMessage = statusMessage,
+                    previewBitmap = previewBitmap,
+                    onOpenEyes = ::openEyes,
+                    onStartVision = ::startVision,
+                    onPauseVision = ::pauseVision,
+                    onCloseEyes = ::closeEyes,
+                    onStopVision = ::pauseVision,
+                )
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val permission = Manifest.permission.BLUETOOTH_CONNECT
+        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
+            initializeWearables()
+        } else {
+            androidPermissionLauncher.launch(arrayOf(permission))
+        }
+    }
+
+    private fun initializeWearables() {
+        if (sdkReady) return
+        try {
+            Wearables.initialize(this)
+            sdkReady = true
+            statusMessage = "Meta Wearables is ready. Choose Open Eyes to authorize this app in Meta AI."
+            lifecycleScope.launch {
+                Wearables.registrationState.collect { state ->
+                    registered = state.name == "REGISTERED" || state.name == "UNREGISTERING"
+                }
+            }
+            lifecycleScope.launch {
+                Wearables.devices.collect { devices -> deviceCount = devices.size }
+            }
+        } catch (error: Exception) {
+            statusMessage = "Could not initialize Meta Wearables. Check the app setup and try again."
+        }
+    }
+
+    private fun openEyes() {
+        if (!sdkReady) {
+            statusMessage = "Bluetooth permission is required before connecting."
+            return
+        }
+        try {
+            Wearables.startRegistration(this)
+            statusMessage = "Complete the authorization flow in the Meta AI app, then return here."
+        } catch (error: Exception) {
+            statusMessage = "Could not open Meta AI authorization. Check Developer Mode and app registration."
+        }
+    }
+
+    private fun startVision() {
+        if (!sdkReady || !registered) {
+            statusMessage = "Authorize Collective Vision with Meta AI before starting Vision."
+            return
+        }
+        val existing = session
+        if (existing != null && existing.state.value == DeviceSessionState.STARTED) {
+            requestCameraPermissionAndStart()
+            return
+        }
+        if (existing != null) return
+
+        statusMessage = "Connecting to the selected glasses…"
+        sessionLabel = "Connecting"
+        startPreviewAfterSessionStarts = true
+        Wearables.createSession(AutoDeviceSelector()).onSuccess { created ->
+            session = created
+            sessionStateJob?.cancel()
+            sessionStateJob = lifecycleScope.launch {
+                created.state.collect { state ->
+                    when (state) {
+                        DeviceSessionState.STARTING -> sessionLabel = "Connecting"
+                        DeviceSessionState.STARTED -> {
+                            sessionLabel = "Session active"
+                            if (startPreviewAfterSessionStarts) {
+                                startPreviewAfterSessionStarts = false
+                                requestCameraPermissionAndStart()
+                            }
+                        }
+                        DeviceSessionState.PAUSED -> sessionLabel = "Session paused by device"
+                        DeviceSessionState.STOPPING -> sessionLabel = "Closing session"
+                        DeviceSessionState.STOPPED -> {
+                            sessionLabel = "Not connected"
+                            cameraLabel = "Camera inactive — no preview running"
+                            previewBitmap = null
+                            frameJob?.cancel()
+                            streamStateJob?.cancel()
+                            session = null
+                            if (closeAfterSessionStops) {
+                                closeAfterSessionStops = false
+                                if (registered) Wearables.startUnregistration(this@MainActivity)
+                                statusMessage = "Session closed. Device authorization has been released."
+                            }
+                        }
+                        else -> Unit
+                    }
+                }
+            }
+            lifecycleScope.launch {
+                created.errors.collect { error ->
+                    statusMessage = "Glasses connection error: ${error.description}"
+                }
+            }
+            created.start()
+        }.onFailure { error, _ ->
+            startPreviewAfterSessionStarts = false
+            sessionLabel = "Not connected"
+            statusMessage = "Could not create a glasses session: ${error.description}"
+        }
+    }
+
+    private fun requestCameraPermissionAndStart() {
+        lifecycleScope.launch {
+            Wearables.checkPermissionStatus(Permission.CAMERA)
+                .onSuccess { permission ->
+                    if (permission == PermissionStatus.Granted) {
+                        startCameraStream()
+                    } else {
+                        statusMessage = "Camera access must be approved in the Meta AI app before preview can start."
+                        wearablePermissionLauncher.launch(Permission.CAMERA)
+                    }
+                }
+                .onFailure { error, _ ->
+                    statusMessage = "Could not check glasses camera permission: ${error.description}"
+                }
+        }
+    }
+
+    private fun startCameraStream() {
+        val activeSession = session
+        if (activeSession == null || activeSession.state.value != DeviceSessionState.STARTED) {
+            statusMessage = "The glasses session is not active. Reconnect before starting preview."
+            return
+        }
+        if (streamStateJob?.isActive == true && cameraLabel == "Camera preview active") return
+
+        statusMessage = "Requesting the glasses camera stream…"
+        activeSession.addCamera(
+            StreamConfiguration(videoQuality = VideoQuality.LOW, frameRate = 15),
+        ).onSuccess { camera ->
+            val stream = camera.stream
+            streamStateJob?.cancel()
+            streamStateJob = lifecycleScope.launch {
+                stream.state.collect { state ->
+                    when (state) {
+                        StreamState.STREAMING -> {
+                            cameraLabel = "Camera preview active"
+                            statusMessage = "Live glasses preview is running on this phone."
+                        }
+                        StreamState.PAUSED -> {
+                            cameraLabel = "Camera paused by device"
+                            statusMessage = "The glasses paused the stream. It may resume from the device."
+                        }
+                        StreamState.STARTING, StreamState.STARTED -> cameraLabel = "Starting camera preview…"
+                        StreamState.STOPPING -> cameraLabel = "Stopping camera preview…"
+                        StreamState.STOPPED, StreamState.CLOSED -> {
+                            cameraLabel = "Camera inactive — no preview running"
+                            previewBitmap = null
+                        }
+                        else -> Unit
+                    }
+                }
+            }
+            frameJob?.cancel()
+            frameJob = lifecycleScope.launch(Dispatchers.Default) {
+                var lastFrameMs = 0L
+                stream.videoStream.collect { frame ->
+                    if (frame.isCompressed) {
+                        withContext(Dispatchers.Main) {
+                            statusMessage = "Received compressed video. This build expects the SDK's decoded YUV stream."
+                        }
+                    } else {
+                        val now = SystemClock.elapsedRealtime()
+                        if (now - lastFrameMs >= 100L) {
+                            lastFrameMs = now
+                            val bitmap = yuv420ToBitmap(frame.width, frame.height, frame.buffer)
+                            if (bitmap != null) {
+                                withContext(Dispatchers.Main) {
+                                    previewBitmap = bitmap
+                                    lastBitmapUpdateMs = now
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            stream.start().onFailure { error, _ ->
+                camera.close()
+                statusMessage = "Could not start camera preview: ${error.description}"
+                cameraLabel = "Camera inactive — no preview running"
+            }
+        }.onFailure { error, _ ->
+            statusMessage = "Could not attach the glasses camera: ${error.description}"
+            cameraLabel = "Camera inactive — no preview running"
+        }
+    }
+
+    private fun pauseVision() {
+        val activeSession = session
+        val camera = activeSession?.let { current ->
+            // The camera capability is closed after stopping so a fresh capability can be added later.
+            current to Unit
+        }
+        if (activeSession == null) {
+            statusMessage = "No active glasses session or preview to pause."
+            return
+        }
+        val currentCameraField = currentCamera
+        if (currentCameraField == null) {
+            statusMessage = "No live preview is active."
+            return
+        }
+        statusMessage = "Stopping camera frames…"
+        currentCameraField.stop()
+        frameJob?.cancel()
+        lifecycleScope.launch {
+            currentCameraField.stream.state.collect { state ->
+                if (state == StreamState.STOPPED || state == StreamState.CLOSED) {
+                    currentCameraField.close()
+                    currentCamera = null
+                    streamStateJob?.cancel()
+                    cameraLabel = "Camera inactive — no preview running"
+                    previewBitmap = null
+                    statusMessage = "Preview stopped. The glasses session remains connected."
+                    return@collect
+                }
+            }
+        }
+    }
+
+    private var currentCamera: com.meta.wearable.dat.camera.Camera? = null
+
+    private fun closeEyes() {
+        val activeSession = session
+        if (activeSession == null) {
+            if (registered) {
+                Wearables.startUnregistration(this)
+                statusMessage = "Device authorization closed."
+            } else {
+                statusMessage = "No active device session."
+            }
+            return
+        }
+        closeAfterSessionStops = true
+        startPreviewAfterSessionStarts = false
+        statusMessage = "Closing camera and ending the glasses session…"
+        activeSession.stop()
+    }
+
+    override fun onDestroy() {
+        frameJob?.cancel()
+        streamStateJob?.cancel()
+        sessionStateJob?.cancel()
+        currentCamera?.close()
+        session?.stop()
+        super.onDestroy()
+    }
+
+    private fun yuv420ToBitmap(width: Int, height: Int, source: java.nio.ByteBuffer): Bitmap? {
+        if (width <= 0 || height <= 0 || width % 2 != 0 || height % 2 != 0) return null
+        val input = source.duplicate()
+        val ySize = width * height
+        val chromaSize = ySize / 4
+        if (input.remaining() < ySize + chromaSize * 2) return null
+        val bytes = ByteArray(ySize + chromaSize * 2)
+        input.get(bytes)
+        val pixels = IntArray(ySize)
+        val uStart = ySize
+        val vStart = ySize + chromaSize
+        for (row in 0 until height) {
+            val chromaRow = (row / 2) * (width / 2)
+            for (column in 0 until width) {
+                val y = (bytes[row * width + column].toInt() and 0xff) - 16
+                val u = (bytes[uStart + chromaRow + column / 2].toInt() and 0xff) - 128
+                val v = (bytes[vStart + chromaRow + column / 2].toInt() and 0xff) - 128
+                val luminance = (y.coerceAtLeast(0) * 1192)
+                val red = ((luminance + 1634 * v) shr 10).coerceIn(0, 255)
+                val green = ((luminance - 833 * v - 400 * u) shr 10).coerceIn(0, 255)
+                val blue = ((luminance + 2066 * u) shr 10).coerceIn(0, 255)
+                pixels[row * width + column] =
+                    (0xff shl 24) or (red shl 16) or (green shl 8) or blue
+            }
+        }
+        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
     }
 }
 
 @Composable
-private fun CollectiveVisionScreen() {
-    var sessionState by remember { mutableStateOf<VisionSessionState>(VisionSessionState.Disconnected) }
-    var statusMessage by remember {
-        mutableStateOf("Device integration is not configured. No camera activity can start.")
-    }
-    val connectionLabel = when (sessionState) {
-        VisionSessionState.Disconnected -> "Disconnected"
-        VisionSessionState.Connected -> "Connected"
-        VisionSessionState.SessionActive -> "Session active"
-        VisionSessionState.PreviewActive -> "Preview active"
-        is VisionSessionState.Failed -> "Error"
-    }
-    val cameraLabel = if (sessionState == VisionSessionState.PreviewActive) {
-        "Camera preview active"
-    } else {
-        "Camera inactive — no preview running"
-    }
-    val canStartVision = sessionState == VisionSessionState.SessionActive
-    val canPauseVision = sessionState == VisionSessionState.PreviewActive
-    val canCloseEyes = sessionState == VisionSessionState.Connected ||
-        sessionState == VisionSessionState.SessionActive ||
-        sessionState == VisionSessionState.PreviewActive
-
+private fun CollectiveVisionScreen(
+    sdkReady: Boolean,
+    registered: Boolean,
+    deviceCount: Int,
+    sessionLabel: String,
+    cameraLabel: String,
+    statusMessage: String,
+    previewBitmap: Bitmap?,
+    onOpenEyes: () -> Unit,
+    onStartVision: () -> Unit,
+    onPauseVision: () -> Unit,
+    onCloseEyes: () -> Unit,
+    onStopVision: () -> Unit,
+) {
+    val isPreviewActive = cameraLabel == "Camera preview active"
+    val hasSession = sessionLabel == "Session active" || sessionLabel == "Session paused by device"
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Collective Vision", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                Text("Powered by The Hive", style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.secondary)
-            }
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
+            Column(
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("SYSTEM STATUS", style = MaterialTheme.typography.labelMedium)
-                    Text(connectionLabel, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.semantics {
-                            contentDescription = "Device connection status: $connectionLabel"
-                        })
-                    Text(cameraLabel, style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.semantics { contentDescription = cameraLabel })
-                }
-            }
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("VISION PREVIEW", style = MaterialTheme.typography.labelMedium)
-                    Text("Preview not available yet", style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Collective Vision", fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        "The authorized Meta Wearables Device Access Toolkit adapter must be integrated before a live glasses preview can be displayed.",
-                        style = MaterialTheme.typography.bodyMedium
+                        "Powered by The Hive",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.secondary,
                     )
                 }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("SYSTEM STATUS", style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            when {
+                                !sdkReady -> "Waiting for Bluetooth permission"
+                                !registered -> "Not authorized"
+                                else -> "Authorized"
+                            },
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.semantics {
+                                contentDescription = "Meta Wearables authorization status"
+                            },
+                        )
+                        Text("Available glasses: $deviceCount")
+                        Text("Session: $sessionLabel")
+                        Text(cameraLabel, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("VISION PREVIEW", style = MaterialTheme.typography.labelMedium)
+                        if (previewBitmap != null) {
+                            Image(
+                                bitmap = previewBitmap.asImageBitmap(),
+                                contentDescription = "Live camera preview from connected glasses",
+                                modifier = Modifier.fillMaxWidth().height(280.dp),
+                                contentScale = ContentScale.Fit,
+                            )
+                        } else {
+                            Text(
+                                "No live frames. Start Vision after authorizing the glasses.",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+                Button(
+                    onClick = onOpenEyes,
+                    enabled = sdkReady && !registered,
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                ) { Text("Open Eyes") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = onStartVision,
+                        enabled = registered && !isPreviewActive && sessionLabel != "Connecting",
+                        modifier = Modifier.weight(1f).height(52.dp),
+                    ) { Text("Start Vision") }
+                    OutlinedButton(
+                        onClick = onPauseVision,
+                        enabled = isPreviewActive,
+                        modifier = Modifier.weight(1f).height(52.dp),
+                    ) { Text("Pause Vision") }
+                }
+                OutlinedButton(
+                    onClick = onCloseEyes,
+                    enabled = registered || hasSession,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) { Text("Close Eyes") }
+                Card(
+                    Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                ) {
+                    Text(statusMessage, Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
+                }
+                Text(
+                    "Privacy first • No recording • No microphone • No upload",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
             }
             Button(
-                onClick = { statusMessage = "Connection unavailable: the Meta DAT adapter has not been integrated." },
-                enabled = sessionState == VisionSessionState.Disconnected,
-                modifier = Modifier.fillMaxWidth().height(54.dp)
-            ) { Text("Open Eyes") }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    onClick = { statusMessage = "Start Vision is unavailable until a device session is confirmed by the adapter." },
-                    enabled = canStartVision, modifier = Modifier.weight(1f).height(52.dp)
-                ) { Text("Start Vision") }
-                OutlinedButton(
-                    onClick = { statusMessage = "Pause is unavailable until live preview is implemented." },
-                    enabled = canPauseVision, modifier = Modifier.weight(1f).height(52.dp)
-                ) { Text("Pause Vision") }
-            }
-            OutlinedButton(
-                onClick = { statusMessage = "Close Eyes will perform ordered teardown after the adapter is implemented." },
-                enabled = canCloseEyes, modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) { Text("Close Eyes") }
-            Button(
-                onClick = { statusMessage = "Stop requested. No preview is active in this foundation build." },
-                enabled = sessionState == VisionSessionState.PreviewActive,
-                modifier = Modifier.fillMaxWidth().height(58.dp),
+                onClick = onStopVision,
+                enabled = isPreviewActive,
+                modifier = Modifier.fillMaxWidth().height(58.dp).padding(top = 6.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError,
                     disabledContainerColor = MaterialTheme.colorScheme.errorContainer,
-                    disabledContentColor = MaterialTheme.colorScheme.onErrorContainer
-                )
+                    disabledContentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
             ) { Text("STOP VISION", fontWeight = FontWeight.Bold) }
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                Text(statusMessage, Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
-            }
-            Text(
-                "Privacy first • No recording • No microphone • No upload",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
         }
     }
 }
