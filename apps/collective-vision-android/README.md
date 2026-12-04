@@ -1,6 +1,6 @@
 # Collective Vision — Android app
 
-**Status:** The Android app and Meta Wearables Device Access Toolkit (DAT) 1.1.0 integration are implemented on `feature/collective-vision-android-foundation`. Earlier integration commits passed CI. The latest recorded PR-head run was cancelled before checkout, so it provides no build/test result. MockDevice and physical-glasses validation remain outstanding.
+**Status:** The Android app and Meta Wearables Device Access Toolkit (DAT) 1.1.0 integration are implemented on `feature/collective-vision-android-foundation`. CI run #39 passed on commit `7ee4c6c`; the pinned Gradle 8.13 wrapper is now committed and the updated wrapper-based CI workflow is awaiting its first run. MockDevice and physical-glasses validation remain outstanding.
 
 ## First milestone
 
@@ -13,6 +13,7 @@ Connect compatible Ray-Ban Meta glasses through Meta's supported DAT flow and sh
 - Compile/target SDK: API 36
 - Java/Kotlin target: 17
 - DAT SDK: 1.1.0
+- Gradle: 8.13 (pinned in the committed wrapper)
 
 The application ID is configured in Gradle; confirm it matches the app registration in Meta Wearables Developer Center before using registered-app credentials.
 
@@ -31,7 +32,9 @@ The preview uses the SDK's default decoded YUV frame path (`compressVideo` is no
 
 ## Privacy boundary
 
-This milestone does not implement photo capture, video recording, microphone/audio, cloud upload, AI processing, or background capture. The preview is user-started and stopped when the app backgrounds. The manifest declares Android CAMERA permission to match Meta's official CameraAccess integration setup. The app does not invoke the phone camera or request phone-camera access at runtime; camera authorization for the glasses is handled through the DAT permission flow in Meta AI. RECORD_AUDIO is not declared or requested.
+This milestone does not implement photo capture, video recording, microphone/audio, cloud upload, AI processing, or background capture. The preview is user-started and stopped when the app backgrounds. The manifest declares Android CAMERA permission to match Meta's official CameraAccess integration setup. It also declares INTERNET because Meta's official CameraAccess sample lists it among the permissions required by the DAT SDK; this app itself does not upload preview frames or add cloud processing. The app does not invoke the phone camera or request phone-camera access at runtime; camera authorization for the glasses is handled through the DAT permission flow in Meta AI. RECORD_AUDIO is not declared or requested.
+
+The manifest registers an app-specific `collectivevision://` callback scheme, following the official sample's app-specific deep-link pattern. The actual Meta registration callback should still be verified during app authorization testing.
 
 ## Developer setup
 
@@ -54,21 +57,21 @@ The DAT Android SDK is published to Maven Central. The official SDK repository a
 
 ## Build and verification
 
-The GitHub Actions workflow currently installs Gradle 8.13 and runs:
+From `apps/collective-vision-android/`:
 
 ```bash
-gradle -p apps/collective-vision-android testDebugUnitTest assembleDebug
+./gradlew testDebugUnitTest assembleDebug
 ```
 
-The CI job supplies empty `mwdat_application_id` and `mwdat_client_token` placeholders when no local `local.properties` exists. Such a debug APK is intended for Meta Developer Mode testing; registered-app credentials must be configured privately. A committed Gradle wrapper is still a follow-up task so local and CI builds can use the project's pinned Gradle distribution.
+The committed Gradle wrapper pins Gradle 8.13 and verifies the distribution checksum. GitHub Actions uses this same wrapper to run unit tests and assemble the debug APK, then uploads `collective-vision-debug-apk` only when the build and tests succeed.
 
-It uploads `collective-vision-debug-apk` only when the build and tests succeed. A successful CI build verifies compilation and the configured unit tests; it does not prove installation, Meta registration, glasses pairing, or a working camera preview.
+The CI job supplies empty `mwdat_application_id` and `mwdat_client_token` placeholders when no local `local.properties` exists. Such a debug APK is intended for Meta Developer Mode testing; registered-app credentials must be configured privately. A successful CI build verifies compilation and the configured unit tests; it does not prove installation, Meta registration, glasses pairing, or a working camera preview.
 
-See the PR #13 workflow run for the exact commit-specific result. The last recorded run was cancelled during checkout and produced no APK; wait for a successful run on the updated PR head. APKs from older commits must not be treated as the artifact for a newer PR head.
+See PR #13's commit-specific workflow runs for verification. Do not use an APK from an older commit as proof of a newer PR head.
 
 ## Remaining acceptance work
 
-- [ ] Current PR head completes CI build and unit tests.
+- [ ] Current wrapper-based PR head completes CI build and unit tests and uploads its APK.
 - [ ] Install the current-head debug APK on a supported Android phone.
 - [ ] Validate registration and session lifecycle with Meta MockDevice.
 - [ ] Validate camera permission and preview with supported Ray-Ban Meta glasses.
