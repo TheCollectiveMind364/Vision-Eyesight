@@ -18,12 +18,18 @@ on:
       - main
     paths:
       - "apps/collective-vision-android/app/**"
+      - "apps/collective-vision-android/*.md"
+      - "apps/collective-vision-android/**/*.md"
       - "apps/collective-vision-android/build.gradle.kts"
       - "apps/collective-vision-android/settings.gradle.kts"
       - "apps/collective-vision-android/gradle.properties"
       - "apps/collective-vision-android/gradle/**"
       - "apps/collective-vision-android/gradlew"
       - ".github/workflows/collective-vision-android.yml"
+
+concurrency:
+  group: collective-vision-android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
