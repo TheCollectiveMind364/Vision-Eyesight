@@ -40,6 +40,32 @@ class VisionSessionStateTest {
         }
     }
 
+
+    @Test
+    fun failedStateCanBeExplicitlyResetForRetry() {
+        val failed = reduceVisionSession(
+            VisionSessionState.Connected,
+            VisionSessionEvent.OperationFailed("Device unavailable")
+        )
+        assertEquals(
+            VisionSessionState.Disconnected,
+            reduceVisionSession(failed, VisionSessionEvent.ResetAfterFailure)
+        )
+    }
+
+    @Test
+    fun resetDoesNotChangeHealthyState() {
+        val healthyStates = listOf(
+            VisionSessionState.Disconnected,
+            VisionSessionState.Connected,
+            VisionSessionState.SessionActive,
+            VisionSessionState.PreviewActive
+        )
+        healthyStates.forEach { state ->
+            assertEquals(state, reduceVisionSession(state, VisionSessionEvent.ResetAfterFailure))
+        }
+    }
+
     @Test
     fun operationFailureIsExplicit() {
         assertEquals(
