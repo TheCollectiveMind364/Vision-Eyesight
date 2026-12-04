@@ -217,7 +217,7 @@ class MainActivity : ComponentActivity() {
         }.onFailure { error, _ ->
             startPreviewAfterSessionStarts = false
             sessionLabel = "Not connected"
-            statusMessage = "Could not create a glasses session: ${error.description}"
+            statusMessage = "Could not connect to the glasses. Check that they are nearby, powered on, and available."
         }
     }
 
@@ -234,7 +234,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 .onFailure { error, _ ->
-                    cameraLabel = "Camera inactive — no preview running"
                     cameraLabel = "Camera inactive — no preview running"
                     statusMessage = "Could not verify camera permission. Check the Meta AI app authorization and try again."
                 }
