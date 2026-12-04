@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
                     statusMessage = "Meta Wearables is ready. Choose Open Eyes to authorize this app in Meta AI."
                     lifecycleScope.launch {
                         Wearables.registrationState.collect { state ->
-                            registered = state.name == "REGISTERED" || state.name == "UNREGISTERING"
+                            registered = state.name == "REGISTERED"
                         }
                     }
                     lifecycleScope.launch {
@@ -218,7 +218,10 @@ class MainActivity : ComponentActivity() {
                             cameraLabel = "Camera inactive — no preview running"
                             previewBitmap = null
                             frameJob?.cancel()
+                            frameJob = null
                             streamStateJob?.cancel()
+                            streamStateJob = null
+                            cameraStreamState = null
                             currentCamera?.close()
                             currentCamera = null
                             session = null
@@ -317,6 +320,8 @@ class MainActivity : ComponentActivity() {
                             val wasStopping = streamWasStopping
                             cameraLabel = "Camera inactive — no preview running"
                             previewBitmap = null
+                            frameJob?.cancel()
+                            frameJob = null
                             if ((streamWasActive || wasStopping) && currentCamera?.stream === stream) {
                                 currentCamera?.close()
                                 currentCamera = null
@@ -355,6 +360,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
             stream.start().onFailure { error, _ ->
+                frameJob?.cancel()
+                frameJob = null
+                streamStateJob?.cancel()
+                streamStateJob = null
                 camera.close()
                 cameraStreamState = null
                 if (currentCamera === camera) currentCamera = null
@@ -394,7 +403,6 @@ class MainActivity : ComponentActivity() {
             }
             return
         }
-        frameJob?.cancel()
     }
 
     private var currentCamera: com.meta.wearable.dat.camera.Camera? = null
