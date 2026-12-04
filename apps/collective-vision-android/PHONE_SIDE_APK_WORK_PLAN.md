@@ -2,7 +2,7 @@
 
 **Purpose:** Keep development moving from the owner's Android phone while Android/Meta device validation is handled by an assigned tester when credentials or hardware are available.
 
-**Scope:** Build and validate the Android companion app and its installable APK path. The feature branch contains the Gradle project, Compose screen, and Meta Wearables DAT integration. CI has passed on earlier integration commits; the latest PR head still needs its own completed run.
+**Scope:** Build and validate the Android companion app and its installable APK path. The feature branch contains the Gradle project, Compose screen, and Meta Wearables DAT integration. CI has passed on earlier integration commits; the latest recorded PR-head run was cancelled before checkout and provides no build/test result.
 
 ## Ownership split
 
@@ -43,7 +43,7 @@ The owner-approved first screen is implemented with these controls:
 - **Open Eyes** — Meta AI authorization/registration
 - **Start Vision** — create the glasses session and start preview after camera permission
 - **Pause Vision** — stop the camera capability while retaining the session
-- **Close Eyes** — end the session and request unregistration
+- **Close Eyes** — end the active device session while retaining Meta AI app authorization
 - Always-visible **STOP VISION** control, enabled only when preview is confirmed active
 
 **Output:** Compose screen and DAT lifecycle integration on the feature branch; device behavior still requires validation.
@@ -72,7 +72,7 @@ When a verified APK is available:
 
 ## APK build path and current limitation
 
-The repository now contains a complete Gradle Android app module, launcher manifest, Meta DAT 1.1.0 dependencies, registration/session/camera-stream integration, and a GitHub Actions workflow. The workflow runs `testDebugUnitTest assembleDebug` and uploads a debug APK only after success. An earlier DAT integration commit passed CI and produced a debug APK artifact. The current PR head has a separate build/test run in progress; use only an artifact built from the exact current head for installation.
+The repository now contains a complete Gradle Android app module, launcher manifest, Meta DAT 1.1.0 dependencies, registration/session/camera-stream integration, and a GitHub Actions workflow. The workflow runs `testDebugUnitTest assembleDebug` and uploads a debug APK only after success. An earlier DAT integration commit passed CI and produced a debug APK artifact. The latest recorded PR-head run was cancelled before checkout and produced no APK; use only an artifact built from the exact current head after a successful run.
 
 The owner's phone can review and install a verified APK; CI supplies the Android build toolchain. Meta app credentials belong only in the ignored local `apps/collective-vision-android/local.properties` file or approved secret storage, never in commits or logs.
 
@@ -98,4 +98,4 @@ The owner's phone can review and install a verified APK; CI supplies the Android
 
 ## Current status
 
-**The Android app and Meta DAT integration are present on feature/collective-vision-android-foundation and submitted for review.** Earlier DAT integration commits passed CI and produced a debug APK. The current PR head's CI run is still pending; installation, Meta MockDevice validation, and physical-glasses validation remain outstanding.
+**The Android app and Meta DAT integration are present on feature/collective-vision-android-foundation and submitted for review.** Earlier DAT integration commits passed CI and produced a debug APK. The latest recorded PR-head CI run was cancelled before checkout; a successful run for the updated head is still required. Installation, Meta MockDevice validation, and physical-glasses validation remain outstanding.
