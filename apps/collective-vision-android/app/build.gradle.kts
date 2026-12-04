@@ -23,10 +23,12 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Meta Developer Mode requires both DAT manifest placeholders to be "0".
+        // Registered-app credentials override these defaults through local.properties.
         manifestPlaceholders["mwdat_application_id"] =
-            localProperties.getProperty("mwdat_application_id", "")
+            localProperties.getProperty("mwdat_application_id")?.takeIf { it.isNotBlank() } ?: "0"
         manifestPlaceholders["mwdat_client_token"] =
-            localProperties.getProperty("mwdat_client_token", "")
+            localProperties.getProperty("mwdat_client_token")?.takeIf { it.isNotBlank() } ?: "0"
     }
 
     buildTypes {
