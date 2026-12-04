@@ -2,7 +2,7 @@
 
 **Purpose:** Keep the provider-neutral reducer tests and Meta DAT adapter/runtime acceptance checks explicit and repeatable.
 
-**Status:** Reducer unit-test source and the DAT registration/session/camera-stream path are present. Earlier integration commits passed the configured CI unit-test/build job; the current PR head has its own run in progress. Device-level acceptance tests are not yet performed.
+**Status:** Reducer unit-test source and the DAT registration/session/camera-stream path are present. Earlier integration commits passed the configured CI unit-test/build job. The latest recorded PR-head run was cancelled before checkout, so it provides no build or test result. Device-level acceptance tests are not yet performed.
 
 ## State model under test
 
@@ -68,14 +68,14 @@ Do not solve these cases by optimistically displaying Connected, Preview active,
 - Start Vision creates a device session and requests DAT camera permission before streaming (source implemented; runtime check pending).
 - Preview frames are converted from SDK-decoded YUV and shown in the screen (frame layout/performance validation pending).
 - Pause Vision / STOP VISION stop the camera capability while retaining the session (runtime check pending).
-- Close Eyes ends the session and requests app unregistration (runtime check pending).
+- Close Eyes ends the active device session while retaining Meta AI app authorization; it must not request app unregistration (runtime check pending).
 - Errors must not imply a connection or preview state that the SDK has not confirmed.
 - No audio, recording, cloud upload, AI analysis, or background capture is implemented.
 
 ## Execution requirements
 
 - Reducer unit-test source is present under app/src/test. The CI job runs `gradle -p apps/collective-vision-android testDebugUnitTest assembleDebug`.
-- Earlier integration commit `cf82abf31d2ba555201ce928a1fac61e678bf4e8` passed the configured build/test job and uploaded a debug APK (workflow run 47265554231). The latest PR head must pass its own run before its artifact is considered current.
+- Earlier integration commit `cf82abf31d2ba555201ce928a1fac61e678bf4e8` passed the configured build/test job and uploaded a debug APK (workflow run 47265554231). The latest recorded PR-head run (workflow run 47277241899) was cancelled during checkout; no APK was produced. A successful run for the current PR head is required before its artifact is considered current.
 - Add adapter tests with a fake DAT boundary for success, denial, unavailable device, timeout, duplicate callbacks, and teardown failure.
 - Run Meta MockDevice tests separately from physical Ray-Ban Meta Gen 2 tests.
 - Record commit SHA, app/build variant, Android version, DAT SDK version, test device, and test result.
@@ -83,4 +83,4 @@ Do not solve these cases by optimistically displaying Connected, Preview active,
 
 ## Current boundary
 
-The Gradle project, launcher manifest, Compose first screen, Meta DAT 1.1.0 registration/session/camera-stream path, and reducer unit-test source are present on the feature branch. Earlier CI runs passed and produced an APK for an earlier commit; current-head CI and all device-level tests remain outstanding. No installed APK, MockDevice test, physical-glasses pairing, or successful live preview is claimed.
+The Gradle project, launcher manifest, Compose first screen, Meta DAT 1.1.0 registration/session/camera-stream path, and reducer unit-test source are present on the feature branch. Earlier CI runs passed and produced an APK for an earlier commit; the latest recorded PR-head CI run was cancelled before checkout, and all device-level tests remain outstanding. No installed APK, MockDevice test, physical-glasses pairing, or successful live preview is claimed.
