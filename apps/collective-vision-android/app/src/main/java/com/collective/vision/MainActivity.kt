@@ -89,6 +89,7 @@ class MainActivity : ComponentActivity() {
             if (permission == PermissionStatus.Granted) {
                 startCameraStream()
             } else {
+                cameraLabel = "Camera inactive — no preview running"
                 statusMessage = "Camera access was not granted in the Meta AI app. No preview is running."
             }
         }
