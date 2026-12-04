@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
@@ -77,7 +78,9 @@ class MainActivity : ComponentActivity() {
     private var cameraStreamState: StreamState? = null
     private var cameraLabel by mutableStateOf("Camera inactive — no preview running")
     private var statusMessage by mutableStateOf("Grant Bluetooth access to initialize the Meta Wearables connection.")
-    private var previewBitmap by mutableStateOf<Bitmap?>(null)
+    private var previewImage by mutableStateOf<ImageBitmap?>(null)
+    private var previewBuffer: Bitmap? = null
+    private val frameConverter = I420FrameConverter()
 
     private var session: DeviceSession? = null
     private var frameJob: Job? = null
@@ -126,7 +129,7 @@ class MainActivity : ComponentActivity() {
                     cameraStartInProgress = cameraStartInProgress,
                     cameraLabel = cameraLabel,
                     statusMessage = statusMessage,
-                    previewBitmap = previewBitmap,
+                    previewImage = previewImage,
                     onOpenEyes = ::openEyes,
                     onStartVision = ::startVision,
                     onPauseVision = ::pauseVision,
@@ -230,7 +233,8 @@ class MainActivity : ComponentActivity() {
                             sessionUiState = VisionSessionUiState.Disconnected
                             previewActive = false
                             cameraLabel = "Camera inactive — no preview running"
-                            previewBitmap = null
+                            previewImage = null
+                            previewBuffer = null
                             frameJob?.cancel()
                             frameJob = null
                             streamStateJob?.cancel()
@@ -368,7 +372,8 @@ class MainActivity : ComponentActivity() {
                             finishCameraStart(token)
                             val wasStopping = streamWasStopping
                             cameraLabel = "Camera inactive — no preview running"
-                            previewBitmap = null
+                            previewImage = null
+                            previewBuffer = null
                             frameJob?.cancel()
                             frameJob = null
                             if ((streamWasActive || wasStopping) && currentCamera?.stream === stream) {
@@ -395,13 +400,22 @@ class MainActivity : ComponentActivity() {
                         val now = SystemClock.elapsedRealtime()
                         if (now - lastFrameMs >= 100L) {
                             lastFrameMs = now
-                            val pixels = I420FrameConverter.toArgb(frame.width, frame.height, frame.buffer)
-                            val bitmap = pixels?.let {
-                                Bitmap.createBitmap(it, frame.width, frame.height, Bitmap.Config.ARGB_8888)
-                            }
-                            if (bitmap != null) {
+                            val pixels = frameConverter.toArgb(frame.width, frame.height, frame.buffer)
+                            if (pixels != null) {
                                 withContext(Dispatchers.Main) {
-                                    previewBitmap = bitmap
+                                    var bitmap = previewBuffer
+                                    if (bitmap == null || bitmap.width != frame.width || bitmap.height != frame.height) {
+                                        bitmap = Bitmap.createBitmap(
+                                            frame.width,
+                                            frame.height,
+                                            Bitmap.Config.ARGB_8888,
+                                        )
+                                        previewBuffer = bitmap
+                                    }
+                                    bitmap.setPixels(pixels, 0, frame.width, 0, 0, frame.width, frame.height)
+                                    // A fresh lightweight ImageBitmap wrapper invalidates Compose while
+                                    // the underlying Android Bitmap is reused for the next frame.
+                                    previewImage = bitmap.asImageBitmap()
                                 }
                             }
                         }
@@ -458,7 +472,8 @@ class MainActivity : ComponentActivity() {
         }
         statusMessage = "Stopping camera frames…"
         cameraLabel = "Stopping camera preview…"
-        previewBitmap = null
+        previewImage = null
+                            previewBuffer = null
         frameJob?.cancel()
         frameJob = null
         finishCameraStart()
@@ -486,7 +501,8 @@ class MainActivity : ComponentActivity() {
         closeAfterSessionStops = true
         startPreviewAfterSessionStarts = false
         statusMessage = "Closing camera and ending the glasses session…"
-        previewBitmap = null
+        previewImage = null
+                            previewBuffer = null
         frameJob?.cancel()
         frameJob = null
         finishCameraStart()
@@ -536,7 +552,7 @@ private fun CollectiveVisionScreen(
     cameraStartInProgress: Boolean,
     cameraLabel: String,
     statusMessage: String,
-    previewBitmap: Bitmap?,
+    previewImage: ImageBitmap?,
     onOpenEyes: () -> Unit,
     onStartVision: () -> Unit,
     onPauseVision: () -> Unit,
@@ -586,9 +602,9 @@ private fun CollectiveVisionScreen(
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("VISION PREVIEW", style = MaterialTheme.typography.labelMedium)
-                        if (previewBitmap != null) {
+                        if (previewImage != null) {
                             Image(
-                                bitmap = previewBitmap.asImageBitmap(),
+                                bitmap = previewImage,
                                 contentDescription = "Live camera preview from connected glasses",
                                 modifier = Modifier.fillMaxWidth().height(280.dp),
                                 contentScale = ContentScale.Fit,

@@ -28,7 +28,7 @@ The application ID is configured in Gradle; confirm it matches the app registrat
 - Stops the preview when the app moves to the background.
 - Shows connection/session state separately from camera-preview state.
 
-The preview uses the SDK's default decoded YUV frame path (`compressVideo` is not enabled). The converter currently assumes tightly packed planar I420 (Y, U, V), validates that the buffer length is exactly `width * height * 3 / 2`, and rejects other lengths rather than displaying a potentially corrupted frame. Meta's public Android guidance documents decoded YUV data but does not specify the plane layout or row/pixel strides. Confirm I420 layout, color, rotation, and performance against MockDevice and supported glasses before accepting live preview as complete.
+The preview uses the SDK's default decoded YUV frame path (`compressVideo` is not enabled). The converter currently assumes tightly packed planar I420 (Y, U, V), validates that the buffer length is exactly `width * height * 3 / 2`, and rejects other lengths rather than displaying a potentially corrupted frame. The converter reuses its frame-sized byte/pixel scratch arrays, and the preview reuses its Android Bitmap while publishing a lightweight Compose image wrapper per frame. Meta's public Android guidance documents decoded YUV data but does not specify the plane layout or row/pixel strides. I420 layout, color, rotation, and performance remain unverified until checked against MockDevice and supported glasses; do not treat scratch-buffer reuse as validation of the pixel format.
 
 ## Privacy boundary
 
