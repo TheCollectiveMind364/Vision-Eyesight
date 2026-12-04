@@ -209,7 +209,6 @@ class MainActivity : ComponentActivity() {
                             sessionUiState = VisionSessionUiState.Disconnected
                             previewActive = false
                             cameraLabel = "Camera inactive — no preview running"
-                            cameraStreamState = state
                             previewBitmap = null
                             frameJob?.cancel()
                             streamStateJob?.cancel()
