@@ -60,6 +60,25 @@ jobs:
         with:
           gradle-version: "8.13"
 
+      - name: Generate pinned Gradle 8.13 wrapper
+        run: >-
+          gradle -p apps/collective-vision-android wrapper
+          --gradle-version 8.13
+          --distribution-type bin
+          --gradle-distribution-sha256-sum 20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78
+
+      - name: Upload generated Gradle wrapper files for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: collective-vision-gradle-wrapper-bootstrap
+          path: |
+            apps/collective-vision-android/gradlew
+            apps/collective-vision-android/gradlew.bat
+            apps/collective-vision-android/gradle/wrapper/gradle-wrapper.jar
+            apps/collective-vision-android/gradle/wrapper/gradle-wrapper.properties
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Run unit tests and assemble debug APK
         run: gradle -p apps/collective-vision-android testDebugUnitTest assembleDebug
 
