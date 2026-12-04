@@ -1,6 +1,6 @@
 # Collective Vision — Android app
 
-**Status:** The Android app and Meta Wearables Device Access Toolkit (DAT) 1.1.0 integration are implemented on `feature/collective-vision-android-foundation`. CI has passed for earlier integration commits; the latest PR head is undergoing its own build/test run. MockDevice and physical-glasses validation remain outstanding.
+**Status:** The Android app and Meta Wearables Device Access Toolkit (DAT) 1.1.0 integration are implemented on `feature/collective-vision-android-foundation`. Earlier integration commits passed CI. The latest recorded PR-head run was cancelled before checkout, so it provides no build/test result. MockDevice and physical-glasses validation remain outstanding.
 
 ## First milestone
 
@@ -60,11 +60,11 @@ The GitHub Actions workflow currently installs Gradle 8.13 and runs:
 gradle -p apps/collective-vision-android testDebugUnitTest assembleDebug
 ```
 
-A committed Gradle wrapper is still a follow-up task so local and CI builds can use the project's pinned Gradle distribution.
+The CI job supplies empty `mwdat_application_id` and `mwdat_client_token` placeholders when no local `local.properties` exists. Such a debug APK is intended for Meta Developer Mode testing; registered-app credentials must be configured privately. A committed Gradle wrapper is still a follow-up task so local and CI builds can use the project's pinned Gradle distribution.
 
 It uploads `collective-vision-debug-apk` only when the build and tests succeed. A successful CI build verifies compilation and the configured unit tests; it does not prove installation, Meta registration, glasses pairing, or a working camera preview.
 
-See the PR #13 workflow run for the exact commit-specific result. APKs from older commits must not be treated as the artifact for a newer PR head.
+See the PR #13 workflow run for the exact commit-specific result. The last recorded run was cancelled during checkout and produced no APK; wait for a successful run on the updated PR head. APKs from older commits must not be treated as the artifact for a newer PR head.
 
 ## Remaining acceptance work
 
