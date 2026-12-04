@@ -1,9 +1,12 @@
 name: Collective Vision Android
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "apps/collective-vision-android/app/**"
+      - "apps/collective-vision-android/*.md"
+      - "apps/collective-vision-android/**/*.md"
       - "apps/collective-vision-android/build.gradle.kts"
       - "apps/collective-vision-android/settings.gradle.kts"
       - "apps/collective-vision-android/gradle.properties"
