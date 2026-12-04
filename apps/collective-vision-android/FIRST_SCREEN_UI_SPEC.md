@@ -1,6 +1,6 @@
 # Collective Vision — First-Screen UI and Interaction Specification
 
-**Status:** Owner-approved behavior; Hive Pulse Compose screen foundation added on feature/collective-vision-android-foundation. Build and runtime behavior are not yet verified.
+**Status:** Owner-approved behavior; Compose screen and Meta Wearables DAT registration/session/camera-stream integration are implemented on the feature branch. CI and device/runtime verification remain pending.
 **App display name:** Collective Vision
 **Product identity:** Powered by The Hive
 **Proposed package ID:** `com.collective.vision` (not yet checked for availability or registered)
@@ -68,7 +68,7 @@ Do not expose tokens, internal stack traces, personal data, or raw SDK diagnosti
 
 ## 7. Implementation boundary and handoff
 
-The Gradle project, launcher manifest, and Compose first-screen foundation are now present on the feature branch. The Meta DAT adapter, real device callbacks, camera surface, permissions, build verification, and APK remain outstanding. Robbie's workstation/build and Meta glasses work remain separate dependencies. A mock-device test and a physical-glasses test must be reported separately.
+The Gradle project, launcher manifest, Compose screen, Meta DAT 1.1.0 adapter path, registration flow, session lifecycle, camera permission flow, and decoded YUV preview path are present on the feature branch. CI build/test and APK generation are in progress; mock-device and physical-glasses validation remain outstanding and must be reported separately. Preview conversion assumes planar YUV 4:2:0 and must be checked against real frames.
 
 ## 8. Acceptance checks for the first screen
 

@@ -1,12 +1,12 @@
 # Collective Vision — Session State Test Matrix
 
-**Purpose:** Turn the approved first-screen lifecycle into explicit, repeatable tests for the Kotlin reducer and the eventual Meta DAT adapter.
+**Purpose:** Keep the provider-neutral reducer tests and Meta DAT adapter/runtime acceptance checks explicit and repeatable.
 
-**Status:** Reducer unit-test source has been added on the feature branch. Tests have not yet been executed; do not treat this matrix as passed.
+**Status:** Reducer unit-test source and the DAT registration/session/camera-stream adapter path are present on the feature branch. CI execution and device-level tests are pending; do not treat this matrix as passed.
 
 ## State model under test
 
-The current provider-neutral reducer defines these states:
+The provider-neutral reducer test model defines these states. The live Android screen currently observes Meta SDK registration, `DeviceSessionState`, and `StreamState` directly; the reducer remains separately tested as a provider-neutral lifecycle contract.
 
 - `Disconnected`
 - `Connected`
@@ -63,24 +63,24 @@ Do not solve these cases by optimistically displaying Connected, Preview active,
 
 ## UI acceptance checks
 
-- App launch shows Disconnected and camera inactive.
-- Open Eyes starts connection only; it never starts preview.
-- Start Vision is enabled only after connection and session are confirmed.
-- Preview-active state is visibly and accessibly indicated.
-- Pause Vision stops frame delivery, not merely the display surface.
-- Close Eyes performs stop-preview → end-session → disconnect.
-- A teardown error remains visible until the SDK confirms the resulting state.
-- No audio, recording, cloud upload, AI analysis, or background capture occurs in this first milestone.
+- App launch shows no active session and camera inactive (source implemented; runtime check pending).
+- Open Eyes launches Meta AI authorization only; it does not start preview (source implemented; runtime check pending).
+- Start Vision creates a device session and requests DAT camera permission before streaming (source implemented; runtime check pending).
+- Preview frames are converted from SDK-decoded YUV and shown in the screen (frame layout/performance validation pending).
+- Pause Vision / STOP VISION stop the camera capability while retaining the session (runtime check pending).
+- Close Eyes ends the session and requests app unregistration (runtime check pending).
+- Errors must not imply a connection or preview state that the SDK has not confirmed.
+- No audio, recording, cloud upload, AI analysis, or background capture is implemented.
 
 ## Execution requirements
 
 - Reducer unit-test source is present under app/src/test; run it once a verified Android toolchain is available.
-- Run unit tests and record the exact Gradle task and result.
+- Run `gradle -p apps/collective-vision-android testDebugUnitTest assembleDebug` and record the exact CI run and result.
 - Add adapter tests with a fake DAT boundary for success, denial, unavailable device, timeout, duplicate callbacks, and teardown failure.
-- Run MockDeviceKit tests separately from physical Ray-Ban Meta Gen 2 tests.
+- Run Meta MockDevice tests separately from physical Ray-Ban Meta Gen 2 tests.
 - Record commit SHA, app/build variant, Android version, DAT SDK version, test device, and test result.
 - Never label this specification as passed until tests have actually run.
 
 ## Current boundary
 
-The Gradle project, launcher manifest, Compose first screen, and reducer unit-test source are present on the feature branch. No Gradle wrapper, Meta DAT adapter, app build, installed APK, physical glasses pairing, or live preview is claimed. The first build milestone is a verified build and test run, followed by validation of Meta's unmodified CameraAccess sample.
+The Gradle project, launcher manifest, Compose first screen, Meta DAT 1.1.0 registration/session/camera-stream path, and reducer unit-test source are present on the feature branch. CI build/test and APK generation are pending. No installed APK, MockDevice test, physical-glasses pairing, or successful live preview is claimed.

@@ -1,8 +1,8 @@
 # Collective Vision — Phone-Side Work Plan and APK Handoff
 
-**Purpose:** Keep development moving from the owner's Android phone while Robbie handles Meta glasses access, pairing, and physical-device validation.
+**Purpose:** Keep development moving from the owner's Android phone while Android/Meta device validation is handled by an assigned tester when credentials or hardware are available.
 
-**Scope:** Prepare the Android application and its installable APK path. The feature branch now contains a Gradle project foundation and Hive Pulse Compose screen; this document does not claim an APK exists or that the app has been built.
+**Scope:** Build and validate the Android companion app and its installable APK path. The feature branch now contains the Gradle project, Hive Pulse Compose screen, and Meta Wearables DAT integration. APK/build verification is still pending.
 
 ## Ownership split
 
@@ -18,15 +18,15 @@ The owner can use the Android phone and GitHub mobile/web interface to:
 
 The owner does not need the glasses in hand to complete these preparation and review tasks.
 
-### Robbie / glasses and workstation handoff
-Robbie owns or coordinates:
+### Assigned Android / glasses validation
+The assigned Android/Meta integration tester owns or coordinates:
 1. Meta developer setup, glasses pairing, Developer Mode, and physical device eligibility checks.
 2. Access to a supported Android development workstation, or an agreed remote build environment.
 3. Android Studio/JDK/SDK/Gradle setup and validation of the official Meta CameraAccess sample.
-4. Creation or validation of the native Android Gradle project and DAT integration.
-5. Debug/release APK generation, signing configuration, and installation testing.
-6. MockDeviceKit and physical Ray-Ban Meta Gen 2 testing, reported separately.
-7. Reporting build logs and environment versions without exposing credentials.
+4. Review the native Android Gradle project and DAT integration already on the feature branch.
+5. Configure Meta app credentials locally when needed, without committing secrets.
+6. Validate MockDeviceKit and physical Ray-Ban Meta Gen 2 separately.
+7. Report runtime logs and environment versions without exposing credentials.
 
 This handoff does not authorize purchases, account ownership changes, credential sharing, or changes to project scope.
 
@@ -52,9 +52,9 @@ Proposed minimum screen:
 ### P3 — Lock the APK identity
 Prepare, but do not silently finalize, these values:
 - Display name: Collective Vision
-- Proposed package ID: `com.collective.vision` (confirm uniqueness and Meta registration requirements before release)
+- Android application ID: `com.collective.vision` (confirm it matches the Meta Developer Center app registration)
 - Initial build: debug/test APK
-- Minimum Android version: must be confirmed against the selected official Meta DAT SDK/sample; do not infer solely from the phone's Android version
+- Minimum Android version: API 31, aligned with Meta's current CameraAccess sample
 - Distribution: private test delivery only; no public release until security, privacy, signing, and legal review are complete
 
 **Output:** Approved app identity and test-distribution approach.
@@ -73,9 +73,9 @@ When a verified APK is available:
 
 ## APK build path and current limitation
 
-The repository currently contains Kotlin session-state source and documentation, but no complete Gradle Android project, Gradle wrapper, app manifest, or verified build pipeline. Therefore there is no installable APK to provide at this stage.
+The repository now contains a complete Gradle Android app module, launcher manifest, Meta DAT 1.1.0 dependencies, registration/session/camera-stream integration, and a GitHub Actions workflow. The workflow runs `testDebugUnitTest assembleDebug` and uploads a debug APK only after success. The DAT integration build is currently awaiting CI verification, so no installable APK is claimed yet.
 
-A normal native Android APK build requires an Android build toolchain. The owner's phone can review and install a delivered APK, but should not be treated as the local Android Studio build workstation. Robbie can use a computer or an approved remote CI build environment. Any CI approach must be reviewed before enabling it, and must not expose Meta credentials or signing keys in repository files or build logs.
+The owner's phone can review and install a verified APK; CI supplies the Android build toolchain. Meta app credentials belong only in the ignored local `apps/collective-vision-android/local.properties` file or approved secret storage, never in commits or logs.
 
 ## Security and release gates
 
@@ -90,16 +90,13 @@ A normal native Android APK build requires an Android build toolchain. The owner
 
 ## Robbie handoff checklist
 
-- [ ] Confirm workstation or approved remote build environment.
-- [ ] Build the unmodified official Meta CameraAccess sample.
-- [ ] Confirm current DAT SDK and Android minimum/target SDK values.
-- [ ] Confirm app registration and credential requirements privately; do not send secrets in chat or commit them.
-- [ ] Create the minimal Collective Vision Gradle project and manifest.
-- [ ] Build a debug APK and report commit SHA, package ID, version, signer fingerprint, and build result.
-- [ ] Test install and launch on the owner's Motorola Android 16 phone, if available.
-- [ ] Test MockDeviceKit separately.
-- [ ] Pair and test physical glasses separately when available.
+- [ ] Confirm CI build and unit-test result for the current PR head.
+- [ ] Configure Developer Mode or valid app credentials privately; do not send secrets in chat or commit them.
+- [ ] Install the verified debug APK and report commit SHA, package ID, version, and result.
+- [ ] Test registration/session lifecycle with Meta MockDevice.
+- [ ] Validate camera permission and preview frames with physical Ray-Ban Meta Gen 2 when available.
+- [ ] Confirm preview frame layout, color, and performance on target hardware.
 
 ## Current status
 
-**Phone-side foundation is now present on feature/collective-vision-android-foundation and submitted for review.** APK generation and installation remain pending a verified build path. The physical glasses pairing work remains a separate handoff. No APK, successful build, passing test, or device test is claimed by this document.
+**The Android app and Meta DAT integration are present on feature/collective-vision-android-foundation and submitted for review.** The current CI build/test run is pending; APK installation, Meta MockDevice validation, and physical-glasses validation remain outstanding. No successful DAT-integrated build, passing test, or device test is claimed by this document.
