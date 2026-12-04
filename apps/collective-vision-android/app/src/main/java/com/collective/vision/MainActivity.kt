@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import com.collective.vision.session.VisionSessionState
 import com.meta.wearable.dat.camera.addCamera
 import com.meta.wearable.dat.camera.types.StreamConfiguration
 import com.meta.wearable.dat.camera.types.StreamState
@@ -74,7 +73,6 @@ class MainActivity : ComponentActivity() {
     private var streamStateJob: Job? = null
     private var closeAfterSessionStops = false
     private var startPreviewAfterSessionStarts = false
-    private var lastBitmapUpdateMs = 0L
 
     private val androidPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
@@ -196,6 +194,8 @@ class MainActivity : ComponentActivity() {
                             previewBitmap = null
                             frameJob?.cancel()
                             streamStateJob?.cancel()
+                            currentCamera?.close()
+                            currentCamera = null
                             session = null
                             if (closeAfterSessionStops) {
                                 closeAfterSessionStops = false
@@ -249,6 +249,7 @@ class MainActivity : ComponentActivity() {
         activeSession.addCamera(
             StreamConfiguration(videoQuality = VideoQuality.LOW, frameRate = 15),
         ).onSuccess { camera ->
+            currentCamera = camera
             val stream = camera.stream
             streamStateJob?.cancel()
             streamStateJob = lifecycleScope.launch {
@@ -288,7 +289,6 @@ class MainActivity : ComponentActivity() {
                             if (bitmap != null) {
                                 withContext(Dispatchers.Main) {
                                     previewBitmap = bitmap
-                                    lastBitmapUpdateMs = now
                                 }
                             }
                         }
@@ -297,6 +297,7 @@ class MainActivity : ComponentActivity() {
             }
             stream.start().onFailure { error, _ ->
                 camera.close()
+                if (currentCamera === camera) currentCamera = null
                 statusMessage = "Could not start camera preview: ${error.description}"
                 cameraLabel = "Camera inactive — no preview running"
             }
@@ -308,10 +309,6 @@ class MainActivity : ComponentActivity() {
 
     private fun pauseVision() {
         val activeSession = session
-        val camera = activeSession?.let { current ->
-            // The camera capability is closed after stopping so a fresh capability can be added later.
-            current to Unit
-        }
         if (activeSession == null) {
             statusMessage = "No active glasses session or preview to pause."
             return
