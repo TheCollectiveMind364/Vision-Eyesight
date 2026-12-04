@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
     private var frameJob: Job? = null
     private var sessionStateJob: Job? = null
     private var streamStateJob: Job? = null
+    private var sessionErrorJob: Job? = null
     private var closeAfterSessionStops = false
     private var startPreviewAfterSessionStarts = false
 
@@ -168,7 +169,16 @@ class MainActivity : ComponentActivity() {
             requestCameraPermissionAndStart()
             return
         }
-        if (existing != null) return
+        if (existing != null) {
+            statusMessage = when (existing.state.value) {
+                DeviceSessionState.STARTING -> "Vision is already connecting. Please wait."
+                DeviceSessionState.PAUSED -> "The glasses paused the session. Wait for the device to resume."
+                DeviceSessionState.STOPPING -> "Vision is already closing. Wait for it to stop."
+                DeviceSessionState.STOPPED -> "The previous session is finishing cleanup. Try again shortly."
+                else -> "A glasses session is already in progress. Please wait."
+            }
+            return
+        }
 
         statusMessage = "Connecting to the selected glasses…"
         sessionLabel = "Connecting"
@@ -200,17 +210,21 @@ class MainActivity : ComponentActivity() {
                             session = null
                             if (closeAfterSessionStops) {
                                 closeAfterSessionStops = false
-                                if (registered) requestUnregistration()
-                                else statusMessage = "Session ended."
+                                statusMessage = "Session ended. Your app authorization remains active."
                             }
+                            sessionErrorJob?.cancel()
+                            sessionErrorJob = null
                         }
                         else -> Unit
                     }
                 }
             }
-            lifecycleScope.launch {
+            sessionErrorJob?.cancel()
+            sessionErrorJob = lifecycleScope.launch {
                 created.errors.collect { error ->
-                    statusMessage = "The glasses session was interrupted. Check the device connection and try again."
+                    if (session === created) {
+                        statusMessage = "The glasses session was interrupted. Check the device connection and try again."
+                    }
                 }
             }
             created.start()
@@ -352,11 +366,7 @@ class MainActivity : ComponentActivity() {
     private fun closeEyes() {
         val activeSession = session
         if (activeSession == null) {
-            if (registered) {
-                requestUnregistration()
-            } else {
-                statusMessage = "No active device session."
-            }
+            statusMessage = "No active device session. Your app authorization remains active."
             return
         }
         closeAfterSessionStops = true
@@ -367,15 +377,6 @@ class MainActivity : ComponentActivity() {
         } catch (error: Exception) {
             closeAfterSessionStops = false
             statusMessage = "The glasses session could not be closed cleanly. Try Close Eyes again."
-        }
-    }
-
-    private fun requestUnregistration() {
-        try {
-            Wearables.startUnregistration(this)
-            statusMessage = "Unregistration requested. Complete any confirmation in the Meta AI app."
-        } catch (error: Exception) {
-            statusMessage = "Could not open the Meta AI unregistration flow. Check the Meta AI app and try again."
         }
     }
 
@@ -391,6 +392,7 @@ class MainActivity : ComponentActivity() {
         frameJob?.cancel()
         streamStateJob?.cancel()
         sessionStateJob?.cancel()
+        sessionErrorJob?.cancel()
         currentCamera?.close()
         session?.stop()
         super.onDestroy()
