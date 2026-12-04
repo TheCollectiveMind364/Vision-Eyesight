@@ -392,6 +392,9 @@ class MainActivity : ComponentActivity() {
         }
         statusMessage = "Stopping camera frames…"
         cameraLabel = "Stopping camera preview…"
+        previewBitmap = null
+        frameJob?.cancel()
+        frameJob = null
         try {
             currentCameraField.stop()
         } catch (error: Exception) {
@@ -416,11 +419,20 @@ class MainActivity : ComponentActivity() {
         closeAfterSessionStops = true
         startPreviewAfterSessionStarts = false
         statusMessage = "Closing camera and ending the glasses session…"
+        previewBitmap = null
+        frameJob?.cancel()
+        frameJob = null
         try {
+            currentCamera?.stop()
             activeSession.stop()
         } catch (error: Exception) {
-            closeAfterSessionStops = false
-            statusMessage = "The glasses session could not be closed cleanly. Try Close Eyes again."
+            try {
+                activeSession.stop()
+                statusMessage = "Camera shutdown reported an issue; closing the session for safety."
+            } catch (sessionError: Exception) {
+                closeAfterSessionStops = false
+                statusMessage = "The glasses session could not be closed cleanly. Try Close Eyes again."
+            }
         }
     }
 
