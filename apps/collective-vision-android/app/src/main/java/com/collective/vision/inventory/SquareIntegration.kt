@@ -68,7 +68,20 @@ fun previewSquareCatalogImport(
             val conflictingIdentity = skuMatches.isNotEmpty() && barcodeMatches.isNotEmpty() &&
                 skuMatches.singleOrNull()?.id != barcodeMatches.singleOrNull()?.id
             if (conflictingIdentity) SquareImportDecision(candidate, SquareImportAction.NEEDS_REVIEW, reason = "Conflicting product identity.")
-            else SquareImportDecision(candidate, SquareImportAction.UPDATE_MATCHED, match.id, "Matched by SKU or barcode. Review fields and stock before applying.")
+            else {
+                val unchanged = match.name == candidate.name &&
+                    match.sku.equals(candidate.sku, ignoreCase = true) &&
+                    match.barcode == candidate.barcode &&
+                    match.location == candidate.location &&
+                    match.description == candidate.description &&
+                    (candidate.quantity == null || match.onHand == candidate.quantity)
+                SquareImportDecision(
+                    candidate,
+                    if (unchanged) SquareImportAction.UNCHANGED else SquareImportAction.UPDATE_MATCHED,
+                    match.id,
+                    if (unchanged) "Product and quantity already match Square." else "Matched by SKU or barcode. Review fields and stock before applying."
+                )
+            }
         }
         else -> SquareImportDecision(candidate, SquareImportAction.CREATE, reason = "No local SKU or barcode match. Review before creating.")
     }
