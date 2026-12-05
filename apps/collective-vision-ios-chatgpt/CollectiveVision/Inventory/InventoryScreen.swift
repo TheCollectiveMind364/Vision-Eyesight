@@ -156,6 +156,7 @@ final class InventoryScreenModel {
 
 struct InventoryScreen: View {
     @State private var model = InventoryScreenModel()
+    @State private var showSquareSetup = false
 
     var body: some View {
         NavigationStack {
@@ -164,6 +165,14 @@ struct InventoryScreen: View {
                     Label("Phone-only inventory workflow", systemImage: "iphone")
                         .font(.subheadline.weight(.semibold))
                     Text("Inventory is stored on this iPhone for offline use. No server sync is connected.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Section("POS integration") {
+                    Button { showSquareSetup = true } label: {
+                        Label("Connect Square POS", systemImage: "square.grid.2x2")
+                    }
+                    Text("Square catalog import is being prepared. Secure seller authorization and live sync are not connected yet.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -252,6 +261,11 @@ struct InventoryScreen: View {
                 }
             }
             .navigationTitle("Hive Inventory")
+            .alert("Square POS integration", isPresented: $showSquareSetup) {
+                Button("OK", role: .cancel) { }
+            } message: {
+                Text("The app now includes Square catalog matching and import-preview models. A secure backend is still required for seller OAuth, catalog and inventory downloads, and automatic updates. No Square credentials are stored on this iPhone, and no live connection is active yet.")
+            }
             .searchable(text: $model.searchText, prompt: "Search name, SKU, barcode, location")
             .sheet(isPresented: $model.isEditorPresented) {
                 NavigationStack {
