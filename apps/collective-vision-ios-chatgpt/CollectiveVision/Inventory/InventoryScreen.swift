@@ -227,15 +227,15 @@ final class InventoryScreenModel {
         let explanation = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !managerID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             errorMessage = "Verified manager identity is required."
-            return
+            return false
         }
         guard !explanation.isEmpty else {
             errorMessage = "A decision reason is required."
-            return
+            return false
         }
         guard let index = pendingApprovals.firstIndex(where: { $0.id == requestID }) else {
             errorMessage = "Approval request not found."
-            return
+            return false
         }
         let pending = pendingApprovals[index]
         let record = InventoryApprovalRecord(id: UUID(), requestID: requestID,
@@ -245,11 +245,11 @@ final class InventoryScreenModel {
             requestedQuantity: pending.change.newQuantity, decidedAt: .now)
         guard let productIndex = products.firstIndex(where: { $0.id == pending.change.productID }) else {
             errorMessage = "Product no longer exists."
-            return
+            return false
         }
         if approved && products[productIndex].quantity != pending.change.previousQuantity {
             errorMessage = "Stock changed while approval was pending. Submit a fresh count."
-            return
+            return false
         }
         var nextProducts = products
         var nextMovements = movements
