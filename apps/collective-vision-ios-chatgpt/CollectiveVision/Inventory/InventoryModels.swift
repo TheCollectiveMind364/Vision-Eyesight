@@ -41,7 +41,7 @@ struct InventoryProduct: Identifiable, Equatable, Codable {
     }
 }
 
-struct InventoryChange: Equatable {
+struct InventoryChange: Equatable, Codable {
     let productID: UUID
     let operation: InventoryOperation
     let enteredQuantity: Int
@@ -134,4 +134,49 @@ func applyingInventoryReversal(
     var updatedProducts = products
     updatedProducts[index].quantity = newQuantity
     return (updatedProducts, movements + [reversal])
+}
+\n
+enum ManagerApprovalMethod: String, Codable {
+    case account
+    case offlinePIN
+}
+
+struct PendingInventoryApproval: Identifiable, Equatable, Codable {
+    let id: UUID
+    let change: InventoryChange
+    let reason: String
+    let submittedBy: String
+    let submittedAt: Date
+}
+
+struct InventoryApprovalRecord: Identifiable, Equatable, Codable {
+    let id: UUID
+    let requestID: UUID
+    let productID: UUID
+    let submittedBy: String
+    let decidedBy: String
+    let method: ManagerApprovalMethod
+    let approved: Bool
+    let decisionReason: String
+    let previousQuantity: Int
+    let requestedQuantity: Int
+    let decidedAt: Date
+}
+
+enum InventoryApprovalError: Error, Equatable {
+    case missingReason
+    case missingRequest
+    case staleCount
+    case invalidManager
+}
+
+struct InventoryApprovalPolicy: Equatable, Codable {
+    var absoluteThreshold = 10
+    var percentThreshold = 20
+
+    func requiresApproval(before: Int, after: Int) -> Bool {
+        let delta = abs(after - before)
+        guard delta > 0 else { return false }
+        return delta >= absoluteThreshold || Double(delta) * 100.0 / Double(max(before, 1)) >= Double(percentThreshold)
+    }
 }
