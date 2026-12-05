@@ -15,6 +15,10 @@ final class InventoryScreenModel {
     var draftBarcode = ""
     var draftDescription = ""
     var movements: [InventoryMovement] = []
+    var pendingApprovals: [PendingInventoryApproval] = []
+    var approvalHistory: [InventoryApprovalRecord] = []
+    var approvalPolicy = InventoryApprovalPolicy()
+    var adjustmentReason = ""
     var pendingReversalID: UUID?
     var reversalReason = ""
     var products: [InventoryProduct] = [
@@ -58,7 +62,7 @@ final class InventoryScreenModel {
 
     private func persist(_ successMessage: String) {
         do {
-            try store.save(products, movements: movements)
+            try store.save(products, movements: movements, pendingApprovals: pendingApprovals, approvalHistory: approvalHistory, approvalPolicy: approvalPolicy)
             lastConfirmation = successMessage
             errorMessage = nil
         } catch {
@@ -145,56 +149,37 @@ final class InventoryScreenModel {
     }
 
     func confirmChange() {
-        guard let change = pendingChange,
-              let index = products.firstIndex(where: { $0.id == change.productID }),
-              products[index].quantity == change.previousQuantity else {
-            errorMessage = "Stock changed or the item is no longer available. Review the count again."
-            pendingChange = nil
-            return
-        }
-        let product = products[index]
-        let movement = InventoryMovement(
-            productID: product.id,
-            operation: change.operation,
-            quantity: abs(change.delta),
-            previousQuantity: change.previousQuantity,
-            newQuantity: change.newQuantity,
-            delta: change.delta,
-            location: product.location,
-            reason: "Manual inventory adjustment",
-            actorID: "local-device-user"
-        )
-        products[index].quantity = change.newQuantity
-        movements.append(movement)
-        persist("Saved locally: \(products[index].name) is now \(change.newQuantity).")
+        guard let change = pendingChange else { return }
+        _ = submitForApproval(change: change, reason: adjustmentReason, submittedBy: "local-device-user")
         pendingChange = nil
     }
 
-    var pendingApprovals: [PendingInventoryApproval] = []
-    var approvalHistory: [InventoryApprovalRecord] = []
-    var approvalPolicy = InventoryApprovalPolicy()
-
     func submitForApproval(change: InventoryChange, reason: String, submittedBy: String) -> Bool {
-        guard !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        let explanation = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !explanation.isEmpty else {
             errorMessage = "A reason is required."
             return false
         }
-        guard let product = products.first(where: { $0.id == change.productID }),
-              product.quantity == change.previousQuantity else {
+        guard let index = products.firstIndex(where: { $0.id == change.productID }),
+              products[index].quantity == change.previousQuantity else {
             errorMessage = "Stock changed. Refresh and recount before submitting."
             return false
         }
-        guard approvalPolicy.requiresApproval(before: change.previousQuantity, after: change.newQuantity) else {
-            pendingChange = change
-            confirmChange()
-            return false
+        if approvalPolicy.requiresApproval(before: change.previousQuantity, after: change.newQuantity) {
+            let pending = PendingInventoryApproval(id: UUID(), change: change,
+                reason: explanation, submittedBy: submittedBy, submittedAt: .now)
+            pendingApprovals.append(pending)
+            persist("Significant count submitted for management approval. Official stock is unchanged.")
+            return errorMessage == nil
         }
-        let pending = PendingInventoryApproval(id: UUID(), change: change,
-            reason: reason.trimmingCharacters(in: .whitespacesAndNewlines),
-            submittedBy: submittedBy, submittedAt: .now)
-        pendingApprovals.append(pending)
-        persist("Significant count submitted for management approval. Official stock is unchanged.")
-        return true
+        let product = products[index]
+        products[index].quantity = change.newQuantity
+        movements.append(InventoryMovement(productID: product.id, operation: change.operation,
+            quantity: abs(change.delta), previousQuantity: change.previousQuantity,
+            newQuantity: change.newQuantity, delta: change.delta, location: product.location,
+            reason: explanation, actorID: submittedBy))
+        persist("Saved locally: \(product.name) is now \(change.newQuantity).")
+        return errorMessage == nil
     }
 
     func decideApproval(_ requestID: UUID, managerID: String, method: ManagerApprovalMethod,
