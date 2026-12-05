@@ -185,6 +185,12 @@ struct InventoryScreen: View {
                                     Text("\(product.sku) · \(product.location)")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
+                                    if let description = product.description, !description.isEmpty {
+                                        Text(description)
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                    }
                                 }
                                 Spacer()
                                 Text("\(product.quantity)")
