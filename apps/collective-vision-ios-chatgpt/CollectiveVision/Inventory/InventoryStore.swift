@@ -40,9 +40,6 @@ struct InventoryStore {
         self.fileURL = fileURL
     }
 
-    private init(fileManagerInternal fileManager: FileManager) {
-    }
-
     func load() throws -> [InventoryProduct]? {
         try loadSnapshot()?.products
     }
