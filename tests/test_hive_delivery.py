@@ -33,6 +33,8 @@ class DurableDeliveryQueueTests(unittest.TestCase):
             self.queue.enqueue(changed, now=self.now)
 
     def test_failed_delivery_retries_with_backoff_then_dead_letters(self):
+        self.queue.enqueue(self.envelope, now=self.now)
+
         def offline(_recipient, _envelope):
             raise ConnectionError("node offline")
 
@@ -46,6 +48,7 @@ class DurableDeliveryQueueTests(unittest.TestCase):
         self.assertEqual(self.queue.get("offline-node-001")["attempts"], 3)
 
     def test_successful_transport_marks_delivered(self):
+        self.queue.enqueue(self.envelope, now=self.now)
         sent = []
         result = self.queue.deliver_once(
             lambda recipient, envelope: sent.append((recipient, envelope["message_id"])),

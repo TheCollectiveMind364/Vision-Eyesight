@@ -33,7 +33,11 @@ jobs:
         run: python -m pip install -r requirements-hive.txt
       - name: Validate Hive schemas
         run: python -m unittest discover -s tests -p "test_hive_schemas.py" -v
-      - name: Test local Hive gateway simulator
+      - name: Test legacy local Hive gateway simulator
         run: python -m unittest discover -s tests -p "test_hive_gateway.py" -v
+      - name: Test schema-conformant Hive v1 gateway
+        run: python -m unittest discover -s tests -p "test_hive_protocol_v1.py" -v
+      - name: Test reliable delivery queue
+        run: python -m unittest discover -s tests -p "test_hive_delivery.py" -v
       - name: Test Render staging health surface
         run: python -m unittest discover -s tests -p "test_hive_service.py" -v
