@@ -33,8 +33,14 @@ struct InventoryStore {
     private let fileURL: URL
 
     init(fileManager: FileManager = .default) {
-        let directory = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        self.fileURL = directory.appendingPathComponent("collective-inventory.json")
+        self.fileURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("collective-inventory.json")
+    }
+
+    init(fileURL: URL) {
+        self.fileURL = fileURL
+    }
+
+    private init(fileManagerInternal fileManager: FileManager) {
     }
 
     func load() throws -> [InventoryProduct]? {
