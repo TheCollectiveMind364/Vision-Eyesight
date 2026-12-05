@@ -157,3 +157,37 @@ struct InventoryApprovalTests {
         }
     }
 }
+
+
+@Suite("Approval persistence safety")
+struct ApprovalPersistenceSafetyTests {
+    @MainActor
+    @Test func failedSaveDoesNotPublishPendingApprovalOrChangeOfficialStock() throws {
+        let blocker = FileManager.default.temporaryDirectory
+            .appendingPathComponent("inventory-save-blocker-\\(UUID().uuidString)")
+        try Data("not a directory".utf8).write(to: blocker)
+        defer { try? FileManager.default.removeItem(at: blocker) }
+
+        let store = InventoryStore(fileURL: blocker.appendingPathComponent("inventory.json"))
+        let model = InventoryScreenModel(store: store)
+        let product = try #require(model.products.first)
+        let change = InventoryChange(
+            productID: product.id,
+            operation: .setOnHand,
+            enteredQuantity: 1,
+            previousQuantity: product.quantity,
+            newQuantity: 1
+        )
+
+        let saved = model.submitForApproval(
+            change: change,
+            reason: "Physical count",
+            submittedBy: "staff"
+        )
+
+        #expect(!saved)
+        #expect(model.products.first?.quantity == product.quantity)
+        #expect(model.pendingApprovals.isEmpty)
+        #expect(model.errorMessage != nil)
+    }
+}
