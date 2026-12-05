@@ -37,7 +37,10 @@ final class InventoryScreenModel {
         do {
             if let saved = try store.loadSnapshot() {
                 products = saved.products
-                movements = saved.movements\n                pendingApprovals = saved.pendingApprovals\n                approvalHistory = saved.approvalHistory\n                approvalPolicy = saved.approvalPolicy
+                movements = saved.movements
+                pendingApprovals = saved.pendingApprovals
+                approvalHistory = saved.approvalHistory
+                approvalPolicy = saved.approvalPolicy
             } else {
                 try store.save(products, movements: movements, pendingApprovals: pendingApprovals, approvalHistory: approvalHistory, approvalPolicy: approvalPolicy)
             }
