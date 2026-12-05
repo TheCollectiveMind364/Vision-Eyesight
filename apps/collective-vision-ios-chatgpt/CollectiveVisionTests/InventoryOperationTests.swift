@@ -79,6 +79,14 @@ struct InventoryReversalTests {
 
 @Suite("Management approval workflow")
 struct InventoryApprovalTests {
+
+    @Test func approvalThresholdsUseAbsoluteOrPercentageAndCanBeCustomized() {
+        let policy = InventoryApprovalPolicy(absoluteThreshold: 8, percentThreshold: 25)
+        #expect(policy.requiresApproval(before: 20, after: 25))
+        #expect(policy.requiresApproval(before: 100, after: 108))
+        #expect(!policy.requiresApproval(before: 100, after: 107))
+    }
+
     @Test func significantCountIsHeldUntilManagerApproval() async {
         await MainActor.run {
             let model = InventoryScreenModel()
