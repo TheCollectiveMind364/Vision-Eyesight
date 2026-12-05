@@ -82,6 +82,29 @@ class InventoryDomainTests {
     }
 
     @Test
+    fun archiveAndRestorePreserveProductQuantityAndMovementHistory() {
+        val recorded = assertIs<InventoryResult.Success>(confirmInventoryChange(
+            state,
+            InventoryChangeRequest("p-1", InventoryOperation.RECEIVE, 3, 20, "Warehouse A", "Delivery"),
+            true, "move-archive", "worker", InventorySource.MANUAL, 10L,
+        )).state
+        val archived = setProductArchived(recorded, "p-1", true).getOrThrow()
+        assertTrue(archived.products.single().isArchived)
+        assertEquals(23, archived.products.single().onHand)
+        assertEquals(recorded.movements, archived.movements)
+
+        val restored = setProductArchived(archived, "p-1", false).getOrThrow()
+        assertTrue(!restored.products.single().isArchived)
+        assertEquals(23, restored.products.single().onHand)
+        assertEquals(recorded.movements, restored.movements)
+    }
+
+    @Test
+    fun archiveRejectsUnknownProduct() {
+        assertTrue(setProductArchived(state, "missing", true).isFailure)
+    }
+
+    @Test
     fun duplicateSkuAndBarcodeAreRejectedCaseInsensitively() {
         assertTrue(validateProductUniqueness(listOf(product), product.copy(id = "p-2", sku = "pt-001")) != null)
         assertTrue(validateProductUniqueness(
