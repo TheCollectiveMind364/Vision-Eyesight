@@ -9,6 +9,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -584,16 +592,24 @@ private fun CollectiveVisionScreen(
     onCloseEyes: () -> Unit,
     onStopVision: () -> Unit,
 ) {
-    val isPreviewActive = previewActive
     val hasSession = sessionUiState != VisionSessionUiState.Disconnected
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    val coreStatus = when {
+        !sdkReady -> "INITIALIZING"
+        !registered -> "AWAITING AUTHORIZATION"
+        previewActive -> "VISION STREAM ACTIVE"
+        hasSession -> "GLASSES CONNECTED"
+        else -> "HIVE READY"
+    }
+    val coreColor = if (previewActive) Color(0xFF9FE3A7) else Color(0xFFFFC247)
+    val panelShape = RoundedCornerShape(22.dp)
+
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF080B0E)) {
         Column(
             Modifier.fillMaxSize()
                 .drawBehind {
-                    // Subtle, staggered honeycomb cells create the Hive Mind backdrop.
-                    val cellWidth = size.width / 4.6f
+                    val cellWidth = size.width / 4.2f
                     val cellHeight = cellWidth * 0.866f
-                    val radius = cellWidth * 0.47f
+                    val radius = cellWidth * 0.48f
                     val rows = (size.height / cellHeight).toInt() + 2
                     val columns = (size.width / cellWidth).toInt() + 2
                     for (row in 0 until rows) {
@@ -611,116 +627,339 @@ private fun CollectiveVisionScreen(
                             }
                             drawPath(
                                 path = hexagon,
-                                color = Color(0x24FFC247),
+                                color = Color(0x1CFFC247),
                                 style = Stroke(width = 1.dp.toPx()),
                             )
                         }
                     }
                 }
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Column(
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Collective Vision", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        "Powered by The Hive",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
+                // Brand header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier.size(54.dp)
+                            .clip(RoundedCornerShape(17.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF4A310B), Color(0xFF17130D)),
+                                ),
+                            )
+                            .border(1.dp, Color(0xFFFFC247), RoundedCornerShape(17.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("⬡", color = Color(0xFFFFC247), fontSize = 38.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "COLLECTIVE VISION",
+                            color = Color(0xFFFFE2A3),
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.1.sp,
+                        )
+                        Text(
+                            "POWERED BY THE HIVE",
+                            color = Color(0xFFB9985B),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 2.0.sp,
+                        )
+                    }
+                    Text("v0.1", color = Color(0xFF887B62), fontSize = 11.sp)
                 }
+
+                // Hive core / live state
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    shape = panelShape,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xE6151A1F)),
                 ) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("SYSTEM STATUS", style = MaterialTheme.typography.labelMedium)
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         Text(
-                            when {
-                                !sdkReady -> "Waiting for Bluetooth permission"
-                                !registered -> "Not authorized"
-                                else -> "Authorized"
-                            },
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            "HIVE NETWORK",
+                            color = Color(0xFFB9985B),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 2.6.sp,
+                        )
+                        Box(
+                            modifier = Modifier.size(112.dp)
+                                .clip(RoundedCornerShape(28.dp))
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(Color(0xFF594018), Color(0xFF211A10), Color(0xFF111519)),
+                                    ),
+                                )
+                                .border(1.dp, Color(0x88FFC247), RoundedCornerShape(28.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("⬡", color = coreColor, fontSize = 78.sp, fontWeight = FontWeight.Light)
+                        }
+                        Text(
+                            coreStatus,
+                            color = coreColor,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.2.sp,
                             modifier = Modifier.semantics {
-                                contentDescription = "Meta Wearables authorization status"
+                                contentDescription = "Hive system status: $coreStatus"
                             },
                         )
-                        Text("Available glasses: $deviceCount")
-                        Text("Session: ${sessionUiState.label}")
-                        Text(cameraLabel, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            when {
+                                previewActive -> "Your glasses are feeding live vision to this device."
+                                !sdkReady -> "Preparing the connection to your wearable."
+                                !registered -> "Authorize this app through Meta AI to join the network."
+                                else -> "The network is standing by. Start Vision when you're ready."
+                            },
+                            color = Color(0xFFC4B99F),
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                        )
                     }
                 }
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("VISION PREVIEW", style = MaterialTheme.typography.labelMedium)
-                        if (previewImage != null) {
-                            Image(
-                                bitmap = previewImage,
-                                contentDescription = "Live camera preview from connected glasses",
-                                modifier = Modifier.fillMaxWidth().height(280.dp),
-                                contentScale = ContentScale.Fit,
-                            )
-                        } else {
+
+                // At-a-glance network telemetry
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    HiveMetric(
+                        label = "GLASSES",
+                        value = deviceCount.toString(),
+                        detail = if (deviceCount == 1) "DEVICE FOUND" else "DEVICES FOUND",
+                        modifier = Modifier.weight(1f),
+                    )
+                    HiveMetric(
+                        label = "SESSION",
+                        value = when (sessionUiState) {
+                            VisionSessionUiState.Disconnected -> "OFF"
+                            VisionSessionUiState.Connecting -> "LINK"
+                            VisionSessionUiState.Active -> "ON"
+                            VisionSessionUiState.Paused -> "HOLD"
+                            VisionSessionUiState.Stopping -> "END"
+                            VisionSessionUiState.Failed -> "ERR"
+                        },
+                        detail = sessionUiState.label.uppercase(),
+                        modifier = Modifier.weight(1f),
+                    )
+                    HiveMetric(
+                        label = "CAMERA",
+                        value = if (previewActive) "LIVE" else "OFF",
+                        detail = if (previewActive) "STREAMING" else "STANDBY",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                // Vision feed
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = panelShape,
+                    colors = CardDefaults.cardColors(containerColor = Color(0xE6151A1F)),
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
                             Text(
-                                "No live frames. Start Vision after authorizing the glasses.",
-                                style = MaterialTheme.typography.bodyMedium,
+                                "VISION FEED",
+                                color = Color(0xFFFFD477),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.8.sp,
+                            )
+                            Text(
+                                if (previewActive) "● LIVE" else "○ STANDBY",
+                                color = if (previewActive) Color(0xFF9FE3A7) else Color(0xFF998D75),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
                             )
                         }
+                        Box(
+                            modifier = Modifier.fillMaxWidth()
+                                .height(196.dp)
+                                .clip(RoundedCornerShape(15.dp))
+                                .background(Color(0xFF090D11))
+                                .border(1.dp, Color(0xFF55401E), RoundedCornerShape(15.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (previewImage != null) {
+                                Image(
+                                    bitmap = previewImage,
+                                    contentDescription = "Live camera preview from connected glasses",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Fit,
+                                )
+                            } else {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text("⬡", color = Color(0xFF8D682B), fontSize = 48.sp)
+                                    Text(
+                                        "NO ACTIVE FEED",
+                                        color = Color(0xFFFFD477),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.6.sp,
+                                    )
+                                    Text(
+                                        "Start Vision to connect the glasses camera",
+                                        color = Color(0xFF938873),
+                                        fontSize = 10.sp,
+                                    )
+                                }
+                            }
+                        }
+                        Text(
+                            cameraLabel.uppercase(),
+                            color = if (previewActive) Color(0xFF9FE3A7) else Color(0xFFA99A7B),
+                            fontSize = 10.sp,
+                            letterSpacing = 0.6.sp,
+                        )
                     }
                 }
+
+                // Primary connection and vision controls
+                Text(
+                    "HIVE CONTROLS",
+                    color = Color(0xFFB9985B),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.0.sp,
+                )
                 Button(
                     onClick = onOpenEyes,
                     enabled = sdkReady && !registered,
                     modifier = Modifier.fillMaxWidth().height(54.dp),
-                ) { Text("Open Eyes") }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(
+                    shape = RoundedCornerShape(15.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFFFC247),
+                        contentColor = Color(0xFF241800),
+                        disabledContainerColor = Color(0xFF4A402D),
+                        disabledContentColor = Color(0xFFB7A782),
+                    ),
+                ) {
+                    Text("OPEN EYES  •  AUTHORIZE HIVE", fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
                         onClick = onStartVision,
-                        enabled = registered && !isPreviewActive && !cameraStartInProgress && sessionUiState in setOf(VisionSessionUiState.Disconnected, VisionSessionUiState.Active, VisionSessionUiState.Failed),
+                        enabled = registered && !previewActive && !cameraStartInProgress &&
+                            sessionUiState in setOf(
+                                VisionSessionUiState.Disconnected,
+                                VisionSessionUiState.Active,
+                                VisionSessionUiState.Failed,
+                            ),
                         modifier = Modifier.weight(1f).height(52.dp),
-                    ) { Text("Start Vision") }
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFB98224),
+                            contentColor = Color(0xFF160F03),
+                            disabledContainerColor = Color(0xFF34302A),
+                            disabledContentColor = Color(0xFF8E8779),
+                        ),
+                    ) { Text("START VISION", fontWeight = FontWeight.Bold, fontSize = 11.sp) }
                     OutlinedButton(
                         onClick = onPauseVision,
-                        enabled = isPreviewActive,
+                        enabled = previewActive,
                         modifier = Modifier.weight(1f).height(52.dp),
-                    ) { Text("Pause Vision") }
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Text("PAUSE VISION", fontWeight = FontWeight.Bold, fontSize = 11.sp) }
                 }
                 OutlinedButton(
                     onClick = onCloseEyes,
                     enabled = registered || hasSession,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) { Text("Close Eyes") }
-                Card(
-                    Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
                 ) {
-                    Text(statusMessage, Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
+                    Text("CLOSE EYES  •  END SESSION", fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                }
+
+                // Feedback panel
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xE51B1B17)),
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(
+                            "HIVE COMMUNICATION",
+                            color = Color(0xFFFFD477),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.5.sp,
+                        )
+                        Text(statusMessage, color = Color(0xFFE5D9C0), fontSize = 12.sp, lineHeight = 18.sp)
+                    }
                 }
                 Text(
-                    "Privacy first • No recording • No microphone • No upload",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary,
+                    "PRIVATE BY DESIGN  •  NO RECORDING  •  NO MICROPHONE  •  NO UPLOAD",
+                    color = Color(0xFF998D75),
+                    fontSize = 9.sp,
+                    letterSpacing = 0.4.sp,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
             }
+
+            // Persistent emergency stop remains outside the scrolling content.
             Button(
                 onClick = onStopVision,
-                enabled = isPreviewActive,
-                modifier = Modifier.fillMaxWidth().height(58.dp).padding(top = 6.dp),
+                enabled = previewActive,
+                modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 6.dp),
+                shape = RoundedCornerShape(15.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                    disabledContainerColor = MaterialTheme.colorScheme.errorContainer,
-                    disabledContentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    containerColor = Color(0xFFB3261E),
+                    contentColor = Color.White,
+                    disabledContainerColor = Color(0xFF351D1D),
+                    disabledContentColor = Color(0xFFB68B87),
                 ),
-            ) { Text("STOP VISION", fontWeight = FontWeight.Bold) }
+            ) {
+                Text("■   STOP VISION", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HiveMetric(
+    label: String,
+    value: String,
+    detail: String,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(15.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xE6151A1F)),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(label, color = Color(0xFFB9985B), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+            Text(value, color = Color(0xFFFFD477), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+            Text(detail, color = Color(0xFF938873), fontSize = 8.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
