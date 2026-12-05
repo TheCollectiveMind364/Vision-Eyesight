@@ -1,0 +1,92 @@
+package com.collective.vision.inventory
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class InventoryDomainTests {
+    private val product = InventoryProduct(
+        id = "p-1", name = "Paper towels", sku = "PT-001",
+        barcode = "012345678905", location = "Warehouse A",
+        description = "Six-roll pack", onHand = 20,
+    )
+    private val state = InventoryState(products = listOf(product))
+
+    @Test
+    fun setReceiveAndDeductHaveDifferentMeaning() {
+        val set = previewInventoryChange(state, InventoryChangeRequest(
+            "p-1", InventoryOperation.SET_ON_HAND, 15, 20, "Warehouse A", "Physical count",
+        )).getOrThrow()
+        val receive = previewInventoryChange(state, InventoryChangeRequest(
+            "p-1", InventoryOperation.RECEIVE, 15, 20, "Warehouse A", "Delivery",
+        )).getOrThrow()
+        val deduct = previewInventoryChange(state, InventoryChangeRequest(
+            "p-1", InventoryOperation.DEDUCT, 15, 20, "Warehouse A", "Damaged",
+        )).getOrThrow()
+        assertEquals(15, set.newQuantity)
+        assertEquals(35, receive.newQuantity)
+        assertEquals(5, deduct.newQuantity)
+    }
+
+    @Test
+    fun confirmationIsRequiredAndMovementIsAudited() {
+        val request = InventoryChangeRequest(
+            "p-1", InventoryOperation.RECEIVE, 4, 20, "Warehouse A", "Supplier delivery",
+        )
+        assertIs<InventoryResult.Rejected>(confirmInventoryChange(
+            state, request, false, "move-1", "worker-1", InventorySource.MANUAL, 100L,
+        ))
+        val success = assertIs<InventoryResult.Success>(confirmInventoryChange(
+            state, request, true, "move-1", "worker-1", InventorySource.MANUAL, 100L,
+        ))
+        assertEquals(24, success.state.products.single().onHand)
+        assertEquals(1, success.state.movements.size)
+        assertEquals(20, success.movement.previousQuantity)
+        assertEquals(24, success.movement.newQuantity)
+        assertEquals(4, success.movement.delta)
+        assertEquals("worker-1", success.movement.actorId)
+    }
+
+    @Test
+    fun duplicateMovementIdCannotApplyTwice() {
+        val request = InventoryChangeRequest(
+            "p-1", InventoryOperation.RECEIVE, 2, 20, "Warehouse A", "Delivery",
+        )
+        val first = assertIs<InventoryResult.Success>(confirmInventoryChange(
+            state, request, true, "same-id", "worker", InventorySource.MANUAL, 1L,
+        ))
+        val second = confirmInventoryChange(
+            first.state, request.copy(expectedCurrentQuantity = 22), true,
+            "same-id", "worker", InventorySource.MANUAL, 2L,
+        )
+        assertIs<InventoryResult.Rejected>(second)
+        assertEquals(22, first.state.products.single().onHand)
+    }
+
+    @Test
+    fun staleCountsOverDeductionAndOverflowAreRejected() {
+        val stale = previewInventoryChange(state, InventoryChangeRequest(
+            "p-1", InventoryOperation.RECEIVE, 1, 19, "Warehouse A", "Delivery",
+        ))
+        val tooMuch = previewInventoryChange(state, InventoryChangeRequest(
+            "p-1", InventoryOperation.DEDUCT, 21, 20, "Warehouse A", "Count",
+        ))
+        val overflowState = InventoryState(products = listOf(product.copy(onHand = Int.MAX_VALUE)))
+        val overflow = previewInventoryChange(overflowState, InventoryChangeRequest(
+            "p-1", InventoryOperation.RECEIVE, 1, Int.MAX_VALUE, "Warehouse A", "Delivery",
+        ))
+        assertTrue(stale.isFailure)
+        assertTrue(tooMuch.isFailure)
+        assertTrue(overflow.isFailure)
+    }
+
+    @Test
+    fun duplicateSkuAndBarcodeAreRejectedCaseInsensitively() {
+        assertTrue(validateProductUniqueness(listOf(product), product.copy(id = "p-2", sku = "pt-001")) != null)
+        assertTrue(validateProductUniqueness(
+            listOf(product), product.copy(id = "p-3", sku = "PT-003", barcode = "012345678905"),
+        ) != null)
+        assertEquals(null, validateProductUniqueness(listOf(product), product.copy(name = "Updated name")))
+    }
+}
