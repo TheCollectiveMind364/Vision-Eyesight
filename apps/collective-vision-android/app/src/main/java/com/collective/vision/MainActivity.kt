@@ -87,8 +87,8 @@ class MainActivity : Activity() {
                 override fun afterTextChanged(s: Editable?) = Unit
             })
         }
-        val addButton = actionButton("＋  ADD PRODUCT") { showProductEditor(null) }
-        val historyButton = actionButton("VIEW STOCK HISTORY") { showHistory() }
+        val addButton = actionButton("＋  ADD PRODUCT") { showProductEditor(null) }.apply { isEnabled = loadError == null }
+        val historyButton = actionButton("VIEW STOCK HISTORY") { showHistory() }.apply { isEnabled = loadError == null }
         productList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         root.addView(title)
