@@ -12,6 +12,7 @@
 - App-private SharedPreferences JSON persistence with synchronous commit and non-destructive load-failure behavior.
 - Native phone UI: product list, search, add/edit, low-stock threshold, stock adjustment review/confirm, recent movement history, vendor delivery schedule, and Square setup placeholder.
 - User-initiated Google Play services Code Scanner for common retail formats. A matched barcode filters the product list; an unknown barcode pre-fills a new-product form. Cancellation does not change inventory.
+- Product archive/restore controls. Archived products are hidden from active stock work but retain their quantities and full movement history; older saved records default to active when the optional archive field is absent.
 - Token-free Square catalog import preview models and SKU/barcode conflict detection. This is not a live Square connection.
 - Vendor delivery schedule with local persistence and HTTPS-only tracking/vendor links.
 - Kotlin unit tests for inventory semantics, confirmation, duplicate movement IDs, stale data, over-deduction, overflow, duplicate identifiers, Square preview, and HTTPS link validation.
@@ -28,7 +29,7 @@
 
 1. Install the CI artifact only after confirming package ID and signing-certificate compatibility with any existing installation.
 2. Verify inventory and vendor schedule persistence after force-stop/relaunch.
-3. Add archive/restore and audited correction/reversal workflows.
+3. Add an audited correction/reversal workflow for stock movements.
 4. Evaluate encrypted local storage and account/device sync before business deployment.
 5. Validate barcode scanning on the owner's device.
 6. Keep Square read-only until a secure backend, OAuth, merchant consent, and per-item confirmation are implemented.
