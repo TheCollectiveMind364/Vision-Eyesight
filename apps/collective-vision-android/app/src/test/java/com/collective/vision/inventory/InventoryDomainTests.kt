@@ -112,4 +112,49 @@ class InventoryDomainTests {
         ) != null)
         assertEquals(null, validateProductUniqueness(listOf(product), product.copy(name = "Updated name")))
     }
+    
+    @Test
+    fun reversalAppendsCompensatingMovementAndKeepsOriginal() {
+        val received = assertIs<InventoryResult.Success>(confirmInventoryChange(
+            state,
+            InventoryChangeRequest("p-1", InventoryOperation.RECEIVE, 5, 20, "Warehouse A", "Wrong delivery entry"),
+            true, "movement-original", "worker", InventorySource.MANUAL, 100L,
+        ))
+        val reversed = assertIs<InventoryResult.Success>(reverseInventoryMovement(
+            received.state, "movement-original", true, "movement-reversal",
+            "worker", "Entered the wrong quantity", 200L,
+        ))
+        assertEquals(20, reversed.state.products.single().onHand)
+        assertEquals(2, reversed.state.movements.size)
+        assertEquals("movement-original", reversed.state.movements.first().id)
+        assertEquals("movement-original", reversed.movement.reversalOfMovementId)
+        assertEquals(-5, reversed.movement.delta)
+    }
+
+    @Test
+    fun reversalRequiresConfirmationAndRejectsDuplicatesOrStaleMovement() {
+        val first = assertIs<InventoryResult.Success>(confirmInventoryChange(
+            state,
+            InventoryChangeRequest("p-1", InventoryOperation.RECEIVE, 2, 20, "Warehouse A", "Delivery"),
+            true, "movement-one", "worker", InventorySource.MANUAL, 100L,
+        ))
+        assertIs<InventoryResult.Rejected>(reverseInventoryMovement(
+            first.state, "movement-one", false, "rev-no", "worker", "Correction", 200L,
+        ))
+        val later = assertIs<InventoryResult.Success>(confirmInventoryChange(
+            first.state,
+            InventoryChangeRequest("p-1", InventoryOperation.RECEIVE, 1, 22, "Warehouse A", "Later delivery"),
+            true, "movement-two", "worker", InventorySource.MANUAL, 300L,
+        ))
+        assertIs<InventoryResult.Rejected>(reverseInventoryMovement(
+            later.state, "movement-one", true, "rev-stale", "worker", "Correction", 400L,
+        ))
+        val reversed = assertIs<InventoryResult.Success>(reverseInventoryMovement(
+            first.state, "movement-one", true, "rev-one", "worker", "Correction", 500L,
+        ))
+        assertIs<InventoryResult.Rejected>(reverseInventoryMovement(
+            reversed.state, "movement-one", true, "rev-two", "worker", "Duplicate", 600L,
+        ))
+    }
+
 }
