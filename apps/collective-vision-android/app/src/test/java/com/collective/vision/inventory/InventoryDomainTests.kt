@@ -195,4 +195,21 @@ class InventoryDomainTests {
         assertEquals(21, changed.products.single().onHand)
     }
 
+
+    @Test
+    fun approvalThresholdsUseAbsoluteOrPercentageAndAreConfigurable() {
+        val policy = InventoryApprovalPolicy(absoluteThreshold = 8, percentThreshold = 25)
+        assertTrue(policy.requiresApproval(20, 25))
+        assertTrue(policy.requiresApproval(100, 108))
+        assertTrue(!policy.requiresApproval(100, 107))
+        val configuredState = state.copy(approvalPolicy = policy)
+        val request = InventoryChangeRequest(
+            "p-1", InventoryOperation.SET_ON_HAND, 12, 20, "Warehouse A", "Count",
+        )
+        assertIs<InventorySubmissionResult.Pending>(submitInventoryChange(
+            configuredState, request, true, "custom-policy-approval", "movement", "staff",
+            InventorySource.MANUAL, 100L,
+        ))
+    }
+
 }
