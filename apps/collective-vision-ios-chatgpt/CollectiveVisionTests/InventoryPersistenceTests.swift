@@ -59,7 +59,7 @@ struct InventoryPersistenceTests {
         let policy = InventoryApprovalPolicy(absoluteThreshold: 7, percentThreshold: 15)
         try store.save([product], movements: [], pendingApprovals: [pending],
                        approvalHistory: [record], approvalPolicy: policy)
-        let saved = try #require(store.loadSnapshot())
+        guard let saved = try store.loadSnapshot() else { Issue.record("Expected saved inventory snapshot."); return }
         #expect(saved.pendingApprovals == [pending])
         #expect(saved.approvalHistory == [record])
         #expect(saved.approvalPolicy == policy)
