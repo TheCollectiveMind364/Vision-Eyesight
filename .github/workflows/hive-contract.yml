@@ -37,6 +37,10 @@ jobs:
         run: python -m unittest discover -s tests -p "test_hive_gateway.py" -v
       - name: Test schema-conformant Hive v1 gateway
         run: python -m unittest discover -s tests -p "test_hive_protocol_v1.py" -v
+      - name: Test authenticated HTTP transport
+        run: python -m unittest discover -s tests -p "test_hive_transport.py" -v
+      - name: Test synthetic two-node round trip
+        run: python -m unittest discover -s tests -p "test_hive_two_node_connection.py" -v
       - name: Test reliable delivery queue
         run: python -m unittest discover -s tests -p "test_hive_delivery.py" -v
       - name: Test Render staging health surface
