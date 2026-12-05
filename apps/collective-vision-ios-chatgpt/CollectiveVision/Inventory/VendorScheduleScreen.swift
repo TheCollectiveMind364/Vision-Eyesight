@@ -1,23 +1,29 @@
 import SwiftUI
 
 struct VendorScheduleScreen: View {
+    private let store = VendorScheduleStore()
     @State private var deliveries: [VendorDeliverySchedule] = []
     @State private var showingAdd = false
+    @State private var errorMessage: String?
+
+    private var sortedDeliveries: [VendorDeliverySchedule] {
+        deliveries.sorted { $0.deliveryDate < $1.deliveryDate }
+    }
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
                     Label("Vendor delivery planner", systemImage: "truck.box")
-                    Text("Track expected deliveries, time windows, purchase-order references, and vendor or tracking links.")
+                    Text("Track expected deliveries, time windows, purchase-order references, and vendor or tracking links. Schedules are saved on this device.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Section("Upcoming deliveries") {
-                    if deliveries.isEmpty {
+                    if sortedDeliveries.isEmpty {
                         ContentUnavailableView("No deliveries scheduled", systemImage: "calendar.badge.clock", description: Text("Add a vendor delivery to start your schedule."))
                     } else {
-                        ForEach(deliveries.sorted { $0.deliveryDate < $1.deliveryDate }) { delivery in
+                        ForEach(sortedDeliveries) { delivery in
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(delivery.vendorName).font(.headline)
                                 Text(delivery.deliveryDate.formatted(date: .abbreviated, time: .shortened))
@@ -39,7 +45,17 @@ struct VendorScheduleScreen: View {
                             }
                             .padding(.vertical, 4)
                         }
-                        .onDelete { deliveries.remove(atOffsets: $0) }
+                        .onDelete { offsets in
+                            let ids = Set(offsets.map { sortedDeliveries[$0].id })
+                            deliveries.removeAll { ids.contains($0.id) }
+                            persist()
+                        }
+                    }
+                }
+                if let errorMessage {
+                    Section {
+                        Label(errorMessage, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.orange)
                     }
                 }
             }
@@ -50,8 +66,30 @@ struct VendorScheduleScreen: View {
                 }
             }
             .sheet(isPresented: $showingAdd) {
-                AddVendorDeliveryView { delivery in deliveries.append(delivery) }
+                AddVendorDeliveryView { delivery in
+                    deliveries.append(delivery)
+                    persist()
+                }
             }
+            .onAppear(perform: load)
+        }
+    }
+
+    private func load() {
+        do {
+            deliveries = try store.load()
+            errorMessage = nil
+        } catch {
+            errorMessage = "Saved deliveries could not be loaded: \(error.localizedDescription)"
+        }
+    }
+
+    private func persist() {
+        do {
+            try store.save(deliveries)
+            errorMessage = nil
+        } catch {
+            errorMessage = "Could not save vendor deliveries: \(error.localizedDescription)"
         }
     }
 }
@@ -91,14 +129,21 @@ private struct AddVendorDeliveryView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
+                        let trackingText = tracking.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let portalText = portal.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard (trackingText.isEmpty || URL(string: trackingText) != nil),
+                              (portalText.isEmpty || URL(string: portalText) != nil) else {
+                            error = "Enter valid HTTPS links."
+                            return
+                        }
                         let schedule = VendorDeliverySchedule(
-                            vendorName: vendor,
+                            vendorName: vendor.trimmingCharacters(in: .whitespacesAndNewlines),
                             deliveryDate: date,
                             deliveryWindow: window.isEmpty ? nil : window,
                             referenceNumber: reference.isEmpty ? nil : reference,
                             notes: notes.isEmpty ? nil : notes,
-                            trackingURL: tracking.isEmpty ? nil : URL(string: tracking),
-                            vendorURL: portal.isEmpty ? nil : URL(string: portal)
+                            trackingURL: trackingText.isEmpty ? nil : URL(string: trackingText),
+                            vendorURL: portalText.isEmpty ? nil : URL(string: portalText)
                         )
                         do {
                             try schedule.validate()
