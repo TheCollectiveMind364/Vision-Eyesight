@@ -61,6 +61,7 @@ class AndroidInventoryStore(context: Context) : InventoryStore {
                     put("actorId", movement.actorId)
                     put("source", movement.source.name)
                     put("occurredAtEpochMillis", movement.occurredAtEpochMillis)
+                    put("reversalOfMovementId", movement.reversalOfMovementId ?: JSONObject.NULL)
                 })
             }
         })
@@ -112,6 +113,7 @@ class AndroidInventoryStore(context: Context) : InventoryStore {
                         actorId = item.getString("actorId"),
                         source = InventorySource.valueOf(item.getString("source")),
                         occurredAtEpochMillis = item.getLong("occurredAtEpochMillis"),
+                        reversalOfMovementId = item.optionalString("reversalOfMovementId"),
                     ),
                 )
             }
