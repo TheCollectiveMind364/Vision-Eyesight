@@ -66,8 +66,16 @@ class AndroidInventoryStore(context: Context) : InventoryStore {
     }
 
     private fun decode(json: JSONObject): InventoryState {
-        val productsJson = json.optJSONArray("products") ?: JSONArray()
-        val movementsJson = json.optJSONArray("movements") ?: JSONArray()
+        // Never interpret a newer or unversioned snapshot as this schema: doing so
+        // could silently discard fields written by a future app version.
+        val storedVersion = json.optInt("schemaVersion", -1)
+        require(storedVersion == SCHEMA_VERSION) {
+            "Saved inventory uses schema version $storedVersion; this app supports version $SCHEMA_VERSION. Original data was left untouched."
+        }
+        val productsJson = json.optJSONArray("products")
+            ?: throw IllegalStateException("Saved inventory is missing its products list.")
+        val movementsJson = json.optJSONArray("movements")
+            ?: throw IllegalStateException("Saved inventory is missing its movements list.")
         val products = buildList {
             for (index in 0 until productsJson.length()) {
                 val item = productsJson.getJSONObject(index)
