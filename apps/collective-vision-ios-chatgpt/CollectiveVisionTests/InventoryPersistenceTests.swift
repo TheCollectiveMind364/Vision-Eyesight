@@ -41,4 +41,28 @@ struct InventoryPersistenceTests {
         #expect(restored.description == nil)
     }
 
+
+    @Test func pendingApprovalsHistoryAndThresholdsSurviveStoreRoundTrip() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathComponent("inventory.json")
+        let store = InventoryStore(fileURL: url)
+        let product = InventoryProduct(name: "Soap", sku: "SOAP-1", location: "A", quantity: 20)
+        let change = InventoryChange(productID: product.id, operation: .setOnHand,
+                                     enteredQuantity: 5, previousQuantity: 20, newQuantity: 5)
+        let pending = PendingInventoryApproval(id: UUID(), change: change,
+            reason: "Official count", submittedBy: "staff-1", submittedAt: Date(timeIntervalSince1970: 100))
+        let record = InventoryApprovalRecord(id: UUID(), requestID: pending.id,
+            productID: product.id, submittedBy: "staff-1", decidedBy: "manager-1",
+            method: .offlinePIN, approved: true, decisionReason: "Verified",
+            previousQuantity: 20, requestedQuantity: 5, decidedAt: Date(timeIntervalSince1970: 200))
+        let policy = InventoryApprovalPolicy(absoluteThreshold: 7, percentThreshold: 15)
+        try store.save([product], movements: [], pendingApprovals: [pending],
+                       approvalHistory: [record], approvalPolicy: policy)
+        let saved = try #require(store.loadSnapshot())
+        #expect(saved.pendingApprovals == [pending])
+        #expect(saved.approvalHistory == [record])
+        #expect(saved.approvalPolicy == policy)
+    }
+
 }
