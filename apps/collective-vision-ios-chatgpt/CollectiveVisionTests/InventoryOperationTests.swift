@@ -89,7 +89,7 @@ struct InventoryApprovalTests {
 
     @Test func significantCountIsHeldUntilManagerApproval() async {
         await MainActor.run {
-            let model = InventoryScreenModel()
+            let model = InventoryScreenModel(store: InventoryStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
             model.selectedProductID = model.products[0].id
             model.operation = .setOnHand
             model.enteredQuantity = "5"
@@ -111,7 +111,7 @@ struct InventoryApprovalTests {
 
     @Test func routineCountAppliesWithoutManagerApproval() async {
         await MainActor.run {
-            let model = InventoryScreenModel()
+            let model = InventoryScreenModel(store: InventoryStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
             model.selectedProductID = model.products[0].id
             model.operation = .setOnHand
             model.enteredQuantity = "19"
@@ -126,7 +126,7 @@ struct InventoryApprovalTests {
 
     @Test func rejectedAndStaleApprovalsDoNotChangeOfficialCount() async {
         await MainActor.run {
-            let rejectedModel = InventoryScreenModel()
+            let rejectedModel = InventoryScreenModel(store: InventoryStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
             rejectedModel.selectedProductID = rejectedModel.products[0].id
             rejectedModel.operation = .setOnHand
             rejectedModel.enteredQuantity = "5"
@@ -139,7 +139,7 @@ struct InventoryApprovalTests {
             #expect(rejectedModel.products[0].quantity == 20)
             #expect(rejectedModel.approvalHistory.last?.approved == false)
 
-            let staleModel = InventoryScreenModel()
+            let staleModel = InventoryScreenModel(store: InventoryStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
             staleModel.selectedProductID = staleModel.products[0].id
             staleModel.operation = .setOnHand
             staleModel.enteredQuantity = "5"
