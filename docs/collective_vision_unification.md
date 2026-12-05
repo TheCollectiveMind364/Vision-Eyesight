@@ -57,3 +57,8 @@ Bring all existing Collective application work into one coordinated product name
 - Data migration has validated backups, record counts, integrity checks, and rollback evidence.
 - Device-specific acceptance is recorded separately from simulator tests.
 - Release documentation identifies what is live, what remains a prototype, and any operational limitations.
+
+
+## Repository status addendum
+
+The dated branch and pull-request inventory is maintained in [Collective Vision repository integration status](collective_vision_repository_status_2026-12-05.md). It supplements the historical `docs/PROJECT_INDEX.md` snapshot without replacing it, records the open PR dependency stacks, and identifies the Android, iOS, and Hive overlap that must be reconciled before a combined integration build.
