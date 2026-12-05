@@ -43,7 +43,7 @@ class ManagerPinVault(context: Context) {
             .putInt(KEY_FAILURES, 0)
             .putLong(KEY_LOCK_UNTIL, 0L)
             .commit()) { "Manager PIN could not be saved." }
-        pin.fill('\\u0000')
+        pin.fill('\u0000')
         verifier.fill(0)
         payload.fill(0)
     }
@@ -73,7 +73,7 @@ class ManagerPinVault(context: Context) {
         } catch (_: Exception) {
             return null
         } finally {
-            pin.fill('\\u0000')
+            pin.fill('\u0000')
         }
     }
 
