@@ -1,33 +1,44 @@
 # Collective Vision — Independent iOS Port
 
-**Status:** Initial native SwiftUI prototype committed for review. Not yet built or run in Xcode.
-**Boundary:** This is a separate ChatGPT-owned iOS work area. Robbie's iOS files, the Android project, and all other contributor work remain unchanged.
+**Status:** Standalone native SwiftUI prototype authored; Xcode build and simulator tests are still pending.
+**Boundary:** This is a separate ChatGPT-owned iOS work area. Robbie's iOS files and the Android project remain unchanged.
 
 ## Current prototype
 
 - Native SwiftUI app entry and standalone Xcode project.
-- Hive-inspired dark interface with a subtle honeycomb background.
-- Owner-approved actions: Open Eyes, Start Vision, Pause Vision, Close Eyes.
+- Hive-inspired dark interface with honeycomb styling.
+- Owner-approved Vision actions: Open Eyes, Start Vision, Pause Vision, Close Eyes.
 - State-aware controls and a provider-neutral session reducer.
-- Explicit simulated-device labels. No actual glasses, camera frames, capture, recording, audio, uploads, or AI processing are implemented.
+- Explicit simulated-device labels. No actual glasses connection, camera stream, capture, recording, audio, uploads, or AI processing is implemented.
+
+## Inventory and deliveries
+
+- Native inventory list with product selection, search, and product editing.
+- Explicit Set on hand / Receive / Deduct operations with review and confirmation.
+- Local JSON inventory persistence in the app's Application Support directory.
+- User-initiated VisionKit barcode scanning on supported iPhones; camera access is only used in the scanning flow.
+- Vendor delivery planner with date/time window, PO/reference, notes, HTTPS tracking and vendor links, and local JSON persistence.
+- Token-free Square catalog models and preview matching by SKU/barcode. No live Square connection or credentials are included.
 
 ## Project layout
 
-- `CollectiveVision/App/` — SwiftUI app entry.
+- `CollectiveVision/App/` — SwiftUI app entry and tabs.
 - `CollectiveVision/Session/` — provider-neutral lifecycle state.
 - `CollectiveVision/Vision/` — honeycomb-themed Vision screen and simulated session controls.
-- `CollectiveVision/Inventory/` — phone-first stock list, explicit set/receive/deduct operations, and confirmation flow using sample in-memory data.
-- `CollectiveVisionTests/` — session lifecycle and inventory-operation safety tests.
+- `CollectiveVision/Inventory/` — inventory, barcode scanning, POS preview models, and vendor delivery screen/store.
+- `CollectiveVisionTests/` — session lifecycle, inventory safety, Square preview, and vendor schedule tests.
 
 ## Build status and next work
 
-Open `CollectiveVision.xcodeproj` in Xcode and select an iPhone simulator. The project uses the same basic Xcode project settings as the existing iOS shell, but this independent copy has not yet been compiled or simulator-tested.
+Open `CollectiveVision.xcodeproj` on a Mac in Xcode and select an iPhone simulator. The Xcode project uses synchronized source groups for the app and test folders, so the Swift files are included through those groups.
+
+**Not yet verified:** the project has not been compiled or run in Xcode; simulator tests, physical iPhone barcode scanning, and persistence after force-quit/relaunch remain pending. No production signing or distribution build has been created.
 
 Next steps:
-1. Verify the Xcode project and Swift 6 compilation on macOS.
-2. Add lifecycle tests and exercise every control/error path.
-3. Implement a real glasses adapter only after validating the current Meta Wearables SDK and its official iOS sample.
-4. Keep camera permissions and preview explicitly user-controlled.
-5. Verify offline inventory persistence and barcode scanning on a supported physical iPhone; test relaunch retention and camera permission handling.
+1. Have Robbie build this independent project in Xcode and run the included test suites.
+2. Resolve any Swift compiler or deployment-target findings on this PR branch only.
+3. Verify inventory and vendor delivery retention after force-quit/relaunch.
+4. Validate barcode scanning on a supported physical iPhone and confirm camera permission is requested only when scanning.
+5. Implement a real glasses adapter only after validating Meta's current official iOS SDK and sample.
 
 A simulated status is not evidence of a real glasses connection.
