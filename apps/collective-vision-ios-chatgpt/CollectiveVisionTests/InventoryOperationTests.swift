@@ -75,3 +75,76 @@ struct InventoryReversalTests {
         }
     }
 }
+
+
+@Suite("Management approval workflow")
+struct InventoryApprovalTests {
+    @Test func significantCountIsHeldUntilManagerApproval() async {
+        await MainActor.run {
+            let model = InventoryScreenModel()
+            model.selectedProductID = model.products[0].id
+            model.operation = .setOnHand
+            model.enteredQuantity = "5"
+            model.adjustmentReason = "Official physical count"
+            model.requestConfirmation()
+            model.confirmChange()
+            #expect(model.products[0].quantity == 20)
+            #expect(model.pendingApprovals.count == 1)
+
+            let request = model.pendingApprovals[0]
+            model.decideApproval(request.id, managerID: "manager-1", method: .offlinePIN,
+                                 approved: true, reason: "Verified recount")
+            #expect(model.products[0].quantity == 5)
+            #expect(model.pendingApprovals.isEmpty)
+            #expect(model.approvalHistory.last?.decidedBy == "manager-1")
+            #expect(model.movements.last?.actorID == "manager-1")
+        }
+    }
+
+    @Test func routineCountAppliesWithoutManagerApproval() async {
+        await MainActor.run {
+            let model = InventoryScreenModel()
+            model.selectedProductID = model.products[0].id
+            model.operation = .setOnHand
+            model.enteredQuantity = "19"
+            model.adjustmentReason = "Routine shelf count"
+            model.requestConfirmation()
+            model.confirmChange()
+            #expect(model.products[0].quantity == 19)
+            #expect(model.pendingApprovals.isEmpty)
+            #expect(model.movements.last?.reason == "Routine shelf count")
+        }
+    }
+
+    @Test func rejectedAndStaleApprovalsDoNotChangeOfficialCount() async {
+        await MainActor.run {
+            let rejectedModel = InventoryScreenModel()
+            rejectedModel.selectedProductID = rejectedModel.products[0].id
+            rejectedModel.operation = .setOnHand
+            rejectedModel.enteredQuantity = "5"
+            rejectedModel.adjustmentReason = "Official count"
+            rejectedModel.requestConfirmation()
+            rejectedModel.confirmChange()
+            let rejectedRequest = rejectedModel.pendingApprovals[0]
+            rejectedModel.decideApproval(rejectedRequest.id, managerID: "manager-2", method: .account,
+                                         approved: false, reason: "Please recount")
+            #expect(rejectedModel.products[0].quantity == 20)
+            #expect(rejectedModel.approvalHistory.last?.approved == false)
+
+            let staleModel = InventoryScreenModel()
+            staleModel.selectedProductID = staleModel.products[0].id
+            staleModel.operation = .setOnHand
+            staleModel.enteredQuantity = "5"
+            staleModel.adjustmentReason = "Official count"
+            staleModel.requestConfirmation()
+            staleModel.confirmChange()
+            let staleRequest = staleModel.pendingApprovals[0]
+            staleModel.products[0].quantity = 21
+            staleModel.decideApproval(staleRequest.id, managerID: "manager-2", method: .account,
+                                      approved: true, reason: "Approve")
+            #expect(staleModel.products[0].quantity == 21)
+            #expect(staleModel.pendingApprovals.count == 1)
+            #expect(staleModel.errorMessage?.contains("Stock changed") == true)
+        }
+    }
+}
