@@ -132,6 +132,21 @@ class InventoryDomainTests {
     }
 
     @Test
+    fun reversalRejectsMalformedMovementAuditValues() {
+        val malformed = InventoryMovement(
+            id = "bad-movement", productId = "p-1", operation = InventoryOperation.RECEIVE,
+            quantity = 5, previousQuantity = 20, newQuantity = 25, delta = Int.MIN_VALUE,
+            location = "Warehouse A", reason = "Imported record", actorId = "worker",
+            source = InventorySource.MANUAL, occurredAtEpochMillis = 100L,
+        )
+        val result = reverseInventoryMovement(
+            state.copy(products = listOf(product.copy(onHand = 25)), movements = listOf(malformed)),
+            "bad-movement", true, "bad-reversal", "manager", "Audit correction", 200L,
+        )
+        assertIs<InventoryResult.Rejected>(result)
+    }
+
+    @Test
     fun reversalRequiresConfirmationAndRejectsDuplicatesOrStaleMovement() {
         val first = assertIs<InventoryResult.Success>(confirmInventoryChange(
             state,
