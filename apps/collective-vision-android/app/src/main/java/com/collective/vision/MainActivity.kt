@@ -24,11 +24,14 @@ import com.collective.vision.inventory.InventorySource
 import com.collective.vision.inventory.InventoryState
 import com.collective.vision.inventory.confirmInventoryChange
 import com.collective.vision.inventory.validateProductUniqueness
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import java.util.UUID
 
 /**
  * Initial phone-first inventory UI. This screen is separate from the glasses
- * connection lifecycle and never starts camera or network activity.
+ * connection lifecycle. Barcode capture is user-initiated and delegated to Google Play services.
  */
 class MainActivity : Activity() {
     private lateinit var store: AndroidInventoryStore
@@ -87,6 +90,7 @@ class MainActivity : Activity() {
                 override fun afterTextChanged(s: Editable?) = Unit
             })
         }
+        val scanButton = actionButton("SCAN BARCODE") { startBarcodeScan() }.apply { isEnabled = loadError == null }
         val addButton = actionButton("＋  ADD PRODUCT") { showProductEditor(null) }.apply { isEnabled = loadError == null }
         val historyButton = actionButton("VIEW STOCK HISTORY") { showHistory() }.apply { isEnabled = loadError == null }
         productList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -95,6 +99,7 @@ class MainActivity : Activity() {
         root.addView(subtitle)
         root.addView(countLabel)
         root.addView(searchInput, matchWidth())
+        root.addView(scanButton, matchWidth())
         root.addView(addButton, matchWidth())
         root.addView(historyButton, matchWidth())
         root.addView(sectionHeading("PRODUCTS"))
@@ -170,14 +175,14 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun showProductEditor(existing: InventoryProduct?) {
+    private fun showProductEditor(existing: InventoryProduct?, scannedBarcode: String? = null) {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), 0)
         }
         val name = field("Product name", existing?.name.orEmpty())
         val sku = field("SKU", existing?.sku.orEmpty())
-        val barcode = field("Barcode (optional)", existing?.barcode.orEmpty())
+        val barcode = field("Barcode (optional)", existing?.barcode ?: scannedBarcode.orEmpty())
         val location = field("Location", existing?.location ?: "Unassigned")
         val description = field("Description (optional)", existing?.description.orEmpty())
         val threshold = field("Low-stock threshold (optional)", existing?.lowStockThreshold?.toString().orEmpty())
@@ -315,6 +320,48 @@ class MainActivity : Activity() {
                         dialog.dismiss()
                     }
                 }
+            }
+    }
+
+
+    /**
+     * Google Code Scanner delegates camera access to Google Play services.
+     * The app does not request CAMERA permission or receive image frames.
+     */
+    private fun startBarcodeScan() {
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(
+                Barcode.FORMAT_EAN_13,
+                Barcode.FORMAT_EAN_8,
+                Barcode.FORMAT_UPC_A,
+                Barcode.FORMAT_UPC_E,
+                Barcode.FORMAT_CODE_128,
+                Barcode.FORMAT_CODE_39,
+                Barcode.FORMAT_QR_CODE,
+            )
+            .enableAutoZoom()
+            .build()
+
+        GmsBarcodeScanning.getClient(this, options).startScan()
+            .addOnSuccessListener { barcode ->
+                val value = barcode.rawValue?.trim().orEmpty()
+                if (value.isEmpty()) {
+                    toast("The scanner returned an empty barcode.")
+                    return@addOnSuccessListener
+                }
+                val existing = state.products.firstOrNull { it.barcode.equals(value, ignoreCase = true) }
+                if (existing != null) {
+                    searchInput.setText(value)
+                    toast("Found \${existing.name}. Select it to update stock or details.")
+                } else {
+                    showProductEditor(null, value)
+                }
+            }
+            .addOnCanceledListener {
+                // Cancellation is a normal user choice; no state changes.
+            }
+            .addOnFailureListener { error ->
+                toast("Barcode scanner unavailable: \${error.localizedMessage ?: "check Google Play services and try again."}")
             }
     }
 
