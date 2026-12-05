@@ -5,7 +5,7 @@ import VisionKit
 @MainActor
 @Observable
 final class InventoryScreenModel {
-    private let store = InventoryStore()
+    private let store: InventoryStore
     var isScannerPresented = false
     var isEditorPresented = false
     var searchText = ""
@@ -33,7 +33,8 @@ final class InventoryScreenModel {
     var lastConfirmation: String?
     var errorMessage: String?
 
-    init() {
+    init(store: InventoryStore = InventoryStore()) {
+        self.store = store
         do {
             if let saved = try store.loadSnapshot() {
                 products = saved.products
