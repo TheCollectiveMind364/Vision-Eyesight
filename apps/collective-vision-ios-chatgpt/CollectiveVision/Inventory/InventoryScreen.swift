@@ -223,7 +223,7 @@ final class InventoryScreenModel {
     }
 
     func decideApproval(_ requestID: UUID, managerID: String, method: ManagerApprovalMethod,
-                        approved: Bool, reason: String) {
+                        approved: Bool, reason: String) -> Bool {
         let explanation = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !managerID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             errorMessage = "Verified manager identity is required."
