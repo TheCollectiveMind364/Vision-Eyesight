@@ -13,6 +13,7 @@ data class InventoryProduct(
     val description: String? = null,
     val onHand: Int = 0,
     val lowStockThreshold: Int? = null,
+    val isArchived: Boolean = false,
 ) {
     init {
         require(id.isNotBlank()) { "Product ID is required." }
@@ -24,6 +25,18 @@ data class InventoryProduct(
             "Low-stock threshold cannot be negative."
         }
     }
+}
+
+/** Archive hides a product from active stock work without deleting its audit history. */
+fun setProductArchived(
+    state: InventoryState,
+    productId: String,
+    archived: Boolean,
+): Result<InventoryState> = runCatching {
+    check(state.products.any { it.id == productId }) { "Product was not found." }
+    state.copy(products = state.products.map { product ->
+        if (product.id == productId) product.copy(isArchived = archived) else product
+    })
 }
 
 enum class InventoryOperation { SET_ON_HAND, RECEIVE, DEDUCT }
