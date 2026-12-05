@@ -28,6 +28,6 @@ Next steps:
 2. Add lifecycle tests and exercise every control/error path.
 3. Implement a real glasses adapter only after validating the current Meta Wearables SDK and its official iOS sample.
 4. Keep camera permissions and preview explicitly user-controlled.
-5. Port the phone-only inventory workflow as a separate feature, using the repository's inventory requirements and without inventing backend endpoints.
+5. Verify offline inventory persistence and barcode scanning on a supported physical iPhone; test relaunch retention and camera permission handling.
 
 A simulated status is not evidence of a real glasses connection.
