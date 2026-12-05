@@ -1,6 +1,7 @@
 # Collective Vision — Android source scaffold
 
-**Status:** Initial Kotlin session-state source scaffold; not a complete or build-verified Android application.
+**Scope:** This README documents the original glasses/DAT session-state scaffold. The independent phone-first inventory application is maintained in the separate draft [Android inventory PR](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/17), under `apps/collective-vision-android/`.
+**Boundary:** The inventory app is a separate workstream; it does not imply that Meta glasses integration is implemented.
 
 ## Target and first milestone
 
@@ -38,7 +39,7 @@ The owner approved the initial app identity and button labels:
 - Pause action: **Pause Vision**
 - Session shutdown/disconnect action: **Close Eyes**
 
-These labels are documented in [the first-screen UI specification](FIRST_SCREEN_UI_SPEC.md). The specification defines state-aware behavior and privacy requirements; it is not an implemented UI.
+These labels are documented in [the first-screen UI specification](FIRST_SCREEN_UI_SPEC.md). The specification defines state-aware behavior and privacy requirements; it is not an implemented glasses UI.
 
 ## Official source to integrate
 
@@ -66,12 +67,9 @@ Meta's sample is the authoritative implementation reference for DAT calls. The K
 - `app/src/main/java/com/collective/vision/network/` — later authenticated API gateway client.
 - `app/src/test/` — state-transition tests.
 
-## Not yet implemented or verified
+## Glasses integration status
 
-- No Gradle Android project/build files have been added yet.
 - No Meta DAT calls are implemented in the Collective source scaffold.
-- No app has been built or installed.
-- No developer application credentials have been created or stored.
 - No physical glasses have been paired or tested.
 - No live preview, upload, or AI request has been demonstrated.
 
@@ -79,12 +77,12 @@ See [the full MVP specification](../../docs/collective_vision_android_mvp.md), [
 
 ## Android inventory workstream
 
-The separate draft [Android inventory PR](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/17) adds a first phone-side inventory implementation:
-- Product list and search by name, SKU, barcode, location, or description.
-- Add/edit product details and optional low-stock thresholds.
-- Set on-hand, receive, and deduct with a review-and-confirm step.
-- Local JSON snapshot persistence in app-private SharedPreferences.
-- Recent stock movement history.
-- Guarded domain operations and unit tests.
+The independent Android inventory app in PR #17 currently includes:
+- Product list, search, add/edit, low-stock thresholds, and product barcodes.
+- Set on-hand, receive, and deduct with review and explicit confirmation.
+- App-private JSON persistence and stock movement history.
+- User-initiated Google Play services barcode scanning.
+- Vendor delivery planning with HTTPS tracking/vendor links.
+- Token-free Square catalog import preview models; live OAuth/API connection is not enabled.
 
-This is an initial implementation slice, not yet a verified release. Barcode scanning, encrypted persistence, archive/reversal workflow, and real-device validation remain open. The Gradle project is configured for JDK 17, Android Gradle Plugin 8.11.1, Kotlin 2.2.21, compile SDK 36, and minimum SDK 31, based on the reviewed Meta Android sample baseline. A GitHub Actions workflow now runs unit tests and assembles a debug APK; its result must be checked before claiming a successful build.
+**Build status:** GitHub Actions run [47476119583](https://github.com/TheCollectiveMind364/Vision-Eyesight/actions/runs/47476119583) passed Android unit tests, assembled the debug APK, and uploaded the artifact. Device installation, scanner behavior, and persistence across process restart still need physical-device verification. The artifact is a debug build, not a production-signed release. See [the detailed inventory status](INVENTORY_IMPLEMENTATION_STATUS.md).
