@@ -110,6 +110,11 @@ func applyingInventoryReversal(
           !movements.contains(where: { $0.reversalOfMovementID == original.id }) else {
         throw InventoryReversalError.alreadyReversed
     }
+    guard original.quantity >= 0, original.previousQuantity >= 0, original.newQuantity >= 0,
+          original.delta == original.newQuantity - original.previousQuantity,
+          original.occurredAt.timeIntervalSince1970 >= 0 else {
+        throw InventoryReversalError.invalidQuantity
+    }
     guard let index = products.firstIndex(where: { $0.id == original.productID }) else {
         throw InventoryReversalError.missingProduct
     }
