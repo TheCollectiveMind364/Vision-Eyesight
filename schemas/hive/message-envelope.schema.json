@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://collective.example/schemas/hive/message-envelope.schema.json",
+  "$id": "urn:collective:hive:schemas:message-envelope:1",
   "title": "Hive Message Envelope v1",
   "description": "Authenticated, scoped, expiring message envelope. This schema does not replace server-side authorization or signature verification.",
   "type": "object",
