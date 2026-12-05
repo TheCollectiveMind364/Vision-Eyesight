@@ -100,6 +100,7 @@ data class InventoryState(
     val movements: List<InventoryMovement> = emptyList(),
     val pendingApprovals: List<PendingInventoryApproval> = emptyList(),
     val approvalHistory: List<InventoryApprovalRecord> = emptyList(),
+    val approvalPolicy: InventoryApprovalPolicy = InventoryApprovalPolicy(),
 )
 
 sealed interface InventoryResult {
@@ -305,7 +306,7 @@ sealed interface InventorySubmissionResult {
 fun submitInventoryChange(
     state: InventoryState, request: InventoryChangeRequest, confirmed: Boolean,
     approvalId: String, movementId: String, actorId: String, source: InventorySource,
-    occurredAtEpochMillis: Long, policy: InventoryApprovalPolicy = InventoryApprovalPolicy(),
+    occurredAtEpochMillis: Long, policy: InventoryApprovalPolicy = state.approvalPolicy,
 ): InventorySubmissionResult {
     if (!confirmed) return InventorySubmissionResult.Rejected("Stock change was not confirmed.")
     val preview = previewInventoryChange(state, request).getOrElse {
