@@ -1,36 +1,37 @@
 # Collective Vision Android — Inventory implementation status
 
-**Status:** Domain foundation added; Android app shell, persistence adapter, UI, barcode scanner, and build verification remain outstanding.
+**Status:** First usable phone-screen slice authored; Android build and device verification still pending.
 
-## Implemented in this workstream
+## Implemented
 
 - Product model: name, SKU, optional barcode, location, optional description, on-hand count, and optional low-stock threshold.
 - Case-insensitive duplicate SKU and barcode validation.
-- Explicit stock operations: set on-hand, receive, and deduct.
-- Review preview that does not mutate stock.
-- Explicit confirmation before applying a stock change.
+- Explicit Set on hand / Receive / Deduct operations.
+- Review preview that does not mutate stock, followed by explicit confirmation.
 - Guardrails for negative quantities, over-deduction, integer overflow, stale counts, duplicate movement IDs, missing products, and mismatched locations.
-- Append-only movement records with previous/new quantity, delta, location, reason, actor, source, and timestamp.
-- A persistence interface so local storage can be implemented without coupling domain logic to Android UI.
+- Append-only movement records with before/after quantities, delta, location, reason, actor, source, and timestamp.
+- Android SharedPreferences JSON snapshot adapter with synchronous commit and non-destructive load failure behavior.
+- Initial native Activity screen: product list, search across name/SKU/barcode/location/description, add/edit form, low-stock threshold display, stock adjustment review/confirm, and recent movement history.
+- Initial Gradle Android application configuration and launcher manifest.
+- Kotlin unit test cases for stock semantics, confirmation, duplicate movement IDs, stale data, over-deduction, overflow, and duplicate identifiers.
 
-## Remaining work before feature parity with the iOS prototype
+## Not yet implemented or verified
 
-1. Complete the native Gradle Android project and app shell (the existing Android directory is a source scaffold, not a build-verified app project).
-2. Implement durable local persistence and migration-safe serialization; verify data survives process death and device restart.
-3. Add product list, create/edit forms, search, low-stock view, and stock-operation review/confirm screens.
-4. Add Android barcode scanning using a supported scanner library and runtime camera permission only when scanning is invoked.
-5. Add inventory history and a correction/reversal workflow; never erase prior movements.
-6. Add automated tests to a configured Gradle test target and run them on CI or Android Studio.
-7. Verify the APK on the owner's Android phone.
+1. The Gradle project has been authored but has **not yet been built**; no Gradle wrapper is included yet.
+2. Unit tests have been authored but have **not yet been run**.
+3. Local persistence has not yet been verified across process death or device restart.
+4. Barcode scanning is not yet implemented.
+5. Product deletion/archive and correction/reversal workflows are not yet implemented.
+6. No APK has been built, installed, or tested on the owner's phone.
+7. The current store is local-only and uses app-private SharedPreferences; encryption and account/device sync are not implemented.
 
 ## Safety and behavior
 
-- Set on-hand, receive, and deduct are distinct operations; a numeric quantity must never be interpreted ambiguously.
+- Set on-hand, receive, and deduct are distinct operations; quantities are never interpreted ambiguously.
 - No stock change is applied without explicit confirmation.
-- The current domain layer is local-only and has no backend synchronization.
-- No camera, barcode, glasses, AI, or network behavior is implemented by these domain files.
-- Do not describe this work as a completed or tested Android inventory feature until the Android project builds and the UI, persistence, scanner, and device tests pass.
+- The inventory screen does not request camera permission or start camera/glasses/network activity.
+- No backend synchronization or AI behavior is included.
 
 ## Preservation
 
-This work is isolated to apps/collective-vision-android/ on the ai/chatgpt/android-inventory-foundation branch. It does not modify Robbie's iOS project, the separate iOS ChatGPT prototype, Android session-state source, or distribution/Hive-network planning.
+This work is isolated to apps/collective-vision-android/ on ai/chatgpt/android-inventory-foundation. Robbie's existing iOS folder, the separate iOS ChatGPT prototype, and the original Android session-state source are untouched.
