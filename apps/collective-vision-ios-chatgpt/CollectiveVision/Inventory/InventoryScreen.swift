@@ -260,7 +260,7 @@ struct InventoryScreen: View {
                     }
                 }
             }
-            .alert("Square POS setup", isPresented: $showSquareSetup) {\n                Button("Understood", role: .cancel) { }\n            } message: {\n                Text("Square is the first POS provider planned. Live connection requires a secure backend for Square OAuth, merchant authorization, and catalog sync. Do not enter Square passwords or access tokens into this app.")\n            }\n            .navigationTitle("Hive Inventory")
+            .navigationTitle("Hive Inventory")
             .alert("Square POS integration", isPresented: $showSquareSetup) {
                 Button("OK", role: .cancel) { }
             } message: {
