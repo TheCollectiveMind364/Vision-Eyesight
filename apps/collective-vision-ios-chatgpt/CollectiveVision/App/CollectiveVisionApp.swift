@@ -13,6 +13,10 @@ struct CollectiveVisionApp: App {
                     .tabItem {
                         Label("Inventory", systemImage: "shippingbox")
                     }
+                VendorScheduleScreen()
+                    .tabItem {
+                        Label("Deliveries", systemImage: "truck.box")
+                    }
             }
             .tint(.cyan)
             .preferredColorScheme(.dark)
