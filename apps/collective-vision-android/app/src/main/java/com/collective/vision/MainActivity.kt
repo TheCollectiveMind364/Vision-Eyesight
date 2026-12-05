@@ -24,6 +24,7 @@ import com.collective.vision.inventory.InventoryResult
 import com.collective.vision.inventory.InventorySource
 import com.collective.vision.inventory.InventoryState
 import com.collective.vision.inventory.confirmInventoryChange
+import com.collective.vision.inventory.setProductArchived
 import com.collective.vision.inventory.validateProductUniqueness
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
@@ -44,6 +45,8 @@ class MainActivity : Activity() {
     private lateinit var productList: LinearLayout
     private lateinit var countLabel: TextView
     private var loadError: String? = null
+    private var showingArchived = false
+    private lateinit var archiveToggle: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -104,6 +107,7 @@ class MainActivity : Activity() {
         val historyButton = actionButton("VIEW STOCK HISTORY") { showHistory() }.apply { isEnabled = loadError == null }
         val squareButton = actionButton("SQUARE POS  •  CONNECTION SETUP") { showSquareSetup() }.apply { isEnabled = loadError == null }
         val vendorButton = actionButton("VENDOR DELIVERY SCHEDULE") { showVendorSchedule() }.apply { isEnabled = loadError == null }
+        archiveToggle = actionButton("SHOW ARCHIVED PRODUCTS") { showingArchived = !showingArchived; renderProducts() }
         productList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         root.addView(title)
@@ -115,6 +119,7 @@ class MainActivity : Activity() {
         root.addView(historyButton, matchWidth())
         root.addView(squareButton, matchWidth())
         root.addView(vendorButton, matchWidth())
+        root.addView(archiveToggle, matchWidth())
         root.addView(sectionHeading("PRODUCTS"))
         root.addView(productList, LinearLayout.LayoutParams(-1, -2))
 
@@ -127,6 +132,7 @@ class MainActivity : Activity() {
         productList.removeAllViews()
         val query = searchInput.text.toString().trim().lowercase()
         val visible = state.products.filter { product ->
+            product.isArchived == showingArchived &&
             listOf(product.name, product.sku, product.barcode.orEmpty(), product.location, product.description.orEmpty())
                 .any { it.lowercase().contains(query) }
         }.sortedBy { it.name.lowercase() }
@@ -134,7 +140,10 @@ class MainActivity : Activity() {
         val lowStock = state.products.count { product ->
             product.lowStockThreshold?.let { product.onHand <= it } == true
         }
-        countLabel.text = "${state.products.size} products  •  ${state.movements.size} movements  •  $lowStock low stock"
+        val activeCount = state.products.count { !it.isArchived }
+        val archivedCount = state.products.count { it.isArchived }
+        countLabel.text = "$activeCount active  •  $archivedCount archived  •  ${state.movements.size} movements  •  $lowStock low stock"
+        archiveToggle.text = if (showingArchived) "SHOW ACTIVE PRODUCTS" else "SHOW ARCHIVED PRODUCTS"
 
         loadError?.let {
             productList.addView(messageCard("Inventory could not be loaded safely: $it"))
@@ -169,8 +178,13 @@ class MainActivity : Activity() {
                 setPadding(0, dp(6), 0, dp(2))
             }
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            actions.addView(actionButton("STOCK") { showStockEditor(product) }, LinearLayout.LayoutParams(0, dp(44), 1f))
-            actions.addView(actionButton("EDIT") { showProductEditor(product) }, LinearLayout.LayoutParams(0, dp(44), 1f))
+            if (product.isArchived) {
+                actions.addView(actionButton("RESTORE") { confirmArchiveChange(product, false) }, LinearLayout.LayoutParams(-1, dp(44)))
+            } else {
+                actions.addView(actionButton("STOCK") { showStockEditor(product) }, LinearLayout.LayoutParams(0, dp(44), 1f))
+                actions.addView(actionButton("EDIT") { showProductEditor(product) }, LinearLayout.LayoutParams(0, dp(44), 1f))
+                actions.addView(actionButton("ARCHIVE") { confirmArchiveChange(product, true) }, LinearLayout.LayoutParams(0, dp(44), 1f))
+            }
             card.addView(name)
             card.addView(detail)
             if (!product.description.isNullOrBlank()) {
@@ -186,6 +200,27 @@ class MainActivity : Activity() {
             params.bottomMargin = dp(10)
             productList.addView(card, params)
         }
+    }
+
+    private fun confirmArchiveChange(product: InventoryProduct, archived: Boolean) {
+        val action = if (archived) "Archive" else "Restore"
+        val explanation = if (archived) {
+            "This hides the product from active inventory. Its quantity and stock history will be retained."
+        } else {
+            "This returns the product to active inventory with its saved quantity and history."
+        }
+        AlertDialog.Builder(this)
+            .setTitle("$action ${product.name}?")
+            .setMessage(explanation)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton(action) { _, _ ->
+                val next = setProductArchived(state, product.id, archived).getOrElse {
+                    toast(it.message ?: "Could not update this product.")
+                    return@setPositiveButton
+                }
+                persist(next)
+            }
+            .show()
     }
 
     private fun showProductEditor(existing: InventoryProduct?, scannedBarcode: String? = null) {
