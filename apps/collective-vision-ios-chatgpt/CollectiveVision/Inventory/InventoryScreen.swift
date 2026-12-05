@@ -197,7 +197,6 @@ struct InventoryScreen: View {
                         }
                         .buttonStyle(.plain)
                     }
-                }
                     if model.filteredProducts.isEmpty {
                         ContentUnavailableView.search(text: model.searchText)
                     }
