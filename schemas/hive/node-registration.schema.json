@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://collective.example/schemas/hive/node-registration.schema.json",
+  "title": "Hive Node Registration v1",
+  "description": "Registration request for an application or service node. Registry approval is required; submitted identity claims are not self-authenticating.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol_version", "node_id", "node_type", "application", "public_key_fingerprint", "capabilities", "requested_scopes", "environment", "created_at"],
+  "properties": {
+    "protocol_version": { "const": "1.0" },
+    "node_id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,127}$" },
+    "node_type": { "enum": ["mobile_app", "service", "gateway", "workstation", "device_adapter"] },
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["application_id", "version"],
+      "properties": {
+        "application_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,80}$" },
+        "version": { "type": "string", "maxLength": 64 },
+        "platform": { "enum": ["android", "ios", "linux", "windows", "macos", "web", "other"] }
+      }
+    },
+    "public_key_fingerprint": { "type": "string", "pattern": "^[A-Fa-f0-9:]{32,128}$" },
+    "capabilities": { "type": "array", "uniqueItems": true, "maxItems": 50, "items": { "type": "string", "pattern": "^[a-z][a-z0-9._:-]{1,63}$" } },
+    "requested_scopes": { "type": "array", "uniqueItems": true, "maxItems": 50, "items": { "type": "string", "pattern": "^[a-z][a-z0-9._:-]{1,63}$" } },
+    "environment": { "enum": ["development", "test", "staging", "production"] },
+    "created_at": { "type": "string", "format": "date-time" },
+    "metadata": { "type": "object", "maxProperties": 20, "additionalProperties": { "type": ["string", "number", "boolean"], "maxLength": 256 } }
+  }
+}
