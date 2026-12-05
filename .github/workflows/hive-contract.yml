@@ -35,3 +35,5 @@ jobs:
         run: python -m unittest discover -s tests -p "test_hive_schemas.py" -v
       - name: Test local Hive gateway simulator
         run: python -m unittest discover -s tests -p "test_hive_gateway.py" -v
+      - name: Test Render staging health surface
+        run: python -m unittest discover -s tests -p "test_hive_service.py" -v
