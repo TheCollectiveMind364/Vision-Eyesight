@@ -61,6 +61,7 @@ struct ManagerPINVault {
 
     private func derive(pin: String, salt: Data) throws -> Data {
         var output = Data(count: 32)
+        let outputLength = 32
         let status = pin.withCString { password in
             salt.withUnsafeBytes { saltBytes in
                 output.withUnsafeMutableBytes { outputBytes in
@@ -68,7 +69,7 @@ struct ManagerPINVault {
                         CCPBKDFAlgorithm(kCCPBKDF2), password, pin.utf8.count,
                         saltBytes.bindMemory(to: UInt8.self).baseAddress!, salt.count,
                         CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), 210_000,
-                        outputBytes.bindMemory(to: UInt8.self).baseAddress!, output.count
+                        outputBytes.bindMemory(to: UInt8.self).baseAddress!, outputLength
                     )
                 }
             }
