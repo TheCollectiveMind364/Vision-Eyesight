@@ -258,6 +258,9 @@ final class InventoryScreenModel {
 struct InventoryScreen: View {
     @State private var model = InventoryScreenModel()
     @State private var showSquareSetup = false
+    @State private var showManagerPINSetup = false
+    @State private var selectedApproval: PendingInventoryApproval?
+    private let managerPINVault = ManagerPINVault()
 
     var body: some View {
         NavigationStack {
@@ -331,6 +334,7 @@ struct InventoryScreen: View {
                     }
                     TextField("Quantity", text: $model.enteredQuantity)
                         .keyboardType(.numberPad)
+                    TextField("Reason for count or adjustment", text: $model.adjustmentReason)
                     if let product = model.selectedProduct, let change = model.previewChange {
                         VStack(alignment: .leading, spacing: 5) {
                             Text("Current: \(product.quantity)")
@@ -347,6 +351,50 @@ struct InventoryScreen: View {
                         model.requestConfirmation()
                     }
                     .disabled(model.selectedProduct == nil)
+                }
+
+                Section("Management approvals") {
+                    Text("Significant changes require manager approval. Default trigger: 10+ units OR 20%+ variance. These thresholds are configurable in the policy settings.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    if !managerPINVault.isEnrolled() {
+                        Button("Enroll offline manager PIN", systemImage: "lock.shield") {
+                            showManagerPINSetup = true
+                        }
+                    } else {
+                        Label("Offline manager PIN enrolled on this iPhone", systemImage: "checkmark.shield")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    if model.pendingApprovals.isEmpty {
+                        Text("No counts awaiting management approval.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(model.pendingApprovals) { pending in
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(model.products.first(where: { $0.id == pending.change.productID })?.name ?? "Product")
+                                .font(.subheadline.weight(.semibold))
+                            Text("\(pending.change.previousQuantity) → \(pending.change.newQuantity) · submitted by \(pending.submittedBy)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Text(pending.reason).font(.caption2).foregroundStyle(.secondary)
+                            Button("Verify and review") { selectedApproval = pending }
+                                .disabled(!managerPINVault.isEnrolled())
+                        }
+                        .padding(.vertical, 4)
+                    }
+                    if !model.approvalHistory.isEmpty {
+                        Text("Recent decisions")
+                            .font(.caption.weight(.semibold))
+                        ForEach(model.approvalHistory.suffix(5)) { record in
+                            Text("\(record.approved ? "Approved" : "Rejected") by \(record.decidedBy) · \(record.method.rawValue)")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Text("Account-based manager sign-in requires a secure organization backend and is not active yet. The local PIN is the offline fallback.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section("Stock history") {
@@ -423,6 +471,18 @@ struct InventoryScreen: View {
                 Text("The app now includes Square catalog matching and import-preview models. A secure backend is still required for seller OAuth, catalog and inventory downloads, and automatic updates. No Square credentials are stored on this iPhone, and no live connection is active yet.")
             }
             .searchable(text: $model.searchText, prompt: "Search name, SKU, barcode, location")
+            .sheet(isPresented: $showManagerPINSetup) {
+                ManagerPINSetupView { managerID in
+                    model.lastConfirmation = "Offline manager PIN enrolled for \(managerID)."
+                }
+            }
+            .sheet(item: $selectedApproval) { pending in
+                ManagerApprovalDecisionView(pending: pending) { managerID, approved, reason in
+                    model.decideApproval(pending.id, managerID: managerID, method: .offlinePIN,
+                                         approved: approved, reason: reason)
+                    selectedApproval = nil
+                }
+            }
             .sheet(isPresented: $model.isEditorPresented) {
                 NavigationStack {
                     Form {
@@ -494,5 +554,102 @@ struct InventoryScreen: View {
                 }
             }
         }
+    }
+}
+
+
+private struct ManagerPINSetupView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var managerID = ""
+    @State private var pin = ""
+    @State private var confirmation = ""
+    @State private var errorMessage: String?
+    let onSaved: (String) -> Void
+    private let vault = ManagerPINVault()
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Manager identity") {
+                    TextField("Manager account / staff ID", text: $managerID)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                Section("Offline PIN") {
+                    SecureField("Choose a PIN (6+ digits)", text: $pin)
+                        .keyboardType(.numberPad)
+                    SecureField("Confirm PIN", text: $confirmation)
+                        .keyboardType(.numberPad)
+                    Text("The PIN verifier is stored in iPhone Keychain with this-device-only protection. The PIN itself is not stored.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if let errorMessage {
+                    Text(errorMessage).foregroundStyle(.red)
+                }
+                Button("Enroll manager PIN") {
+                    guard pin == confirmation else { errorMessage = "PIN entries do not match."; return }
+                    do {
+                        try vault.enroll(managerID: managerID, pin: pin)
+                        onSaved(managerID)
+                        dismiss()
+                    } catch {
+                        errorMessage = "Could not enroll PIN. Use a manager ID and a PIN with at least six digits."
+                    }
+                }
+            }
+            .navigationTitle("Manager PIN setup")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+        }
+    }
+}
+
+private struct ManagerApprovalDecisionView: View {
+    @Environment(\.dismiss) private var dismiss
+    let pending: PendingInventoryApproval
+    let onDecision: (String, Bool, String) -> Void
+    @State private var pin = ""
+    @State private var reason = ""
+    @State private var errorMessage: String?
+    private let vault = ManagerPINVault()
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Count awaiting approval") {
+                    Text("\(pending.change.previousQuantity) → \(pending.change.newQuantity)")
+                    Text(pending.reason).font(.caption).foregroundStyle(.secondary)
+                    Text("Submitted by \(pending.submittedBy)").font(.caption).foregroundStyle(.secondary)
+                }
+                Section("Manager verification") {
+                    SecureField("Offline manager PIN", text: $pin)
+                        .keyboardType(.numberPad)
+                    TextField("Decision reason (required)", text: $reason, axis: .vertical)
+                        .lineLimit(2...4)
+                }
+                if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+                Section {
+                    Button("Approve count") { decide(approved: true) }
+                        .disabled(pin.isEmpty || reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Button("Reject count", role: .destructive) { decide(approved: false) }
+                        .disabled(pin.isEmpty || reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .navigationTitle("Manager decision")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+        }
+    }
+
+    private func decide(approved: Bool) {
+        guard let managerID = vault.verify(pin: pin) else {
+            errorMessage = "Manager PIN was not accepted, or the temporary lockout is active."
+            return
+        }
+        onDecision(managerID, approved, reason)
+        dismiss()
     }
 }
