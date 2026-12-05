@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 
 @MainActor
 @Observable
@@ -6,7 +7,6 @@ final class VisionScreenModel {
     private(set) var state: VisionSessionState = .disconnected
     private(set) var isBusy = false
     private(set) var notice: String?
-    private(set) var isSimulated = true
 
     var connectionLabel: String {
         switch state {
