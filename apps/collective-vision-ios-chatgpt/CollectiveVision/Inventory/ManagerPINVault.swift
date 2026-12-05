@@ -19,6 +19,7 @@ struct ManagerPINVault {
     func isEnrolled() -> Bool { loadCredential() != nil }
 
     func enroll(managerID: String, pin: String) throws {
+        guard !isEnrolled() else { throw PINError.alreadyEnrolled }
         let identity = managerID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !identity.isEmpty else { throw PINError.missingManager }
         guard pin.count >= 6, pin.allSatisfy(\.isNumber) else { throw PINError.invalidPIN }
@@ -123,6 +124,7 @@ struct ManagerPINVault {
 
     enum PINError: Error {
         case missingManager
+        case alreadyEnrolled
         case invalidPIN
         case derivationFailure
         case storageFailure
