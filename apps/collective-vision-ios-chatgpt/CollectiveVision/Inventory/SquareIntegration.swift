@@ -69,7 +69,18 @@ func previewSquareCatalogImport(
             return SquareImportDecision(candidate: candidate, action: .needsReview, matchedLocalProductID: nil, reason: "SKU and barcode point to different local products.")
         }
         if let match = matches.first {
-            return SquareImportDecision(candidate: candidate, action: .updateMatched, matchedLocalProductID: match.id, reason: "Matched by SKU or barcode. Review fields and stock before applying.")
+            let unchanged = match.name == candidate.name
+                && match.sku.caseInsensitiveCompare(candidate.sku) == .orderedSame
+                && match.barcode == candidate.barcode
+                && match.location == candidate.location
+                && match.description == candidate.description
+                && (candidate.quantity == nil || match.quantity == candidate.quantity)
+            return SquareImportDecision(
+                candidate: candidate,
+                action: unchanged ? .unchanged : .updateMatched,
+                matchedLocalProductID: match.id,
+                reason: unchanged ? "Product and quantity already match Square." : "Matched by SKU or barcode. Review fields and stock before applying."
+            )
         }
         return SquareImportDecision(candidate: candidate, action: .create, matchedLocalProductID: nil, reason: "No local SKU or barcode match. Review before creating.")
     }
