@@ -48,9 +48,14 @@ struct InventoryReversalTests {
             previousQuantity: 10, newQuantity: 15, delta: 5,
             location: "A", reason: "Delivery", actorID: "tester"
         )
-        #expect(throws: InventoryReversalError.staleMovement) {
-            try applyingInventoryReversal(products: [product], movements: [original],
+        do {
+            _ = try applyingInventoryReversal(products: [product], movements: [original],
                 movementID: original.id, reason: "Correction", actorID: "tester")
+            Issue.record("Expected stale movement reversal to fail.")
+        } catch let error as InventoryReversalError {
+            #expect(error == .staleMovement)
+        } catch {
+            Issue.record("Unexpected error: \(error)")
         }
         let currentProduct = InventoryProduct(id: product.id, name: "Soap", sku: "SOAP-1", location: "A", quantity: 15)
         let reversed = InventoryMovement(
@@ -59,9 +64,14 @@ struct InventoryReversalTests {
             location: "A", reason: "Reversal", actorID: "tester",
             reversalOfMovementID: original.id
         )
-        #expect(throws: InventoryReversalError.alreadyReversed) {
-            try applyingInventoryReversal(products: [currentProduct], movements: [original, reversed],
+        do {
+            _ = try applyingInventoryReversal(products: [currentProduct], movements: [original, reversed],
                 movementID: original.id, reason: "Again", actorID: "tester")
+            Issue.record("Expected duplicate reversal to fail.")
+        } catch let error as InventoryReversalError {
+            #expect(error == .alreadyReversed)
+        } catch {
+            Issue.record("Unexpected error: \(error)")
         }
     }
 }
