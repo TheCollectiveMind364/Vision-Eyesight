@@ -59,6 +59,10 @@ class AndroidInventoryStore(context: Context) : InventoryStore {
                 put("submittedAtEpochMillis", p.submittedAtEpochMillis)
             }) }
         })
+        put("approvalPolicy", JSONObject().apply {
+            put("absoluteThreshold", state.approvalPolicy.absoluteThreshold)
+            put("percentThreshold", state.approvalPolicy.percentThreshold)
+        })
         put("approvalHistory", JSONArray().apply {
             state.approvalHistory.forEach { a -> put(JSONObject().apply {
                 put("id", a.id)
@@ -192,7 +196,15 @@ class AndroidInventoryStore(context: Context) : InventoryStore {
                 ))
             }
         }
-        return InventoryState(products = products, movements = movements, pendingApprovals = pendingApprovals, approvalHistory = approvalHistory)
+        val policyJson = json.optJSONObject("approvalPolicy")
+        val approvalPolicy = InventoryApprovalPolicy(
+            absoluteThreshold = policyJson?.optInt("absoluteThreshold", 10) ?: 10,
+            percentThreshold = policyJson?.optInt("percentThreshold", 20) ?: 20,
+        )
+        return InventoryState(
+            products = products, movements = movements, pendingApprovals = pendingApprovals,
+            approvalHistory = approvalHistory, approvalPolicy = approvalPolicy,
+        )
     }
 
     private fun JSONObject.optionalString(key: String): String? =
