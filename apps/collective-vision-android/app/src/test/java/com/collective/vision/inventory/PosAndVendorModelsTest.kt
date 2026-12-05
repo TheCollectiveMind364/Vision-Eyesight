@@ -39,6 +39,13 @@ class PosAndVendorModelsTest {
         assertEquals("NEW-1", decision.candidate.sku)
     }
 
+    @Test fun squareImportMarksExactMatchUnchanged() {
+        val local = InventoryProduct(id = "same-1", name = "Coffee", sku = "COF-1", location = "Front", onHand = 9)
+        val square = SquareCatalogVariation("sq-var-same", "sq-item", "Coffee", null, "COF-1", null, "loc", "Front", null, 9)
+        val decision = previewSquareCatalogImport(listOf(local), listOf(square)).single()
+        assertEquals(SquareImportAction.UNCHANGED, decision.action)
+    }
+
     @Test fun posConnectionDefaultsToDisconnected() {
         assertEquals(PosConnectionStatus.NOT_CONNECTED, PosConnection().status)
         assertEquals(PosProvider.SQUARE, PosConnection().provider)
