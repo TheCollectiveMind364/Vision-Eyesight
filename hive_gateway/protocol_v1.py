@@ -118,7 +118,7 @@ class HiveProtocolV1Gateway:
         now = datetime.now(timezone.utc)
         created = _utc_timestamp(envelope["created_at"])
         expires = _utc_timestamp(envelope["expires_at"])
-        if created > now.timestamp() + self.max_clock_skew_seconds and created > now:
+        if created > now + timedelta(seconds=self.max_clock_skew_seconds):
             raise ProtocolError("message creation time is too far in the future")
         if expires <= now or expires <= created:
             raise ProtocolError("message is expired or has invalid time bounds")
