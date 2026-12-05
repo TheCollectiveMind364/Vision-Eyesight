@@ -102,7 +102,8 @@ class MainActivity : Activity() {
         val scanButton = actionButton("SCAN BARCODE") { startBarcodeScan() }.apply { isEnabled = loadError == null }
         val addButton = actionButton("＋  ADD PRODUCT") { showProductEditor(null) }.apply { isEnabled = loadError == null }
         val historyButton = actionButton("VIEW STOCK HISTORY") { showHistory() }.apply { isEnabled = loadError == null }
-        val squareButton = actionButton("SQUARE POS  •  CONNECTION SETUP") { showSquareSetup() }.apply { isEnabled = loadError == null }\n        val vendorButton = actionButton("VENDOR DELIVERY SCHEDULE") { showVendorSchedule() }.apply { isEnabled = loadError == null }
+        val squareButton = actionButton("SQUARE POS  •  CONNECTION SETUP") { showSquareSetup() }.apply { isEnabled = loadError == null }
+        val vendorButton = actionButton("VENDOR DELIVERY SCHEDULE") { showVendorSchedule() }.apply { isEnabled = loadError == null }
         productList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         root.addView(title)
@@ -112,7 +113,8 @@ class MainActivity : Activity() {
         root.addView(scanButton, matchWidth())
         root.addView(addButton, matchWidth())
         root.addView(historyButton, matchWidth())
-        root.addView(squareButton, matchWidth())\n        root.addView(vendorButton, matchWidth())
+        root.addView(squareButton, matchWidth())
+        root.addView(vendorButton, matchWidth())
         root.addView(sectionHeading("PRODUCTS"))
         root.addView(productList, LinearLayout.LayoutParams(-1, -2))
 
