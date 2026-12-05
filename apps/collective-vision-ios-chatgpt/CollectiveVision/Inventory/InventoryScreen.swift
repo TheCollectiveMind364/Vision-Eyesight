@@ -73,6 +73,10 @@ final class InventoryScreenModel {
         }
     }
 
+    func saveApprovalPolicy() {
+        persist("Management approval thresholds saved.")
+    }
+
     var filteredProducts: [InventoryProduct] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return products }
@@ -361,6 +365,8 @@ struct InventoryScreen: View {
                     Text("Significant changes require manager approval. Default trigger: 10+ units OR 20%+ variance. These thresholds are configurable in the policy settings.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    Stepper("Unit difference: \(model.approvalPolicy.absoluteThreshold)", value: $model.approvalPolicy.absoluteThreshold, in: 1...100_000)
+                    Stepper("Percent variance: \(model.approvalPolicy.percentThreshold)%", value: $model.approvalPolicy.percentThreshold, in: 1...1_000)
                     if !managerPINVault.isEnrolled() {
                         Button("Enroll offline manager PIN", systemImage: "lock.shield") {
                             showManagerPINSetup = true
@@ -454,6 +460,8 @@ struct InventoryScreen: View {
                 }
             }
             .navigationTitle("Hive Inventory")
+            .onChange(of: model.approvalPolicy.absoluteThreshold) { _, _ in model.saveApprovalPolicy() }
+            .onChange(of: model.approvalPolicy.percentThreshold) { _, _ in model.saveApprovalPolicy() }
 
             .alert("Reverse stock movement?", isPresented: Binding(
                 get: { model.pendingReversalID != nil },
