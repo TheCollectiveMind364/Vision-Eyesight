@@ -14,6 +14,9 @@ final class InventoryScreenModel {
     var draftLocation = ""
     var draftBarcode = ""
     var draftDescription = ""
+    var movements: [InventoryMovement] = []
+    var pendingReversalID: UUID?
+    var reversalReason = ""
     var products: [InventoryProduct] = [
         InventoryProduct(name: "Paper Towels — 6 Roll", sku: "PT-006", location: "Stockroom A", quantity: 20),
         InventoryProduct(name: "Hand Soap — 500 mL", sku: "HS-500", location: "Stockroom A", quantity: 8),
@@ -28,10 +31,11 @@ final class InventoryScreenModel {
 
     init() {
         do {
-            if let saved = try store.load() {
-                products = saved
+            if let saved = try store.loadSnapshot() {
+                products = saved.products
+                movements = saved.movements
             } else {
-                try store.save(products)
+                try store.save(products, movements: movements)
             }
         } catch {
             errorMessage = "Local inventory could not be loaded: \(error.localizedDescription)"
@@ -54,7 +58,7 @@ final class InventoryScreenModel {
 
     private func persist(_ successMessage: String) {
         do {
-            try store.save(products)
+            try store.save(products, movements: movements)
             lastConfirmation = successMessage
             errorMessage = nil
         } catch {
@@ -148,10 +152,70 @@ final class InventoryScreenModel {
             pendingChange = nil
             return
         }
+        let product = products[index]
+        let movement = InventoryMovement(
+            productID: product.id,
+            operation: change.operation,
+            quantity: abs(change.delta),
+            previousQuantity: change.previousQuantity,
+            newQuantity: change.newQuantity,
+            delta: change.delta,
+            location: product.location,
+            reason: "Manual inventory adjustment",
+            actorID: "local-device-user"
+        )
         products[index].quantity = change.newQuantity
+        movements.append(movement)
         persist("Saved locally: \(products[index].name) is now \(change.newQuantity).")
         pendingChange = nil
     }
+    func reverseMovement(_ movementID: UUID, reason: String) {
+        let explanation = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !explanation.isEmpty else {
+            errorMessage = "Enter a reason for the correction."
+            return
+        }
+        guard let original = movements.first(where: { $0.id == movementID }) else {
+            errorMessage = "Original stock movement was not found."
+            return
+        }
+        guard original.reversalOfMovementID == nil,
+              !movements.contains(where: { $0.reversalOfMovementID == original.id }) else {
+            errorMessage = "This movement has already been reversed."
+            return
+        }
+        guard let index = products.firstIndex(where: { $0.id == original.productID }) else {
+            errorMessage = "The original product was not found."
+            return
+        }
+        guard products[index].quantity == original.newQuantity else {
+            errorMessage = "This is no longer the latest stock change. Review later movements before correcting it."
+            return
+        }
+        let (newQuantity, overflow) = products[index].quantity.subtractingReportingOverflow(original.delta)
+        guard !overflow, newQuantity >= 0 else {
+            errorMessage = "The reversal would create an invalid stock quantity."
+            return
+        }
+        let reversal = InventoryMovement(
+            productID: original.productID,
+            operation: original.operation,
+            quantity: abs(original.delta),
+            previousQuantity: products[index].quantity,
+            newQuantity: newQuantity,
+            delta: -original.delta,
+            location: original.location,
+            reason: "REVERSAL of \(original.id.uuidString): \(explanation)",
+            actorID: "local-device-user",
+            reversalOfMovementID: original.id
+        )
+        products[index].quantity = newQuantity
+        movements.append(reversal)
+        pendingReversalID = nil
+        reversalReason = ""
+        persist("Correction saved. Original history was retained.")
+    }
+
 }
 
 struct InventoryScreen: View {
@@ -247,6 +311,46 @@ struct InventoryScreen: View {
                     }
                     .disabled(model.selectedProduct == nil)
                 }
+
+                Section("Stock history") {
+                    if model.movements.isEmpty {
+                        Text("No stock movements recorded yet.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(Array(model.movements.reversed())) { movement in
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack {
+                                Text(model.products.first(where: { $0.id == movement.productID })?.name ?? "Archived product")
+                                    .font(.subheadline.weight(.semibold))
+                                Spacer()
+                                Text("\(movement.delta > 0 ? "+" : "")\(movement.delta)")
+                                    .font(.subheadline.monospacedDigit().bold())
+                            }
+                            Text("\(movement.previousQuantity) → \(movement.newQuantity) · \(movement.operation.rawValue)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Text(movement.reason)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                            if movement.reversalOfMovementID != nil {
+                                Label("Reversal entry", systemImage: "arrow.uturn.backward")
+                                    .font(.caption2)
+                                    .foregroundStyle(.orange)
+                            } else if !model.movements.contains(where: { $0.reversalOfMovementID == movement.id }) {
+                                Button("Reverse this movement") {
+                                    model.pendingReversalID = movement.id
+                                    model.reversalReason = ""
+                                }
+                                .font(.caption.weight(.semibold))
+                            } else {
+                                Label("Already reversed", systemImage: "checkmark.circle")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
                 if let message = model.lastConfirmation {
                     Section {
                         Label(message, systemImage: "checkmark.circle")
@@ -261,6 +365,21 @@ struct InventoryScreen: View {
                 }
             }
             .navigationTitle("Hive Inventory")
+
+            .alert("Reverse stock movement?", isPresented: Binding(
+                get: { model.pendingReversalID != nil },
+                set: { if !$0 { model.pendingReversalID = nil } }
+            )) {
+                TextField("Reason for correction (required)", text: $model.reversalReason)
+                Button("Cancel", role: .cancel) { model.pendingReversalID = nil }
+                Button("Confirm reversal", role: .destructive) {
+                    if let id = model.pendingReversalID {
+                        model.reverseMovement(id, reason: model.reversalReason)
+                    }
+                }
+            } message: {
+                Text("The original transaction remains in history. A separate compensating entry is added after confirmation.")
+            }
             .alert("Square POS integration", isPresented: $showSquareSetup) {
                 Button("OK", role: .cancel) { }
             } message: {
