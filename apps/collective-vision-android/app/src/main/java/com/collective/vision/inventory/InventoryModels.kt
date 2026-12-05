@@ -359,7 +359,7 @@ fun decideInventoryApproval(
         is InventoryResult.Rejected -> InventorySubmissionResult.Rejected(result.reason)
     }
 }
-\n/** Persistence contract; a durable Android implementation is a separate adapter. */
+/** Persistence contract; a durable Android implementation is a separate adapter. */
 interface InventoryStore {
     fun load(): InventoryState
     fun save(state: InventoryState)
