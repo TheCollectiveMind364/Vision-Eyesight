@@ -29,6 +29,7 @@ struct BarcodeScannerView: UIViewControllerRepresentable {
         Coordinator(onScan: onScan, onCancel: onCancel)
     }
 
+    @MainActor
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
         let onScan: (String) -> Void
         let onCancel: () -> Void
