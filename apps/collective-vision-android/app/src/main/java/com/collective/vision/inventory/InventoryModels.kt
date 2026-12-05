@@ -98,6 +98,8 @@ data class InventoryMovement(
 data class InventoryState(
     val products: List<InventoryProduct> = emptyList(),
     val movements: List<InventoryMovement> = emptyList(),
+    val pendingApprovals: List<PendingInventoryApproval> = emptyList(),
+    val approvalHistory: List<InventoryApprovalRecord> = emptyList(),
 )
 
 sealed interface InventoryResult {
