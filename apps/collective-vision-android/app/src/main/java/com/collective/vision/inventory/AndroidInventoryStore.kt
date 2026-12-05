@@ -158,7 +158,17 @@ class AndroidInventoryStore(context: Context) : InventoryStore {
                     location = item.getString("location"),
                     reason = item.getString("reason"),
                 )
-                val preview = previewInventoryChange(InventoryState(products = products), request).getOrThrow()
+                val before = request.expectedCurrentQuantity
+                val after = when (request.operation) {
+                    InventoryOperation.SET_ON_HAND -> request.quantity
+                    InventoryOperation.RECEIVE -> Math.addExact(before, request.quantity)
+                    InventoryOperation.DEDUCT -> before - request.quantity
+                }
+                val preview = InventoryChangePreview(
+                    productId = request.productId, operation = request.operation,
+                    previousQuantity = before, newQuantity = after, delta = after - before,
+                    location = request.location, reason = request.reason,
+                )
                 add(PendingInventoryApproval(
                     id = item.getString("id"), request = request, preview = preview,
                     submittedBy = item.getString("submittedBy"),
