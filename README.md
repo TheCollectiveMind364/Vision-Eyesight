@@ -1,12 +1,28 @@
-# The Collective — Collective SI
+# Collective Vision
 
-**Collective SI is the Future and you can help build it today.**
+**One unified, human-governed platform for the Collective ecosystem.**
 
-The Collective is a human-governed, AI-assisted initiative focused on practical applications of artificial intelligence that help people in everyday life, education, work, health-support, accessibility, and industry.
+Collective Vision brings the Collective's mobile applications, smart-glasses experiences, inventory workflows, Hive node network, web presence, and future connected services under one product identity and coordinated architecture.
+
+The Collective remains the broader initiative; **Collective Vision** is the unified product and platform name.
 
 ## Mission
 
 Build useful, understandable, secure AI systems that make life easier and expand access to technology. Education comes before deployment. Human dignity, informed consent, privacy, safety, and accountable oversight are foundational.
+
+## Unified platform
+
+Collective Vision is one product with modular components—not one giant source file. Each component can be built and tested independently while sharing documented interfaces and services.
+
+- **Android app:** `apps/collective-vision-android/` — Android client, inventory workflows, and Meta wearables integration.
+- **iOS app:** `apps/collective-vision-ios/` — existing iOS application source; preserve its history and assets while integrating it into the unified product.
+- **iOS prototype:** `apps/collective-vision-ios-chatgpt/` — additional native iOS implementation and tests; reconcile overlapping features rather than blindly overwriting either iOS project.
+- **Hive network:** `hive_gateway/`, `schemas/hive/`, and related `docs/` and `tests/` — node identity, signed messages, routing, delivery, and service integration.
+- **Website:** `website/` — responsive Collective Vision web presence and project entry point.
+- **Shared platform services:** `collective/` — AI bridges, shared protocols, and supporting capabilities.
+- **Research and specifications:** `docs/` and `AI_Intergation_Meta_Sight/` — architecture, product requirements, hardware research, and operating guidance.
+
+See [the Collective Vision unification plan](docs/collective_vision_unification.md) for the integration map, migration order, and verification gates.
 
 ## Governance
 
@@ -14,21 +30,14 @@ Build useful, understandable, secure AI systems that make life easier and expand
 - **Equal project co-final authorities:** James Robert Berry and Robbie have equal final authorization and input within The Collective / The Hive project and repository scope. Either may authorize project decisions independently; unresolved objections to consequential actions pause the disputed action until resolved.
 - **Legal boundary:** This project designation does not by itself change The Collective ownership, membership, officer status, signatory authority, or authority to bind The Collective. Those rights require separate legal/company authorization.
 - **AI contributors:** AI systems may research, draft, analyze, coordinate, test, and recommend within their authorized scopes. They do not acquire ownership or independent legal authority.
-- **Verification:** Material repository changes require evidence-based review and cross-checking. The target is at least 99% confidence for reviewed updates; zero-error outcomes cannot be guaranteed.
-- **Check-ins:** Daily system-operator reporting and a separate weekly manual one-on-one check-in with each contributor are required.
+- **Verification:** Material repository changes require evidence-based review and cross-checking; zero-error outcomes cannot be guaranteed.
 
-## Repository Map
+## Operating rules
 
-- `docs/` — governance, project plans, public education, website, application specifications, and system architecture.
-- `docs/hive_brain_honeycomb_architecture.md` — supervisory Brain and distributed honeycomb-node architecture.
-- `docs/operating_protocols/operation_black_out_adaptive_purge.md` — adaptive, affected-scope isolation and purge protocol.
-- `collective/ai_bridge/` — shared AI communication and connector integration.
-- `collective/smart_home_healthcare/` — health-support application protocols.
-- `AI_Intergation_Meta_Sight/` — early application research and integration concepts.
-- `apps/collective-vision-android/` — initial Android/Kotlin source scaffold for Meta-glasses integration.
-
-## Operating Rule
-
-Do not represent a proposal, prototype, external connection, test, or deployment as complete until it has been verified and recorded with evidence. Preserve decision history and identify unresolved questions.
+- Preserve source history, user data, and audit records during consolidation.
+- Prefer shared APIs and adapters over copying or flattening source projects.
+- Keep authentication, authorization, tenant boundaries, and manager approval controls active.
+- Do not expose credentials or private data in source control.
+- Do not represent a prototype, external connection, test, or deployment as complete until verified and recorded with evidence.
 
 See [Governance and Operating Rules](docs/governance_and_operations.md) and [Project Status Register](docs/project_status_register.md).
