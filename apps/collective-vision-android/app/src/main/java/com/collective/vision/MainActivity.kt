@@ -23,6 +23,11 @@ import com.collective.vision.inventory.InventoryProduct
 import com.collective.vision.inventory.InventoryResult
 import com.collective.vision.inventory.InventorySource
 import com.collective.vision.inventory.InventoryState
+import com.collective.vision.inventory.InventorySubmissionResult
+import com.collective.vision.inventory.ManagerApprovalMethod
+import com.collective.vision.inventory.ManagerPinVault
+import com.collective.vision.inventory.submitInventoryChange
+import com.collective.vision.inventory.decideInventoryApproval
 import com.collective.vision.inventory.confirmInventoryChange
 import com.collective.vision.inventory.setProductArchived
 import com.collective.vision.inventory.reverseInventoryMovement
@@ -39,6 +44,7 @@ import java.util.UUID
 class MainActivity : Activity() {
     private lateinit var store: AndroidInventoryStore
     private lateinit var vendorStore: VendorScheduleStore
+    private lateinit var managerPinVault: ManagerPinVault
     private val vendorSchedules = mutableListOf<com.collective.vision.inventory.VendorDeliverySchedule>()
     private var state = InventoryState()
     private lateinit var root: LinearLayout
@@ -52,6 +58,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = AndroidInventoryStore(this)
+        managerPinVault = ManagerPinVault(this)
         vendorStore = VendorScheduleStore(this)
         try {
             vendorSchedules.addAll(vendorStore.load())
@@ -106,6 +113,8 @@ class MainActivity : Activity() {
         val scanButton = actionButton("SCAN BARCODE") { startBarcodeScan() }.apply { isEnabled = loadError == null }
         val addButton = actionButton("＋  ADD PRODUCT") { showProductEditor(null) }.apply { isEnabled = loadError == null }
         val historyButton = actionButton("VIEW STOCK HISTORY") { showHistory() }.apply { isEnabled = loadError == null }
+        val approvalsButton = actionButton("MANAGEMENT APPROVALS (${state.pendingApprovals.size})") { showPendingApprovals() }.apply { isEnabled = loadError == null }
+        val managerSetupButton = actionButton(if (managerPinVault.isEnrolled()) "MANAGER PIN ENROLLED" else "ENROLL MANAGER OFFLINE PIN") { showManagerPinSetup() }.apply { isEnabled = loadError == null && !managerPinVault.isEnrolled() }
         val squareButton = actionButton("SQUARE POS  •  CONNECTION SETUP") { showSquareSetup() }.apply { isEnabled = loadError == null }
         val vendorButton = actionButton("VENDOR DELIVERY SCHEDULE") { showVendorSchedule() }.apply { isEnabled = loadError == null }
         archiveToggle = actionButton("SHOW ARCHIVED PRODUCTS") { showingArchived = !showingArchived; renderProducts() }
@@ -118,6 +127,8 @@ class MainActivity : Activity() {
         root.addView(scanButton, matchWidth())
         root.addView(addButton, matchWidth())
         root.addView(historyButton, matchWidth())
+        root.addView(approvalsButton, matchWidth())
+        root.addView(managerSetupButton, matchWidth())
         root.addView(squareButton, matchWidth())
         root.addView(vendorButton, matchWidth())
         root.addView(archiveToggle, matchWidth())
@@ -143,7 +154,7 @@ class MainActivity : Activity() {
         }
         val activeCount = state.products.count { !it.isArchived }
         val archivedCount = state.products.count { it.isArchived }
-        countLabel.text = "$activeCount active  •  $archivedCount archived  •  ${state.movements.size} movements  •  $lowStock low stock"
+        countLabel.text = "$activeCount active  •  $archivedCount archived  •  ${state.movements.size} movements  •  $lowStock low stock  •  ${state.pendingApprovals.size} awaiting approval"
         archiveToggle.text = if (showingArchived) "SHOW ACTIVE PRODUCTS" else "SHOW ARCHIVED PRODUCTS"
 
         loadError?.let {
@@ -351,18 +362,20 @@ class MainActivity : Activity() {
                             )
                             .setNegativeButton("Go back", null)
                             .setPositiveButton("Confirm") { _, _ ->
-                                val result = confirmInventoryChange(
-                                    state = state,
-                                    request = request,
-                                    confirmed = true,
+                                val result = submitInventoryChange(
+                                    state = state, request = request, confirmed = true,
+                                    approvalId = UUID.randomUUID().toString(),
                                     movementId = UUID.randomUUID().toString(),
-                                    actorId = "local-device-user",
-                                    source = InventorySource.MANUAL,
+                                    actorId = "local-device-user", source = InventorySource.MANUAL,
                                     occurredAtEpochMillis = System.currentTimeMillis(),
                                 )
                                 when (result) {
-                                    is InventoryResult.Success -> persist(result.state)
-                                    is InventoryResult.Rejected -> toast(result.reason)
+                                    is InventorySubmissionResult.Applied -> persist(result.state)
+                                    is InventorySubmissionResult.Pending -> {
+                                        persist(result.state)
+                                        toast("Significant count held for management approval. Official stock is unchanged.")
+                                    }
+                                    is InventorySubmissionResult.Rejected -> toast(result.reason)
                                 }
                             }
                             .show()
@@ -509,6 +522,76 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun showManagerPinSetup() {
+        if (managerPinVault.isEnrolled()) { toast("A manager offline PIN is already enrolled on this device."); return }
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
+        val manager = field("Manager account / staff identifier", "")
+        val pin = field("Choose a 6+ digit manager PIN", "").apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD }
+        val confirm = field("Confirm manager PIN", "").apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD }
+        form.addView(manager); form.addView(pin); form.addView(confirm)
+        AlertDialog.Builder(this).setTitle("Enroll offline manager PIN")
+            .setMessage("The PIN is encrypted using Android Keystore and stored only on this device. This is local fallback verification, not online account sign-in.")
+            .setView(form).setNegativeButton("Cancel", null).setPositiveButton("Enroll", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val first = pin.text.toString(); val second = confirm.text.toString()
+                        if (first != second) { toast("PIN entries do not match."); return@setOnClickListener }
+                        try { managerPinVault.enroll(manager.text.toString(), first.toCharArray()); toast("Offline manager PIN enrolled securely on this device."); dialog.dismiss(); buildScreen(); renderProducts() }
+                        catch (error: Exception) { toast(error.message ?: "Could not enroll manager PIN.") }
+                    }
+                }
+            }.show()
+    }
+
+    private fun showPendingApprovals() {
+        if (state.pendingApprovals.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("Management approvals")
+                .setMessage("No inventory changes are waiting for approval. Account-based approval will be enabled when secure organization sign-in is connected. Offline PIN approval is available after local manager enrollment.")
+                .setPositiveButton("Close", null).show(); return
+        }
+        val pending = state.pendingApprovals
+        val labels = pending.map { item ->
+            val name = state.products.firstOrNull { it.id == item.preview.productId }?.name ?: "Unknown product"
+            "$name  •  ${item.preview.previousQuantity} → ${item.preview.newQuantity}\nSubmitted by ${item.submittedBy}"
+        }
+        AlertDialog.Builder(this).setTitle("Pending management approvals")
+            .setItems(labels.toTypedArray()) { _, index -> showApprovalDecision(pending[index].id) }
+            .setNegativeButton("Close", null).show()
+    }
+
+    private fun showApprovalDecision(requestId: String) {
+        val pending = state.pendingApprovals.firstOrNull { it.id == requestId } ?: return
+        if (!managerPinVault.isEnrolled()) {
+            AlertDialog.Builder(this).setTitle("Manager verification required")
+                .setMessage("Enroll an offline manager PIN before approving or rejecting counts. Online account approval is not yet connected.")
+                .setPositiveButton("Enroll PIN") { _, _ -> showManagerPinSetup() }.setNegativeButton("Close", null).show(); return
+        }
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
+        val pin = field("Manager PIN", "").apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD }
+        val reason = field("Decision reason (required)", "")
+        val productName = state.products.firstOrNull { it.id == pending.preview.productId }?.name ?: "Product"
+        form.addView(TextView(this).apply { text = "$productName\n${pending.preview.previousQuantity} → ${pending.preview.newQuantity}\nSubmitted by: ${pending.submittedBy}\nReason: ${pending.request.reason}"; setTextColor(0xFF202020.toInt()) })
+        form.addView(pin); form.addView(reason)
+        AlertDialog.Builder(this).setTitle("Verify manager decision").setView(form)
+            .setNeutralButton("Reject", null).setNegativeButton("Cancel", null).setPositiveButton("Approve", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    fun decide(approved: Boolean) {
+                        val managerId = managerPinVault.verify(pin.text.toString().toCharArray())
+                        if (managerId == null) { toast("Manager PIN was not accepted, or the temporary lockout is active."); return }
+                        val result = decideInventoryApproval(state, requestId, managerId, ManagerApprovalMethod.OFFLINE_PIN, approved, reason.text.toString(), UUID.randomUUID().toString(), System.currentTimeMillis())
+                        when (result) {
+                            is InventorySubmissionResult.Applied -> { persist(result.state); dialog.dismiss() }
+                            is InventorySubmissionResult.Pending -> toast("Unexpected pending result.")
+                            is InventorySubmissionResult.Rejected -> toast(result.reason)
+                        }
+                    }
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { decide(true) }
+                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { decide(false) }
+                }
+            }.show()
+    }
     private fun showHistory() {
         if (state.movements.isEmpty()) {
             toast("No stock movements yet.")
