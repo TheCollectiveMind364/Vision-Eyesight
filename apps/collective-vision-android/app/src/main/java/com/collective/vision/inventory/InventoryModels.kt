@@ -1,0 +1,190 @@
+/*
+ * Collective Vision — platform-neutral inventory domain.
+ * No Android UI, database, barcode SDK, or network dependency.
+ */
+package com.collective.vision.inventory
+
+data class InventoryProduct(
+    val id: String,
+    val name: String,
+    val sku: String,
+    val barcode: String? = null,
+    val location: String,
+    val description: String? = null,
+    val onHand: Int = 0,
+    val lowStockThreshold: Int? = null,
+) {
+    init {
+        require(id.isNotBlank()) { "Product ID is required." }
+        require(name.isNotBlank()) { "Product name is required." }
+        require(sku.isNotBlank()) { "SKU is required." }
+        require(location.isNotBlank()) { "Location is required." }
+        require(onHand >= 0) { "On-hand quantity cannot be negative." }
+        require(lowStockThreshold == null || lowStockThreshold >= 0) {
+            "Low-stock threshold cannot be negative."
+        }
+    }
+}
+
+enum class InventoryOperation { SET_ON_HAND, RECEIVE, DEDUCT }
+enum class InventorySource { MANUAL, BARCODE, IMPORT, GLASSES, INTEGRATION }
+
+data class InventoryChangeRequest(
+    val productId: String,
+    val operation: InventoryOperation,
+    val quantity: Int,
+    val expectedCurrentQuantity: Int,
+    val location: String,
+    val reason: String,
+) {
+    init {
+        require(productId.isNotBlank()) { "Product ID is required." }
+        require(quantity >= 0) { "Quantity cannot be negative." }
+        require(expectedCurrentQuantity >= 0) { "Expected quantity cannot be negative." }
+        require(location.isNotBlank()) { "Location is required." }
+        require(reason.isNotBlank()) { "A reason is required for the stock change." }
+        if (operation != InventoryOperation.SET_ON_HAND) {
+            require(quantity > 0) { "Receive and deduct quantities must be greater than zero." }
+        }
+    }
+}
+
+data class InventoryChangePreview(
+    val productId: String,
+    val operation: InventoryOperation,
+    val previousQuantity: Int,
+    val newQuantity: Int,
+    val delta: Int,
+    val location: String,
+    val reason: String,
+)
+
+data class InventoryMovement(
+    val id: String,
+    val productId: String,
+    val operation: InventoryOperation,
+    val quantity: Int,
+    val previousQuantity: Int,
+    val newQuantity: Int,
+    val delta: Int,
+    val location: String,
+    val reason: String,
+    val actorId: String,
+    val source: InventorySource,
+    val occurredAtEpochMillis: Long,
+) {
+    init {
+        require(id.isNotBlank()) { "Movement ID is required." }
+        require(actorId.isNotBlank()) { "Actor ID is required." }
+        require(occurredAtEpochMillis >= 0) { "Movement timestamp cannot be negative." }
+    }
+}
+
+data class InventoryState(
+    val products: List<InventoryProduct> = emptyList(),
+    val movements: List<InventoryMovement> = emptyList(),
+)
+
+sealed interface InventoryResult {
+    data class Success(val state: InventoryState, val movement: InventoryMovement) : InventoryResult
+    data class Rejected(val reason: String) : InventoryResult
+}
+
+fun validateProductUniqueness(
+    products: List<InventoryProduct>,
+    candidate: InventoryProduct,
+): String? {
+    val normalizedSku = candidate.sku.trim().lowercase()
+    val normalizedBarcode = candidate.barcode?.trim()?.takeIf { it.isNotEmpty() }
+
+    if (products.any { it.id != candidate.id && it.sku.trim().lowercase() == normalizedSku }) {
+        return "Another product already uses this SKU."
+    }
+    if (normalizedBarcode != null && products.any {
+            it.id != candidate.id && it.barcode?.trim()?.equals(normalizedBarcode, ignoreCase = true) == true
+        }) {
+        return "Another product already uses this barcode."
+    }
+    return null
+}
+
+/** Return a reviewable preview; this function never changes stock. */
+fun previewInventoryChange(
+    state: InventoryState,
+    request: InventoryChangeRequest,
+): Result<InventoryChangePreview> = runCatching {
+    val product = state.products.firstOrNull { it.id == request.productId }
+        ?: error("Product was not found.")
+    check(product.location == request.location) { "The selected location does not match the product location." }
+    check(product.onHand == request.expectedCurrentQuantity) {
+        "Stock changed since this review was prepared. Refresh and try again."
+    }
+
+    val newQuantity = when (request.operation) {
+        InventoryOperation.SET_ON_HAND -> request.quantity
+        InventoryOperation.RECEIVE -> Math.addExact(product.onHand, request.quantity)
+        InventoryOperation.DEDUCT -> {
+            check(request.quantity <= product.onHand) {
+                "Cannot deduct more than the available on-hand quantity."
+            }
+            product.onHand - request.quantity
+        }
+    }
+    InventoryChangePreview(
+        productId = product.id,
+        operation = request.operation,
+        previousQuantity = product.onHand,
+        newQuantity = newQuantity,
+        delta = newQuantity - product.onHand,
+        location = request.location,
+        reason = request.reason.trim(),
+    )
+}
+
+/** Commit only after explicit confirmation; movement ID is an idempotency key. */
+fun confirmInventoryChange(
+    state: InventoryState,
+    request: InventoryChangeRequest,
+    confirmed: Boolean,
+    movementId: String,
+    actorId: String,
+    source: InventorySource,
+    occurredAtEpochMillis: Long,
+): InventoryResult {
+    if (!confirmed) return InventoryResult.Rejected("Stock change was not confirmed.")
+    if (movementId.isBlank()) return InventoryResult.Rejected("Movement ID is required.")
+    if (actorId.isBlank()) return InventoryResult.Rejected("Actor ID is required.")
+    if (state.movements.any { it.id == movementId }) {
+        return InventoryResult.Rejected("This stock change was already recorded.")
+    }
+    val preview = previewInventoryChange(state, request).getOrElse {
+        return InventoryResult.Rejected(it.message ?: "Stock change could not be validated.")
+    }
+    val updatedProducts = state.products.map { product ->
+        if (product.id == preview.productId) product.copy(onHand = preview.newQuantity) else product
+    }
+    val movement = InventoryMovement(
+        id = movementId,
+        productId = preview.productId,
+        operation = preview.operation,
+        quantity = request.quantity,
+        previousQuantity = preview.previousQuantity,
+        newQuantity = preview.newQuantity,
+        delta = preview.delta,
+        location = preview.location,
+        reason = preview.reason,
+        actorId = actorId,
+        source = source,
+        occurredAtEpochMillis = occurredAtEpochMillis,
+    )
+    return InventoryResult.Success(
+        state.copy(products = updatedProducts, movements = state.movements + movement),
+        movement,
+    )
+}
+
+/** Persistence contract; a durable Android implementation is a separate adapter. */
+interface InventoryStore {
+    fun load(): InventoryState
+    fun save(state: InventoryState)
+}
