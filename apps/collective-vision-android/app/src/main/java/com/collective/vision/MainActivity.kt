@@ -98,7 +98,7 @@ class MainActivity : Activity() {
         root.addView(addButton, matchWidth())
         root.addView(historyButton, matchWidth())
         root.addView(sectionHeading("PRODUCTS"))
-        root.addView(productList, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(productList, LinearLayout.LayoutParams(-1, -2))
 
         val scroll = ScrollView(this).apply { addView(root) }
         setContentView(scroll)
