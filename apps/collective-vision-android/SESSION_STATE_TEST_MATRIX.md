@@ -2,7 +2,7 @@
 
 **Purpose:** Keep the provider-neutral reducer tests and Meta DAT adapter/runtime acceptance checks explicit and repeatable.
 
-**Status:** Reducer unit-test source and the DAT registration/session/camera-stream path are present. The committed Gradle 8.13 wrapper is used by CI. Workflow run #44 passed on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de` and uploaded a debug APK. Later commits require their own successful workflow. Device-level acceptance tests are not yet performed.
+**Status:** Reducer unit-test source and the DAT registration/session/camera-stream path are present. Workflow run #60 passed on exact PR head `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff297` and uploaded a debug APK. The owner reports that this APK downloaded, installed, and is working on the Android phone. This confirms the current APK installation/launch baseline only; device-level DAT and camera acceptance remain outstanding.
 
 ## State model under test
 
@@ -66,19 +66,20 @@ Do not solve these cases by optimistically displaying Connected, Preview active,
 
 ## UI acceptance checks
 
-- App launch shows no active session and camera inactive (source implemented; runtime check pending).
-- Open Eyes launches Meta AI authorization only; it does not start preview (source implemented; runtime check pending).
-- Start Vision creates a device session and requests DAT camera permission before streaming (source implemented; runtime check pending).
+- App launch shows no active session and camera inactive (source implemented; phone launch smoke test reported successful).
+- Open Eyes launches Meta AI authorization only; it does not start preview (source implemented; DAT runtime check pending).
+- Start Vision creates a device session and requests DAT camera permission before streaming (source implemented; DAT runtime check pending).
 - Preview frames are converted from SDK-decoded YUV and shown in the screen (frame layout/performance validation pending).
-- Pause Vision / STOP VISION stop the camera capability while retaining the session (runtime check pending).
-- Close Eyes ends the active device session while retaining Meta AI app authorization; it must not request app unregistration (runtime check pending).
+- Pause Vision / STOP VISION stop the camera capability while retaining the session (DAT runtime check pending).
+- Close Eyes ends the active device session while retaining Meta AI app authorization; it must not request app unregistration (DAT runtime check pending).
 - Errors must not imply a connection or preview state that the SDK has not confirmed.
 - No audio, recording, cloud upload, AI analysis, or background capture is implemented.
 
 ## Execution requirements
 
 - Reducer unit-test source is present under app/src/test. CI runs `./gradlew testDebugUnitTest assembleDebug` from `apps/collective-vision-android/`.
-- Workflow run #44 passed the configured build/test job on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de` and uploaded the matching debug APK.
+- Workflow run #60 passed the configured build/test job on commit `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff297` and uploaded the matching debug APK.
+- The owner reports successful installation and operation of that current-head APK on the Android phone; this is not a DAT/glasses acceptance result.
 - Add adapter tests with a fake DAT boundary for success, denial, unavailable device, timeout, duplicate callbacks, and teardown failure.
 - Run Meta MockDevice tests separately from physical Ray-Ban Meta Gen 2 tests.
 - Record commit SHA, app/build variant, Android version, DAT SDK version, test device, and test result.
@@ -86,4 +87,4 @@ Do not solve these cases by optimistically displaying Connected, Preview active,
 
 ## Current boundary
 
-The Gradle project, launcher manifest, Compose first screen, Meta DAT 1.1.0 registration/session/camera-stream path, reducer unit-test source, and pinned Gradle 8.13 wrapper are present on the feature branch. CI run #44 passed and produced a debug APK for commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de`; later commits require their own successful build. Installation, MockDevice testing, physical-glasses pairing, and successful live preview remain outstanding.
+The Gradle project, launcher manifest, Compose first screen, Meta DAT 1.1.0 registration/session/camera-stream path, reducer unit-test source, and pinned Gradle 8.13 wrapper are present on the feature branch. CI run #60 passed and produced a debug APK for commit `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff297`; the owner reports that this APK installs and runs on the Android phone. MockDevice testing, physical-glasses pairing, and successful live preview remain outstanding.
