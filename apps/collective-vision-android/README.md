@@ -8,6 +8,8 @@ Connect compatible Ray-Ban Meta glasses through Meta's supported DAT flow and sh
 
 - App name: **Collective Vision**
 - Product identity: **Powered by The Hive**
+- Visual system: dark graphite surfaces, amber-gold honeycomb geometry, Hive network telemetry, hexagonal launcher icon, and a dedicated always-visible STOP VISION control.
+- Android system bars and app launch appearance use the matching dark Hive palette.
 - Android application ID: `com.collective.vision`
 - Minimum Android version: API 31
 - Compile/target SDK: API 36
