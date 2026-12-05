@@ -42,6 +42,24 @@ struct InventoryReversalTests {
         #expect(result.movements[1].delta == -5)
     }
 
+    @Test func rejectsMalformedMovementAuditValues() throws {
+        let product = InventoryProduct(name: "Soap", sku: "SOAP-1", location: "A", quantity: 25)
+        let malformed = InventoryMovement(
+            productID: product.id, operation: .receive, quantity: 5,
+            previousQuantity: 20, newQuantity: 25, delta: Int.min,
+            location: "A", reason: "Imported record", actorID: "tester"
+        )
+        do {
+            _ = try applyingInventoryReversal(products: [product], movements: [malformed],
+                movementID: malformed.id, reason: "Audit correction", actorID: "tester")
+            Issue.record("Expected malformed movement to be rejected.")
+        } catch let error as InventoryReversalError {
+            #expect(error == .invalidQuantity)
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+    }
+
     @Test func rejectsStaleAndDuplicateReversals() throws {
         let product = InventoryProduct(name: "Soap", sku: "SOAP-1", location: "A", quantity: 18)
         let original = InventoryMovement(
