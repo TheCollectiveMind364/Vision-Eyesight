@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://collective.example/schemas/hive/node-registration.schema.json",
+  "$id": "urn:collective:hive:schemas:node-registration:1",
   "title": "Hive Node Registration v1",
   "description": "Registration request for an application or service node. Registry approval is required; submitted identity claims are not self-authenticating.",
   "type": "object",
