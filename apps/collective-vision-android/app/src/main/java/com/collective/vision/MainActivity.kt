@@ -25,6 +25,7 @@ import com.collective.vision.inventory.InventorySource
 import com.collective.vision.inventory.InventoryState
 import com.collective.vision.inventory.confirmInventoryChange
 import com.collective.vision.inventory.setProductArchived
+import com.collective.vision.inventory.reverseInventoryMovement
 import com.collective.vision.inventory.validateProductUniqueness
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
@@ -513,17 +514,74 @@ class MainActivity : Activity() {
             toast("No stock movements yet.")
             return
         }
-        val lines = state.movements.asReversed().take(100).map { movement ->
+        val movements = state.movements.asReversed().take(100)
+        val lines = movements.map { movement ->
             val productName = state.products.firstOrNull { it.id == movement.productId }?.name ?: "Archived product"
             "$productName  •  ${movement.operation}\n" +
                 "${movement.previousQuantity} → ${movement.newQuantity}  (${if (movement.delta >= 0) "+" else ""}${movement.delta})\n" +
                 "${movement.reason}  •  ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(movement.occurredAtEpochMillis))}"
         }
         AlertDialog.Builder(this)
-            .setTitle("Stock history")
-            .setItems(lines.toTypedArray(), null)
+            .setTitle("Stock history — select a movement")
+            .setItems(lines.toTypedArray()) { _, index ->
+                val selected = movements[index]
+                val alreadyReversed = state.movements.any { it.reversalOfMovementId == selected.id }
+                val isReversal = selected.reversalOfMovementId != null
+                val productName = state.products.firstOrNull { it.id == selected.productId }?.name ?: "Archived product"
+                val details = "Product: $productName\nBefore: ${selected.previousQuantity}\nAfter: ${selected.newQuantity}\nReason: ${selected.reason}" +
+                    if (alreadyReversed || isReversal) "\n\nThis entry cannot be reversed again." else ""
+                val detailDialog = AlertDialog.Builder(this)
+                    .setTitle("Movement details")
+                    .setMessage(details)
+                    .setPositiveButton("Close", null)
+                if (!alreadyReversed && !isReversal) {
+                    detailDialog.setNeutralButton("REVERSE") { _, _ -> promptMovementReversal(selected.id) }
+                }
+                detailDialog.show()
+            }
             .setPositiveButton("Close", null)
             .show()
+    }
+
+    private fun promptMovementReversal(movementId: String) {
+        val reason = field("Reason for correction (required)", "")
+        AlertDialog.Builder(this)
+            .setTitle("Reverse stock movement?")
+            .setMessage("The original entry will remain in history. A separate compensating entry will be added only after you confirm.")
+            .setView(reason)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Review reversal", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val explanation = reason.text.toString().trim()
+                        if (explanation.isEmpty()) {
+                            toast("Enter a reason for the correction.")
+                            return@setOnClickListener
+                        }
+                        AlertDialog.Builder(this)
+                            .setTitle("Confirm reversal")
+                            .setMessage("Original movement: $movementId\nCorrection reason: $explanation\n\nThis will append a new stock movement and change the current quantity.")
+                            .setNegativeButton("Go back", null)
+                            .setPositiveButton("Confirm reversal") { _, _ ->
+                                when (val result = reverseInventoryMovement(
+                                    state = state,
+                                    movementId = movementId,
+                                    confirmed = true,
+                                    reversalMovementId = UUID.randomUUID().toString(),
+                                    actorId = "local-device-user",
+                                    reason = explanation,
+                                    occurredAtEpochMillis = System.currentTimeMillis(),
+                                )) {
+                                    is InventoryResult.Success -> persist(result.state)
+                                    is InventoryResult.Rejected -> toast(result.reason)
+                                }
+                            }
+                            .show()
+                        dialog.dismiss()
+                    }
+                }
+            }.show()
     }
 
     private fun persist(next: InventoryState) {
