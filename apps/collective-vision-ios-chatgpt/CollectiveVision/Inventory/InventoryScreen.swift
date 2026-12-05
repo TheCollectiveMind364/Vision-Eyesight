@@ -74,6 +74,32 @@ final class InventoryScreenModel {
         }
     }
 
+    /// Save a proposed approval transaction before publishing it to the live UI state.
+    /// If disk persistence fails, the existing in-memory inventory remains unchanged.
+    private func persistApprovalTransaction(
+        products nextProducts: [InventoryProduct],
+        movements nextMovements: [InventoryMovement],
+        pendingApprovals nextPending: [PendingInventoryApproval],
+        approvalHistory nextHistory: [InventoryApprovalRecord],
+        successMessage: String
+    ) -> Bool {
+        do {
+            try store.save(nextProducts, movements: nextMovements,
+                           pendingApprovals: nextPending, approvalHistory: nextHistory,
+                           approvalPolicy: approvalPolicy)
+            products = nextProducts
+            movements = nextMovements
+            pendingApprovals = nextPending
+            approvalHistory = nextHistory
+            lastConfirmation = successMessage
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = "Could not save inventory on this phone: \(error.localizedDescription)"
+            return false
+        }
+    }
+
     func saveApprovalPolicy() {
         persist("Management approval thresholds saved.")
     }
@@ -176,18 +202,24 @@ final class InventoryScreenModel {
         if approvalPolicy.requiresApproval(before: change.previousQuantity, after: change.newQuantity) {
             let pending = PendingInventoryApproval(id: UUID(), change: change,
                 reason: explanation, submittedBy: submittedBy, submittedAt: .now)
-            pendingApprovals.append(pending)
-            persist("Significant count submitted for management approval. Official stock is unchanged.")
-            return errorMessage == nil
+            return persistApprovalTransaction(
+                products: products, movements: movements,
+                pendingApprovals: pendingApprovals + [pending], approvalHistory: approvalHistory,
+                successMessage: "Significant count submitted for management approval. Official stock is unchanged."
+            )
         }
         let product = products[index]
-        products[index].quantity = change.newQuantity
-        movements.append(InventoryMovement(productID: product.id, operation: change.operation,
+        var nextProducts = products
+        nextProducts[index].quantity = change.newQuantity
+        let movement = InventoryMovement(productID: product.id, operation: change.operation,
             quantity: abs(change.delta), previousQuantity: change.previousQuantity,
             newQuantity: change.newQuantity, delta: change.delta, location: product.location,
-            reason: explanation, actorID: submittedBy))
-        persist("Saved locally: \(product.name) is now \(change.newQuantity).")
-        return errorMessage == nil
+            reason: explanation, actorID: submittedBy)
+        return persistApprovalTransaction(
+            products: nextProducts, movements: movements + [movement],
+            pendingApprovals: pendingApprovals, approvalHistory: approvalHistory,
+            successMessage: "Saved locally: \(product.name) is now \(change.newQuantity)."
+        )
     }
 
     func decideApproval(_ requestID: UUID, managerID: String, method: ManagerApprovalMethod,
@@ -219,19 +251,25 @@ final class InventoryScreenModel {
             errorMessage = "Stock changed while approval was pending. Submit a fresh count."
             return
         }
+        var nextProducts = products
+        var nextMovements = movements
         if approved {
             let change = pending.change
             let product = products[productIndex]
-            products[productIndex].quantity = change.newQuantity
-            movements.append(InventoryMovement(productID: product.id, operation: change.operation,
+            nextProducts[productIndex].quantity = change.newQuantity
+            nextMovements.append(InventoryMovement(productID: product.id, operation: change.operation,
                 quantity: abs(change.delta), previousQuantity: change.previousQuantity,
                 newQuantity: change.newQuantity, delta: change.delta, location: product.location,
                 reason: pending.reason + " — approved: " + explanation,
                 actorID: managerID))
         }
-        pendingApprovals.remove(at: index)
-        approvalHistory.append(record)
-        persist(approved ? "Manager approved the official count." : "Manager rejected the official count.")
+        var nextPending = pendingApprovals
+        nextPending.remove(at: index)
+        return persistApprovalTransaction(
+            products: nextProducts, movements: nextMovements,
+            pendingApprovals: nextPending, approvalHistory: approvalHistory + [record],
+            successMessage: approved ? "Manager approved the official count." : "Manager rejected the official count."
+        )
     }
 
     func reverseMovement(_ movementID: UUID, reason: String) {
