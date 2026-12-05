@@ -170,50 +170,31 @@ final class InventoryScreenModel {
         pendingChange = nil
     }
     func reverseMovement(_ movementID: UUID, reason: String) {
-        let explanation = reason.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !explanation.isEmpty else {
-            errorMessage = "Enter a reason for the correction."
-            return
+        do {
+            let result = try applyingInventoryReversal(
+                products: products,
+                movements: movements,
+                movementID: movementID,
+                reason: reason,
+                actorID: "local-device-user"
+            )
+            products = result.products
+            movements = result.movements
+            pendingReversalID = nil
+            reversalReason = ""
+            persist("Correction saved. Original history was retained.")
+        } catch let error as InventoryReversalError {
+            switch error {
+            case .missingReason: errorMessage = "Enter a reason for the correction."
+            case .missingMovement: errorMessage = "Original stock movement was not found."
+            case .alreadyReversed: errorMessage = "This movement has already been reversed."
+            case .missingProduct: errorMessage = "The original product was not found."
+            case .staleMovement: errorMessage = "This is no longer the latest stock change. Review later movements before correcting it."
+            case .invalidQuantity: errorMessage = "The reversal would create an invalid stock quantity."
+            }
+        } catch {
+            errorMessage = "Could not reverse this stock movement."
         }
-        guard let original = movements.first(where: { $0.id == movementID }) else {
-            errorMessage = "Original stock movement was not found."
-            return
-        }
-        guard original.reversalOfMovementID == nil,
-              !movements.contains(where: { $0.reversalOfMovementID == original.id }) else {
-            errorMessage = "This movement has already been reversed."
-            return
-        }
-        guard let index = products.firstIndex(where: { $0.id == original.productID }) else {
-            errorMessage = "The original product was not found."
-            return
-        }
-        guard products[index].quantity == original.newQuantity else {
-            errorMessage = "This is no longer the latest stock change. Review later movements before correcting it."
-            return
-        }
-        let (newQuantity, overflow) = products[index].quantity.subtractingReportingOverflow(original.delta)
-        guard !overflow, newQuantity >= 0 else {
-            errorMessage = "The reversal would create an invalid stock quantity."
-            return
-        }
-        let reversal = InventoryMovement(
-            productID: original.productID,
-            operation: original.operation,
-            quantity: abs(original.delta),
-            previousQuantity: products[index].quantity,
-            newQuantity: newQuantity,
-            delta: -original.delta,
-            location: original.location,
-            reason: "REVERSAL of \(original.id.uuidString): \(explanation)",
-            actorID: "local-device-user",
-            reversalOfMovementID: original.id
-        )
-        products[index].quantity = newQuantity
-        movements.append(reversal)
-        pendingReversalID = nil
-        reversalReason = ""
-        persist("Correction saved. Original history was retained.")
     }
 
 }
