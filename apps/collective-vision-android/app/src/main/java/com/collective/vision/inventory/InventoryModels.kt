@@ -271,7 +271,93 @@ fun reverseInventoryMovement(
     )
 }
 
-/** Persistence contract; a durable Android implementation is a separate adapter. */
+
+enum class ManagerApprovalMethod { ACCOUNT, OFFLINE_PIN }
+
+data class InventoryApprovalPolicy(val absoluteThreshold: Int = 10, val percentThreshold: Int = 20) {
+    init { require(absoluteThreshold > 0); require(percentThreshold in 1..1000) }
+    fun requiresApproval(before: Int, after: Int): Boolean {
+        val delta = kotlin.math.abs(after.toLong() - before.toLong())
+        return delta > 0L && (delta >= absoluteThreshold || delta * 100.0 / maxOf(before, 1) >= percentThreshold)
+    }
+}
+
+data class PendingInventoryApproval(
+    val id: String, val request: InventoryChangeRequest, val preview: InventoryChangePreview,
+    val submittedBy: String, val submittedAtEpochMillis: Long,
+)
+
+data class InventoryApprovalRecord(
+    val id: String, val requestId: String, val productId: String,
+    val submittedBy: String, val decidedBy: String, val method: ManagerApprovalMethod,
+    val approved: Boolean, val decisionReason: String,
+    val previousQuantity: Int, val requestedQuantity: Int, val decidedAtEpochMillis: Long,
+)
+
+sealed interface InventorySubmissionResult {
+    data class Applied(val state: InventoryState, val movement: InventoryMovement) : InventorySubmissionResult
+    data class Pending(val state: InventoryState, val approval: PendingInventoryApproval) : InventorySubmissionResult
+    data class Rejected(val reason: String) : InventorySubmissionResult
+}
+
+fun submitInventoryChange(
+    state: InventoryState, request: InventoryChangeRequest, confirmed: Boolean,
+    approvalId: String, movementId: String, actorId: String, source: InventorySource,
+    occurredAtEpochMillis: Long, policy: InventoryApprovalPolicy = InventoryApprovalPolicy(),
+): InventorySubmissionResult {
+    if (!confirmed) return InventorySubmissionResult.Rejected("Stock change was not confirmed.")
+    val preview = previewInventoryChange(state, request).getOrElse {
+        return InventorySubmissionResult.Rejected(it.message ?: "Could not validate stock change.")
+    }
+    if (!policy.requiresApproval(preview.previousQuantity, preview.newQuantity)) {
+        return when (val result = confirmInventoryChange(state, request, true, movementId, actorId, source, occurredAtEpochMillis)) {
+            is InventoryResult.Success -> InventorySubmissionResult.Applied(result.state, result.movement)
+            is InventoryResult.Rejected -> InventorySubmissionResult.Rejected(result.reason)
+        }
+    }
+    if (approvalId.isBlank() || state.pendingApprovals.any { it.id == approvalId })
+        return InventorySubmissionResult.Rejected("Approval request ID is missing or already used.")
+    val pending = PendingInventoryApproval(approvalId, request, preview, actorId, occurredAtEpochMillis)
+    return InventorySubmissionResult.Pending(state.copy(pendingApprovals = state.pendingApprovals + pending), pending)
+}
+
+fun decideInventoryApproval(
+    state: InventoryState, requestId: String, managerId: String, method: ManagerApprovalMethod,
+    approved: Boolean, reason: String, movementId: String, decidedAtEpochMillis: Long,
+): InventorySubmissionResult {
+    if (managerId.isBlank()) return InventorySubmissionResult.Rejected("Verified manager identity is required.")
+    if (reason.isBlank()) return InventorySubmissionResult.Rejected("A decision reason is required.")
+    val pending = state.pendingApprovals.firstOrNull { it.id == requestId }
+        ?: return InventorySubmissionResult.Rejected("Pending approval was not found.")
+    val record = InventoryApprovalRecord(
+        id = java.util.UUID.randomUUID().toString(), requestId = requestId,
+        productId = pending.preview.productId, submittedBy = pending.submittedBy,
+        decidedBy = managerId, method = method, approved = approved, decisionReason = reason.trim(),
+        previousQuantity = pending.preview.previousQuantity, requestedQuantity = pending.preview.newQuantity,
+        decidedAtEpochMillis = decidedAtEpochMillis,
+    )
+    val remaining = state.copy(
+        pendingApprovals = state.pendingApprovals.filterNot { it.id == requestId },
+        approvalHistory = state.approvalHistory + record,
+    )
+    if (!approved) return InventorySubmissionResult.Applied(remaining, InventoryMovement(
+        id = "rejected-" + record.id, productId = pending.preview.productId,
+        operation = pending.preview.operation, quantity = 0,
+        previousQuantity = pending.preview.previousQuantity, newQuantity = pending.preview.previousQuantity,
+        delta = 0, location = pending.preview.location,
+        reason = "Approval rejected by " + managerId + ": " + reason.trim(),
+        actorId = managerId, source = InventorySource.MANUAL, occurredAtEpochMillis = decidedAtEpochMillis,
+    ))
+    val product = state.products.firstOrNull { it.id == pending.request.productId }
+        ?: return InventorySubmissionResult.Rejected("Product no longer exists.")
+    if (product.onHand != pending.preview.previousQuantity)
+        return InventorySubmissionResult.Rejected("Inventory changed while approval was pending. Submit a fresh count.")
+    return when (val result = confirmInventoryChange(remaining, pending.request, true, movementId, managerId, InventorySource.MANUAL, decidedAtEpochMillis)) {
+        is InventoryResult.Success -> InventorySubmissionResult.Applied(result.state, result.movement)
+        is InventoryResult.Rejected -> InventorySubmissionResult.Rejected(result.reason)
+    }
+}
+\n/** Persistence contract; a durable Android implementation is a separate adapter. */
 interface InventoryStore {
     fun load(): InventoryState
     fun save(state: InventoryState)
