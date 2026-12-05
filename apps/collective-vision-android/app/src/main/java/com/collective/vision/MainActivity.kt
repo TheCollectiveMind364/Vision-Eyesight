@@ -418,7 +418,7 @@ class MainActivity : Activity() {
         }
 
         val entries = listOf("＋ Add delivery") + vendorSchedules.map { schedule ->
-            "\${schedule.vendorName} • \${java.text.DateFormat.getDateInstance().format(java.util.Date(schedule.deliveryDateEpochMillis))}" +
+            "${schedule.vendorName} • ${java.text.DateFormat.getDateInstance().format(java.util.Date(schedule.deliveryDateEpochMillis))}" +
                 (schedule.deliveryWindow?.let { " • $it" } ?: "")
         }
         AlertDialog.Builder(this)
