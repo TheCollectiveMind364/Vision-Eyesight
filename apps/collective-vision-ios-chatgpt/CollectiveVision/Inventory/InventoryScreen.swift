@@ -4,6 +4,8 @@ import Observation
 @MainActor
 @Observable
 final class InventoryScreenModel {
+    private let store = InventoryStore()
+    var isScannerPresented = false
     var products: [InventoryProduct] = [
         InventoryProduct(name: "Paper Towels — 6 Roll", sku: "PT-006", location: "Stockroom A", quantity: 20),
         InventoryProduct(name: "Hand Soap — 500 mL", sku: "HS-500", location: "Stockroom A", quantity: 8),
@@ -15,6 +17,42 @@ final class InventoryScreenModel {
     var pendingChange: InventoryChange?
     var lastConfirmation: String?
     var errorMessage: String?
+
+    init() {
+        do {
+            if let saved = try store.load() {
+                products = saved
+            } else {
+                try store.save(products)
+            }
+        } catch {
+            errorMessage = "Local inventory could not be loaded: \(error.localizedDescription)"
+        }
+    }
+
+    func acceptScannedBarcode(_ code: String) {
+        isScannerPresented = false
+        if let existing = products.first(where: { $0.barcode == code || $0.sku == code }) {
+            selectedProductID = existing.id
+            lastConfirmation = "Found \(existing.name) (\(code))."
+            errorMessage = nil
+            return
+        }
+        let product = InventoryProduct(name: "New scanned item", sku: code, location: "Unassigned", quantity: 0, barcode: code)
+        products.append(product)
+        selectedProductID = product.id
+        persist("Barcode \(code) added as a new item. Add its name and details.")
+    }
+
+    private func persist(_ successMessage: String) {
+        do {
+            try store.save(products)
+            lastConfirmation = successMessage
+            errorMessage = nil
+        } catch {
+            errorMessage = "Could not save inventory on this phone: \(error.localizedDescription)"
+        }
+    }
 
     var selectedProduct: InventoryProduct? {
         products.first { $0.id == selectedProductID }
@@ -53,7 +91,7 @@ final class InventoryScreenModel {
             return
         }
         products[index].quantity = change.newQuantity
-        lastConfirmation = "Saved locally: \(products[index].name) is now \(change.newQuantity)."
+        persist("Saved locally: \(products[index].name) is now \(change.newQuantity).")
         pendingChange = nil
     }
 }
@@ -67,9 +105,14 @@ struct InventoryScreen: View {
                 Section {
                     Label("Phone-only inventory workflow", systemImage: "iphone")
                         .font(.subheadline.weight(.semibold))
-                    Text("Prototype data stays on this screen. No server sync or permanent storage is connected.")
+                    Text("Inventory is stored on this iPhone for offline use. No server sync is connected.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+                Section {
+                    Button { model.isScannerPresented = true } label: {
+                        Label("Scan product barcode", systemImage: "barcode.viewfinder")
+                    }
                 }
                 Section("Stock list") {
                     ForEach(model.products) { product in
@@ -139,6 +182,24 @@ struct InventoryScreen: View {
                 }
             }
             .navigationTitle("Hive Inventory")
+            .sheet(isPresented: $model.isScannerPresented) {
+                NavigationStack {
+                    Group {
+                        if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
+                            BarcodeScannerView(onScan: { model.acceptScannedBarcode($0) }, onCancel: { model.isScannerPresented = false })
+                                .ignoresSafeArea()
+                        } else {
+                            ContentUnavailableView("Scanner unavailable", systemImage: "barcode.viewfinder", description: Text("This device does not currently support live barcode scanning. You can still manage inventory manually."))
+                        }
+                    }
+                    .navigationTitle("Scan barcode")
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Close") { model.isScannerPresented = false }
+                        }
+                    }
+                }
+            }
             .confirmationDialog(
                 "Confirm inventory change?",
                 isPresented: Binding(
