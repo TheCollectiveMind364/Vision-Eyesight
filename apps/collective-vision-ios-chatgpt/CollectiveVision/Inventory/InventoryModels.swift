@@ -135,7 +135,8 @@ func applyingInventoryReversal(
     updatedProducts[index].quantity = newQuantity
     return (updatedProducts, movements + [reversal])
 }
-\n
+
+
 enum ManagerApprovalMethod: String, Codable {
     case account
     case offlinePIN
