@@ -83,3 +83,55 @@ struct InventoryMovement: Identifiable, Equatable, Codable {
         self.reversalOfMovementID = reversalOfMovementID
     }
 }
+
+enum InventoryReversalError: Error, Equatable {
+    case missingReason
+    case missingMovement
+    case alreadyReversed
+    case missingProduct
+    case staleMovement
+    case invalidQuantity
+}
+
+func applyingInventoryReversal(
+    products: [InventoryProduct],
+    movements: [InventoryMovement],
+    movementID: UUID,
+    reason: String,
+    actorID: String,
+    occurredAt: Date = .now
+) throws -> (products: [InventoryProduct], movements: [InventoryMovement]) {
+    let explanation = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !explanation.isEmpty else { throw InventoryReversalError.missingReason }
+    guard let original = movements.first(where: { $0.id == movementID }) else {
+        throw InventoryReversalError.missingMovement
+    }
+    guard original.reversalOfMovementID == nil,
+          !movements.contains(where: { $0.reversalOfMovementID == original.id }) else {
+        throw InventoryReversalError.alreadyReversed
+    }
+    guard let index = products.firstIndex(where: { $0.id == original.productID }) else {
+        throw InventoryReversalError.missingProduct
+    }
+    guard products[index].quantity == original.newQuantity else {
+        throw InventoryReversalError.staleMovement
+    }
+    let (newQuantity, overflow) = products[index].quantity.subtractingReportingOverflow(original.delta)
+    guard !overflow, newQuantity >= 0 else { throw InventoryReversalError.invalidQuantity }
+    let reversal = InventoryMovement(
+        productID: original.productID,
+        operation: original.operation,
+        quantity: original.delta == Int.min ? Int.max : abs(original.delta),
+        previousQuantity: products[index].quantity,
+        newQuantity: newQuantity,
+        delta: -original.delta,
+        location: original.location,
+        reason: "REVERSAL of \(original.id.uuidString): \(explanation)",
+        actorID: actorID,
+        occurredAt: occurredAt,
+        reversalOfMovementID: original.id
+    )
+    var updatedProducts = products
+    updatedProducts[index].quantity = newQuantity
+    return (updatedProducts, movements + [reversal])
+}
