@@ -584,7 +584,7 @@ private struct ManagerPINSetupView: View {
         NavigationStack {
             Form {
                 Section("Manager identity") {
-                    TextField("Manager account / staff ID", text: $managerID)
+                    TextField("Manager identifier (local label)", text: $managerID)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
@@ -593,7 +593,7 @@ private struct ManagerPINSetupView: View {
                         .keyboardType(.numberPad)
                     SecureField("Confirm PIN", text: $confirmation)
                         .keyboardType(.numberPad)
-                    Text("The PIN verifier is stored in iPhone Keychain with this-device-only protection. The PIN itself is not stored.")
+                    Text("The PIN verifier is stored in iPhone Keychain with this-device-only protection. Only an authorized manager should enroll it; the identifier is a local label, not a verified company account.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
