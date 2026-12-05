@@ -42,3 +42,11 @@ Next steps:
 5. Implement a real glasses adapter only after validating Meta's current official iOS SDK and sample.
 
 A simulated status is not evidence of a real glasses connection.
+
+
+### Inventory audit trail and corrections
+- Confirmed stock changes are retained as an append-only local movement history with before/after quantities, delta, operation, reason, actor, and timestamp.
+- Corrections append a linked compensating movement; original entries are never edited or deleted.
+- A movement can be reversed once, only while its resulting quantity is still the current product quantity. Stale and duplicate reversals are rejected.
+- The inventory reader accepts the previous product-array JSON format and upgrades it on the next save without discarding the existing products.
+- Automated Swift tests cover successful reversals, stale movement rejection, and duplicate reversal rejection. Xcode build and simulator/device verification remain outstanding on a Mac.
