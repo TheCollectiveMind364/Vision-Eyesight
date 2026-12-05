@@ -1,6 +1,6 @@
 import Foundation
 
-enum InventoryOperation: String, CaseIterable, Identifiable {
+enum InventoryOperation: String, CaseIterable, Identifiable, Codable {
     case setOnHand = "Set on hand"
     case receive = "Receive / add"
     case deduct = "Deduct"
@@ -21,19 +21,21 @@ enum InventoryOperation: String, CaseIterable, Identifiable {
     }
 }
 
-struct InventoryProduct: Identifiable, Equatable {
+struct InventoryProduct: Identifiable, Equatable, Codable {
     let id: UUID
     var name: String
     var sku: String
     var location: String
     var quantity: Int
+    var barcode: String?
 
-    init(id: UUID = UUID(), name: String, sku: String, location: String, quantity: Int) {
+    init(id: UUID = UUID(), name: String, sku: String, location: String, quantity: Int, barcode: String? = nil) {
         self.id = id
         self.name = name
         self.sku = sku
         self.location = location
         self.quantity = quantity
+        self.barcode = barcode
     }
 }
 
