@@ -352,7 +352,7 @@ class MainActivity : Activity() {
                 val existing = state.products.firstOrNull { it.barcode.equals(value, ignoreCase = true) }
                 if (existing != null) {
                     searchInput.setText(value)
-                    toast("Found \${existing.name}. Select it to update stock or details.")
+                    toast("Found ${existing.name}. Select it to update stock or details.")
                 } else {
                     showProductEditor(null, value)
                 }
@@ -361,7 +361,7 @@ class MainActivity : Activity() {
                 // Cancellation is a normal user choice; no state changes.
             }
             .addOnFailureListener { error ->
-                toast("Barcode scanner unavailable: \${error.localizedMessage ?: "check Google Play services and try again."}")
+                toast("Barcode scanner unavailable: ${error.localizedMessage ?: "check Google Play services and try again."}")
             }
     }
 
