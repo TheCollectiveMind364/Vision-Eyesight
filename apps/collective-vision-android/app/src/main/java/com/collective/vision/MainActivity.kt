@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -119,7 +120,27 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = Color(0xFFFFC247),
+                    onPrimary = Color(0xFF241800),
+                    secondary = Color(0xFFFFD477),
+                    onSecondary = Color(0xFF241800),
+                    background = Color(0xFF090B0D),
+                    onBackground = Color(0xFFF6EBD3),
+                    surface = Color(0xFF111519),
+                    onSurface = Color(0xFFF6EBD3),
+                    surfaceVariant = Color(0xFF20252A),
+                    onSurfaceVariant = Color(0xFFE0CFA8),
+                    secondaryContainer = Color(0xFF38290B),
+                    onSecondaryContainer = Color(0xFFFFE2A3),
+                    outline = Color(0xFF8A6B32),
+                    error = Color(0xFFB3261E),
+                    onError = Color.White,
+                    errorContainer = Color(0xFF601410),
+                    onErrorContainer = Color(0xFFFFDAD6),
+                ),
+            ) {
                 CollectiveVisionScreen(
                     sdkReady = sdkReady,
                     registered = registered,
@@ -562,7 +583,39 @@ private fun CollectiveVisionScreen(
     val isPreviewActive = previewActive
     val hasSession = sessionUiState != VisionSessionUiState.Disconnected
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 20.dp, vertical = 16.dp)) {
+        Column(
+            Modifier.fillMaxSize()
+                .drawBehind {
+                    // Subtle, staggered honeycomb cells create the Hive Mind backdrop.
+                    val cellWidth = size.width / 4.6f
+                    val cellHeight = cellWidth * 0.866f
+                    val radius = cellWidth * 0.47f
+                    val rows = (size.height / cellHeight).toInt() + 2
+                    val columns = (size.width / cellWidth).toInt() + 2
+                    for (row in 0 until rows) {
+                        for (column in 0 until columns) {
+                            val centerX = column * cellWidth + if (row % 2 == 0) 0f else cellWidth / 2f
+                            val centerY = row * cellHeight
+                            val hexagon = Path().apply {
+                                for (vertex in 0..5) {
+                                    val angle = Math.PI / 3.0 * vertex - Math.PI / 2.0
+                                    val x = centerX + radius * kotlin.math.cos(angle).toFloat()
+                                    val y = centerY + radius * kotlin.math.sin(angle).toFloat()
+                                    if (vertex == 0) moveTo(x, y) else lineTo(x, y)
+                                }
+                                close()
+                            }
+                            drawPath(
+                                path = hexagon,
+                                color = Color(0x24FFC247),
+                                style = Stroke(width = 1.dp.toPx()),
+                            )
+                        }
+                    }
+                }
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+        ) {
             Column(
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
