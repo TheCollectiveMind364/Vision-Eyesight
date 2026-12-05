@@ -71,11 +71,13 @@ When a verified APK is available:
 
 **Output:** Install result tied to a specific build and commit.
 
-## APK build path and current limitation
+## APK build path and current status
 
-The repository currently contains Kotlin session-state source and documentation, but no complete Gradle Android project, Gradle wrapper, app manifest, or verified build pipeline. Therefore there is no installable APK to provide at this stage.
+A standalone Gradle Android project and GitHub Actions debug-build workflow now exist under `apps/collective-vision-android/`. The workflow runs Android unit tests, assembles a debug APK, and uploads it as the `collective-vision-android-debug` artifact. The inventory milestone's first CI run completed successfully; later commits must be validated by their own workflow runs before their APKs are treated as install candidates.
 
-A normal native Android APK build requires an Android build toolchain. The owner's phone can review and install a delivered APK, but should not be treated as the local Android Studio build workstation. Robbie can use a computer or an approved remote CI build environment. Any CI approach must be reviewed before enabling it, and must not expose Meta credentials or signing keys in repository files or build logs.
+The current project uses application ID `com.collective.vision`, version `0.1.0` / versionCode `1`, minSdk 31, and targetSdk 36. These values describe this standalone prototype and are not proof that it shares identity or signing with any APK previously installed on the phone. Before an update install, compare the old and new package IDs and signing-certificate fingerprints. If either differs, Android will treat it as a separate app or reject an in-place update; do not uninstall an existing app just to force an update without first protecting its data.
+
+The CI artifact is a debug/test build, not a production-signed release. The owner's phone can review and install a delivered APK, but should not be treated as the local Android Studio build workstation. Robbie still owns workstation/Xcode/Meta DAT integration and physical-glasses validation.
 
 ## Security and release gates
 
