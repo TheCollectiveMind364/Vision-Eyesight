@@ -1,6 +1,11 @@
 import Foundation
 
-/// JSON-backed local storage. Inventory remains available offline and is not uploaded.
+private struct InventorySnapshot: Codable {
+    var products: [InventoryProduct]
+    var movements: [InventoryMovement]
+}
+
+/// Local JSON storage with compatibility for the original product-array format.
 struct InventoryStore {
     private let fileURL: URL
 
@@ -10,17 +15,31 @@ struct InventoryStore {
     }
 
     func load() throws -> [InventoryProduct]? {
+        try loadSnapshot()?.products
+    }
+
+    func loadSnapshot() throws -> (products: [InventoryProduct], movements: [InventoryMovement])? {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
         let data = try Data(contentsOf: fileURL)
-        return try JSONDecoder().decode([InventoryProduct].self, from: data)
+        let decoder = JSONDecoder()
+        if let snapshot = try? decoder.decode(InventorySnapshot.self, from: data) {
+            return (snapshot.products, snapshot.movements)
+        }
+        let legacyProducts = try decoder.decode([InventoryProduct].self, from: data)
+        return (legacyProducts, [])
     }
 
     func save(_ products: [InventoryProduct]) throws {
+        try save(products, movements: [])
+    }
+
+    func save(_ products: [InventoryProduct], movements: [InventoryMovement]) throws {
         let directory = fileURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let data = try encoder.encode(products)
+        encoder.dateEncodingStrategy = .iso8601
+        let data = try encoder.encode(InventorySnapshot(products: products, movements: movements))
         try data.write(to: fileURL, options: .atomic)
     }
 }
