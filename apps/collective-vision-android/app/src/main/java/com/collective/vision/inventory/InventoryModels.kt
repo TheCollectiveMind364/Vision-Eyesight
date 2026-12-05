@@ -85,6 +85,8 @@ data class InventoryMovement(
     val actorId: String,
     val source: InventorySource,
     val occurredAtEpochMillis: Long,
+    /** Original movement ID when this append-only record reverses an earlier movement. */
+    val reversalOfMovementId: String? = null,
 ) {
     init {
         require(id.isNotBlank()) { "Movement ID is required." }
@@ -193,6 +195,79 @@ fun confirmInventoryChange(
     return InventoryResult.Success(
         state.copy(products = updatedProducts, movements = state.movements + movement),
         movement,
+    )
+}
+
+/**
+ * Appends a compensating movement instead of editing or deleting history.
+ * A movement can be reversed once, and only while its resulting quantity is
+ * still the product's current quantity. Later movements must be corrected
+ * separately so the audit trail remains chronological and explainable.
+ */
+fun reverseInventoryMovement(
+    state: InventoryState,
+    movementId: String,
+    confirmed: Boolean,
+    reversalMovementId: String,
+    actorId: String,
+    reason: String,
+    occurredAtEpochMillis: Long,
+): InventoryResult {
+    if (!confirmed) return InventoryResult.Rejected("Reversal was not confirmed.")
+    if (movementId.isBlank() || reversalMovementId.isBlank()) {
+        return InventoryResult.Rejected("Movement IDs are required.")
+    }
+    if (actorId.isBlank()) return InventoryResult.Rejected("Actor ID is required.")
+    if (reason.isBlank()) return InventoryResult.Rejected("A reason is required for the reversal.")
+    if (occurredAtEpochMillis < 0) return InventoryResult.Rejected("Reversal timestamp is invalid.")
+    if (state.movements.any { it.id == reversalMovementId }) {
+        return InventoryResult.Rejected("This reversal was already recorded.")
+    }
+    val original = state.movements.firstOrNull { it.id == movementId }
+        ?: return InventoryResult.Rejected("Original stock movement was not found.")
+    if (original.reversalOfMovementId != null ||
+        state.movements.any { it.reversalOfMovementId == original.id }) {
+        return InventoryResult.Rejected("This movement has already been reversed.")
+    }
+    if (original.delta == 0) return InventoryResult.Rejected("A zero-change movement cannot be reversed.")
+    val product = state.products.firstOrNull { it.id == original.productId }
+        ?: return InventoryResult.Rejected("The original product was not found.")
+    if (product.onHand != original.newQuantity) {
+        return InventoryResult.Rejected(
+            "This movement is no longer the latest stock change. Review later movements before correcting it."
+        )
+    }
+    val reversedQuantity = try {
+        Math.subtractExact(product.onHand, original.delta)
+    } catch (_: ArithmeticException) {
+        return InventoryResult.Rejected("The reversal quantity is outside the supported range.")
+    }
+    if (reversedQuantity < 0) {
+        return InventoryResult.Rejected("The reversal would create negative stock.")
+    }
+    val reversal = InventoryMovement(
+        id = reversalMovementId,
+        productId = original.productId,
+        operation = original.operation,
+        quantity = kotlin.math.abs(original.delta),
+        previousQuantity = product.onHand,
+        newQuantity = reversedQuantity,
+        delta = -original.delta,
+        location = original.location,
+        reason = "REVERSAL of ${original.id}: ${reason.trim()}",
+        actorId = actorId,
+        source = InventorySource.MANUAL,
+        occurredAtEpochMillis = occurredAtEpochMillis,
+        reversalOfMovementId = original.id,
+    )
+    return InventoryResult.Success(
+        state.copy(
+            products = state.products.map {
+                if (it.id == product.id) it.copy(onHand = reversedQuantity) else it
+            },
+            movements = state.movements + reversal,
+        ),
+        reversal,
     )
 }
 
