@@ -46,6 +46,34 @@ class AndroidInventoryStore(context: Context) : InventoryStore {
                 })
             }
         })
+        put("pendingApprovals", JSONArray().apply {
+            state.pendingApprovals.forEach { p -> put(JSONObject().apply {
+                put("id", p.id)
+                put("productId", p.request.productId)
+                put("operation", p.request.operation.name)
+                put("quantity", p.request.quantity)
+                put("expectedCurrentQuantity", p.request.expectedCurrentQuantity)
+                put("location", p.request.location)
+                put("reason", p.request.reason)
+                put("submittedBy", p.submittedBy)
+                put("submittedAtEpochMillis", p.submittedAtEpochMillis)
+            }) }
+        })
+        put("approvalHistory", JSONArray().apply {
+            state.approvalHistory.forEach { a -> put(JSONObject().apply {
+                put("id", a.id)
+                put("requestId", a.requestId)
+                put("productId", a.productId)
+                put("submittedBy", a.submittedBy)
+                put("decidedBy", a.decidedBy)
+                put("method", a.method.name)
+                put("approved", a.approved)
+                put("decisionReason", a.decisionReason)
+                put("previousQuantity", a.previousQuantity)
+                put("requestedQuantity", a.requestedQuantity)
+                put("decidedAtEpochMillis", a.decidedAtEpochMillis)
+            }) }
+        })
         put("movements", JSONArray().apply {
             state.movements.forEach { movement ->
                 put(JSONObject().apply {
@@ -118,7 +146,43 @@ class AndroidInventoryStore(context: Context) : InventoryStore {
                 )
             }
         }
-        return InventoryState(products = products, movements = movements)
+        val pendingApprovals = buildList {
+            val items = json.optJSONArray("pendingApprovals") ?: JSONArray()
+            for (i in 0 until items.length()) {
+                val item = items.getJSONObject(i)
+                val request = InventoryChangeRequest(
+                    productId = item.getString("productId"),
+                    operation = InventoryOperation.valueOf(item.getString("operation")),
+                    quantity = item.getInt("quantity"),
+                    expectedCurrentQuantity = item.getInt("expectedCurrentQuantity"),
+                    location = item.getString("location"),
+                    reason = item.getString("reason"),
+                )
+                val preview = previewInventoryChange(InventoryState(products = products), request).getOrThrow()
+                add(PendingInventoryApproval(
+                    id = item.getString("id"), request = request, preview = preview,
+                    submittedBy = item.getString("submittedBy"),
+                    submittedAtEpochMillis = item.getLong("submittedAtEpochMillis"),
+                ))
+            }
+        }
+        val approvalHistory = buildList {
+            val items = json.optJSONArray("approvalHistory") ?: JSONArray()
+            for (i in 0 until items.length()) {
+                val item = items.getJSONObject(i)
+                add(InventoryApprovalRecord(
+                    id = item.getString("id"), requestId = item.getString("requestId"),
+                    productId = item.getString("productId"), submittedBy = item.getString("submittedBy"),
+                    decidedBy = item.getString("decidedBy"),
+                    method = ManagerApprovalMethod.valueOf(item.getString("method")),
+                    approved = item.getBoolean("approved"), decisionReason = item.getString("decisionReason"),
+                    previousQuantity = item.getInt("previousQuantity"),
+                    requestedQuantity = item.getInt("requestedQuantity"),
+                    decidedAtEpochMillis = item.getLong("decidedAtEpochMillis"),
+                ))
+            }
+        }
+        return InventoryState(products = products, movements = movements, pendingApprovals = pendingApprovals, approvalHistory = approvalHistory)
     }
 
     private fun JSONObject.optionalString(key: String): String? =
