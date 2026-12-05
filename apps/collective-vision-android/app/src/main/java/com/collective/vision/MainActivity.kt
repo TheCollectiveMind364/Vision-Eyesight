@@ -138,7 +138,7 @@ class MainActivity : Activity() {
         }.sortedBy { it.name.lowercase() }
 
         val lowStock = state.products.count { product ->
-            product.lowStockThreshold?.let { product.onHand <= it } == true
+            !product.isArchived && product.lowStockThreshold?.let { product.onHand <= it } == true
         }
         val activeCount = state.products.count { !it.isArchived }
         val archivedCount = state.products.count { it.isArchived }
