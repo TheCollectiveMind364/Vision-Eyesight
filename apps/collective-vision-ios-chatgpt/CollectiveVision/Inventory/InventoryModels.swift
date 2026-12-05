@@ -50,3 +50,36 @@ struct InventoryChange: Equatable {
 
     var delta: Int { newQuantity - previousQuantity }
 }
+
+struct InventoryMovement: Identifiable, Equatable, Codable {
+    let id: UUID
+    let productID: UUID
+    let operation: InventoryOperation
+    let quantity: Int
+    let previousQuantity: Int
+    let newQuantity: Int
+    let delta: Int
+    let location: String
+    let reason: String
+    let actorID: String
+    let occurredAt: Date
+    let reversalOfMovementID: UUID?
+
+    init(id: UUID = UUID(), productID: UUID, operation: InventoryOperation,
+         quantity: Int, previousQuantity: Int, newQuantity: Int, delta: Int,
+         location: String, reason: String, actorID: String,
+         occurredAt: Date = .now, reversalOfMovementID: UUID? = nil) {
+        self.id = id
+        self.productID = productID
+        self.operation = operation
+        self.quantity = quantity
+        self.previousQuantity = previousQuantity
+        self.newQuantity = newQuantity
+        self.delta = delta
+        self.location = location
+        self.reason = reason
+        self.actorID = actorID
+        self.occurredAt = occurredAt
+        self.reversalOfMovementID = reversalOfMovementID
+    }
+}
