@@ -2,7 +2,7 @@
 
 **Purpose:** Keep development moving from the owner's Android phone while Android/Meta device validation is handled by an assigned tester when credentials or hardware are available.
 
-**Scope:** Build and validate the Android companion app and its installable APK path. The feature branch contains the Gradle project, Compose screen, Meta Wearables DAT integration, and a committed Gradle 8.13 wrapper. Workflow run #44 passed on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de` and uploaded a debug APK. Later commits require their own successful workflow. Device-level acceptance remains outstanding.
+**Scope:** Build and validate the Android companion app and its installable APK path. The feature branch contains the Gradle project, Compose screen, Meta Wearables DAT integration, and a committed Gradle 8.13 wrapper. Workflow run #60 passed on exact PR head `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff297` and uploaded a debug APK. The owner reports successful download, installation, and operation of this APK on the Android phone. MockDevice and physical-glasses validation remain separate outstanding gates.
 
 ## Ownership split
 
@@ -46,7 +46,7 @@ The owner-approved first screen is implemented with these controls:
 - **Close Eyes** — end the active device session while retaining Meta AI app authorization
 - Always-visible **STOP VISION** control, enabled only when preview is confirmed active
 
-**Output:** Compose screen and DAT lifecycle integration on the feature branch; device behavior still requires validation.
+**Output:** Compose screen and DAT lifecycle integration on the feature branch; DAT behavior still requires validation.
 
 ### P3 — Lock the APK identity
 Prepare, but do not silently finalize, these values:
@@ -58,21 +58,18 @@ Prepare, but do not silently finalize, these values:
 
 **Output:** Approved app identity and test-distribution approach.
 
-### P4 — Define installation acceptance
-When a verified APK is available:
-1. Confirm file origin and build commit.
-2. Confirm APK package ID, version, build variant, and signing certificate fingerprint.
-3. Scan/verify the file through the device's normal security protections.
-4. Install only if Android identifies the expected app and signer.
-5. Launch and confirm the disconnected screen works without glasses.
-6. Check that no camera/session starts automatically.
-7. Capture non-sensitive error details if installation or launch fails.
+### P4 — Installation acceptance
+- [x] Confirm file origin and build commit: workflow #60, commit `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff297`.
+- [x] Download and install the current-head debug APK; owner reports that it is working on the Android phone.
+- [ ] Record APK package ID, version, build variant, and signing certificate fingerprint from the installed package.
+- [ ] Complete a structured disconnected-screen and no-auto-start smoke test.
+- [ ] Test Meta registration and glasses session behavior.
 
-**Output:** Install result tied to a specific build and commit.
+**Output:** Initial phone install smoke test recorded against a specific CI build. This does not imply DAT/glasses acceptance.
 
 ## APK build path and current limitation
 
-The repository contains a complete Gradle Android app module, launcher manifest, Meta DAT 1.1.0 dependencies, registration/session/camera-stream integration, a pinned Gradle 8.13 wrapper, and a GitHub Actions workflow. CI uses `./gradlew testDebugUnitTest assembleDebug` and uploads a debug APK only after success. Workflow run #44 passed on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de`; use an APK only when its workflow matches the exact commit under test.
+The repository contains a complete Gradle Android app module, launcher manifest, Meta DAT 1.1.0 dependencies, registration/session/camera-stream integration, a pinned Gradle 8.13 wrapper, and a GitHub Actions workflow. CI uses `./gradlew testDebugUnitTest assembleDebug` and uploads a debug APK only after success. Workflow run #60 passed on commit `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff297`; its artifact is `collective-vision-debug-apk` (artifact ID `15905367099`, expires 2026-12-12).
 
 The owner's phone can review and install a verified APK; CI supplies the Android build toolchain. For Developer Mode, Meta requires `mwdat_application_id=0` and `mwdat_client_token=0`; the Gradle defaults now supply these values. For a registered app, keep the actual credentials only in the ignored local `apps/collective-vision-android/local.properties` file or approved secret storage, never in commits or logs.
 
@@ -90,12 +87,12 @@ The owner's phone can review and install a verified APK; CI supplies the Android
 ## Android / glasses validation checklist
 
 - [x] Confirm CI build and unit-test result for the current PR head.
+- [x] Install the verified current-head debug APK on the owner's Android phone (owner-reported successful).
 - [ ] Configure Developer Mode or valid app credentials privately; do not send secrets in chat or commit them.
-- [ ] Install the verified debug APK and report commit SHA, package ID, version, and result.
 - [ ] Test registration/session lifecycle with Meta MockDevice.
 - [ ] Validate camera permission and preview frames with physical Ray-Ban Meta Gen 2 when available.
 - [ ] Confirm preview frame layout, color, and performance on target hardware.
 
 ## Current status
 
-**The Android app and Meta DAT integration are present on feature/collective-vision-android-foundation and submitted for review.** Workflow run #44 passed on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de`; later commits require their own successful build. Installation, Meta MockDevice validation, and physical-glasses validation remain outstanding.
+**The Android app, Hive Mind visual identity, and Meta DAT integration are present on feature/collective-vision-android-foundation and submitted for review.** Workflow #60 passed and the owner reports successful installation/operation of the exact-head debug APK. Meta MockDevice validation and physical-glasses validation remain outstanding.
