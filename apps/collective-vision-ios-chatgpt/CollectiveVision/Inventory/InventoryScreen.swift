@@ -7,6 +7,13 @@ import VisionKit
 final class InventoryScreenModel {
     private let store = InventoryStore()
     var isScannerPresented = false
+    var isEditorPresented = false
+    var searchText = ""
+    var draftName = ""
+    var draftSKU = ""
+    var draftLocation = ""
+    var draftBarcode = ""
+    var draftDescription = ""
     var products: [InventoryProduct] = [
         InventoryProduct(name: "Paper Towels — 6 Roll", sku: "PT-006", location: "Stockroom A", quantity: 20),
         InventoryProduct(name: "Hand Soap — 500 mL", sku: "HS-500", location: "Stockroom A", quantity: 8),
@@ -53,6 +60,56 @@ final class InventoryScreenModel {
         } catch {
             errorMessage = "Could not save inventory on this phone: \(error.localizedDescription)"
         }
+    }
+
+    var filteredProducts: [InventoryProduct] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return products }
+        return products.filter {
+            $0.name.localizedCaseInsensitiveContains(query)
+                || $0.sku.localizedCaseInsensitiveContains(query)
+                || $0.location.localizedCaseInsensitiveContains(query)
+                || ($0.barcode?.localizedCaseInsensitiveContains(query) ?? false)
+                || ($0.description?.localizedCaseInsensitiveContains(query) ?? false)
+        }
+    }
+
+    func beginEditing(_ product: InventoryProduct) {
+        selectedProductID = product.id
+        draftName = product.name
+        draftSKU = product.sku
+        draftLocation = product.location
+        draftBarcode = product.barcode ?? ""
+        draftDescription = product.description ?? ""
+        isEditorPresented = true
+    }
+
+    func saveProductDetails() {
+        let name = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sku = draftSKU.trimmingCharacters(in: .whitespacesAndNewlines)
+        let location = draftLocation.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, !sku.isEmpty, !location.isEmpty,
+              let id = selectedProductID,
+              let index = products.firstIndex(where: { $0.id == id }) else {
+            errorMessage = "Name, SKU, and location are required."
+            return
+        }
+        let barcode = draftBarcode.trimmingCharacters(in: .whitespacesAndNewlines)
+        let duplicate = products.contains {
+            $0.id != id && ((!barcode.isEmpty && $0.barcode == barcode) || $0.sku == sku)
+        }
+        guard !duplicate else {
+            errorMessage = "That SKU or barcode is already assigned to another product."
+            return
+        }
+        products[index].name = name
+        products[index].sku = sku
+        products[index].location = location
+        products[index].barcode = barcode.isEmpty ? nil : barcode
+        let description = draftDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+        products[index].description = description.isEmpty ? nil : description
+        persist("Updated product details for \(name).")
+        if errorMessage == nil { isEditorPresented = false }
     }
 
     var selectedProduct: InventoryProduct? {
@@ -116,7 +173,7 @@ struct InventoryScreen: View {
                     }
                 }
                 Section("Stock list") {
-                    ForEach(model.products) { product in
+                    ForEach(model.filteredProducts) { product in
                         Button {
                             model.selectedProductID = product.id
                             model.lastConfirmation = nil
@@ -139,6 +196,10 @@ struct InventoryScreen: View {
                             }
                         }
                         .buttonStyle(.plain)
+                    }
+                }
+                    if model.filteredProducts.isEmpty {
+                        ContentUnavailableView.search(text: model.searchText)
                     }
                 }
                 Section("Adjust stock") {
@@ -164,6 +225,9 @@ struct InventoryScreen: View {
                         }
                         .font(.subheadline.monospacedDigit())
                     }
+                    if let product = model.selectedProduct {
+                        Button("Edit product details") { model.beginEditing(product) }
+                    }
                     Button("Review and confirm") {
                         model.requestConfirmation()
                     }
@@ -183,6 +247,40 @@ struct InventoryScreen: View {
                 }
             }
             .navigationTitle("Hive Inventory")
+            .searchable(text: $model.searchText, prompt: "Search name, SKU, barcode, location")
+            .sheet(isPresented: $model.isEditorPresented) {
+                NavigationStack {
+                    Form {
+                        Section("Product identity") {
+                            TextField("Product name", text: $model.draftName)
+                            TextField("SKU", text: $model.draftSKU)
+                            TextField("Barcode", text: $model.draftBarcode)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        }
+                        Section("Details") {
+                            TextField("Location", text: $model.draftLocation)
+                            TextField("Description", text: $model.draftDescription, axis: .vertical)
+                                .lineLimit(3...6)
+                        }
+                        Section {
+                            Text("Changes are saved only on this iPhone. Name, SKU, and location are required.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .navigationTitle("Edit product")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { model.isEditorPresented = false }
+                        }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Save") { model.saveProductDetails() }
+                        }
+                    }
+                }
+            }
             .sheet(isPresented: $model.isScannerPresented) {
                 NavigationStack {
                     Group {
