@@ -4,8 +4,18 @@ import SwiftUI
 struct CollectiveVisionApp: App {
     var body: some Scene {
         WindowGroup {
-            VisionScreen()
-                .preferredColorScheme(.dark)
+            TabView {
+                VisionScreen()
+                    .tabItem {
+                        Label("Vision", systemImage: "eye")
+                    }
+                InventoryScreen()
+                    .tabItem {
+                        Label("Inventory", systemImage: "shippingbox")
+                    }
+            }
+            .tint(.cyan)
+            .preferredColorScheme(.dark)
         }
     }
 }
