@@ -233,6 +233,11 @@ fun reverseInventoryMovement(
         return InventoryResult.Rejected("This movement has already been reversed.")
     }
     if (original.delta == 0) return InventoryResult.Rejected("A zero-change movement cannot be reversed.")
+    if (original.quantity < 0 || original.previousQuantity < 0 || original.newQuantity < 0 ||
+        original.delta.toLong() != original.newQuantity.toLong() - original.previousQuantity.toLong() ||
+        original.occurredAtEpochMillis < 0) {
+        return InventoryResult.Rejected("The original movement is malformed and cannot be reversed safely.")
+    }
     val product = state.products.firstOrNull { it.id == original.productId }
         ?: return InventoryResult.Rejected("The original product was not found.")
     if (product.onHand != original.newQuantity) {
