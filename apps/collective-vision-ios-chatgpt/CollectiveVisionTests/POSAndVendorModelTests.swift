@@ -8,6 +8,28 @@ final class POSAndVendorModelTests: XCTestCase {
         XCTAssertEqual(connection.status, .notConnected)
     }
 
+    func testSquareImportMatchesBySKUWithoutMutatingLocalStock() {
+        let local = InventoryProduct(name: "Coffee", sku: "COF-1", location: "Shelf A", quantity: 12)
+        let variation = SquareCatalogVariation(
+            id: "sq-var-1", itemID: "sq-item-1", itemName: "Coffee",
+            variationName: "12 oz", sku: "COF-1", barcode: nil,
+            locationID: "loc-1", locationName: "Front", description: nil, quantity: 9
+        )
+        let decision = previewSquareCatalogImport(localProducts: [local], squareVariations: [variation]).first
+        XCTAssertEqual(decision?.action, .updateMatched)
+        XCTAssertEqual(local.quantity, 12)
+    }
+
+    func testSquareImportCreatesUnmatchedItemAsPreviewOnly() {
+        let variation = SquareCatalogVariation(
+            id: "sq-new", itemID: "sq-item-new", itemName: "New item",
+            variationName: nil, sku: "NEW-1", barcode: nil,
+            locationID: "loc-1", locationName: "Front", description: nil, quantity: 3
+        )
+        let decision = previewSquareCatalogImport(localProducts: [], squareVariations: [variation]).first
+        XCTAssertEqual(decision?.action, .create)
+    }
+
     func testVendorScheduleAcceptsHTTPSLinks() throws {
         let schedule = VendorDeliverySchedule(
             vendorName: "Acme Supply",
