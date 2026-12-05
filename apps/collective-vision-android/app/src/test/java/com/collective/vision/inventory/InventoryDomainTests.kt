@@ -157,4 +157,42 @@ class InventoryDomainTests {
         ))
     }
 
+
+    @Test
+    fun significantCountWaitsForManagementApprovalAndManagerIsRecorded() {
+        val request = InventoryChangeRequest("p-1", InventoryOperation.SET_ON_HAND, 5, 20, "Warehouse A", "Official physical count")
+        val submitted = assertIs<InventorySubmissionResult.Pending>(submitInventoryChange(state, request, true, "approval-1", "movement-1", "staff-1", InventorySource.MANUAL, 100L))
+        assertEquals(20, submitted.state.products.single().onHand)
+        assertEquals(1, submitted.state.pendingApprovals.size)
+        val approved = assertIs<InventorySubmissionResult.Applied>(decideInventoryApproval(submitted.state, "approval-1", "manager-7", ManagerApprovalMethod.OFFLINE_PIN, true, "Verified count", "movement-approved", 200L))
+        assertEquals(5, approved.state.products.single().onHand)
+        assertEquals("manager-7", approved.movement.actorId)
+        assertEquals("manager-7", approved.state.approvalHistory.single().decidedBy)
+        assertEquals(ManagerApprovalMethod.OFFLINE_PIN, approved.state.approvalHistory.single().method)
+        assertTrue(approved.state.pendingApprovals.isEmpty())
+    }
+
+    @Test
+    fun smallCountAppliesWithoutApproval() {
+        val request = InventoryChangeRequest("p-1", InventoryOperation.SET_ON_HAND, 19, 20, "Warehouse A", "Routine count")
+        val result = assertIs<InventorySubmissionResult.Applied>(submitInventoryChange(state, request, true, "unused-approval", "small-move", "staff-1", InventorySource.MANUAL, 100L))
+        assertEquals(19, result.state.products.single().onHand)
+        assertTrue(result.state.pendingApprovals.isEmpty())
+    }
+
+    @Test
+    fun rejectedAndStaleApprovalsNeverChangeOfficialStock() {
+        val request = InventoryChangeRequest("p-1", InventoryOperation.SET_ON_HAND, 5, 20, "Warehouse A", "Official count")
+        val pending = assertIs<InventorySubmissionResult.Pending>(submitInventoryChange(state, request, true, "approval-reject", "unused", "staff", InventorySource.MANUAL, 100L))
+        val rejected = assertIs<InventorySubmissionResult.Applied>(decideInventoryApproval(pending.state, "approval-reject", "manager-2", ManagerApprovalMethod.ACCOUNT, false, "Please recount", "unused-reject-movement", 200L))
+        assertEquals(20, rejected.state.products.single().onHand)
+        assertEquals(false, rejected.state.approvalHistory.single().approved)
+
+        val stalePending = assertIs<InventorySubmissionResult.Pending>(submitInventoryChange(state, request.copy(reason = "Second count"), true, "approval-stale", "unused", "staff", InventorySource.MANUAL, 300L))
+        val changed = assertIs<InventoryResult.Success>(confirmInventoryChange(stalePending.state, InventoryChangeRequest("p-1", InventoryOperation.RECEIVE, 1, 20, "Warehouse A", "Intervening delivery"), true, "intervening", "worker", InventorySource.MANUAL, 350L)).state
+        val decision = assertIs<InventorySubmissionResult.Rejected>(decideInventoryApproval(changed, "approval-stale", "manager-2", ManagerApprovalMethod.ACCOUNT, true, "Approve", "stale-approval-movement", 400L))
+        assertTrue(decision.reason.contains("changed"))
+        assertEquals(21, changed.products.single().onHand)
+    }
+
 }
