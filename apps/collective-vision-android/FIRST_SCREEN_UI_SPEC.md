@@ -5,6 +5,17 @@
 **Product identity:** Powered by The Hive
 **Android application ID:** `com.collective.vision` (configured in Gradle; Meta Developer Center registration match still requires confirmation)
 
+## Visual identity — Hive Mind command interface
+
+The Android experience uses a unified Hive Mind visual language across the main screen, launcher icon, and Android system chrome:
+
+- Near-black graphite foundation with low-contrast honeycomb geometry.
+- Amber/gold hexagonal Hive core as the primary brand mark.
+- Compact network telemetry for glasses count, session state, and camera state.
+- Dedicated Vision Feed panel with explicit LIVE/STANDBY state.
+- High-contrast Open Eyes and Start Vision actions, with STOP VISION fixed outside the scrolling content and always visible.
+- Clear privacy statement; visual styling must never imply that the camera is active unless the DAT stream state confirms it.
+
 ## 1. Purpose of the first screen
 
 Provide a clear, user-controlled path from disconnected, to an authorized device connection, to an explicitly started live camera preview. The screen must always distinguish device connection from camera activity.
