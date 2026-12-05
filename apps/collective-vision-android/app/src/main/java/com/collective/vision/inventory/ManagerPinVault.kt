@@ -27,6 +27,7 @@ class ManagerPinVault(context: Context) {
 
     @Synchronized
     fun enroll(managerId: String, pin: CharArray) {
+        check(!isEnrolled()) { "A manager PIN is already enrolled. Recovery requires administrator verification." }
         val identity = managerId.trim()
         require(identity.isNotEmpty()) { "Manager identifier is required." }
         require(pin.size >= 6 && pin.all(Char::isDigit)) { "Use a PIN with at least six digits." }
