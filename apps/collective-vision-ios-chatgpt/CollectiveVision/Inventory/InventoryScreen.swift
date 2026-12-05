@@ -228,7 +228,8 @@ final class InventoryScreenModel {
         approvalHistory.append(record)
         persist(approved ? "Manager approved the official count." : "Manager rejected the official count.")
     }
-\n    func reverseMovement(_ movementID: UUID, reason: String) {
+
+    func reverseMovement(_ movementID: UUID, reason: String) {
         do {
             let result = try applyingInventoryReversal(
                 products: products,
