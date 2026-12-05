@@ -115,6 +115,7 @@ class MainActivity : Activity() {
         val historyButton = actionButton("VIEW STOCK HISTORY") { showHistory() }.apply { isEnabled = loadError == null }
         val approvalsButton = actionButton("MANAGEMENT APPROVALS (${state.pendingApprovals.size})") { showPendingApprovals() }.apply { isEnabled = loadError == null }
         val managerSetupButton = actionButton(if (managerPinVault.isEnrolled()) "MANAGER PIN ENROLLED" else "ENROLL MANAGER OFFLINE PIN") { showManagerPinSetup() }.apply { isEnabled = loadError == null && !managerPinVault.isEnrolled() }
+        val approvalPolicyButton = actionButton("APPROVAL THRESHOLDS") { showApprovalPolicy() }.apply { isEnabled = loadError == null }
         val squareButton = actionButton("SQUARE POS  •  CONNECTION SETUP") { showSquareSetup() }.apply { isEnabled = loadError == null }
         val vendorButton = actionButton("VENDOR DELIVERY SCHEDULE") { showVendorSchedule() }.apply { isEnabled = loadError == null }
         archiveToggle = actionButton("SHOW ARCHIVED PRODUCTS") { showingArchived = !showingArchived; renderProducts() }
@@ -129,6 +130,7 @@ class MainActivity : Activity() {
         root.addView(historyButton, matchWidth())
         root.addView(approvalsButton, matchWidth())
         root.addView(managerSetupButton, matchWidth())
+        root.addView(approvalPolicyButton, matchWidth())
         root.addView(squareButton, matchWidth())
         root.addView(vendorButton, matchWidth())
         root.addView(archiveToggle, matchWidth())
@@ -520,6 +522,34 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Close", null)
             .show()
+    }
+
+
+    private fun showApprovalPolicy() {
+        val absolute = field("Units requiring approval (default 10)", state.approvalPolicy.absoluteThreshold.toString()).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        }
+        val percent = field("Percent variance requiring approval (default 20)", state.approvalPolicy.percentThreshold.toString()).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        }
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0); addView(absolute); addView(percent) }
+        AlertDialog.Builder(this).setTitle("Management approval thresholds")
+            .setMessage("A change is held for approval when either threshold is met: absolute unit difference OR percentage of current stock.")
+            .setView(form).setNegativeButton("Cancel", null).setPositiveButton("Save", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val units = absolute.text.toString().toIntOrNull()
+                        val pct = percent.text.toString().toIntOrNull()
+                        if (units == null || units !in 1..100000 || pct == null || pct !in 1..1000) {
+                            toast("Enter units from 1–100000 and percent from 1–1000.")
+                            return@setOnClickListener
+                        }
+                        persist(state.copy(approvalPolicy = com.collective.vision.inventory.InventoryApprovalPolicy(units, pct)))
+                        dialog.dismiss()
+                    }
+                }
+            }.show()
     }
 
     private fun showManagerPinSetup() {
