@@ -33,9 +33,9 @@ final class InventoryScreenModel {
         do {
             if let saved = try store.loadSnapshot() {
                 products = saved.products
-                movements = saved.movements
+                movements = saved.movements\n                pendingApprovals = saved.pendingApprovals\n                approvalHistory = saved.approvalHistory\n                approvalPolicy = saved.approvalPolicy
             } else {
-                try store.save(products, movements: movements)
+                try store.save(products, movements: movements, pendingApprovals: pendingApprovals, approvalHistory: approvalHistory, approvalPolicy: approvalPolicy)
             }
         } catch {
             errorMessage = "Local inventory could not be loaded: \(error.localizedDescription)"
@@ -169,7 +169,78 @@ final class InventoryScreenModel {
         persist("Saved locally: \(products[index].name) is now \(change.newQuantity).")
         pendingChange = nil
     }
-    func reverseMovement(_ movementID: UUID, reason: String) {
+
+    var pendingApprovals: [PendingInventoryApproval] = []
+    var approvalHistory: [InventoryApprovalRecord] = []
+    var approvalPolicy = InventoryApprovalPolicy()
+
+    func submitForApproval(change: InventoryChange, reason: String, submittedBy: String) -> Bool {
+        guard !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            errorMessage = "A reason is required."
+            return false
+        }
+        guard let product = products.first(where: { $0.id == change.productID }),
+              product.quantity == change.previousQuantity else {
+            errorMessage = "Stock changed. Refresh and recount before submitting."
+            return false
+        }
+        guard approvalPolicy.requiresApproval(before: change.previousQuantity, after: change.newQuantity) else {
+            pendingChange = change
+            confirmChange()
+            return false
+        }
+        let pending = PendingInventoryApproval(id: UUID(), change: change,
+            reason: reason.trimmingCharacters(in: .whitespacesAndNewlines),
+            submittedBy: submittedBy, submittedAt: .now)
+        pendingApprovals.append(pending)
+        persist("Significant count submitted for management approval. Official stock is unchanged.")
+        return true
+    }
+
+    func decideApproval(_ requestID: UUID, managerID: String, method: ManagerApprovalMethod,
+                        approved: Bool, reason: String) {
+        let explanation = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !managerID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            errorMessage = "Verified manager identity is required."
+            return
+        }
+        guard !explanation.isEmpty else {
+            errorMessage = "A decision reason is required."
+            return
+        }
+        guard let index = pendingApprovals.firstIndex(where: { $0.id == requestID }) else {
+            errorMessage = "Approval request not found."
+            return
+        }
+        let pending = pendingApprovals[index]
+        let record = InventoryApprovalRecord(id: UUID(), requestID: requestID,
+            productID: pending.change.productID, submittedBy: pending.submittedBy,
+            decidedBy: managerID, method: method, approved: approved,
+            decisionReason: explanation, previousQuantity: pending.change.previousQuantity,
+            requestedQuantity: pending.change.newQuantity, decidedAt: .now)
+        guard let productIndex = products.firstIndex(where: { $0.id == pending.change.productID }) else {
+            errorMessage = "Product no longer exists."
+            return
+        }
+        if approved && products[productIndex].quantity != pending.change.previousQuantity {
+            errorMessage = "Stock changed while approval was pending. Submit a fresh count."
+            return
+        }
+        if approved {
+            let change = pending.change
+            let product = products[productIndex]
+            products[productIndex].quantity = change.newQuantity
+            movements.append(InventoryMovement(productID: product.id, operation: change.operation,
+                quantity: abs(change.delta), previousQuantity: change.previousQuantity,
+                newQuantity: change.newQuantity, delta: change.delta, location: product.location,
+                reason: pending.reason + " — approved: " + explanation,
+                actorID: managerID))
+        }
+        pendingApprovals.remove(at: index)
+        approvalHistory.append(record)
+        persist(approved ? "Manager approved the official count." : "Manager rejected the official count.")
+    }
+\n    func reverseMovement(_ movementID: UUID, reason: String) {
         do {
             let result = try applyingInventoryReversal(
                 products: products,
