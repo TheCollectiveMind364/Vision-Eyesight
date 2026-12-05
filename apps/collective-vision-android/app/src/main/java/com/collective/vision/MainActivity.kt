@@ -93,7 +93,7 @@ class MainActivity : Activity() {
         val scanButton = actionButton("SCAN BARCODE") { startBarcodeScan() }.apply { isEnabled = loadError == null }
         val addButton = actionButton("＋  ADD PRODUCT") { showProductEditor(null) }.apply { isEnabled = loadError == null }
         val historyButton = actionButton("VIEW STOCK HISTORY") { showHistory() }.apply { isEnabled = loadError == null }
-        val squareButton = actionButton("SQUARE POS  •  CONNECTION SETUP") { showSquareSetup() }.apply { isEnabled = loadError == null }
+        val squareButton = actionButton("SQUARE POS  •  CONNECTION SETUP") { showSquareSetup() }.apply { isEnabled = loadError == null }\n        val vendorButton = actionButton("VENDOR DELIVERY SCHEDULE") { showVendorSchedule() }.apply { isEnabled = loadError == null }
         productList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         root.addView(title)
@@ -103,7 +103,7 @@ class MainActivity : Activity() {
         root.addView(scanButton, matchWidth())
         root.addView(addButton, matchWidth())
         root.addView(historyButton, matchWidth())
-        root.addView(squareButton, matchWidth())
+        root.addView(squareButton, matchWidth())\n        root.addView(vendorButton, matchWidth())
         root.addView(sectionHeading("PRODUCTS"))
         root.addView(productList, LinearLayout.LayoutParams(-1, -2))
 
@@ -367,7 +367,78 @@ class MainActivity : Activity() {
             }
     }
 
-    private fun showSquareSetup() {\n        AlertDialog.Builder(this)\n            .setTitle("Square POS integration")\n            .setMessage(\n                "Square catalog import is being prepared. The app now has safe product-matching and import-preview models. A secure backend is still required for seller authorization, catalog and stock downloads, and automatic updates. No Square credentials are stored on this phone, and no live connection is active yet."\n            )\n            .setPositiveButton("OK", null)\n            .show()\n    }\n\n    private fun showHistory() {
+    private fun showSquareSetup() {\n        AlertDialog.Builder(this)\n            .setTitle("Square POS integration")\n            .setMessage(\n                "Square catalog import is being prepared. The app now has safe product-matching and import-preview models. A secure backend is still required for seller authorization, catalog and stock downloads, and automatic updates. No Square credentials are stored on this phone, and no live connection is active yet."\n            )\n            .setPositiveButton("OK", null)\n            .show()\n    }\n\n    private val vendorSchedules = mutableListOf<com.collective.vision.inventory.VendorDeliverySchedule>()
+
+    private fun showVendorSchedule() {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), 0)
+        }
+        val vendor = field("Vendor name", "")
+        val date = field("Expected date (YYYY-MM-DD)", "")
+        val window = field("Delivery window (e.g. 9 AM–12 PM)", "")
+        val reference = field("PO / reference number", "")
+        val tracking = field("Tracking URL (HTTPS)", "")
+        val portal = field("Vendor portal URL (HTTPS)", "")
+        val notes = field("Notes", "")
+        listOf(vendor, date, window, reference, tracking, portal, notes).forEach(form::addView)
+        val existing = vendorSchedules.map { schedule ->
+            "${schedule.vendorName} • ${java.text.DateFormat.getDateInstance().format(java.util.Date(schedule.deliveryDateEpochMillis))}" +
+                (schedule.deliveryWindow?.let { " • $it" } ?: "")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Vendor delivery schedule")
+            .setItems((listOf("＋ Add delivery") + existing).toTypedArray()) { _, which ->
+                if (which == 0) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Add vendor delivery")
+                        .setView(form)
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Save") { _, _ ->
+                            try {
+                                val parsedDate = java.time.LocalDate.parse(date.text.toString().trim())
+                                val epoch = parsedDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                                val schedule = com.collective.vision.inventory.VendorDeliverySchedule(
+                                    id = UUID.randomUUID().toString(),
+                                    vendorName = vendor.text.toString().trim(),
+                                    deliveryDateEpochMillis = epoch,
+                                    deliveryWindow = window.text.toString().trim().ifEmpty { null },
+                                    referenceNumber = reference.text.toString().trim().ifEmpty { null },
+                                    notes = notes.text.toString().trim().ifEmpty { null },
+                                    trackingUrl = tracking.text.toString().trim().ifEmpty { null },
+                                    vendorUrl = portal.text.toString().trim().ifEmpty { null },
+                                )
+                                vendorSchedules.add(schedule)
+                                toast("Delivery added to this session's schedule.")
+                            } catch (error: Exception) {
+                                toast(error.message ?: "Check the vendor details, date, and HTTPS links.")
+                            }
+                        }
+                        .show()
+                } else {
+                    val schedule = vendorSchedules[which - 1]
+                    val details = buildString {
+                        append(schedule.vendorName)
+                        append("\\nExpected: ")
+                        append(java.text.DateFormat.getDateInstance().format(java.util.Date(schedule.deliveryDateEpochMillis)))
+                        schedule.deliveryWindow?.let { append("\\nWindow: $it") }
+                        schedule.referenceNumber?.let { append("\\nPO: $it") }
+                        schedule.notes?.let { append("\\n$it") }
+                    }
+                    val links = listOfNotNull(schedule.trackingUrl, schedule.vendorUrl)
+                    AlertDialog.Builder(this).setTitle("Delivery details").setMessage(details)
+                        .setItems(links.mapIndexed { index, _ -> if (index == 0 && schedule.trackingUrl != null) "Open tracking link" else "Open vendor portal" }.toTypedArray()) { _, linkIndex ->
+                            val url = links[linkIndex]
+                            startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                        }
+                        .setPositiveButton("Close", null).show()
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun showHistory() {
         if (state.movements.isEmpty()) {
             toast("No stock movements yet.")
             return
