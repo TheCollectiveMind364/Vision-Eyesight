@@ -1,5 +1,5 @@
 """Policy-checking local gateway simulator backed by SQLite.
-No network listener, cryptographic identity provider, or business-action executor.
+No network listener, production key custody, or business-action executor.
 """
 import hashlib
 import json
@@ -7,6 +7,7 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from .identity import verify_envelope
 from .registry import NodeRegistry
 
 class GatewayError(Exception):
@@ -39,7 +40,8 @@ class HiveGateway:
         self.db.commit()
 
     def receive(self, envelope: dict[str, Any]) -> dict[str, str]:
-        required = {"message_id", "protocol_version", "sender", "recipient", "message_type", "created_at", "expires_at", "scope", "payload"}
+        required = {"message_id", "protocol_version", "sender", "recipient", "message_type",
+                    "created_at", "expires_at", "scope", "payload", "signature"}
         missing = required - envelope.keys()
         if missing:
             raise GatewayError("missing envelope fields: " + ", ".join(sorted(missing)))
@@ -51,6 +53,9 @@ class HiveGateway:
         except (ValueError, PermissionError) as exc:
             self._audit("rejected", message_id, sender_id, str(exc))
             raise GatewayError(str(exc)) from exc
+        if not verify_envelope(envelope, sender.public_key_b64):
+            self._audit("rejected", message_id, sender_id, "invalid Ed25519 signature")
+            raise GatewayError("sender signature verification failed")
         if envelope["protocol_version"] != "1.0":
             raise GatewayError("unsupported protocol version")
         if envelope["message_type"] not in self.ALLOWED_TYPES:
@@ -77,7 +82,7 @@ class HiveGateway:
         self.db.execute("INSERT INTO messages(message_id,payload_hash,sender,recipient,tenant_id,status,envelope_json,created_at) VALUES(?,?,?,?,?,?,?,?)",
             (message_id, digest, sender_id, recipient_id, sender.tenant_id, "received", encoded, now.isoformat()))
         self.db.commit()
-        self._audit("received", message_id, sender_id, "routed to " + recipient_id)
+        self._audit("received", message_id, sender_id, "signature verified; routed to " + recipient_id)
         return {"message_id": message_id, "status": "received", "duplicate": "false"}
 
     def acknowledge(self, message_id: str, status: str, actor_node_id: str) -> dict[str, str]:
