@@ -75,6 +75,7 @@ class HiveContractSchemaTests(unittest.TestCase):
             "policy_revision": 1,
             "scope": "vision.status",
             "payload_sha256": "B" * 64,
+            "signature": "A" * 86 + "==",
             "payload": {
                 "schema": "collective.vision.status.v1",
                 "data": {"state": "standby"},
@@ -112,6 +113,7 @@ class HiveContractSchemaTests(unittest.TestCase):
             "policy_revision": 1,
             "scope": "vision.status",
             "payload_sha256": "B" * 64,
+            "signature": "A" * 86 + "==",
             "payload": {"schema": "hive.ack.v1", "data": {}},
         }
         self.assertTrue(list(self.envelope.iter_errors(message)))
