@@ -15,8 +15,9 @@
 
 - `CollectiveVision/App/` — SwiftUI app entry.
 - `CollectiveVision/Session/` — provider-neutral lifecycle state.
-- `CollectiveVision/Vision/` — honeycomb-themed first screen and local UI prototype.
-- `CollectiveVisionTests/` — lifecycle tests.
+- `CollectiveVision/Vision/` — honeycomb-themed Vision screen and simulated session controls.
+- `CollectiveVision/Inventory/` — phone-first stock list, explicit set/receive/deduct operations, and confirmation flow using sample in-memory data.
+- `CollectiveVisionTests/` — session lifecycle and inventory-operation safety tests.
 
 ## Build status and next work
 
