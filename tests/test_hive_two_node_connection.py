@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from hive_gateway.identity import generate_keypair, sign_envelope
-from hive_gateway.protocol_v1 import HiveProtocolV1Gateway, payload_digest
+from hive_gateway.protocol_v1 import HiveProtocolV1Gateway, ProtocolError, payload_digest
 from hive_gateway.registry import NodeRegistry
 
 
@@ -101,7 +101,7 @@ class HiveTwoNodeConnectionTests(unittest.TestCase):
 
     def test_cross_tenant_connection_is_denied(self):
         ping = self.make_message("node-alpha", "node-isolated")
-        with self.assertRaises(Exception):
+        with self.assertRaises(ProtocolError):
             self.gateway.receive(ping)
         self.assertEqual(self.gateway.pending_for("node-isolated"), [])
 
