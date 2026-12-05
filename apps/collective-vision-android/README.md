@@ -76,3 +76,15 @@ Meta's sample is the authoritative implementation reference for DAT calls. The K
 - No live preview, upload, or AI request has been demonstrated.
 
 See [the full MVP specification](../../docs/collective_vision_android_mvp.md), [the hardware handoff note](../../docs/collective_vision_hardware_handoff.md), and [the phone-side APK work plan](PHONE_SIDE_APK_WORK_PLAN.md).
+
+## Android inventory workstream
+
+The separate draft [Android inventory PR](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/17) adds a first phone-side inventory implementation:
+- Product list and search by name, SKU, barcode, location, or description.
+- Add/edit product details and optional low-stock thresholds.
+- Set on-hand, receive, and deduct with a review-and-confirm step.
+- Local JSON snapshot persistence in app-private SharedPreferences.
+- Recent stock movement history.
+- Guarded domain operations and unit tests.
+
+This is an initial implementation slice, not yet a verified release. Barcode scanning, encrypted persistence, archive/reversal workflow, and real-device validation remain open. The Gradle project is configured for JDK 17, Android Gradle Plugin 8.11.1, Kotlin 2.2.21, compile SDK 36, and minimum SDK 31, based on the reviewed Meta Android sample baseline. A GitHub Actions workflow now runs unit tests and assembles a debug APK; its result must be checked before claiming a successful build.
