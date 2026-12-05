@@ -555,12 +555,12 @@ class MainActivity : Activity() {
     private fun showManagerPinSetup() {
         if (managerPinVault.isEnrolled()) { toast("A manager offline PIN is already enrolled on this device."); return }
         val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
-        val manager = field("Manager account / staff identifier", "")
+        val manager = field("Manager identifier (local label)", "")
         val pin = field("Choose a 6+ digit manager PIN", "").apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD }
         val confirm = field("Confirm manager PIN", "").apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD }
         form.addView(manager); form.addView(pin); form.addView(confirm)
         AlertDialog.Builder(this).setTitle("Enroll offline manager PIN")
-            .setMessage("The PIN is encrypted using Android Keystore and stored only on this device. This is local fallback verification, not online account sign-in.")
+            .setMessage("The PIN is encrypted using Android Keystore and stored only on this device. Only an authorized manager should enroll it. The manager identifier is a local label, not a verified company account.")
             .setView(form).setNegativeButton("Cancel", null).setPositiveButton("Enroll", null)
             .create().also { dialog ->
                 dialog.setOnShowListener {
