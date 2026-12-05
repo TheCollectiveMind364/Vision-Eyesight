@@ -50,6 +50,21 @@ final class POSAndVendorModelTests: XCTestCase {
         XCTAssertNoThrow(try schedule.validate())
     }
 
+    func testVendorScheduleRoundTripsThroughJSONStorageFormat() throws {
+        let schedule = VendorDeliverySchedule(
+            vendorName: "Acme Supply",
+            deliveryDate: Date(timeIntervalSince1970: 1_800_000_000),
+            deliveryWindow: "9 AM–12 PM",
+            referenceNumber: "PO-100",
+            notes: "Loading dock",
+            trackingURL: URL(string: "https://vendor.example/track"),
+            vendorURL: URL(string: "https://vendor.example")
+        )
+        let data = try JSONEncoder().encode([schedule])
+        let decoded = try JSONDecoder().decode([VendorDeliverySchedule].self, from: data)
+        XCTAssertEqual(decoded, [schedule])
+    }
+
     func testVendorScheduleRejectsHTTPLinks() {
         let schedule = VendorDeliverySchedule(
             vendorName: "Acme Supply",
