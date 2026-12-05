@@ -342,14 +342,19 @@ fun decideInventoryApproval(
         pendingApprovals = state.pendingApprovals.filterNot { it.id == requestId },
         approvalHistory = state.approvalHistory + record,
     )
-    if (!approved) return InventorySubmissionResult.Applied(remaining, InventoryMovement(
-        id = "rejected-" + record.id, productId = pending.preview.productId,
-        operation = pending.preview.operation, quantity = 0,
-        previousQuantity = pending.preview.previousQuantity, newQuantity = pending.preview.previousQuantity,
-        delta = 0, location = pending.preview.location,
-        reason = "Approval rejected by " + managerId + ": " + reason.trim(),
-        actorId = managerId, source = InventorySource.MANUAL, occurredAtEpochMillis = decidedAtEpochMillis,
-    ))
+    if (!approved) {
+        val rejectionMovement = InventoryMovement(
+            id = "rejected-" + record.id, productId = pending.preview.productId,
+            operation = pending.preview.operation, quantity = 0,
+            previousQuantity = pending.preview.previousQuantity, newQuantity = pending.preview.previousQuantity,
+            delta = 0, location = pending.preview.location,
+            reason = "Approval rejected by " + managerId + ": " + reason.trim(),
+            actorId = managerId, source = InventorySource.MANUAL, occurredAtEpochMillis = decidedAtEpochMillis,
+        )
+        return InventorySubmissionResult.Applied(
+            remaining.copy(movements = remaining.movements + rejectionMovement), rejectionMovement,
+        )
+    }
     val product = state.products.firstOrNull { it.id == pending.request.productId }
         ?: return InventorySubmissionResult.Rejected("Product no longer exists.")
     if (product.onHand != pending.preview.previousQuantity)
