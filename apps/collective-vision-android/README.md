@@ -1,6 +1,6 @@
 # Collective Vision — Android app
 
-**Status:** The Android app and Meta Wearables Device Access Toolkit (DAT) 1.1.0 integration are implemented on `feature/collective-vision-android-foundation`. The committed Gradle 8.13 wrapper is used by CI. Workflow run #44 passed on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de` and uploaded a debug APK. Later camera lifecycle changes require their own successful CI run before their APK is used. MockDevice and physical-glasses validation remain outstanding.
+**Status:** The Android app and Meta Wearables Device Access Toolkit (DAT) 1.1.0 integration are implemented on `feature/collective-vision-android-foundation`. The committed Gradle 8.13 wrapper is used by CI. Workflow run #60 passed on exact PR head `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff297` and uploaded the matching debug APK. The owner reports that this APK downloaded, installed, and is working on the Android phone. This is the current known-good phone-install baseline. MockDevice and physical-glasses validation remain outstanding.
 
 ## First milestone
 
@@ -8,8 +8,9 @@ Connect compatible Ray-Ban Meta glasses through Meta's supported DAT flow and sh
 
 - App name: **Collective Vision**
 - Product identity: **Powered by The Hive**
-- Visual system: dark graphite surfaces, amber-gold honeycomb geometry, Hive network telemetry, hexagonal launcher icon, and a dedicated always-visible STOP VISION control.
-- Android system bars and app launch appearance use the matching dark Hive palette.
+- Visual system: near-black graphite surfaces, low-contrast honeycomb geometry, amber-gold hexagonal Hive core, compact network telemetry, dedicated Vision Feed with explicit LIVE/STANDBY state, and high-contrast actions.
+- Launcher icon and Android system bars use the matching Hive palette.
+- **STOP VISION** remains fixed outside scrolling content and always visible.
 - Android application ID: `com.collective.vision`
 - Minimum Android version: API 31
 - Compile/target SDK: API 36
@@ -67,21 +68,21 @@ From `apps/collective-vision-android/`:
 
 The committed Gradle wrapper pins Gradle 8.13 and verifies the distribution checksum. GitHub Actions uses this same wrapper to run unit tests and assemble the debug APK, then uploads `collective-vision-debug-apk` only when the build and tests succeed.
 
-When no local `local.properties` exists, the debug build uses Meta's documented Developer Mode values: `mwdat_application_id=0` and `mwdat_client_token=0`. This is intentional, not an empty credential configuration. For a registered app, override both values in the ignored local `local.properties` file with the credentials from Wearables Developer Center. A successful CI build verifies compilation and the configured unit tests; it does not prove installation, Meta registration, glasses pairing, or a working camera preview.
+When no local `local.properties` exists, the debug build uses Meta's documented Developer Mode values: `mwdat_application_id=0` and `mwdat_client_token=0`. This is intentional, not an empty credential configuration. For a registered app, override both values in the ignored local `local.properties` file with the credentials from Wearables Developer Center. A successful CI build verifies compilation and the configured unit tests; it does not prove Meta registration, glasses pairing, or a working camera preview.
 
-Workflow run #44 passed on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de` and uploaded the corresponding debug APK. Later commits must pass their own workflow before their APK is used for device testing.
+Workflow run #60 passed on exact PR head `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff297` and uploaded artifact `collective-vision-debug-apk` (artifact ID `15905367099`, SHA-256 `d89cfe2b0534789534f80bf160ced0722ed2e7e7142dd687b63aee881f87017e`). The owner reports successful download, installation, and operation of this APK on the Android phone.
 
-## Remaining acceptance work
+## Acceptance status
 
-- [x] Current wrapper-based PR head completes CI build and unit tests and uploads its APK.
-- [ ] Install the current-head debug APK on a supported Android phone.
+- [x] Current PR head completes CI build and unit tests and uploads its APK (workflow #60).
+- [x] Owner-reported phone installation and successful launch/operation of the current APK.
 - [ ] Validate registration and session lifecycle with Meta MockDevice.
 - [ ] Validate camera permission and preview with supported Ray-Ban Meta glasses.
 - [ ] Confirm frame layout, color, orientation, and performance on target hardware.
 - [ ] Verify STOP VISION and background shutdown behavior on device.
 - [ ] Confirm the registered application ID and credentials with the authorized Meta app owner.
 
-No physical-glasses or MockDevice success is claimed until those tests are actually performed.
+The phone installation result does not imply that Meta registration, MockDevice, or physical-glasses camera streaming has passed.
 
 ## Related project documents
 
