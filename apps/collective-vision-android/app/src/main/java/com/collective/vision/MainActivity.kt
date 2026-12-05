@@ -93,6 +93,7 @@ class MainActivity : Activity() {
         val scanButton = actionButton("SCAN BARCODE") { startBarcodeScan() }.apply { isEnabled = loadError == null }
         val addButton = actionButton("＋  ADD PRODUCT") { showProductEditor(null) }.apply { isEnabled = loadError == null }
         val historyButton = actionButton("VIEW STOCK HISTORY") { showHistory() }.apply { isEnabled = loadError == null }
+        val squareButton = actionButton("SQUARE POS  •  CONNECTION SETUP") { showSquareSetup() }.apply { isEnabled = loadError == null }
         productList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         root.addView(title)
@@ -102,6 +103,7 @@ class MainActivity : Activity() {
         root.addView(scanButton, matchWidth())
         root.addView(addButton, matchWidth())
         root.addView(historyButton, matchWidth())
+        root.addView(squareButton, matchWidth())
         root.addView(sectionHeading("PRODUCTS"))
         root.addView(productList, LinearLayout.LayoutParams(-1, -2))
 
@@ -365,7 +367,7 @@ class MainActivity : Activity() {
             }
     }
 
-    private fun showHistory() {
+    private fun showSquareSetup() {\n        AlertDialog.Builder(this)\n            .setTitle("Square POS integration")\n            .setMessage(\n                "Square catalog import is being prepared. The app now has safe product-matching and import-preview models. A secure backend is still required for seller authorization, catalog and stock downloads, and automatic updates. No Square credentials are stored on this phone, and no live connection is active yet."\n            )\n            .setPositiveButton("OK", null)\n            .show()\n    }\n\n    private fun showHistory() {
         if (state.movements.isEmpty()) {
             toast("No stock movements yet.")
             return
