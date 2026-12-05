@@ -22,6 +22,7 @@ struct InventoryStore {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
         let data = try Data(contentsOf: fileURL)
         let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
         if let snapshot = try? decoder.decode(InventorySnapshot.self, from: data) {
             return (snapshot.products, snapshot.movements)
         }
