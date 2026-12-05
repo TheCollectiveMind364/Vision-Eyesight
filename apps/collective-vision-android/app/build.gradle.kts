@@ -31,5 +31,6 @@ android {
 }
 
 dependencies {
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     testImplementation(kotlin("test"))
 }
