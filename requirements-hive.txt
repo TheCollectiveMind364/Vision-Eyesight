@@ -1,2 +1,3 @@
-# Test-only dependency for Hive protocol schema validation.
+# Pinned dependencies for Hive protocol schema and Ed25519 tests.
 jsonschema==4.23.0
+cryptography==44.0.2
