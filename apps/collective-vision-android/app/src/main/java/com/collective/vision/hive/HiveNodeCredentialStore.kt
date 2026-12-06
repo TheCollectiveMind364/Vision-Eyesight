@@ -132,15 +132,20 @@ class HiveNodeCredentialStore(context: Context) {
             .toString()
             .toByteArray(Charsets.UTF_8)
         val encrypted = cipher.doFinal(payload)
-        preferences.edit()
+        val saved = preferences.edit()
             .putString(KEY_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
             .putString(KEY_DATA, Base64.encodeToString(encrypted, Base64.NO_WRAP))
-            .apply()
+            .commit()
+        check(saved) { "Hive credentials could not be saved durably to device storage." }
     }
 
     fun load(): HiveNodeCredentials? {
-        val ivText = preferences.getString(KEY_IV, null) ?: return null
-        val dataText = preferences.getString(KEY_DATA, null) ?: return null
+        val ivText = preferences.getString(KEY_IV, null)
+        val dataText = preferences.getString(KEY_DATA, null)
+        if (ivText == null && dataText == null) return null
+        if (ivText == null || dataText == null) {
+            throw IllegalStateException("Encrypted Hive credentials are incomplete; refusing to treat them as absent.")
+        }
         return try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(
@@ -316,7 +321,8 @@ class HiveNodeCredentialStore(context: Context) {
     }
 
     fun clear() {
-        preferences.edit().clear().apply()
+        val cleared = preferences.edit().clear().commit()
+        check(cleared) { "Hive credentials and outbox could not be cleared durably; signing keys were retained." }
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         if (keyStore.containsAlias(KEY_ALIAS)) {
             keyStore.deleteEntry(KEY_ALIAS)
