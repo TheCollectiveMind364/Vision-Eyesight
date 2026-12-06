@@ -24,6 +24,8 @@ The sender and recipient must both be active nodes in the same tenant, and both 
 
 ## Current delivery boundary
 
-Outbound mobile submission and inbound paginated inbox retrieval are implemented. Offline message persistence, automatic retry/lease management on mobile, authenticated enrollment, backup/restore rehearsal, and a physical-device round trip remain outstanding. The UI does not queue or claim delivery when a request fails.
+Outbound mobile submission and inbound paginated inbox retrieval are implemented. Transient network failures are now persisted in an encrypted Android Keystore-backed outbox and an iOS Keychain outbox. The clients retry queued messages after a successful heartbeat and remove them only after the server accepts the submission. Permanent HTTP 4xx responses are not queued. Queued messages are explicitly shown as waiting, never as delivered. Clearing a device's credentials also clears its local unsent outbox.
+
+Authenticated enrollment, server-side lease management for multi-worker dispatch, backup/restore rehearsal, and a physical-device round trip remain outstanding.
 
 No production secrets, registry entries, Render settings, or paid infrastructure are changed by this code.
