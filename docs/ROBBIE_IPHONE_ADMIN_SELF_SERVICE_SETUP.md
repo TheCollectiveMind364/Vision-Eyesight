@@ -6,112 +6,144 @@
 **Intended role:** Primary Node / Admin Client  
 **Repository:** https://github.com/TheCollectiveMind364/Vision-Eyesight
 
-## Read this first — current readiness
+## Current release status
 
-This guide prepares you for a controlled self-service setup. It does **not** mean the iPhone app is currently ready to install or enroll.
+This is the handoff procedure for the iPhone build. It does **not** mean a TestFlight build or live admin enrollment is ready today.
 
-As of the repository state checked for this guide:
-- The SwiftUI iOS app source exists at `apps/collective-vision-ios/`.
-- The app has local inventory/vendor-planning features and a simulated glasses adapter.
-- The iOS Hive client, live node enrollment, and backend-verified admin assignment are not yet complete.
-- No physical iPhone installation or two-device Hive exchange has been verified.
-- The repository contains an iOS simulator build/test workflow, but that is not an installable iPhone release.
-- The app's suggested bundle ID is not confirmed as registered to an Apple Developer team.
+The current source includes:
+- A native SwiftUI iPhone app with a Hive control screen.
+- Device-specific bearer credentials stored in iOS Keychain.
+- A device-specific Ed25519 signing identity stored in Keychain; the private key stays on the iPhone.
+- A public-key display for trusted backend provisioning.
+- Signed Hive messages, inbox retrieval, acknowledgements, and encrypted offline retry queue.
+- Primary-admin node listing and approve/revoke controls, subject to backend authorization.
 
-**Do not delete an existing working app or erase local app data yet.** Wait until the project team provides a verified TestFlight invitation or signed release build and explicitly confirms the migration/reinstall steps. Simulator success alone is not sufficient.
+The project team is validating the restored iOS client and signed acknowledgement API in pull request #41. Do not install an unofficial or simulator build. The project team must first confirm the PR checks pass, merge the approved code, produce a signed iPhone release, and send you the official TestFlight invitation.
 
-## What your role means
+**Do not uninstall your current app or erase local app data.** Existing inventory is stored locally and may be lost if you remove the app.
 
-Your iPhone is designated the **Primary Node / Admin Client** in the Collective Vision architecture. The Android app is a separate Secondary Node. The backend must verify and assign the role; the app must not grant itself admin access based only on a setting stored on the phone.
+## Your role
 
-The iPhone is an admin interface, not the always-on server. Render-hosted services are intended to handle durable routing and backend availability when the iOS app is suspended.
+Your iPhone is designated the **Primary Node / Admin Client**. James's Android app is intended to be a separately authenticated **Secondary Node**.
 
-## Before installation
+The backend assigns the role. The app cannot make itself an administrator by changing a local setting. The iPhone is an admin interface, not an always-on server; the Render service is responsible for backend availability and message routing.
 
-You will need:
-1. An iPhone compatible with the minimum iOS version stated in the release notes.
-2. A working internet connection.
-3. An Apple ID able to accept a TestFlight invitation, if TestFlight is used.
-4. A project-issued enrollment invitation or one-time enrollment code delivered to you through a private, approved channel.
-5. The release version and checksum/build identifier supplied by the project team.
+## Step 1 — Install the official iPhone build
 
-Do not use a code, password, API key, or link sent in a public repository issue, public chat, or this document. Do not share your Apple ID password, device passcode, or two-factor authentication code with anyone.
+When the project team confirms release readiness:
 
-## Installation — only after a release is confirmed ready
+1. Open the TestFlight invitation sent by the project team.
+2. Confirm the app is named **Collective Vision** and that the invitation is Apple's TestFlight flow.
+3. Install Apple's TestFlight app if needed.
+4. Accept the Collective Vision invitation and install the offered build.
+5. Keep any existing Collective Vision installation until the team confirms whether an in-place update is supported and whether local data needs to be preserved.
+6. Open the app and verify the Collective Vision branding.
+7. Record the app version and build number.
 
-1. Ask the project team for the official TestFlight invitation or official App Store distribution link. Do not install an IPA from an unknown file-sharing site.
-2. Open the invitation on your iPhone and confirm that the app name and publisher match the release announcement.
-3. Install the offered Collective Vision build.
-4. Open the app and review its privacy permissions. Grant only permissions needed for the feature you are actively testing. Camera/wearables permissions should remain off until you intentionally start that feature.
-5. Keep the previous app installed until the team confirms whether the new build supports an in-place upgrade. If a clean reinstall is specifically required, first confirm whether any local inventory or other data must be exported; uninstalling may erase app-local data.
-6. Record the displayed app version/build number and send it to the project team.
+Do not install an IPA from an unknown file-sharing link or bypass an iOS developer/signing warning.
 
-If iOS displays an untrusted developer, invalid invitation, unavailable build, or signing error, stop and send a screenshot of the exact message. Do not bypass device security settings.
+## Step 2 — Generate this iPhone's public signing identity
 
-## Primary/Admin enrollment — only after the backend enrollment feature is released
+After the official release is installed:
 
-1. Open Collective Vision while connected to the internet.
-2. Choose the official **Enroll this iPhone** or equivalent action supplied in the release notes. If no enrollment action is visible, stop; do not attempt to create an admin role manually.
-3. Obtain a fresh, single-use enrollment invitation from the project team through the agreed private channel.
-4. Enter or open the invitation only inside the official app flow. Check that the displayed project/environment is the expected Collective Vision environment.
-5. Review the requested permissions and device identity details. Approve only if they match the release instructions.
-6. Complete any iOS authentication prompt locally on your device. Never send the device passcode or Apple two-factor code to the project team.
-7. Wait for the backend confirmation that this iPhone is registered as **Primary/Admin**. A label shown only by the phone is not proof of server-side authorization.
-8. Confirm that the app shows a connected/registered state and an identifiable node ID. Share the node ID and status with the project team; do not share private keys or secret tokens.
-9. If enrollment fails, do not repeatedly retry with the same invitation. Report the error and request revocation/reissue of the invitation if needed.
+1. Open Collective Vision.
+2. Open the **Hive** tab.
+3. The screen should show the Hive node identity area.
+4. Enter the node ID supplied by the project owner and the one-time/per-device bearer token supplied privately by the project owner.
+5. Tap **Save credentials and connect**.
+6. The app creates or loads this iPhone's Ed25519 signing identity in Keychain and displays the **Public Ed25519 key**.
+7. The first connection may fail until the project owner registers this public key on the backend. That is expected during initial provisioning; do not repeatedly change credentials.
+8. Send the displayed public key to James so the trusted node registry can be provisioned.
 
-## Verify the Android Secondary Node
+The public key is not a secret. The private signing key never leaves your iPhone. Do not export or send the private key.
 
-After both devices have been separately enrolled:
-1. Confirm the iPhone shows its own Primary/Admin node identity.
-2. Confirm the Android device has a different node identity and is shown as Secondary.
-3. Send a harmless test message or health/status ping using the app's documented test action.
-4. Confirm that the receiving device acknowledges it.
-5. Confirm both devices recover their status after briefly losing and restoring network connectivity.
-6. Report failures with timestamps, app versions, and non-sensitive error text.
+## Step 3 — Backend provisioning by the project owner
 
-Do not transfer the iPhone's credentials, private key, or admin token to Android. Each device must have its own identity and least-privilege credentials.
+The project owner must add the iPhone to the trusted Render Hive configuration after receiving the public key. This is an owner/operator task, not something Robbie should attempt in the app.
 
-## Troubleshooting and support information
+The owner must:
+1. Confirm the exact node ID and intended tenant.
+2. Add the iPhone's public Ed25519 key to the node configuration.
+3. Assign the iPhone the `primary_admin` role and only the required capabilities.
+4. Add the matching per-device bearer token to the server's secret environment configuration.
+5. Keep all bearer tokens and private credentials out of GitHub, source files, screenshots, and ordinary group messages.
+6. Restart/redeploy the service if required by its configuration and verify the node is active.
+7. Confirm the service is using a suitable persistent database before treating any messages or audit records as durable.
 
-When reporting a problem, include:
+The current staging service reads `HIVE_NODES_JSON` and `HIVE_NODE_TOKENS_JSON` from its environment. The iPhone app currently targets the staging Hive endpoint. These are staging/provisioning details, not a claim that production hosting or durable database storage is complete.
+
+## Step 4 — Confirm Primary/Admin status
+
+After the project owner confirms that the iPhone's public key and token are provisioned:
+
+1. Return to the Hive tab.
+2. Tap **Refresh node status**.
+3. Wait for the backend response.
+4. Confirm the role reads **PRIMARY / ADMIN** and the status is active.
+5. Confirm the device signing identity is displayed.
+6. Confirm the connected node registry appears.
+7. Send James the app version, node ID, and the displayed role/status.
+
+A local label by itself is not proof. The successful heartbeat and admin-node-list response from the trusted backend are the verification.
+
+## Step 5 — Verify the Android Secondary Node
+
+After James's Android device has its own distinct identity and token:
+
+1. Confirm the iPhone appears as **PRIMARY / ADMIN**.
+2. Confirm the Android device appears as **SECONDARY** with a different node ID.
+3. If the Android node is pending, use **Approve node** only after confirming it is the expected device.
+4. Send a harmless test message to the Android node.
+5. Confirm the Android device receives it and sends an acknowledgement.
+6. Confirm the iPhone inbox/status reflects the result.
+7. Test a short network interruption and verify that an unsent message is clearly marked as queued, then retries after reconnection.
+
+Do not approve unknown devices. Do not share the iPhone's token or private signing key with Android.
+
+## Troubleshooting
+
+If setup fails, stop and report:
 - iPhone model and iOS version.
 - Collective Vision app version/build.
-- Whether you were installing, enrolling, connecting, or testing messaging.
-- The exact error text and approximate time.
-- A screenshot with personal notifications, email addresses, QR codes, invitation codes, and other secrets hidden.
+- Node ID (not the bearer token).
+- The step you were performing.
+- Exact error text and approximate time.
+- Whether the project owner has confirmed backend provisioning.
+
+A screenshot must hide bearer tokens, invitation codes, personal notifications, and other secrets.
 
 Never send:
-- Apple ID password or device passcode.
+- Apple Account password or iPhone passcode.
 - Apple two-factor authentication codes.
-- Private keys, signing certificates, provisioning profiles, API secrets, bearer tokens, or full enrollment links/codes.
-- Screenshots showing secret values.
+- Bearer tokens, private keys, signing certificates, or recovery codes.
+- A screenshot that exposes secret values.
 
-## Credential handling
+## Data and reinstall precautions
 
-**There are no access credentials in this repository document.** This is intentional. Production secrets must not be committed to Git, even in a private repository. The project team must provision a time-limited, single-use enrollment invitation and deliver it privately. Device-specific keys should be generated and stored securely on the device (for example, using iOS Keychain/Secure Enclave where supported); the backend should retain only the material required to verify the device. Lost or exposed credentials must be revocable and replaceable.
-
-If you have not received a private enrollment invitation, you are not yet ready to enroll. Do not use placeholder values such as `YOUR_TOKEN_HERE`.
+- Inventory data is currently local to each phone.
+- Do not uninstall the app unless the project team has confirmed the required backup/export and data migration steps.
+- Clearing Hive credentials from the Hive screen clears the saved bearer credentials and pending unsent outbox, but the registered signing identity is intentionally retained.
+- If a phone is lost or a token is exposed, the project owner must revoke the node and rotate its credentials through the approved process.
 
 ## Official project references
 
-- iOS app source and current run notes: https://github.com/TheCollectiveMind364/Vision-Eyesight/tree/main/apps/collective-vision-ios
+- Repository: https://github.com/TheCollectiveMind364/Vision-Eyesight
+- iOS app source: https://github.com/TheCollectiveMind364/Vision-Eyesight/tree/main/apps/collective-vision-ios
 - Primary iPhone / platform parity architecture: https://github.com/TheCollectiveMind364/Vision-Eyesight/blob/main/docs/COLLECTIVE_VISION_PRIMARY_IPHONE_AND_PLATFORM_PARITY.md
-- iOS wearables setup (developer configuration; not an end-user enrollment guide): https://github.com/TheCollectiveMind364/Vision-Eyesight/blob/main/docs/ios_dat_setup.md
-- iOS build workflow: https://github.com/TheCollectiveMind364/Vision-Eyesight/blob/main/.github/workflows/collective-vision-ios.yml
+- iOS wearables developer setup: https://github.com/TheCollectiveMind364/Vision-Eyesight/blob/main/docs/ios_dat_setup.md
+- iOS simulator build workflow: https://github.com/TheCollectiveMind364/Vision-Eyesight/blob/main/.github/workflows/collective-vision-ios.yml
+- Apple TestFlight overview: https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/
 
-## Project-team release checklist
+## Release gates still owned by the project team
 
-The project team must complete and communicate all of the following before asking Robbie to install:
-- [ ] iOS release built and signed for a supported distribution method.
-- [ ] TestFlight invitation or official distribution link verified.
-- [ ] Physical iPhone installation smoke test passed.
-- [ ] Backend enrollment endpoint and one-time invitation flow implemented.
-- [ ] Backend confirms Primary/Admin role; client cannot self-assign it.
-- [ ] Device-specific credential storage, rotation, and revocation tested.
-- [ ] Android Secondary enrollment and distinct identity tested.
-- [ ] Two-device message/acknowledgement test passed.
-- [ ] Data backup/migration instructions supplied before any uninstall.
-- [ ] Release notes identify known limitations and support contact/process.
+- [ ] Pull request #41 merged after all required reviews/checks pass.
+- [ ] iOS simulator build and tests pass on the merged main commit.
+- [ ] Apple Developer Program membership, App Store Connect app record, and signing team are configured.
+- [ ] TestFlight archive is signed, uploaded, processed, and available to the intended tester.
+- [ ] Physical iPhone installation and first-launch smoke test pass.
+- [ ] Backend node provisioning and persistent storage are verified.
+- [ ] Robbie's Primary/Admin role is confirmed by a successful backend heartbeat and admin list request.
+- [ ] Android Secondary identity is provisioned and a signed message/acknowledgement round trip passes.
+- [ ] Local data backup/migration instructions are supplied before any uninstall.
 
-**Status:** Self-service guide committed; release readiness and live admin enrollment remain outstanding until each checklist item is verified.
+**Status:** Updated handoff procedure committed on the iOS restoration PR. Robbie should wait for the official TestFlight invitation and owner-issued per-device credentials.
