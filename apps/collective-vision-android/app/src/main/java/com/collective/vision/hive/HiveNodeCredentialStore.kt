@@ -286,7 +286,8 @@ class HiveNodeCredentialStore(context: Context) {
 
     private fun saveOutboxQueue(messages: List<JSONObject>) {
         if (messages.isEmpty()) {
-            preferences.edit().remove(KEY_OUTBOX_IV).remove(KEY_OUTBOX_DATA).commit()
+            val removed = preferences.edit().remove(KEY_OUTBOX_IV).remove(KEY_OUTBOX_DATA).commit()
+            check(removed) { "Encrypted Hive outbox could not be cleared from device storage." }
             return
         }
         val payload = org.json.JSONArray().apply {
