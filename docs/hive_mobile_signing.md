@@ -17,6 +17,6 @@ The current registry is provisioned from server configuration. Updating that con
 
 ## Signing contract
 
-The clients sign the UTF-8 canonical JSON representation of the acknowledgement with sorted keys and no insignificant whitespace. A shared deterministic fixture in `schemas/hive/acknowledgement-signing-fixture.json` is verified by Python, Swift, and Kotlin tests to guard cross-platform interoperability.
+The clients sign the UTF-8 canonical JSON representation of the acknowledgement with sorted keys and no insignificant whitespace. A shared deterministic fixture in `schemas/hive/acknowledgement-signing-fixture.json` is verified by Python, Swift, and Kotlin tests to guard cross-platform interoperability. CryptoKit may randomize valid Ed25519 signature bytes, so iOS tests verify signatures and public-key interoperability instead of expecting one fixed signature output.
 
 An acknowledgement includes `ack_id`, `message_id`, `node_id`, `status`, and `created_at`; the detached Ed25519 signature is sent as `signature`. The server separately verifies the signature, active-node status, recipient authorization, timestamp window, and idempotency before changing message state.
