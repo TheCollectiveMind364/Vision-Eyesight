@@ -83,7 +83,7 @@ struct HiveAdminScreen: View {
                             .font(.subheadline)
                             .textSelection(.enabled)
                         if model.queuedMessageCount > 0 {
-                            Text("ENCRYPTED OUTBOX • \\(model.queuedMessageCount) message(s) waiting to retry")
+                            Text("ENCRYPTED OUTBOX • \(model.queuedMessageCount) message(s) waiting to retry")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(Color(red: 1.0, green: 0.78, blue: 0.28))
                         }
@@ -223,7 +223,7 @@ struct HiveAdminScreen: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Hive")
         .confirmationDialog(
-            "Revoke access for \\(selectedNodeIDForRevocation)?",
+            "Revoke access for \(selectedNodeIDForRevocation)?",
             isPresented: $showRevokeConfirmation,
             titleVisibility: .visible
         ) {
