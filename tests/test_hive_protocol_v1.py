@@ -41,6 +41,42 @@ class HiveProtocolV1Tests(unittest.TestCase):
         envelope.update(changes)
         return sign_envelope(envelope, self.private[envelope["sender_node_id"]])
 
+    def make_ack(self, message_id, status="received", node_id="ios-demo", private_key=None):
+        ack = {
+            "ack_id": str(uuid4()),
+            "message_id": message_id,
+            "node_id": node_id,
+            "status": status,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        return sign_envelope(ack, private_key or self.private[node_id])
+
+    def test_signed_recipient_ack_is_idempotent_and_tracks_processing(self):
+        message = self.make_envelope()
+        self.gateway.receive(message)
+        received = self.make_ack(message["message_id"])
+        self.assertEqual(self.gateway.acknowledge(received)["status"], "received")
+        self.assertEqual(self.gateway.acknowledge(received)["duplicate"], "true")
+        self.assertEqual(self.gateway.pending_for("ios-demo"), [])
+        processed = self.make_ack(message["message_id"], status="processed")
+        self.assertEqual(self.gateway.acknowledge(processed)["status"], "processed")
+        self.assertEqual(self.gateway.audit_events()[-1]["event"], "ack_processed")
+
+    def test_only_recipient_can_acknowledge_message(self):
+        message = self.make_envelope()
+        self.gateway.receive(message)
+        ack = self.make_ack(message["message_id"], node_id="android-demo")
+        with self.assertRaises(ProtocolError):
+            self.gateway.acknowledge(ack)
+
+    def test_acknowledgement_signature_is_required(self):
+        message = self.make_envelope()
+        self.gateway.receive(message)
+        ack = self.make_ack(message["message_id"])
+        ack["status"] = "processed"
+        with self.assertRaises(ProtocolError):
+            self.gateway.acknowledge(ack)
+
     def test_signed_schema_conformant_event_is_received(self):
         message = self.make_envelope()
         self.assertEqual(self.gateway.receive(message)["status"], "received")
