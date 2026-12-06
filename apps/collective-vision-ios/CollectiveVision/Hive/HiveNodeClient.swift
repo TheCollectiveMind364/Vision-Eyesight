@@ -441,7 +441,7 @@ struct HiveNodeClient {
     }
 }
 
-private func isRetryableHiveSendError(_ error: Error) -> Bool {
+func isRetryableHiveSendError(_ error: Error) -> Bool {
     if error is URLError { return true }
     if let nodeError = error as? HiveNodeClientError,
        case .httpStatus(let code, _) = nodeError {
