@@ -194,6 +194,19 @@ class NodeRegistry:
 
         with self._lock:
             existing = self._nodes.get(node_id)
+            if self.db is not None:
+                # The durable registry is authoritative even when this process
+                # already has a cached object. A deleted row must never be
+                # resurrected as an active identity from stale memory.
+                row = self.db.execute(
+                    "SELECT * FROM hive_v1_nodes WHERE node_id=?", (node_id,)
+                ).fetchone()
+                if row is None:
+                    self._nodes.pop(node_id, None)
+                    existing = None
+                else:
+                    existing = self._cache_row(row)
+
             if existing is not None:
                 same_identity = (
                     existing.tenant_id == tenant_id
