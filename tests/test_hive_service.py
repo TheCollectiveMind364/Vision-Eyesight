@@ -1,5 +1,7 @@
 """Tests for the fail-closed Render staging entrypoint and node administration."""
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from fastapi.testclient import TestClient
 
@@ -8,6 +10,7 @@ from uuid import uuid4
 
 from hive_gateway.identity import generate_keypair, sign_envelope
 from hive_gateway.protocol_v1 import payload_digest
+from hive_gateway.registry import NodeRegistry
 from hive_gateway.service import app, create_app
 
 
@@ -127,6 +130,40 @@ class HiveServiceTests(unittest.TestCase):
             first.json()["messages"][0]["envelope"]["message_id"],
             second.json()["messages"][0]["envelope"]["message_id"],
         )
+
+    def test_revoked_node_stays_revoked_after_service_restart(self):
+        private_key, public_key = generate_keypair()
+        config = [{
+            "node_id": "persist-node",
+            "tenant_id": "persist-tenant",
+            "capabilities": ["messages"],
+            "public_key_b64": public_key,
+            "role": "secondary",
+        }]
+        tokens = {"persist-node": "P" * 48}
+        with TemporaryDirectory() as directory:
+            database = Path(directory) / "hive.sqlite3"
+            first_client = TestClient(create_app(
+                nodes_config=config, node_tokens=tokens, database=database
+            ))
+            first_response = first_client.post(
+                "/v1/nodes/persist-node/heartbeat",
+                headers={"Authorization": f"Bearer {tokens['persist-node']}"},
+            )
+            self.assertEqual(first_response.status_code, 200)
+
+            registry = NodeRegistry(database=database)
+            registry.revoke("persist-node")
+            registry.close()
+
+            restarted_client = TestClient(create_app(
+                nodes_config=config, node_tokens=tokens, database=database
+            ))
+            restarted_response = restarted_client.post(
+                "/v1/nodes/persist-node/heartbeat",
+                headers={"Authorization": f"Bearer {tokens['persist-node']}"},
+            )
+            self.assertEqual(restarted_response.status_code, 403)
 
     def test_secondary_can_send_authenticated_heartbeat(self):
         response = self.client.post(
