@@ -102,7 +102,7 @@ Keep platform-native secure storage: iOS Keychain and Android Keystore. Maintain
 
 - **Completed in PR #37:** canonical outbox routing with an explicit legacy compatibility adapter; signed recipient acknowledgement verification and persistence; acknowledgement idempotency and recipient authorization; authenticated HTTP acknowledgement endpoint; defensive acknowledgement-field validation.
 - **Completed in PR #37:** message receipt and acknowledgement writes now use atomic SQLite transactions; regression coverage exercises concurrent duplicate delivery and concurrent duplicate acknowledgements across separate database connections.
-- **Completed in PR #37:** inbox retrieval is bounded (1–100 messages per request) and cursor-paginated; both mobile clients accept a page size and continuation cursor. iOS and Android have inbox response decoding/parsing tests.
+- **Completed in PR #37:** inbox retrieval is bounded (1–100 messages per request) and cursor-paginated; both mobile clients accept a page size and continuation cursor, display received messages, and expose a load-more action. iOS and Android have inbox response decoding/parsing tests.
 - **Verified:** protocol-contract CI passed on the atomic-delivery implementation and the server pagination implementation. Latest iOS and Android CI for the most recent client/test changes is running.
 - **Still outstanding:** PostgreSQL adapter and migrations; persistent registry/enrollment; mobile Ed25519 message creation and signed acknowledgement; encrypted offline queues; retry/lease integration; real-device pilot.
 
