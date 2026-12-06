@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -175,11 +176,13 @@ class HiveNodeActivity : ComponentActivity() {
                         Text(status, style = MaterialTheme.typography.bodyMedium)
                         if (signingPublicKey.isNotBlank()) {
                             Text("DEVICE ED25519 PUBLIC KEY", style = MaterialTheme.typography.labelMedium)
-                            Text(
-                                signingPublicKey,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                            )
+                            SelectionContainer {
+                                Text(
+                                    signingPublicKey,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                                )
+                            }
                             Text(
                                 "The server registry must contain this exact public key. The private signing key remains encrypted with Android Keystore.",
                                 style = MaterialTheme.typography.bodySmall,
