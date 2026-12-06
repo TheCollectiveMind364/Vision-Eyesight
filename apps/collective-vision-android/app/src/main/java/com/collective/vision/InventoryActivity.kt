@@ -78,7 +78,7 @@ class InventoryActivity : Activity() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(18))
-            setBackgroundColor(0xFF101713.toInt())
+            setBackgroundColor(0xFF090B0E.toInt())
         }
 
         val title = TextView(this).apply {
@@ -89,20 +89,20 @@ class InventoryActivity : Activity() {
         val subtitle = TextView(this).apply {
             text = "HIVE INVENTORY  •  ON THIS DEVICE"
             textSize = 12f
-            setTextColor(0xFFB8C8BD.toInt())
+            setTextColor(0xFF9BA3AA.toInt())
             setPadding(0, dp(4), 0, dp(12))
         }
         countLabel = TextView(this).apply {
             textSize = 13f
-            setTextColor(0xFFE1EAE4.toInt())
+            setTextColor(0xFFF2F0E9.toInt())
             setPadding(0, 0, 0, dp(10))
         }
         searchInput = EditText(this).apply {
             hint = "Search name, SKU, barcode, location"
             setSingleLine(true)
             setTextColor(0xFFFFFFFF.toInt())
-            setHintTextColor(0xFF9BAAA0.toInt())
-            setBackgroundColor(0xFF26352D.toInt())
+            setHintTextColor(0xFF9BA3AA.toInt())
+            setBackgroundColor(0xFF141A20.toInt())
             setPadding(dp(12), dp(8), dp(12), dp(8))
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -171,7 +171,7 @@ class InventoryActivity : Activity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), dp(10), dp(12), dp(10))
-                setBackgroundColor(0xFF1C2922.toInt())
+                setBackgroundColor(0xFF101419.toInt())
             }
             val name = TextView(this).apply {
                 text = product.name
@@ -182,7 +182,7 @@ class InventoryActivity : Activity() {
                 text = "SKU ${product.sku}  •  ${product.location}" +
                     (product.barcode?.let { "  •  $it" } ?: "")
                 textSize = 12f
-                setTextColor(0xFFB8C8BD.toInt())
+                setTextColor(0xFF9BA3AA.toInt())
             }
             val quantity = TextView(this).apply {
                 text = "ON HAND: ${product.onHand}" +
@@ -724,7 +724,7 @@ class InventoryActivity : Activity() {
     private fun messageCard(message: String) = TextView(this).apply {
         text = message
         textSize = 14f
-        setTextColor(0xFFE1EAE4.toInt())
+        setTextColor(0xFFF2F0E9.toInt())
         setPadding(dp(12), dp(18), dp(12), dp(18))
     }
 
