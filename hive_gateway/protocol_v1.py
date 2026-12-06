@@ -176,6 +176,8 @@ class HiveProtocolV1Gateway:
         parameters: list[Any] = [recipient_node_id, recipient.tenant_id]
         cursor_clause = ""
         if cursor:
+            if not isinstance(cursor, str) or len(cursor) > 512:
+                raise ProtocolError("inbox cursor is invalid")
             try:
                 decoded = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)).decode("utf-8")
                 received_at, message_id = decoded.split("\\0", 1)
