@@ -28,7 +28,7 @@
 
 ## Manager identity boundary
 
-The offline PIN proves knowledge of a PIN enrolled on this device; the manager identifier is a locally supplied label, not verified company identity. Offline decisions are device-local and do not synchronize across phones. Online account authentication is intentionally deferred until Robbie provides the organization's identity provider and the owner approves the backend deployment and role model. Do not treat the PIN as enterprise authentication.
+The offline PIN proves knowledge of a PIN enrolled on this device; the manager identifier is a locally supplied label, not verified company identity. Offline decisions are device-local and do not synchronize across phones. Online account authentication is intentionally deferred until the organization selects its identity provider and the project owners approve the backend deployment and role model. Do not treat the PIN as enterprise authentication.
 
 ## Remaining work
 
