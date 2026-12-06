@@ -63,6 +63,14 @@ class HiveTransportTests(unittest.TestCase):
             headers={"Authorization": "Bearer " + self.tokens["node-alpha"]},
         ).status_code, 401)
 
+    def test_malformed_sender_identity_is_rejected_without_server_error(self):
+        response = self.client.post(
+            "/v1/messages",
+            json={"envelope": {"sender_node_id": ["not", "a", "node-id"]}},
+            headers={"Authorization": "Bearer " + self.tokens["node-alpha"]},
+        )
+        self.assertEqual(response.status_code, 401)
+
     def test_unprovisioned_service_fails_closed(self):
         from hive_gateway.service import create_app
         client = TestClient(create_app(nodes_config=[], node_tokens={}, database=":memory:"))
