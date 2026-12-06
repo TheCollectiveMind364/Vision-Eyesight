@@ -1,0 +1,124 @@
+# Collective Hive Core Stabilization Plan — 2026-12-05
+
+**Status:** Owner-approved implementation roadmap; staged implementation and verification remain in progress.
+**Direction:** The Collective Vision iPhone and Android clients are part of one unified Collective system. The owner-designated primary/admin device is Robbie's iPhone; the owner's Android device is the secondary node. This is an application role assignment, not proof that either physical device is enrolled or connected.
+**Independent review:** Grok is the Collective's designated independent verification checkpoint. A Grok review is complete only when its actual findings are supplied or made available through an authorized integration and recorded against a specific commit/PR.
+
+## 1. Approval and scope
+
+The project owner approved implementation of the remediation findings supplied from Grok's repository audit. Work is authorized across the Hive backend, persistence, delivery lifecycle, node administration, and both mobile clients. Implementation must remain reviewable, tested, and reversible. No secrets, signing keys, private keys, or bearer tokens may be committed or pasted into chat.
+
+This plan is additive. It does not delete or silently rewrite earlier architecture notes. Where historical documents describe separate workstreams, this plan records the newer owner-approved unified direction while preserving the original documents and provenance.
+
+## 2. Verified baseline at planning time
+
+The reviewed `main` baseline is commit `3847d301a27a00df61b0d994c5796452cda49a6f`.
+
+- `hive_gateway/protocol_v1.py` is the schema-conformant v1 implementation used by `hive_gateway/service.py`.
+- `hive_gateway/gateway.py` is a legacy local simulator with a different envelope shape. It remains in the repository and must not be mixed into the v1 HTTP path.
+- `hive_gateway/delivery.py` is a SQLite outbox/retry component using the legacy `recipient` field. It is not integrated into the v1 HTTP delivery/ack lifecycle.
+- The HTTP service uses `/tmp/hive-staging.sqlite3` by default. Render's current blueprint is free-plan and does not define PostgreSQL or a persistent disk.
+- The v1 service exposes message submission, inbox retrieval, heartbeat, and primary-admin node listing. It does not yet expose a complete signed acknowledgement lifecycle or durable enrollment/approval workflow.
+- Android and iOS have authenticated heartbeat foundations, but neither client yet implements the complete signed send/pull/ack/offline-queue lifecycle.
+- Existing CI build/test success is not evidence of real-device connectivity.
+
+These are repository observations, not a claim that the live Render service or either physical device is currently connected.
+
+## 3. Implementation workstreams and acceptance gates
+
+### A. Canonical protocol and legacy compatibility
+
+1. Make the v1 envelope fields `sender_node_id` and `recipient_node_id` the only contract for new network traffic.
+2. Add an explicit compatibility adapter or deprecation boundary for the old `sender`/`recipient` simulator and outbox shape.
+3. Migrate tests and callers deliberately; do not silently reinterpret old persisted rows.
+4. Preserve the old simulator and its tests until a reviewed migration proves it can be retired safely.
+
+**Acceptance:** no v1 network path accepts the legacy envelope; tests cover both the v1 contract and any explicit compatibility adapter; no existing records are discarded.
+
+### B. Durable persistence and PostgreSQL
+
+1. Introduce a repository/storage interface for message, inbox, idempotency, audit, registry, and delivery state.
+2. Keep SQLite as the fast local test adapter.
+3. Add PostgreSQL implementation and pinned driver dependency, schema migrations, indexes, transaction boundaries, and concurrency tests.
+4. Use a dedicated database URL supplied through Render secret configuration; never store credentials in YAML or Git.
+5. Validate backup/restore and restart persistence before directing real-device traffic to PostgreSQL.
+
+**Acceptance:** integration tests pass against PostgreSQL; duplicate/replay behavior remains atomic under concurrent requests; a restart test proves persisted messages, acknowledgements, registry state, and audit rows survive.
+
+**Cost boundary:** keep the existing Render free service for now. Do not create or upgrade to a paid resource without a separate explicit owner decision. Until an affordable durable database is provisioned, staging remains synthetic/disposable and is not represented as durable.
+
+### C. Complete server delivery lifecycle
+
+Implement explicit states and authenticated routes for:
+- signed message submission and durable receipt;
+- recipient inbox pull with bounded pagination;
+- signed application-level acknowledgement, distinguishing received from processed/rejected;
+- idempotent acknowledgement and duplicate handling;
+- retry scheduling, leases, expiry, and dead-letter inspection/replay;
+- durable audit events for all state transitions.
+
+The transport must not equate HTTP success with business processing. Human approval remains required for consequential inventory or administrative actions.
+
+**Acceptance:** tests cover duplicate send, duplicate ack, invalid signatures, replay, expiry, revoked nodes, tenant isolation, retry/backoff, lease recovery, dead letters, and delivery-vs-processing semantics.
+
+### D. Primary Admin and node enrollment
+
+1. Implement a pending enrollment request bound to a node public key and tenant.
+2. Require an authenticated primary-admin decision to approve or reject; clients cannot self-assign roles.
+3. Persist approvals, revocations, key fingerprints, role changes, and actor/time/reason audit details.
+4. Enforce one designated primary-admin identity per tenant unless a future documented policy explicitly allows more.
+5. Support safe key/token rotation and revocation without exposing secrets.
+
+The intended initial assignment is Robbie's iPhone = `primary_admin`, owner's Android = `secondary`. This assignment is configuration intent only until both devices complete secure enrollment and verified heartbeats.
+
+**Acceptance:** tests prove secondary nodes cannot approve/revoke, revoked nodes cannot authenticate, role changes are audited, and a primary-admin recovery path exists.
+
+### E. iOS and Android parity
+
+Implement matching protocol behavior on both clients:
+- secure per-device credential storage;
+- Ed25519 signing and verification using vetted platform cryptography;
+- canonical v1 envelope creation and validation;
+- send, pull-pending, signed acknowledgement, and bounded encrypted offline queue;
+- retry and expiry handling;
+- clear connection, pending, delivered, processed, and error states;
+- no private key or bearer token logging.
+
+Keep platform-native secure storage: iOS Keychain and Android Keystore. Maintain feature parity through shared protocol fixtures and cross-platform contract tests. Robbie's iPhone is the designated primary/admin client; Android is the secondary client.
+
+**Acceptance:** identical fixture vectors pass on both platforms; each client passes send/pull/ack/retry tests; CI builds both; physical-device tests are recorded separately from CI.
+
+### F. Two-node and business-payload pilot
+
+1. Add synthetic two-node integration tests before any live device traffic.
+2. Verify both directions, duplicate handling, offline recovery, restart persistence, revocation, and admin authorization.
+3. Start the first business payload with a low-risk inventory observation/proposal only; do not permit automatic stock mutation.
+4. Require a human to confirm product, location, quantity operation, and resulting inventory change.
+5. Record the audit trail and rollback/correction path.
+
+**Acceptance:** synthetic two-node tests pass; then both physical devices complete authenticated enrollment, heartbeat, send, pull, and signed ack; finally, a human-approved synthetic or low-risk pilot is completed. No device connection is claimed before evidence exists.
+
+## 4. Verification checkpoints
+
+At each checkpoint, publish:
+- commit and PR links;
+- files changed and compatibility impact;
+- automated test results and CI run links;
+- security/privacy review notes;
+- rollback plan;
+- open questions and evidence still needed.
+
+Grok's review should identify the exact commit/PR, findings, severity, and required changes. A review of one checkpoint does not automatically certify later commits. The owner retains final authority over deployments, credentials, spending, and consequential data operations.
+
+## 5. Rollback and preservation
+
+- Keep all work on review branches; do not commit directly to `main`.
+- Do not delete legacy gateway code, old database files, or existing mobile data as part of this roadmap.
+- Use additive schema migrations and documented rollback steps.
+- Back up persistent data before migrations and verify restoration.
+- Keep the current staging service on synthetic data until durable storage and security gates pass.
+- Never expose private keys, signing secrets, bearer tokens, database URLs, or customer data in Git, logs, screenshots, or chat.
+
+## 6. Explicitly not claimed
+
+This plan does not mean PostgreSQL has been provisioned, Render has been changed, credentials have been installed, either physical phone is enrolled, or messages are flowing between devices. Those outcomes require their own verified steps and evidence.
