@@ -1,0 +1,27 @@
+name: Validate Ember website AI service
+
+on:
+  pull_request:
+    paths:
+      - "Ember/**"
+      - "website/**"
+      - ".github/workflows/ember-service.yml"
+  push:
+    paths:
+      - "Ember/**"
+      - "website/**"
+      - ".github/workflows/ember-service.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Ember/service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check service syntax
+        run: node --check server.js
