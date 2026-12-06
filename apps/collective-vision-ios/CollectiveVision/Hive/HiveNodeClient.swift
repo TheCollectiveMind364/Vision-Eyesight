@@ -63,6 +63,7 @@ struct HiveInboxMessage: Decodable, Identifiable {
 private struct HiveInboxResponse: Decodable {
     let nodeId: String
     let messages: [HiveInboxMessage]
+    let nextCursor: String?
 }
 private struct HiveAdminNodeResponse: Decodable {
     let nodes: [HiveNodeStatus]
@@ -156,15 +157,24 @@ struct HiveNodeClient {
         return try await send(request, as: HiveHeartbeat.self)
     }
 
-    func inbox(credentials: HiveNodeCredentials) async throws -> [HiveInboxMessage] {
+    func inbox(
+        credentials: HiveNodeCredentials,
+        limit: Int = 50,
+        cursor: String? = nil
+    ) async throws -> HiveInboxResponse {
+        guard (1...100).contains(limit) else { throw HiveNodeClientError.invalidResponse }
         let nodeID = credentials.nodeID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? credentials.nodeID
-        let url = baseURL.appendingPathComponent("v1/nodes/\(nodeID)/inbox")
+        let base = baseURL.appendingPathComponent("v1/nodes/\(nodeID)/inbox")
+        var components = URLComponents(url: base, resolvingAgainstBaseURL: false)
+        components?.queryItems = [URLQueryItem(name: "limit", value: String(limit))]
+        if let cursor { components?.queryItems?.append(URLQueryItem(name: "cursor", value: cursor)) }
+        guard let url = components?.url else { throw HiveNodeClientError.invalidResponse }
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.setValue("Bearer \(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
         let response = try await send(request, as: HiveInboxResponse.self)
         guard response.nodeId == credentials.nodeID else { throw HiveNodeClientError.invalidResponse }
-        return response.messages
+        return response
     }
 
     func adminNodes(credentials: HiveNodeCredentials) async throws -> [HiveNodeStatus] {
