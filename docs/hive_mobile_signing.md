@@ -15,6 +15,14 @@ Each app displays its public key after credentials are configured. The server's 
 
 The current registry is provisioned from server configuration. Updating that configuration requires the owner to change the relevant Render environment setting and allow the service to restart. Do not put private keys or bearer tokens in repository files.
 
+## Primary-admin approval
+
+The service now supports `POST /v1/admin/nodes/{node_id}/approve` and `POST /v1/admin/nodes/{node_id}/revoke`. Both require the authenticated primary-admin node ID in `X-Hive-Node-ID` and its bearer token. The admin can only approve or revoke secondary nodes in the same tenant; the primary-admin identity cannot revoke itself or be replaced through these routes.
+
+To stage a secondary node for manual approval, include `"approval_required": true` in that node's owner-managed `HIVE_NODES_JSON` entry. Its matching bearer token must also be present in `HIVE_NODE_TOKENS_JSON`. The node remains pending and cannot heartbeat, send, receive, or acknowledge until the primary admin approves it. Existing configurations without this flag retain their current trusted environment-provisioned behavior.
+
+This is an admin approval control for owner-provisioned pending nodes, not yet a self-service enrollment endpoint. New-node enrollment requests and safe one-time credential issuance remain outstanding.
+
 ## Signing contract
 
 The clients sign the UTF-8 canonical JSON representation of the acknowledgement with sorted keys and no insignificant whitespace. A shared deterministic fixture in `schemas/hive/acknowledgement-signing-fixture.json` is verified by Python, Swift, and Kotlin tests to guard cross-platform interoperability. CryptoKit may randomize valid Ed25519 signature bytes, so iOS tests verify signatures and public-key interoperability instead of expecting one fixed signature output.
