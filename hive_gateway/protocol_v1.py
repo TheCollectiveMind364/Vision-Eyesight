@@ -14,7 +14,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from .identity import verify_envelope
+from .identity import canonical_message, verify_envelope
 from .registry import NodeRegistry
 
 
@@ -71,6 +71,11 @@ class HiveProtocolV1Gateway:
         self.db.execute("""CREATE TABLE IF NOT EXISTS hive_v1_audit (
             id INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL,
             message_id TEXT, actor TEXT, detail TEXT NOT NULL, at TEXT NOT NULL
+        )""")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS hive_v1_acks (
+            ack_id TEXT PRIMARY KEY, message_id TEXT NOT NULL, node_id TEXT NOT NULL,
+            status TEXT NOT NULL, content_hash TEXT NOT NULL, ack_json TEXT NOT NULL,
+            received_at TEXT NOT NULL
         )""")
         self.db.commit()
 
@@ -153,6 +158,52 @@ class HiveProtocolV1Gateway:
         ).fetchall()
         return [{"envelope": json.loads(row["envelope_json"]), "status": row["status"]} for row in rows]
 
+    def acknowledge(self, ack: dict[str, Any]) -> dict[str, str]:
+        """Verify and persist a signed recipient acknowledgement idempotently."""
+        if not isinstance(ack, dict):
+            raise ProtocolError("acknowledgement must be a JSON object")
+        required = {"ack_id", "message_id", "node_id", "status", "created_at", "signature"}
+        if set(ack) != required:
+            raise ProtocolError("acknowledgement fields do not match the v1 contract")
+        if ack["status"] not in {"received", "processed", "rejected"}:
+            raise ProtocolError("unsupported acknowledgement status")
+        try:
+            node = self.registry.require_active(ack["node_id"])
+        except (ValueError, PermissionError) as exc:
+            raise ProtocolError("acknowledging node is not authorized") from exc
+        if not verify_envelope(ack, node.public_key_b64):
+            raise ProtocolError("acknowledgement signature verification failed")
+        created = _utc_timestamp(ack["created_at"])
+        now = datetime.now(timezone.utc)
+        if created > now + timedelta(seconds=self.max_clock_skew_seconds) or created < now - timedelta(days=7):
+            raise ProtocolError("acknowledgement timestamp is outside the accepted window")
+        encoded = canonical_json(ack).decode("utf-8")
+        content_hash = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+        prior = self.db.execute("SELECT content_hash,status FROM hive_v1_acks WHERE ack_id=?", (ack["ack_id"],)).fetchone()
+        if prior:
+            if prior["content_hash"] != content_hash:
+                raise ProtocolError("acknowledgement ID reused with different content")
+            return {"ack_id": ack["ack_id"], "message_id": ack["message_id"], "status": prior["status"], "duplicate": "true"}
+        message = self.db.execute("SELECT recipient,tenant_id,status FROM hive_v1_messages WHERE message_id=?", (ack["message_id"],)).fetchone()
+        if message is None:
+            raise ProtocolError("acknowledgement references an unknown message")
+        if message["recipient"] != node.node_id or message["tenant_id"] != node.tenant_id:
+            raise ProtocolError("only the authorized recipient may acknowledge this message")
+        target = {"received": "received_acknowledged", "processed": "processed", "rejected": "rejected"}[ack["status"]]
+        allowed = {"received": {"received_acknowledged", "processed", "rejected"}, "received_acknowledged": {"processed", "rejected"}}
+        if target not in allowed.get(message["status"], set()):
+            raise ProtocolError("acknowledgement is not valid for the current message state")
+        timestamp = now.isoformat()
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            self.db.execute("INSERT INTO hive_v1_acks(ack_id,message_id,node_id,status,content_hash,ack_json,received_at) VALUES(?,?,?,?,?,?,?)", (ack["ack_id"], ack["message_id"], node.node_id, ack["status"], content_hash, encoded, timestamp))
+            self.db.execute("UPDATE hive_v1_messages SET status=? WHERE message_id=?", (target, ack["message_id"]))
+            self.db.execute("INSERT INTO hive_v1_audit(event,message_id,actor,detail,at) VALUES(?,?,?,?,?)", ("ack_" + ack["status"], ack["message_id"], node.node_id, "signed recipient acknowledgement verified", timestamp))
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return {"ack_id": ack["ack_id"], "message_id": ack["message_id"], "status": ack["status"], "duplicate": "false"}
     def audit_events(self) -> list[dict[str, Any]]:
         return [dict(row) for row in self.db.execute("SELECT * FROM hive_v1_audit ORDER BY id").fetchall()]
 
