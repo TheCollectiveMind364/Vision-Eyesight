@@ -224,6 +224,16 @@ class HiveProtocolV1Tests(unittest.TestCase):
             gateway.close()
             registry.close()
 
+    def test_text_message_payload_hash_matches_mobile_clients(self):
+        payload = {
+            "schema": "collective.message.text.v1",
+            "data": {"body": "hello"},
+        }
+        self.assertEqual(
+            payload_digest(payload),
+            "5a238e9404c6309387140d4ebf7914dc129d77982dd46366c130baca6557805e",
+        )
+
     def test_cross_platform_acknowledgement_signing_fixture(self):
         fixture_path = Path(__file__).resolve().parents[1] / "schemas" / "hive" / "acknowledgement-signing-fixture.json"
         fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
