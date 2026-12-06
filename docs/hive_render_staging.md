@@ -1,57 +1,36 @@
-# Render Staging Deployment — Health-Only Phase
+# Render Staging — Authenticated Hive Transport
 
-## Purpose
+## Purpose and current deployment
 
-This Blueprint creates a free, stateless Render web service to verify that the
-Collective Hive Python package can build, start, and pass an HTTP health check.
-It is intentionally **not** a connected Hive gateway.
+The Render Blueprint defines a **free** Python web service named `collective-hive-staging`. It auto-deploys on commits and checks `/healthz`. The service contains an authenticated Hive v1 message API, but it remains **unprovisioned and fail-closed** until operators configure node identities and bearer tokens through Render environment secrets.
 
-## What it exposes
+The default SQLite path is `/tmp/hive-staging.sqlite3`. On Render's free service filesystem, this is ephemeral: messages, inbox records, replay protection, and audit rows can be lost when the service restarts or redeploys. This is acceptable only for disposable staging checks. Do not treat the free service as durable storage or production.
 
-- `GET /healthz` — returns a minimal service health response.
-- Interactive API documentation and OpenAPI schema are disabled.
-- No node enrollment, registration approval, message routing, queue access,
-  acknowledgements, administrative endpoints, or business-data operations.
+## Exposed routes
 
-The web service is internet-reachable so Render can provide its normal
-`onrender.com` endpoint and HTTP health checks. The only application route is
-the non-sensitive health response. Do not send private data or node credentials
-to this service.
+- `GET /healthz` — public minimal health response.
+- `POST /v1/messages` — accepts a signed v1 envelope. Requires the sender's bearer token and independently verifies schema, Ed25519 signature, payload hash, tenant, scope, expiry, policy revision, and message-ID idempotency.
+- `GET /v1/nodes/{node_id}/inbox` — requires that recipient node's own bearer token and returns only messages addressed to that node.
 
-## Render Blueprint
+Interactive API documentation, OpenAPI, enrollment, approval, revoke, admin, and data-export endpoints are disabled/not exposed. The service returns 503 for transport routes when node provisioning is absent or invalid.
 
-The repository-root `render.yaml` defines a free Python web service,
-installs the pinned Hive dependencies, starts Uvicorn on Render's supplied
-`PORT`, checks `/healthz`, and disables automatic deployments. It defines no
-database, persistent disk, secrets, or custom domain.
+## Provisioning boundary
 
-## Dashboard steps
+Operators must provision both environment variables out-of-band:
 
-1. In Render, choose **New** → **Blueprint**.
-2. Select the connected GitHub repository
-   `TheCollectiveMind364/Vision-Eyesight`.
-3. Select branch `ai/chatgpt/hive-render-staging` (the branch containing this
-   Blueprint).
-4. Review the Blueprint before applying it. Confirm the only resource is
-   `collective-hive-staging` on the **Free** plan.
-5. Apply only if the displayed resources and plan match this document.
-6. After the first deploy succeeds, open the service URL with
-   `/healthz`; expected JSON is:
-   `{"status":"ok","service":"collective-hive-staging"}`.
+- `HIVE_NODES_JSON`: JSON array of approved node IDs, tenant IDs, allowed capabilities, and Ed25519 public keys only.
+- `HIVE_NODE_TOKENS_JSON`: JSON object mapping each node ID to a unique random bearer token of at least 32 characters.
 
-Do not add a database or upgrade to a paid plan during this phase.
+Private signing keys remain with the nodes. Never commit keys or bearer tokens to Git or send them in chat. Start with disposable synthetic staging identities. Do not reuse credentials from other apps.
 
-## Not yet implemented
+## Free-tier persistence limitation
 
-A real multi-node service still requires a reviewed API contract, persistent
-node enrollment and revocation, production key custody/rotation, PostgreSQL
-storage, authenticated TLS transport, request limits, signed remote
-acknowledgements, operational logging/monitoring, backup and recovery, and
-app-side connection settings. The existing simulator and SQLite delivery
-queue are not yet a production network backend.
+No persistent disk or PostgreSQL resource is defined in `render.yaml`. The free service's `/tmp` SQLite database is disposable. To test restart-safe inbox/replay behavior later, use an approved persistent database and set `HIVE_DATABASE_PATH` only when a mounted persistent disk exists, or configure an approved managed PostgreSQL connection. Do not upgrade Render or create paid resources without explicit owner approval.
 
-The current message-envelope schema and simulator envelope shape also need a
-single reconciled contract before any message endpoint is exposed. Keep this
-staging shell health-only until those items are implemented and tested.
+The existing `DurableDeliveryQueue` is a separate transport-agnostic SQLite outbox component; it is not yet wired into the HTTP service's delivery/acknowledgement lifecycle.
 
-No Robbie project or source is involved.
+## Verification boundary
+
+Automated tests use generated throwaway keys, fake bearer tokens, and in-memory SQLite. They validate protocol and API behavior inside the test process. They do not prove that two external nodes or physical devices are connected, and they do not prove durable persistence on Render's free plan.
+
+A production deployment still requires persistent storage, TLS/mTLS policy, token rotation/revocation, rate and body-size limits, signed acknowledgements, monitoring, backup/recovery, and operator acceptance testing.
