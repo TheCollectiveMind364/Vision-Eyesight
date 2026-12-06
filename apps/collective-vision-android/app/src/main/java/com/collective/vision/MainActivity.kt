@@ -1,6 +1,7 @@
 package com.collective.vision
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Bundle
@@ -168,6 +169,7 @@ class MainActivity : ComponentActivity() {
                     onPauseVision = ::pauseVision,
                     onCloseEyes = ::closeEyes,
                     onStopVision = ::pauseVision,
+                    onOpenInventory = { startActivity(Intent(this, InventoryActivity::class.java)) },
                 )
             }
         }
@@ -591,6 +593,7 @@ private fun CollectiveVisionScreen(
     onPauseVision: () -> Unit,
     onCloseEyes: () -> Unit,
     onStopVision: () -> Unit,
+    onOpenInventory: () -> Unit,
 ) {
     val hasSession = sessionUiState != VisionSessionUiState.Disconnected
     val coreStatus = when {
@@ -893,6 +896,14 @@ private fun CollectiveVisionScreen(
                     shape = RoundedCornerShape(14.dp),
                 ) {
                     Text("CLOSE EYES  •  END SESSION", fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                }
+
+                OutlinedButton(
+                    onClick = onOpenInventory,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Text("OPEN INVENTORY  •  STOCK & APPROVALS", fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
                 }
 
                 // Feedback panel
