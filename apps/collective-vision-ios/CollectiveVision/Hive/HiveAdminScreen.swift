@@ -3,6 +3,8 @@ import SwiftUI
 struct HiveAdminScreen: View {
     @Bindable var model: HiveNodeViewModel
     @State private var tokenDraft = ""
+    @State private var selectedNodeIDForRevocation = ""
+    @State private var showRevokeConfirmation = false
 
     var body: some View {
         ScrollView {
@@ -184,6 +186,24 @@ struct HiveAdminScreen: View {
                                     Text("Capabilities: \(node.capabilities.joined(separator: ", "))")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
+                                    if node.role == .secondary && node.status == "pending" {
+                                        Button {
+                                            Task { await model.approveNode(nodeID: node.nodeId) }
+                                        } label: {
+                                            Label("Approve node", systemImage: "checkmark.shield")
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                        .tint(Color(red: 0.72, green: 0.49, blue: 0.12))
+                                        .disabled(model.isBusy)
+                                    }
+                                    if node.role == .secondary && node.status == "active" {
+                                        Button("Revoke access", role: .destructive) {
+                                            selectedNodeIDForRevocation = node.nodeId
+                                            showRevokeConfirmation = true
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .disabled(model.isBusy)
+                                    }
                                 }
                                 if node.id != model.nodes.last?.id {
                                     Divider()
@@ -202,5 +222,18 @@ struct HiveAdminScreen: View {
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Hive")
+        .confirmationDialog(
+            "Revoke access for \\(selectedNodeIDForRevocation)?",
+            isPresented: $showRevokeConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Revoke node", role: .destructive) {
+                let nodeID = selectedNodeIDForRevocation
+                Task { await model.revokeNode(nodeID: nodeID) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This immediately blocks the node from heartbeat, messaging, inbox retrieval, and acknowledgements.")
+        }
     }
 }
