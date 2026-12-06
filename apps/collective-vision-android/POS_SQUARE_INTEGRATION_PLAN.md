@@ -1,7 +1,7 @@
 # Square POS and vendor delivery integration
 
 ## Scope
-This work belongs only to this independent app prototype. Robbie's projects and folders are out of scope.
+This POS and vendor-delivery capability is a module of the unified Collective Vision application. Integration must preserve existing Android, iOS, and Hive functionality.
 
 ## Square POS
 - Square is the first POS provider.
