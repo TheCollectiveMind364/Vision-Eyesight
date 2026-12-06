@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -134,18 +135,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = Color(0xFFFFC247),
-                    onPrimary = Color(0xFF241800),
-                    secondary = Color(0xFFFFD477),
-                    onSecondary = Color(0xFF241800),
+                    primary = Color(0xFFBD8467),
+                    onPrimary = Color(0xFF1B1110),
+                    secondary = Color(0xFFD9B8A5),
+                    onSecondary = Color(0xFF1B1110),
                     background = Color(0xFF090B0D),
                     onBackground = Color(0xFFF6EBD3),
-                    surface = Color(0xFF111519),
+                    surface = Color(0xFF171719),
                     onSurface = Color(0xFFF6EBD3),
-                    surfaceVariant = Color(0xFF20252A),
+                    surfaceVariant = Color(0xFF252326),
                     onSurfaceVariant = Color(0xFFE0CFA8),
                     secondaryContainer = Color(0xFF38290B),
-                    onSecondaryContainer = Color(0xFFFFE2A3),
+                    onSecondaryContainer = Color(0xFFF0DED3),
                     outline = Color(0xFF8A6B32),
                     error = Color(0xFFB3261E),
                     onError = Color.White,
@@ -600,39 +601,13 @@ private fun CollectiveVisionScreen(
         hasSession -> "GLASSES CONNECTED"
         else -> "HIVE READY"
     }
-    val coreColor = if (previewActive) Color(0xFF9FE3A7) else Color(0xFFFFC247)
-    val panelShape = RoundedCornerShape(22.dp)
+    val coreColor = if (previewActive) Color(0xFF9AB8A0) else Color(0xFFBD8467)
+    val panelShape = RoundedCornerShape(18.dp)
 
-    Surface(Modifier.fillMaxSize(), color = Color(0xFF080B0E)) {
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF090A0C)) {
         Column(
             Modifier.fillMaxSize()
-                .drawBehind {
-                    val cellWidth = size.width / 4.2f
-                    val cellHeight = cellWidth * 0.866f
-                    val radius = cellWidth * 0.48f
-                    val rows = (size.height / cellHeight).toInt() + 2
-                    val columns = (size.width / cellWidth).toInt() + 2
-                    for (row in 0 until rows) {
-                        for (column in 0 until columns) {
-                            val centerX = column * cellWidth + if (row % 2 == 0) 0f else cellWidth / 2f
-                            val centerY = row * cellHeight
-                            val hexagon = Path().apply {
-                                for (vertex in 0..5) {
-                                    val angle = Math.PI / 3.0 * vertex - Math.PI / 2.0
-                                    val x = centerX + radius * kotlin.math.cos(angle).toFloat()
-                                    val y = centerY + radius * kotlin.math.sin(angle).toFloat()
-                                    if (vertex == 0) moveTo(x, y) else lineTo(x, y)
-                                }
-                                close()
-                            }
-                            drawPath(
-                                path = hexagon,
-                                color = Color(0x1CFFC247),
-                                style = Stroke(width = 1.dp.toPx()),
-                            )
-                        }
-                    }
-                }
+
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
@@ -651,25 +626,25 @@ private fun CollectiveVisionScreen(
                             .clip(RoundedCornerShape(17.dp))
                             .background(
                                 Brush.linearGradient(
-                                    listOf(Color(0xFF4A310B), Color(0xFF17130D)),
+                                    listOf(Color(0xFF3A2924), Color(0xFF17130D)),
                                 ),
                             )
-                            .border(1.dp, Color(0xFFFFC247), RoundedCornerShape(17.dp)),
+                            .border(1.dp, Color(0xFFBD8467), RoundedCornerShape(17.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("⬡", color = Color(0xFFFFC247), fontSize = 38.sp, fontWeight = FontWeight.Bold)
+                        Image(painter = painterResource(R.drawable.ic_hive_foreground), contentDescription = "Collective Vision bee emblem", modifier = Modifier.fillMaxSize().padding(5.dp), contentScale = ContentScale.Fit)
                     }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             "COLLECTIVE VISION",
-                            color = Color(0xFFFFE2A3),
+                            color = Color(0xFFF0DED3),
                             fontSize = 19.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.1.sp,
                         )
                         Text(
                             "POWERED BY THE HIVE",
-                            color = Color(0xFFB9985B),
+                            color = Color(0xFF9E7868),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 2.0.sp,
@@ -691,7 +666,7 @@ private fun CollectiveVisionScreen(
                     ) {
                         Text(
                             "HIVE NETWORK",
-                            color = Color(0xFFB9985B),
+                            color = Color(0xFF9E7868),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 2.6.sp,
@@ -701,13 +676,13 @@ private fun CollectiveVisionScreen(
                                 .clip(RoundedCornerShape(28.dp))
                                 .background(
                                     Brush.radialGradient(
-                                        listOf(Color(0xFF594018), Color(0xFF211A10), Color(0xFF111519)),
+                                        listOf(Color(0xFF594018), Color(0xFF211A10), Color(0xFF171719)),
                                     ),
                                 )
                                 .border(1.dp, Color(0x88FFC247), RoundedCornerShape(28.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("⬡", color = coreColor, fontSize = 78.sp, fontWeight = FontWeight.Light)
+                            Image(painter = painterResource(R.drawable.ic_hive_foreground), contentDescription = null, modifier = Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
                         }
                         Text(
                             coreStatus,
@@ -726,7 +701,7 @@ private fun CollectiveVisionScreen(
                                 !registered -> "Authorize this app through Meta AI to join the network."
                                 else -> "The network is standing by. Start Vision when you're ready."
                             },
-                            color = Color(0xFFC4B99F),
+                            color = Color(0xFFD0C4BA),
                             fontSize = 12.sp,
                             lineHeight = 18.sp,
                         )
@@ -782,14 +757,14 @@ private fun CollectiveVisionScreen(
                         ) {
                             Text(
                                 "VISION FEED",
-                                color = Color(0xFFFFD477),
+                                color = Color(0xFFD9B8A5),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.8.sp,
                             )
                             Text(
                                 if (previewActive) "● LIVE" else "○ STANDBY",
-                                color = if (previewActive) Color(0xFF9FE3A7) else Color(0xFF998D75),
+                                color = if (previewActive) Color(0xFF9AB8A0) else Color(0xFFA79A91),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -798,8 +773,8 @@ private fun CollectiveVisionScreen(
                             modifier = Modifier.fillMaxWidth()
                                 .height(196.dp)
                                 .clip(RoundedCornerShape(15.dp))
-                                .background(Color(0xFF090D11))
-                                .border(1.dp, Color(0xFF55401E), RoundedCornerShape(15.dp)),
+                                .background(Color(0xFF0B0C0F))
+                                .border(1.dp, Color(0xFF4D3B34), RoundedCornerShape(15.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (previewImage != null) {
@@ -814,17 +789,17 @@ private fun CollectiveVisionScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Text("⬡", color = Color(0xFF8D682B), fontSize = 48.sp)
+                                    Text("⬡", color = Color(0xFF79584B), fontSize = 48.sp)
                                     Text(
                                         "NO ACTIVE FEED",
-                                        color = Color(0xFFFFD477),
+                                        color = Color(0xFFD9B8A5),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 1.6.sp,
                                     )
                                     Text(
                                         "Start Vision to connect the glasses camera",
-                                        color = Color(0xFF938873),
+                                        color = Color(0xFFA79A91),
                                         fontSize = 10.sp,
                                     )
                                 }
@@ -832,7 +807,7 @@ private fun CollectiveVisionScreen(
                         }
                         Text(
                             cameraLabel.uppercase(),
-                            color = if (previewActive) Color(0xFF9FE3A7) else Color(0xFFA99A7B),
+                            color = if (previewActive) Color(0xFF9AB8A0) else Color(0xFFB7A69B),
                             fontSize = 10.sp,
                             letterSpacing = 0.6.sp,
                         )
@@ -842,7 +817,7 @@ private fun CollectiveVisionScreen(
                 // Primary connection and vision controls
                 Text(
                     "HIVE CONTROLS",
-                    color = Color(0xFFB9985B),
+                    color = Color(0xFF9E7868),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.0.sp,
@@ -853,8 +828,8 @@ private fun CollectiveVisionScreen(
                     modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(15.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFFFC247),
-                        contentColor = Color(0xFF241800),
+                        containerColor = Color(0xFFBD8467),
+                        contentColor = Color(0xFF1B1110),
                         disabledContainerColor = Color(0xFF4A402D),
                         disabledContentColor = Color(0xFFB7A782),
                     ),
@@ -873,7 +848,7 @@ private fun CollectiveVisionScreen(
                         modifier = Modifier.weight(1f).height(52.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFB98224),
+                            containerColor = Color(0xFF9C654F),
                             contentColor = Color(0xFF160F03),
                             disabledContainerColor = Color(0xFF34302A),
                             disabledContentColor = Color(0xFF8E8779),
@@ -904,17 +879,17 @@ private fun CollectiveVisionScreen(
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(
                             "HIVE COMMUNICATION",
-                            color = Color(0xFFFFD477),
+                            color = Color(0xFFD9B8A5),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.5.sp,
                         )
-                        Text(statusMessage, color = Color(0xFFE5D9C0), fontSize = 12.sp, lineHeight = 18.sp)
+                        Text(statusMessage, color = Color(0xFFE8DED7), fontSize = 12.sp, lineHeight = 18.sp)
                     }
                 }
                 Text(
                     "PRIVATE BY DESIGN  •  NO RECORDING  •  NO MICROPHONE  •  NO UPLOAD",
-                    color = Color(0xFF998D75),
+                    color = Color(0xFFA79A91),
                     fontSize = 9.sp,
                     letterSpacing = 0.4.sp,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -957,9 +932,9 @@ private fun HiveMetric(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(label, color = Color(0xFFB9985B), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
-            Text(value, color = Color(0xFFFFD477), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-            Text(detail, color = Color(0xFF938873), fontSize = 8.sp, fontWeight = FontWeight.Medium)
+            Text(label, color = Color(0xFF9E7868), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+            Text(value, color = Color(0xFFD9B8A5), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+            Text(detail, color = Color(0xFFA79A91), fontSize = 8.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
