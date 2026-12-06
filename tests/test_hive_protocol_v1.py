@@ -191,6 +191,20 @@ class HiveProtocolV1Tests(unittest.TestCase):
             first.close()
             second.close()
 
+    def test_same_gateway_connection_serializes_concurrent_receipt_and_ack(self):
+        message = self.make_envelope()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            received = list(pool.map(self.gateway.receive, (message, message)))
+        self.assertEqual(sorted(item["duplicate"] for item in received), ["false", "true"])
+
+        ack = self.make_ack(message["message_id"])
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            acknowledgements = list(pool.map(self.gateway.acknowledge, (ack, ack)))
+        self.assertEqual(
+            sorted(item["duplicate"] for item in acknowledgements),
+            ["false", "true"],
+        )
+
     def test_signed_schema_conformant_event_is_received(self):
         message = self.make_envelope()
         self.assertEqual(self.gateway.receive(message)["status"], "received")
