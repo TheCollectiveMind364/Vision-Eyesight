@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# A sitemap will be published once the public site URL is finalized.
