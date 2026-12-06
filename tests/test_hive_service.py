@@ -3,7 +3,10 @@ import unittest
 
 from fastapi.testclient import TestClient
 
-from hive_gateway.identity import generate_keypair
+from datetime import datetime, timezone
+from uuid import uuid4
+
+from hive_gateway.identity import generate_keypair, sign_envelope
 from hive_gateway.service import app, create_app
 
 
@@ -22,6 +25,7 @@ class HiveServiceTests(unittest.TestCase):
                 "/v1/messages",
                 "/v1/nodes/{node_id}/inbox",
                 "/v1/nodes/{node_id}/heartbeat",
+                "/v1/nodes/{node_id}/acks",
                 "/v1/admin/nodes",
             },
         )
@@ -62,6 +66,22 @@ class HiveServiceTests(unittest.TestCase):
                 database=":memory:",
             )
         )
+
+    def test_signed_ack_route_requires_known_message(self):
+        ack = sign_envelope({
+            "ack_id": str(uuid4()),
+            "message_id": str(uuid4()),
+            "node_id": "android-secondary",
+            "status": "received",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }, self.secondary_private)
+        response = self.client.post(
+            "/v1/nodes/android-secondary/acks",
+            headers={"Authorization": f"Bearer {self.secondary_token}"},
+            json={"envelope": ack},
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("unknown message", response.json()["detail"])
 
     def test_secondary_can_send_authenticated_heartbeat(self):
         response = self.client.post(
