@@ -131,6 +131,65 @@ class HiveServiceTests(unittest.TestCase):
         )
         self.assertEqual(revoked_heartbeat.status_code, 403)
 
+    def test_node_approval_and_revocation_are_audited_with_admin_actor(self):
+        _, admin_public = generate_keypair()
+        _, secondary_public = generate_keypair()
+        tokens = {"audit-admin": "A" * 48, "audit-node": "S" * 48}
+        config = [
+            {
+                "node_id": "audit-admin",
+                "tenant_id": "audit-tenant",
+                "capabilities": ["messages"],
+                "public_key_b64": admin_public,
+                "role": "primary_admin",
+            },
+            {
+                "node_id": "audit-node",
+                "tenant_id": "audit-tenant",
+                "capabilities": ["messages"],
+                "public_key_b64": secondary_public,
+                "role": "secondary",
+                "approval_required": True,
+            },
+        ]
+        with TemporaryDirectory() as directory:
+            database = Path(directory) / "audit.sqlite3"
+            client = TestClient(create_app(
+                nodes_config=config,
+                node_tokens=tokens,
+                database=database,
+            ))
+            headers = {
+                "Authorization": f"Bearer {tokens['audit-admin']}",
+                "X-Hive-Node-ID": "audit-admin",
+            }
+            self.assertEqual(
+                client.post("/v1/admin/nodes/audit-node/approve", headers=headers).status_code,
+                200,
+            )
+            self.assertEqual(
+                client.post("/v1/admin/nodes/audit-node/revoke", headers=headers).status_code,
+                200,
+            )
+            registry = NodeRegistry(database=database)
+            rows = registry.db.execute(
+                "SELECT event,actor,detail FROM hive_v1_audit "
+                "WHERE event IN ('node_registered','node_approved','node_revoked') "
+                "ORDER BY id"
+            ).fetchall()
+            events = [(row["event"], row["actor"], row["detail"]) for row in rows]
+            registry.close()
+        self.assertEqual(
+            [(event, actor) for event, actor, _ in events],
+            [
+                ("node_registered", "system"),
+                ("node_registered", "system"),
+                ("node_approved", "audit-admin"),
+                ("node_revoked", "audit-admin"),
+            ],
+        )
+        self.assertTrue(all('"node_id": "audit-node"' in detail for _, _, detail in events[2:]))
+
     def test_primary_admin_must_be_bootstrapped_active_out_of_band(self):
         _, public_key = generate_keypair()
         client = TestClient(create_app(
