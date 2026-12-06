@@ -31,7 +31,7 @@ struct HiveNodeStatus: Decodable, Identifiable {
     var id: String { nodeId }
 }
 
-enum HiveJSONValue: Decodable, Equatable {
+enum HiveJSONValue: Decodable, Equatable, Sendable {
     case object([String: HiveJSONValue])
     case array([HiveJSONValue])
     case string(String)
@@ -51,7 +51,7 @@ enum HiveJSONValue: Decodable, Equatable {
     }
 }
 
-struct HiveInboxMessage: Decodable, Identifiable {
+struct HiveInboxMessage: Decodable, Identifiable, Sendable {
     let envelope: [String: HiveJSONValue]
     let status: String
     var id: String {
@@ -68,7 +68,7 @@ struct HiveInboxMessage: Decodable, Identifiable {
     }
 }
 
-struct HiveInboxResponse: Decodable {
+struct HiveInboxResponse: Decodable, Sendable {
     let nodeId: String
     let messages: [HiveInboxMessage]
     let nextCursor: String?
