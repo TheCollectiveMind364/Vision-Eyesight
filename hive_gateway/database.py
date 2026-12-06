@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 from typing import Any
 
 
@@ -41,7 +42,7 @@ class PostgresConnection:
         self._connection.close()
 
 
-def connect_database(database: str | Any):
+def connect_database(database: str | Path):
     """Return (connection, is_postgres); SQLite remains the default test adapter."""
     value = str(database)
     if value.startswith(("postgres://", "postgresql://")):
