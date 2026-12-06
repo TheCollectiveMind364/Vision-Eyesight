@@ -100,10 +100,10 @@ Keep platform-native secure storage: iOS Keychain and Android Keystore. Maintain
 
 ## 4. Current implementation progress
 
-- **Completed in PR #37:** canonical outbox routing with an explicit legacy compatibility adapter; signed recipient acknowledgement verification and persistence; acknowledgement idempotency and recipient authorization; authenticated HTTP acknowledgement endpoint; server-side tests for acknowledgement lifecycle and malformed input.
-- **Completed in PR #37:** iOS and Android clients now have authenticated inbox retrieval methods. iOS has a decoding test for structured v1 envelope payloads.
-- **Verified:** the protocol-contract workflow passed on commit `90e5b68d7aeb311614582ee65ddca789faa891d7` before the later inbox and malformed-acknowledgement additions.
-- **Pending verification:** the latest protocol, iOS, and Android workflows for the current PR head must all pass before this expanded slice is considered validated.
+- **Completed in PR #37:** canonical outbox routing with an explicit legacy compatibility adapter; signed recipient acknowledgement verification and persistence; acknowledgement idempotency and recipient authorization; authenticated HTTP acknowledgement endpoint; defensive acknowledgement-field validation.
+- **Completed in PR #37:** message receipt and acknowledgement writes now use atomic SQLite transactions; regression coverage exercises concurrent duplicate delivery and concurrent duplicate acknowledgements across separate database connections.
+- **Completed in PR #37:** inbox retrieval is bounded (1–100 messages per request) and cursor-paginated; both mobile clients accept a page size and continuation cursor. iOS and Android have inbox response decoding/parsing tests.
+- **Verified:** protocol-contract CI passed on the atomic-delivery implementation and the server pagination implementation. Latest iOS and Android CI for the most recent client/test changes is running.
 - **Still outstanding:** PostgreSQL adapter and migrations; persistent registry/enrollment; mobile Ed25519 message creation and signed acknowledgement; encrypted offline queues; retry/lease integration; real-device pilot.
 
 ## 5. Verification checkpoints
