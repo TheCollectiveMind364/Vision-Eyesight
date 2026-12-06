@@ -32,9 +32,7 @@ class AdminTransferRequest(BaseModel):
 def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], database: str):
     if not isinstance(nodes_config, list) or not isinstance(tokens, dict):
         raise ValueError("node configuration and token map must be JSON array/object values")
-    # A literal :memory: database is process-local; a second SQLite connection
-    # would see a different empty database. Keep the test registry in memory too.
-    registry = NodeRegistry(database=None if str(database) == ":memory:" else database)
+    registry = NodeRegistry()
     for item in nodes_config:
         if not isinstance(item, dict):
             raise ValueError("each node configuration must be an object")
@@ -80,7 +78,8 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
             runtime_error = str(exc)
 
     api = FastAPI(title="The Collective Hive Staging", docs_url=None, redoc_url=None, openapi_url=None)
-    api.state.runtime_error = runtime_error  # Internal diagnostic for tests; never returned by health or API routes.
+    api.state.runtime_error = runtime_error  # Internal diagnostic for tests; never returned by API routes.
+    api.state.registry = runtime[0] if runtime is not None else None
 
     @api.get("/healthz", include_in_schema=False)
     def healthz():
