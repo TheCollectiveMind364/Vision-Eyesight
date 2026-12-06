@@ -49,7 +49,8 @@ final class HiveNodeClientTests: XCTestCase {
     }
 
     func testSignedAcknowledgementEnvelopeUsesProtocolFields() throws {
-        let store = HiveSigningKeyStore()
+        let privateKey = Curve25519.Signing.PrivateKey()
+        let store = HiveSigningKeyStore(testPrivateKey: privateKey)
         let messageID = "22222222-2222-4222-8222-222222222222"
         let envelope = try store.createSignedAcknowledgementEnvelope(
             senderNodeID: "android-secondary",
@@ -62,8 +63,21 @@ final class HiveNodeClientTests: XCTestCase {
         XCTAssertEqual(envelope["sender_node_id"] as? String, "android-secondary")
         XCTAssertEqual(envelope["recipient_node_id"] as? String, "iphone-primary")
         XCTAssertEqual(envelope["correlation_id"] as? String, messageID)
-        XCTAssertNotNil(envelope["signature"] as? String)
         XCTAssertNotNil(envelope["acknowledgement"])
+
+        let signatureText = try XCTUnwrap(envelope["signature"] as? String)
+        let signature = try XCTUnwrap(Data(base64Encoded: signatureText))
+        var unsignedEnvelope = envelope
+        unsignedEnvelope.removeValue(forKey: "signature")
+        let canonical = try JSONSerialization.data(
+            withJSONObject: unsignedEnvelope,
+            options: [.sortedKeys, .withoutEscapingSlashes]
+        )
+        XCTAssertTrue(privateKey.publicKey.isValidSignature(signature, for: canonical))
+        XCTAssertEqual(
+            try store.publicKeyBase64(),
+            privateKey.publicKey.rawRepresentation.base64EncodedString()
+        )
     }
 
     func testRetryClassifierQueuesOnlyTransientFailures() {
