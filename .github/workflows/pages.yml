@@ -1,6 +1,10 @@
-name: Deploy Collective website to GitHub Pages
+name: Deploy Collective Vision website to GitHub Pages
 
 on:
+  pull_request:
+    paths:
+      - "website/**"
+      - ".github/workflows/pages.yml"
   push:
     branches: [main]
     paths:
@@ -10,19 +14,46 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
   cancel-in-progress: true
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: node --check website/script.js
+      - name: Parse homepage HTML
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class StrictEnoughHTMLParser(HTMLParser):
+              def error(self, message):
+                  raise RuntimeError(message)
+
+          parser = StrictEnoughHTMLParser(convert_charrefs=True)
+          parser.feed(Path("website/index.html").read_text(encoding="utf-8"))
+          parser.close()
+          print("Homepage HTML parsed successfully.")
+          PY
+
   deploy:
+    if: github.event_name != 'pull_request'
+    needs: validate
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
