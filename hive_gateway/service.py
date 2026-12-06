@@ -24,6 +24,8 @@ class MessageRequest(BaseModel):
 
 
 def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], database: str):
+    if not isinstance(nodes_config, list) or not isinstance(tokens, dict):
+        raise ValueError("node configuration and token map must be JSON array/object values")
     registry = NodeRegistry()
     for item in nodes_config:
         node = registry.register(
@@ -73,6 +75,8 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
 
     def authenticate(node_id: str, authorization: str | None):
         active_runtime = require_runtime()
+        if not isinstance(node_id, str) or not node_id or len(node_id) > 128:
+            raise HTTPException(status_code=401, detail="invalid node credentials")
         if not authorization or not authorization.startswith("Bearer "):
             raise HTTPException(status_code=401, detail="node bearer token required")
         supplied = authorization[7:]
