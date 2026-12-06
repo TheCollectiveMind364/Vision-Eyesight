@@ -87,6 +87,33 @@ struct HiveAdminScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
+                if model.hasSavedCredentials {
+                    GroupBox("Send a signed Hive message") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            TextField("Recipient node ID", text: $model.recipientNodeIDInput)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .textFieldStyle(.roundedBorder)
+                            TextField("Message", text: $model.messageBodyInput, axis: .vertical)
+                                .lineLimit(2...5)
+                                .textFieldStyle(.roundedBorder)
+                            Button {
+                                Task { await model.sendMessage() }
+                            } label: {
+                                Label("Sign and send message", systemImage: "paperplane.fill")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(Color(red: 0.72, green: 0.49, blue: 0.12))
+                            .disabled(model.isBusy || model.recipientNodeIDInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.messageBodyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            Text("The recipient must be active in the same tenant and both nodes must be authorized for the messages scope.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+
                 if !model.inboxMessages.isEmpty || model.inboxNextCursor != nil {
                     GroupBox("Hive inbox • \(model.inboxMessages.count) loaded") {
                         VStack(alignment: .leading, spacing: 10) {
