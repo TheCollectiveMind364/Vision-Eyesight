@@ -68,6 +68,25 @@ The build number is set from the GitHub Actions workflow run number. The marketi
 5. If Robbie is an external tester, the first build may require TestFlight App Review before he can install it. Apple documents that subsequent builds may not require a full review.
 6. Send Robbie the official TestFlight invitation. Do not send an IPA or signing credential by text.
 
+### Robbie's tester invitation
+
+For a one-person iPhone beta, prefer inviting Robbie as an **external TestFlight tester** rather than granting him an App Store Connect team role solely to install the app.
+
+1. In App Store Connect, open the app's **TestFlight** tab.
+2. Complete the required beta **Test Information**, including a beta description and feedback email.
+3. Create an external testing group such as `Robbie iPhone Beta`.
+4. Add the uploaded build to that group and provide concise "What to Test" instructions.
+5. Submit the first external build for TestFlight App Review. Wait until Apple approves it.
+6. Create a public invitation link for that group, restrict it to compatible iPhone devices if appropriate, and set the tester limit to one.
+7. Send the invitation link directly to Robbie by text. Do not post it publicly.
+8. After Robbie accepts, verify his tester installation/status in App Store Connect.
+
+If the project owner instead chooses internal testing, Robbie must first be added as an App Store Connect user with an appropriate role. Do not grant that account role merely as a workaround for installing the app.
+
+Apple notes that external beta builds may require review, and the first build submitted to an external group requires a full review. Public links can be limited by device criteria and tester count:
+- [Invite external testers](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers)
+- [Provide TestFlight test information](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-test-information)
+
 ## Release limitations
 
 - The workflow has not been run because Apple Team/API credentials and the App Store Connect app record have not been verified.
