@@ -261,7 +261,7 @@ class HiveProtocolV1Gateway:
             raise ProtocolError("acknowledgement payload does not match correlation ID")
 
         original = self.db.execute(
-            """SELECT message_id,sender,recipient,tenant_id,status
+            """SELECT message_id,sender,recipient,tenant_id,status,envelope_json
                FROM hive_v1_messages WHERE message_id=?""",
             (original_message_id,),
         ).fetchone()
@@ -272,6 +272,9 @@ class HiveProtocolV1Gateway:
             or original["tenant_id"] != sender.tenant_id
         ):
             raise ProtocolError("acknowledgement does not match a message delivered to this node")
+        original_envelope = json.loads(original["envelope_json"])
+        if envelope["scope"] != original_envelope.get("scope"):
+            raise ProtocolError("acknowledgement scope does not match the original message")
 
         ack_id = envelope["message_id"]
         content_hash = hashlib.sha256(encoded).hexdigest()
@@ -286,7 +289,7 @@ class HiveProtocolV1Gateway:
                 if prior_id["content_hash"] != content_hash or prior_id["original_message_id"] != original_message_id:
                     raise ProtocolError("acknowledgement ID reused with different content")
                 self.db.rollback()
-                return {"message_id": original_message_id, "status": prior_id["status"], "duplicate": "true"}
+                return {"ack_id": ack_id, "message_id": original_message_id, "status": prior_id["status"], "duplicate": "true"}
 
             prior_message = self.db.execute(
                 "SELECT ack_id,content_hash,status FROM hive_v1_acknowledgements WHERE original_message_id=?",
@@ -324,7 +327,7 @@ class HiveProtocolV1Gateway:
             self.db.rollback()
             raise
 
-        return {"message_id": original_message_id, "status": status, "duplicate": "false"}
+        return {"ack_id": ack_id, "message_id": original_message_id, "status": status, "duplicate": "false"}
 
     def audit_events(self) -> list[dict[str, Any]]:
         return [dict(row) for row in self.db.execute("SELECT * FROM hive_v1_audit ORDER BY id").fetchall()]
