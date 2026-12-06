@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-private fun isRetryableHiveFailure(error: Throwable): Boolean {
+internal fun isRetryableHiveFailure(error: Throwable): Boolean {
     if (error is java.io.IOException) return true
     val statusCode = Regex("HTTP (\\d{3})").find(error.message.orEmpty())
         ?.groupValues?.getOrNull(1)?.toIntOrNull() ?: return false
