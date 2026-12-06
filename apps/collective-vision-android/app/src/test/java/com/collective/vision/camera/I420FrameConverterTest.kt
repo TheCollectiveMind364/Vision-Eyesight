@@ -10,12 +10,12 @@ class I420FrameConverterTest {
     @Test
     fun convertsNeutralBlackAndWhitePixels() {
         // 2x2 I420: four Y samples, then one U and one V sample.
-        val black = I420FrameConverter.toArgb(
+        val black = I420FrameConverter().toArgb(
             2, 2, ByteBuffer.wrap(byteArrayOf(16, 16, 16, 16, 128.toByte(), 128.toByte()))
         )
         assertArrayEquals(IntArray(4) { 0xff000000.toInt() }, black)
 
-        val white = I420FrameConverter.toArgb(
+        val white = I420FrameConverter().toArgb(
             2, 2, ByteBuffer.wrap(byteArrayOf(
                 235.toByte(), 235.toByte(), 235.toByte(), 235.toByte(),
                 128.toByte(), 128.toByte()
@@ -27,7 +27,7 @@ class I420FrameConverterTest {
     @Test
     fun usesPlanarChromaInUThenVOrder() {
         // Strong red chroma: U is low and V is high in I420's Y, U, V layout.
-        val red = I420FrameConverter.toArgb(
+        val red = I420FrameConverter().toArgb(
             2, 2, ByteBuffer.wrap(byteArrayOf(
                 128.toByte(), 128.toByte(), 128.toByte(), 128.toByte(),
                 90.toByte(), 240.toByte()
@@ -36,7 +36,7 @@ class I420FrameConverterTest {
         assertArrayEquals(IntArray(4) { 0xffff3636.toInt() }, red)
 
         // Swapping U and V produces a blue-dominant result, not the same frame.
-        val blue = I420FrameConverter.toArgb(
+        val blue = I420FrameConverter().toArgb(
             2, 2, ByteBuffer.wrap(byteArrayOf(
                 128.toByte(), 128.toByte(), 128.toByte(), 128.toByte(),
                 240.toByte(), 90.toByte()
@@ -53,23 +53,23 @@ class I420FrameConverterTest {
         ))
         backing.position(2)
         backing.limit(8)
-        val frame = I420FrameConverter.toArgb(2, 2, backing)
+        val frame = I420FrameConverter().toArgb(2, 2, backing)
         assertArrayEquals(IntArray(4) { 0xff000000.toInt() }, frame)
         assertEquals(2, backing.position())
     }
 
     @Test
     fun rejectsOddDimensionsAndNonExactBufferSizes() {
-        assertNull(I420FrameConverter.toArgb(1, 2, ByteBuffer.allocate(3)))
-        assertNull(I420FrameConverter.toArgb(2, 2, ByteBuffer.allocate(5)))
-        assertNull(I420FrameConverter.toArgb(2, 2, ByteBuffer.allocate(7)))
+        assertNull(I420FrameConverter().toArgb(1, 2, ByteBuffer.allocate(3)))
+        assertNull(I420FrameConverter().toArgb(2, 2, ByteBuffer.allocate(5)))
+        assertNull(I420FrameConverter().toArgb(2, 2, ByteBuffer.allocate(7)))
     }
 
     @Test
     fun doesNotChangeSourceBufferPosition() {
         val source = ByteBuffer.wrap(byteArrayOf(99, 16, 16, 16, 16, 128.toByte(), 128.toByte()))
         source.position(1)
-        I420FrameConverter.toArgb(2, 2, source)
+        I420FrameConverter().toArgb(2, 2, source)
         assertEquals(1, source.position())
     }
 }
