@@ -665,7 +665,7 @@ private fun CollectiveVisionScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
-                            "HIVE NETWORK",
+                            "SYSTEM STATUS",
                             color = Color(0xFF9E7868),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
@@ -816,7 +816,7 @@ private fun CollectiveVisionScreen(
 
                 // Primary connection and vision controls
                 Text(
-                    "HIVE CONTROLS",
+                    "VISION CONTROLS",
                     color = Color(0xFF9E7868),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -834,7 +834,7 @@ private fun CollectiveVisionScreen(
                         disabledContentColor = Color(0xFFB7A782),
                     ),
                 ) {
-                    Text("OPEN EYES  •  AUTHORIZE HIVE", fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp)
+                    Text("OPEN EYES", fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
@@ -867,7 +867,7 @@ private fun CollectiveVisionScreen(
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = RoundedCornerShape(14.dp),
                 ) {
-                    Text("CLOSE EYES  •  END SESSION", fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                    Text("CLOSE EYES", fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
                 }
 
                 // Feedback panel
@@ -878,7 +878,7 @@ private fun CollectiveVisionScreen(
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(
-                            "HIVE COMMUNICATION",
+                            "STATUS MESSAGE",
                             color = Color(0xFFD9B8A5),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
