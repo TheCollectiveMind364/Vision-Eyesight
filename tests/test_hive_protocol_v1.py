@@ -1,3 +1,4 @@
+import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -5,7 +6,7 @@ from tempfile import TemporaryDirectory
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from hive_gateway.identity import generate_keypair, sign_envelope
+from hive_gateway.identity import canonical_message, generate_keypair, sign_envelope, verify_envelope
 from hive_gateway.protocol_v1 import HiveProtocolV1Gateway, ProtocolError, payload_digest
 from hive_gateway.registry import NodeRegistry
 
@@ -222,6 +223,19 @@ class HiveProtocolV1Tests(unittest.TestCase):
             self.assertEqual([row["version"] for row in versions_after_gateway_init], [1])
             gateway.close()
             registry.close()
+
+    def test_cross_platform_acknowledgement_signing_fixture(self):
+        fixture_path = Path(__file__).resolve().parents[1] / "schemas" / "hive" / "acknowledgement-signing-fixture.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        acknowledgement = dict(fixture["acknowledgement"])
+        acknowledgement["signature"] = fixture["signature_base64"]
+
+        self.assertEqual(canonical_message(acknowledgement).decode("utf-8"), fixture["canonical_json"])
+        self.assertTrue(verify_envelope(acknowledgement, fixture["public_key_base64"]))
+
+        tampered = dict(acknowledgement)
+        tampered["status"] = "rejected"
+        self.assertFalse(verify_envelope(tampered, fixture["public_key_base64"]))
 
     def test_signed_schema_conformant_event_is_received(self):
         message = self.make_envelope()
