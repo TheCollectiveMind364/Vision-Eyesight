@@ -69,6 +69,18 @@ class HiveProtocolV1Tests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             self.gateway.acknowledge(ack)
 
+    def test_malformed_acknowledgement_fields_are_rejected_as_protocol_errors(self):
+        malformed = {
+            "ack_id": "ack-1",
+            "message_id": "message-1",
+            "node_id": [],
+            "status": [],
+            "created_at": "2026-12-06T00:00:00+00:00",
+            "signature": "not-a-signature",
+        }
+        with self.assertRaises(ProtocolError):
+            self.gateway.acknowledge(malformed)
+
     def test_acknowledgement_signature_is_required(self):
         message = self.make_envelope()
         self.gateway.receive(message)
