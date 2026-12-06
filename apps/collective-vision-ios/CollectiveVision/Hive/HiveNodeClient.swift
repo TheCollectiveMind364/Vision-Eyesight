@@ -738,9 +738,10 @@ final class HiveNodeViewModel {
         do {
             try signingKeyStore.clearOutbox()
             try store.delete()
-            try signingKeyStore.delete()
+            // Keep the registered device signing identity. Clearing a bearer
+            // token or pending messages must not silently rotate the node key.
         } catch {
-            statusText = "Hive reset could not be completed safely. Existing signing keys were retained where possible: \\(error.localizedDescription)"
+            statusText = "Hive credentials and outbox could not be cleared safely: \\(error.localizedDescription)"
             return
         }
         credentials = nil
@@ -749,8 +750,7 @@ final class HiveNodeViewModel {
         inboxMessages = []
         inboxNextCursor = nil
         queuedMessageCount = 0
-        signingPublicKeyBase64 = ""
         roleText = "Not connected"
-        statusText = "This iPhone's Hive credentials and encrypted outbox were cleared from Keychain."
+        statusText = "Hive credentials and unsent messages were cleared from Keychain. This iPhone's registered signing identity was retained."
     }
 }
