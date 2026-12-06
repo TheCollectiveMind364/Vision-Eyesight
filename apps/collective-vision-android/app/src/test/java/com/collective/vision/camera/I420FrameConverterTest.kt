@@ -42,8 +42,8 @@ class I420FrameConverterTest {
                 240.toByte(), 90.toByte()
             ))
         )
-        // BT.601 limited-range conversion for Y=128, U=240, V=90 yields R=69, G=98, B=255.
-        assertArrayEquals(IntArray(4) { 0xff4562ff.toInt() }, blue)
+        // BT.601 limited-range conversion for Y=128, U=240, V=90 yields R=70, G=118, B=255.
+        assertArrayEquals(IntArray(4) { 0xff4676ff.toInt() }, blue)
     }
 
     @Test
