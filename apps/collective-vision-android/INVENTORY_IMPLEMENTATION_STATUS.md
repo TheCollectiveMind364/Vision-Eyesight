@@ -1,6 +1,6 @@
 # Collective Vision Android — Inventory implementation status
 
-**Status:** The standalone Android inventory app has passed GitHub Actions unit tests and debug-APK assembly on the current PR head in run [47480948105](https://github.com/TheCollectiveMind364/Vision-Eyesight/actions/runs/47480948105). Physical-device installation and persistence checks remain pending.
+**Status:** The Android inventory module has a previously passing CI build on its original PR head (run [47480948105](https://github.com/TheCollectiveMind364/Vision-Eyesight/actions/runs/47480948105)). That historical result does not verify the current unified main branch. Physical-device installation and persistence checks remain pending.
 
 ## Implemented
 
@@ -28,7 +28,7 @@
 
 ## Manager identity boundary
 
-The offline PIN proves knowledge of a PIN enrolled on this device; the manager identifier is a locally supplied label, not verified company identity. Offline decisions are device-local and do not synchronize across phones. Online account authentication is intentionally deferred until Robbie provides the organization's identity provider and the owner approves the backend deployment and role model. Do not treat the PIN as enterprise authentication.
+The offline PIN proves knowledge of a PIN enrolled on this device; the manager identifier is a locally supplied label, not verified company identity. Offline decisions are device-local and do not synchronize across phones. Online account authentication is intentionally deferred until the organization selects an identity provider and the owner approves backend deployment and the role model. Do not treat the PIN as enterprise authentication.
 
 ## Remaining work
 
@@ -44,4 +44,4 @@ The offline PIN proves knowledge of a PIN enrolled on this device; the manager i
 - No stock change is applied without explicit confirmation and required manager approval when thresholds are met.
 - No Square credentials, OAuth tokens, or secrets are stored in the app or repository.
 - No live Square connection, backend synchronization, or AI behavior is included.
-- This work is isolated to `apps/collective-vision-android/` on `ai/chatgpt/android-inventory-foundation`. Robbie's projects are untouched.
+- This inventory module belongs to the unified Collective Vision application and must be integrated with the glasses/DAT and Hive modules without removing existing functionality.
