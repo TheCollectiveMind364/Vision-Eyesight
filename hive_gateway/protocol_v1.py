@@ -16,6 +16,7 @@ from typing import Any
 from jsonschema import Draft202012Validator, FormatChecker
 
 from .database import connect_database
+from .migrations import apply_migrations
 from .identity import verify_envelope
 from .registry import NodeRegistry
 
@@ -73,22 +74,7 @@ class HiveProtocolV1Gateway:
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
         self.validator = Draft202012Validator(schema, format_checker=FormatChecker())
         self.db, self.is_postgres = connect_database(database)
-        self.db.execute("""CREATE TABLE IF NOT EXISTS hive_v1_messages (
-            message_id TEXT PRIMARY KEY, content_hash TEXT NOT NULL,
-            sender TEXT NOT NULL, recipient TEXT NOT NULL, tenant_id TEXT NOT NULL,
-            status TEXT NOT NULL, envelope_json TEXT NOT NULL, received_at TEXT NOT NULL
-        )""")
-        audit_id_type = "BIGSERIAL PRIMARY KEY" if self.is_postgres else "INTEGER PRIMARY KEY AUTOINCREMENT"
-        self.db.execute(f"""CREATE TABLE IF NOT EXISTS hive_v1_audit (
-            id {audit_id_type}, event TEXT NOT NULL,
-            message_id TEXT, actor TEXT, detail TEXT NOT NULL, at TEXT NOT NULL
-        )""")
-        self.db.execute("""CREATE TABLE IF NOT EXISTS hive_v1_acks (
-            ack_id TEXT PRIMARY KEY, message_id TEXT NOT NULL, node_id TEXT NOT NULL,
-            status TEXT NOT NULL, content_hash TEXT NOT NULL, ack_json TEXT NOT NULL,
-            received_at TEXT NOT NULL
-        )""")
-        self.db.commit()
+        apply_migrations(self.db, is_postgres=self.is_postgres)
 
     @_serialize_db
     def _audit(self, event: str, message_id: str, actor: str, detail: str) -> None:
