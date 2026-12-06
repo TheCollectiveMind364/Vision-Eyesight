@@ -18,7 +18,7 @@ The website includes Ember's visual introduction and a chat interface. The chat 
 ## Planned structure
 
 - `persona/` — identity, voice, behavior, and system-instruction drafts.
-- Current canonical visual asset: `website/ember.svg` (existing illustrated design; use consistently until a replacement is explicitly approved).
+- Current canonical visual asset: `website/ember-3d.jpg` (approved hyper-realistic 3D figure for the Collective Overview).
 - `knowledge/` — approved public Collective information only; no private app records.
 - `architecture/` — service boundaries, security, and future integration design.
 - `config/` — safe example configuration; secrets must be supplied through deployment secrets, never committed.
