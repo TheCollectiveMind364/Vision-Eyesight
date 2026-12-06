@@ -7,7 +7,7 @@ def transfer_primary_admin(registry, current_admin_id: str, target_admin_id: str
     if not target_admin_id or target_admin_id == current_admin_id:
         raise ValueError("a different target node is required")
     with registry._lock:
-        if registry.db is None:
+        if getattr(registry, "db", None) is None:
             current = registry.get(current_admin_id)
             target = registry.get(target_admin_id)
             if current.tenant_id != target.tenant_id:
