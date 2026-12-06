@@ -12,11 +12,11 @@ The master index at `docs/PROJECT_INDEX.md` contains a historical maturity snaps
 | Workstream | Pull request | Current scope | Integration note |
 |---|---:|---|---|
 | Android glasses companion | [#13](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/13) | Native Android app and Meta DAT session/camera workflow | Main-based PR; physical glasses acceptance remains outstanding. |
-| Android camera tests | [#14](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/14) | I420 frame conversion tests | Stacked on the Android feature branch used by #13; review together. |
+| Android camera tests | Included in [#13](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/13) | Corrected I420 frame conversion tests | Former #14 branch was stale and has been closed as superseded; test commit is now on the current #13 head. |
 | iOS prototype | [#16](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/16) | Separate SwiftUI inventory and Vision prototype | Keep its source/history intact while comparing with the existing iOS project. |
 | Android inventory | [#17](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/17) | Inventory operations, approval, audit, persistence, vendor and POS preview | Separate main-based workstream; reconcile domain behavior with both iOS projects. |
 | Website | [#18](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/18) | Static responsive website and Pages workflow | Main-based; browser and Pages deployment checks remain. |
-| Hive protocol | [#19](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/19) | v1 schemas and adapter contract | Main-based protocol foundation. |
+| Hive protocol | Included in [#20](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/20) | v1 schemas and adapter contract | Former #19 is closed as superseded; #20 contains identical protocol files and tests plus the gateway simulator. |
 | Hive simulator | [#20](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/20) | Local SQLite gateway simulator and authorization tests | Main-based; overlaps protocol files with #19 and must be reconciled. |
 | Hive identity | [#21](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/21) | Ed25519 identity and signature verification | Stacked on #20. |
 | Hive delivery | [#22](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/22) | Durable offline queue and retry lifecycle | Stacked on #21. |
@@ -40,13 +40,13 @@ The master index at `docs/PROJECT_INDEX.md` contains a historical maturity snaps
 - Build a reviewed integration branch and run the combined workflows only after dependencies are coherent.
 - Keep all pull requests open for human review; contributors must not merge their own PRs.
 
-| Android frame-test rebase | [#28](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/28) | Corrected I420 chroma test, rebased on current Android DAT branch | Replacement for stale/diverged #14 branch; new CI result pending. |
+
 
 ## Newly identified build issue and repair
 
 - The historical CI run for #14 failed one test: `I420FrameConverterTest.usesPlanarChromaInUThenVOrder`. The converter's BT.601 limited-range calculation produced the expected blue-dominant pixel `0xff4562ff`; the test had asserted `0xff4676e2`, which did not match the implementation's coefficients.
 - The assertion is corrected with an explanatory comment in #28. The repair was placed on a fresh branch based on the current #13 Android feature head because #14 had diverged from its base (3 commits ahead and 15 behind).
-- #28 is open and mergeable at the time of this update. Its CI result had not yet appeared when checked; do not mark this fix verified until the new Android workflow completes successfully.
+- The corrected test commit was fast-forwarded onto `feature/collective-vision-android-foundation`, the head branch for #13. The latest workflow on exact head `e384d2974a602fb0cbcfd41d043f3af8cbb5aadf` was in progress at the time of this update; verify its final result before treating the test repair as passing.
 - Android PR #13 has a successful workflow on its current head. Android inventory PR #17 also has a successful workflow on its current head. These are separate checks; they do not validate a combined Android merge.
 
 ## Confirmed overlapping source files
