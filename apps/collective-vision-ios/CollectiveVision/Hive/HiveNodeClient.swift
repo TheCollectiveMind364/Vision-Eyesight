@@ -185,6 +185,8 @@ struct HiveSigningKeyStore {
     init(testPrivateKey: Curve25519.Signing.PrivateKey? = nil) {
         self.testPrivateKey = testPrivateKey
     }
+    #else
+    init() {}
     #endif
 
     func queuedMessages() throws -> [HiveQueuedMessage] {
