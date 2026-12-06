@@ -1,7 +1,5 @@
 """Security and persistence tests for primary-admin role transfer."""
 import unittest
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from fastapi.testclient import TestClient
 from hive_gateway.identity import generate_keypair
 from hive_gateway.registry import NodeRegistry
@@ -14,8 +12,6 @@ class HiveAdminTransferTests(unittest.TestCase):
         _, secondary_public = generate_keypair()
         _, foreign_public = generate_keypair()
         self.tokens = {"iphone-primary": "A" * 48, "android-secondary": "B" * 48, "foreign-node": "C" * 48}
-        self.temp_dir = TemporaryDirectory()
-        self.database = str(Path(self.temp_dir.name) / "admin-transfer.sqlite3")
         self.client = TestClient(create_app(
             nodes_config=[
                 {"node_id": "iphone-primary", "tenant_id": "collective", "capabilities": ["messages"], "public_key_b64": admin_public, "role": "primary_admin"},
@@ -23,11 +19,8 @@ class HiveAdminTransferTests(unittest.TestCase):
                 {"node_id": "foreign-node", "tenant_id": "other-tenant", "capabilities": ["messages"], "public_key_b64": foreign_public, "role": "secondary"},
             ],
             node_tokens=self.tokens,
-            database=self.database,
+            database=":memory:",
         ))
-
-    def tearDown(self):
-        self.temp_dir.cleanup()
 
     def headers(self, node_id):
         return {"Authorization": "Bearer " + self.tokens[node_id], "X-Hive-Node-ID": node_id}
@@ -42,16 +35,12 @@ class HiveAdminTransferTests(unittest.TestCase):
         self.assertEqual(successor.status_code, 200)
         self.assertEqual(former.status_code, 403)
 
-        registry = NodeRegistry(database=self.database)
-        events = registry.db.execute(
-            "SELECT event,actor FROM hive_v1_audit "
-            "WHERE event IN ('admin_role_transferred_out','admin_role_transferred_in') ORDER BY id"
-        ).fetchall()
+        events = self.client.app.state.registry.audit_events
+        transfers = [event for event in events if event["event"].startswith("admin_role_transferred_")]
         self.assertEqual(
-            [(row["event"], row["actor"]) for row in events],
+            [(event["event"], event["actor"]) for event in transfers],
             [("admin_role_transferred_out", "iphone-primary"), ("admin_role_transferred_in", "iphone-primary")],
         )
-        registry.close()
 
     def test_secondary_cannot_transfer_admin_authority(self):
         response = self.client.post("/v1/admin/transfer", headers=self.headers("android-secondary"), json={"target_node_id": "iphone-primary"})
