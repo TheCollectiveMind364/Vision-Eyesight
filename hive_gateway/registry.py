@@ -1,7 +1,12 @@
-"""In-memory registry with explicit approval and pinned Ed25519 public identities."""
+"""Node registry with optional SQLite persistence and explicit trust transitions."""
 import base64
+import hashlib
+import json
+import sqlite3
+import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Iterable
 
 
@@ -24,8 +29,68 @@ class NodeRegistry:
 
     VALID_ROLES = frozenset({"primary_admin", "secondary"})
 
-    def __init__(self):
+    def __init__(self, database: str | Path | None = None):
         self._nodes: dict[str, Node] = {}
+        self._lock = threading.RLock()
+        self.db: sqlite3.Connection | None = None
+        if database is not None:
+            self.db = sqlite3.connect(str(database), check_same_thread=False)
+            self.db.row_factory = sqlite3.Row
+            self.db.execute(
+                """CREATE TABLE IF NOT EXISTS hive_v1_nodes (
+                    node_id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    capabilities_json TEXT NOT NULL,
+                    public_key_b64 TEXT NOT NULL,
+                    key_fingerprint TEXT NOT NULL,
+                    role TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    approved_at TEXT,
+                    revoked_at TEXT,
+                    last_seen_at TEXT
+                )"""
+            )
+            self.db.commit()
+            for row in self.db.execute("SELECT * FROM hive_v1_nodes").fetchall():
+                node = Node(
+                    node_id=row["node_id"],
+                    tenant_id=row["tenant_id"],
+                    capabilities=frozenset(json.loads(row["capabilities_json"])),
+                    public_key_b64=row["public_key_b64"],
+                    key_fingerprint=row["key_fingerprint"],
+                    role=row["role"],
+                    status=row["status"],
+                    approved_at=row["approved_at"],
+                    revoked_at=row["revoked_at"],
+                    last_seen_at=row["last_seen_at"],
+                )
+                self._nodes[node.node_id] = node
+
+    def _persist(self, node: Node) -> None:
+        if self.db is None:
+            return
+        self.db.execute(
+            """INSERT INTO hive_v1_nodes
+               (node_id,tenant_id,capabilities_json,public_key_b64,key_fingerprint,
+                role,status,approved_at,revoked_at,last_seen_at)
+               VALUES(?,?,?,?,?,?,?,?,?,?)
+               ON CONFLICT(node_id) DO UPDATE SET
+                tenant_id=excluded.tenant_id,
+                capabilities_json=excluded.capabilities_json,
+                public_key_b64=excluded.public_key_b64,
+                key_fingerprint=excluded.key_fingerprint,
+                role=excluded.role,
+                status=excluded.status,
+                approved_at=excluded.approved_at,
+                revoked_at=excluded.revoked_at,
+                last_seen_at=excluded.last_seen_at""",
+            (
+                node.node_id, node.tenant_id, json.dumps(sorted(node.capabilities)),
+                node.public_key_b64, node.key_fingerprint, node.role, node.status,
+                node.approved_at, node.revoked_at, node.last_seen_at,
+            ),
+        )
+        self.db.commit()
 
     def register(
         self,
@@ -41,56 +106,79 @@ class NodeRegistry:
             raise ValueError("tenant_id is required")
         if role not in self.VALID_ROLES:
             raise ValueError("node role must be primary_admin or secondary")
-        if node_id in self._nodes:
-            raise ValueError("node already exists")
-        if role == "primary_admin" and any(
-            node.tenant_id == tenant_id and node.role == "primary_admin"
-            for node in self._nodes.values()
-        ):
-            raise ValueError("tenant already has a primary admin node")
         try:
             raw_key = base64.b64decode(public_key_b64, validate=True)
         except (ValueError, TypeError) as exc:
             raise ValueError("a valid Ed25519 public key is required") from exc
         if len(raw_key) != 32:
             raise ValueError("Ed25519 public keys must be 32 bytes")
-        import hashlib
+        capability_set = frozenset(capabilities)
+        if any(not isinstance(item, str) or not item.strip() for item in capability_set):
+            raise ValueError("node capabilities must be non-empty strings")
+        fingerprint = hashlib.sha256(raw_key).hexdigest()
 
-        node = Node(
-            node_id=node_id,
-            tenant_id=tenant_id,
-            capabilities=frozenset(capabilities),
-            public_key_b64=public_key_b64,
-            key_fingerprint=hashlib.sha256(raw_key).hexdigest(),
-            role=role,
-        )
-        self._nodes[node_id] = node
-        return node
+        with self._lock:
+            existing = self._nodes.get(node_id)
+            if existing is not None:
+                same_identity = (
+                    existing.tenant_id == tenant_id
+                    and existing.capabilities == capability_set
+                    and existing.public_key_b64 == public_key_b64
+                    and existing.role == role
+                )
+                if not same_identity:
+                    raise ValueError("node already exists with different trusted configuration")
+                return existing
+            if role == "primary_admin" and any(
+                node.tenant_id == tenant_id and node.role == "primary_admin"
+                for node in self._nodes.values()
+            ):
+                raise ValueError("tenant already has a primary admin node")
+            node = Node(
+                node_id=node_id,
+                tenant_id=tenant_id,
+                capabilities=capability_set,
+                public_key_b64=public_key_b64,
+                key_fingerprint=fingerprint,
+                role=role,
+            )
+            self._nodes[node_id] = node
+            self._persist(node)
+            return node
 
     def approve(self, node_id: str) -> Node:
-        node = self.get(node_id)
-        if node.status == "revoked":
-            raise ValueError("revoked nodes cannot be re-approved")
-        node.status = "active"
-        node.approved_at = datetime.now(timezone.utc).isoformat()
-        return node
+        with self._lock:
+            node = self.get(node_id)
+            if node.status == "revoked":
+                raise ValueError("revoked nodes cannot be re-approved")
+            if node.status != "active":
+                node.status = "active"
+                node.approved_at = datetime.now(timezone.utc).isoformat()
+                self._persist(node)
+            return node
 
     def revoke(self, node_id: str) -> Node:
-        node = self.get(node_id)
-        node.status = "revoked"
-        node.revoked_at = datetime.now(timezone.utc).isoformat()
-        return node
+        with self._lock:
+            node = self.get(node_id)
+            if node.status != "revoked":
+                node.status = "revoked"
+                node.revoked_at = datetime.now(timezone.utc).isoformat()
+                self._persist(node)
+            return node
 
     def record_heartbeat(self, node_id: str) -> Node:
-        node = self.require_active(node_id)
-        node.last_seen_at = datetime.now(timezone.utc).isoformat()
-        return node
+        with self._lock:
+            node = self.require_active(node_id)
+            node.last_seen_at = datetime.now(timezone.utc).isoformat()
+            self._persist(node)
+            return node
 
     def list_for_tenant(self, tenant_id: str) -> list[Node]:
-        return sorted(
-            (node for node in self._nodes.values() if node.tenant_id == tenant_id),
-            key=lambda node: node.node_id,
-        )
+        with self._lock:
+            return sorted(
+                (node for node in self._nodes.values() if node.tenant_id == tenant_id),
+                key=lambda node: node.node_id,
+            )
 
     def get(self, node_id: str) -> Node:
         try:
@@ -103,3 +191,7 @@ class NodeRegistry:
         if node.status != "active":
             raise PermissionError(f"node is not active: {node.status}")
         return node
+
+    def close(self) -> None:
+        if self.db is not None:
+            self.db.close()
