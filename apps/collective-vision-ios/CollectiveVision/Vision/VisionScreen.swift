@@ -18,24 +18,29 @@ struct VisionScreen: View {
                 }
                 .padding()
             }
+            .background(HivePalette.background)
             // Keep the controls visible above the tab bar at all times.
             .safeAreaInset(edge: .bottom) {
                 controls
                     .padding(.horizontal)
                     .padding(.vertical, 10)
-                    .background(.bar)
+                    .background(HivePalette.background.opacity(0.98))
             }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(HivePalette.background, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
         }
     }
 
     private var header: some View {
         VStack(spacing: 2) {
             Text("Collective Vision")
-                .font(.largeTitle.bold())
-            Text("Powered by The Hive")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.system(size: 28, weight: .semibold, design: .rounded))
+                .foregroundStyle(HivePalette.text)
+            Text("POWERED BY THE HIVE")
+                .font(.caption.weight(.medium))
+                .tracking(2)
+                .foregroundStyle(HivePalette.copperSoft)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -69,12 +74,13 @@ struct VisionScreen: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
+        .background(HivePalette.surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(HivePalette.copper.opacity(0.22), lineWidth: 1))
     }
 
     private var preview: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemBackground))
+            RoundedRectangle(cornerRadius: 18).fill(HivePalette.surface)
             if let frame = model.latestFrame, model.isCameraLive {
                 Image(uiImage: frame)
                     .resizable()
@@ -104,6 +110,7 @@ struct VisionScreen: View {
         }
         .aspectRatio(9.0 / 16.0, contentMode: .fit)
         .frame(maxHeight: 300)
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(HivePalette.copper.opacity(0.2), lineWidth: 1))
     }
 
     private var controls: some View {
@@ -137,7 +144,7 @@ private struct StatusRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: symbol)
-                .foregroundStyle(highlight ? .red : .secondary)
+                .foregroundStyle(highlight ? HivePalette.crimson : HivePalette.copperSoft)
                 .frame(width: 24)
             Text(title).font(.callout.weight(.semibold))
             Spacer()
@@ -201,8 +208,10 @@ private struct ButtonStyleChoice: ViewModifier {
     func body(content: Content) -> some View {
         if prominent {
             content.buttonStyle(.borderedProminent)
+                .tint(HivePalette.copper)
         } else {
             content.buttonStyle(.bordered)
+                .tint(HivePalette.copperSoft)
         }
     }
 }
