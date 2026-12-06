@@ -1,4 +1,7 @@
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -88,6 +91,25 @@ class HiveProtocolV1Tests(unittest.TestCase):
         ack["status"] = "processed"
         with self.assertRaises(ProtocolError):
             self.gateway.acknowledge(ack)
+
+    def test_concurrent_duplicate_delivery_and_acknowledgement_are_atomic(self):
+        message = self.make_envelope()
+        with TemporaryDirectory() as directory:
+            database = Path(directory) / "hive.sqlite3"
+            first = HiveProtocolV1Gateway(self.registry, database)
+            second = HiveProtocolV1Gateway(self.registry, database)
+            try:
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    results = list(pool.map(lambda gateway: gateway.receive(message), (first, second)))
+                self.assertEqual(sorted(result["duplicate"] for result in results), ["false", "true"])
+
+                ack = self.make_ack(message["message_id"])
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    results = list(pool.map(lambda gateway: gateway.acknowledge(ack), (first, second)))
+                self.assertEqual(sorted(result["duplicate"] for result in results), ["false", "true"])
+            finally:
+                first.close()
+                second.close()
 
     def test_signed_schema_conformant_event_is_received(self):
         message = self.make_envelope()
