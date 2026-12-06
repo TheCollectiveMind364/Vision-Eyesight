@@ -29,7 +29,7 @@ The master index at `docs/PROJECT_INDEX.md` contains a historical maturity snaps
 2. **Android overlap:** #13/#14 and #17 both touch `apps/collective-vision-android/`. Their branch ancestry and overlapping app files mean they must be integrated as a coordinated Android workstream, not treated as independent directory additions.
 3. **Hive overlap:** #19/#20 both change protocol schemas, adapter docs, tests, and CI. #21–#23 form a dependent stack. Reconcile the shared files and preserve the full dependency chain before a combined CI run.
 4. **Governance:** `docs/OPEN_QUESTIONS_AND_DECISIONS.md` still records unresolved authority and technical decisions. This status note does not resolve those questions or change governance.
-5. **Data:** These pull requests describe code and synthetic/local test records. They do not establish that external production databases or Robbie's separately held data have been migrated. Any real-data migration requires source identification, backup, mapping, dry run, count/integrity checks, and a documented rollback.
+5. **Data:** These pull requests describe code and synthetic/local test records. They do not establish that any external production database or device-held business data has been migrated. Any real-data migration requires source identification, backup, mapping, dry run, count/integrity checks, and a documented rollback.
 
 ## Safe next sequence
 
