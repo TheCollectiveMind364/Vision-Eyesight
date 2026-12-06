@@ -1,7 +1,7 @@
 # Collective Vision — Android source scaffold
 
-**Scope:** This README documents the original glasses/DAT session-state scaffold. The independent phone-first inventory application is maintained in the separate draft [Android inventory PR](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/17), under `apps/collective-vision-android/`.
-**Boundary:** The inventory app is a separate workstream; it does not imply that Meta glasses integration is implemented.
+**Scope:** This README documents the Android glasses/DAT session-state scaffold. The inventory, Hive connectivity, and device-session capabilities are modules of the same Collective Vision Android application.
+**Integration:** Inventory and glasses/DAT capabilities share this application and must preserve one another during integration.
 
 ## Target and first milestone
 
@@ -77,7 +77,7 @@ See [the full MVP specification](../../docs/collective_vision_android_mvp.md), [
 
 ## Android inventory workstream
 
-The independent Android inventory app in PR #17 currently includes:
+The Android inventory module currently includes:
 - Product list, search, add/edit, low-stock thresholds, and product barcodes.
 - Set on-hand, receive, and deduct with review and explicit confirmation.
 - App-private JSON persistence and stock movement history.
