@@ -193,11 +193,12 @@ class HiveNodeCredentialStore(context: Context) {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encrypted = cipher.doFinal(seed)
-        preferences.edit()
+        val saved = preferences.edit()
             .putString(KEY_SIGNING_PUBLIC, publicTextNew)
             .putString(KEY_SIGNING_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
             .putString(KEY_SIGNING_DATA, Base64.encodeToString(encrypted, Base64.NO_WRAP))
-            .apply()
+            .commit()
+        check(saved) { "Hive signing identity could not be saved durably to device storage." }
         return HiveSigningIdentity(publicTextNew, seed)
     }
 
