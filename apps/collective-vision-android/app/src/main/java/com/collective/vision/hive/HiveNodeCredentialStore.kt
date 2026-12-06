@@ -240,6 +240,69 @@ class HiveNodeCredentialStore(context: Context) {
         )
     }
 
+    @Synchronized
+    fun queuedSignedMessages(): List<JSONObject> {
+        val ivText = preferences.getString(KEY_OUTBOX_IV, null) ?: return emptyList()
+        val dataText = preferences.getString(KEY_OUTBOX_DATA, null)
+            ?: throw IllegalStateException("Encrypted Hive outbox is incomplete.")
+        return try {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                getOrCreateKey(),
+                GCMParameterSpec(128, Base64.decode(ivText, Base64.NO_WRAP)),
+            )
+            cipher.updateAAD(OUTBOX_AAD)
+            val clear = cipher.doFinal(Base64.decode(dataText, Base64.NO_WRAP))
+            val array = org.json.JSONArray(String(clear, Charsets.UTF_8))
+            (0 until array.length()).map { array.getJSONObject(it) }
+        } catch (error: Exception) {
+            throw IllegalStateException("Encrypted Hive outbox could not be opened safely.", error)
+        }
+    }
+
+    @Synchronized
+    fun enqueueSignedMessage(envelope: JSONObject) {
+        val messageId = envelope.optString("message_id")
+        require(messageId.isNotBlank() && envelope.optString("signature").isNotBlank()) {
+            "Only complete signed Hive messages can enter the outbox."
+        }
+        val queued = queuedSignedMessages()
+        val existing = queued.firstOrNull { it.optString("message_id") == messageId }
+        if (existing != null) {
+            require(canonicalHiveJson(existing) == canonicalHiveJson(envelope)) {
+                "Outbox message ID already exists with different content."
+            }
+            return
+        }
+        saveOutboxQueue(queued + envelope)
+    }
+
+    @Synchronized
+    fun removeQueuedMessage(messageId: String) {
+        val remaining = queuedSignedMessages().filterNot { it.optString("message_id") == messageId }
+        saveOutboxQueue(remaining)
+    }
+
+    private fun saveOutboxQueue(messages: List<JSONObject>) {
+        if (messages.isEmpty()) {
+            preferences.edit().remove(KEY_OUTBOX_IV).remove(KEY_OUTBOX_DATA).commit()
+            return
+        }
+        val payload = org.json.JSONArray().apply {
+            messages.forEach { put(it) }
+        }.toString().toByteArray(Charsets.UTF_8)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        cipher.updateAAD(OUTBOX_AAD)
+        val encrypted = cipher.doFinal(payload)
+        val saved = preferences.edit()
+            .putString(KEY_OUTBOX_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .putString(KEY_OUTBOX_DATA, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+            .commit()
+        check(saved) { "Encrypted Hive outbox could not be saved to device storage." }
+    }
+
     fun signAcknowledgement(acknowledgement: Map<String, String>): JSONObject {
         val identity = loadOrCreateSigningIdentity()
         val signed = signHiveAcknowledgement(identity.privateKeySeed, acknowledgement)
@@ -282,5 +345,8 @@ class HiveNodeCredentialStore(context: Context) {
         const val KEY_SIGNING_PUBLIC = "signing_public"
         const val KEY_SIGNING_IV = "signing_iv"
         const val KEY_SIGNING_DATA = "signing_ciphertext"
+        const val KEY_OUTBOX_IV = "outbox_iv"
+        const val KEY_OUTBOX_DATA = "outbox_ciphertext"
+        val OUTBOX_AAD = "collective-vision-hive-outbox-v1".toByteArray(Charsets.UTF_8)
     }
 }
