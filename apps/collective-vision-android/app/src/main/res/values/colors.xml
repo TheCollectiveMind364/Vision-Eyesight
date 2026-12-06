@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="hive_background">#080B0E</color>
-    <color name="hive_gold">#FFC247</color>
+    <color name="hive_background">#090A0C</color>
+    <color name="hive_surface">#171719</color>
+    <color name="hive_copper">#BD8467</color>
+    <color name="hive_copper_soft">#D9B8A5</color>
+    <color name="hive_crimson">#9E3F3F</color>
 </resources>
