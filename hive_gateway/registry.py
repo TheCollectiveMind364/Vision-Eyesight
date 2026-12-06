@@ -85,6 +85,15 @@ class NodeRegistry:
             last_seen_at=row["last_seen_at"],
         )
 
+    def _cache_row(self, row) -> Node:
+        loaded = self._from_row(row)
+        existing = self._nodes.get(loaded.node_id)
+        if existing is not None:
+            existing.__dict__.update(loaded.__dict__)
+            return existing
+        self._nodes[loaded.node_id] = loaded
+        return loaded
+
     def _persist(self, node: Node) -> None:
         if self.db is None:
             return
@@ -199,10 +208,7 @@ class NodeRegistry:
                     "SELECT * FROM hive_v1_nodes WHERE tenant_id=? ORDER BY node_id",
                     (tenant_id,),
                 ).fetchall()
-                nodes = [self._from_row(row) for row in rows]
-                for node in nodes:
-                    self._nodes[node.node_id] = node
-                return nodes
+                return [self._cache_row(row) for row in rows]
             return sorted(
                 (node for node in self._nodes.values() if node.tenant_id == tenant_id),
                 key=lambda node: node.node_id,
@@ -215,9 +221,7 @@ class NodeRegistry:
                     "SELECT * FROM hive_v1_nodes WHERE node_id=?", (node_id,)
                 ).fetchone()
                 if row is not None:
-                    node = self._from_row(row)
-                    self._nodes[node_id] = node
-                    return node
+                    return self._cache_row(row)
             try:
                 return self._nodes[node_id]
             except KeyError as exc:
