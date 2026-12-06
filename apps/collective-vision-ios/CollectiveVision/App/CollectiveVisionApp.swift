@@ -7,6 +7,8 @@ struct CollectiveVisionApp: App {
     var body: some Scene {
         WindowGroup {
             RootTabs(vision: vision)
+                .tint(HivePalette.copper)
+                .preferredColorScheme(.dark)
         }
     }
 }
@@ -61,7 +63,20 @@ struct RootTabs: View {
                 )
             }
         }
+        .tint(HivePalette.copper)
+        .toolbarBackground(HivePalette.surface, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
     }
+}
+
+enum HivePalette {
+    static let background = Color(red: 0.035, green: 0.039, blue: 0.047)
+    static let surface = Color(red: 0.085, green: 0.086, blue: 0.090)
+    static let raised = Color(red: 0.12, green: 0.115, blue: 0.11)
+    static let copper = Color(red: 0.72, green: 0.47, blue: 0.34)
+    static let copperSoft = Color(red: 0.83, green: 0.67, blue: 0.56)
+    static let crimson = Color(red: 0.62, green: 0.22, blue: 0.23)
+    static let text = Color(red: 0.94, green: 0.92, blue: 0.89)
 }
 
 #Preview {
