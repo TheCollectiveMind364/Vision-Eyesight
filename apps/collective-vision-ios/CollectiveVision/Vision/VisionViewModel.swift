@@ -52,10 +52,32 @@ final class VisionViewModel {
         }
     }
 
+    /// What the camera indicator must show. Kept separate from errors so a failed
+    /// shutdown never reads as "camera off" before the adapter confirms it.
+    enum CameraStatus: Equatable {
+        case inactive
+        case live
+        /// Shutdown failed before the preview was confirmed stopped.
+        case unconfirmed
+    }
+
+    var cameraStatus: CameraStatus {
+        if state == .previewActive { return .live }
+        if case .failed = state, cleanupFrom == .previewActive { return .unconfirmed }
+        return .inactive
+    }
+
     var isCameraLive: Bool { state == .previewActive }
 
+    /// True whenever the camera is, or may still be, running. Drives the app-wide indicator.
+    var cameraNeedsIndicator: Bool { cameraStatus != .inactive }
+
     var cameraText: String {
-        isCameraLive ? "Camera live — preview running" : "Camera inactive — no preview running"
+        switch cameraStatus {
+        case .live: return "Camera live — preview running"
+        case .unconfirmed: return "Camera may still be on — shutdown not confirmed"
+        case .inactive: return "Camera inactive — no preview running"
+        }
     }
 
     var errorText: String? {

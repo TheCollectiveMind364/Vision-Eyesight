@@ -1,6 +1,6 @@
 # Collective Vision — iOS app
 
-**Status:** The existing SwiftUI app now includes local inventory, management approvals, barcode scanning, POS preview models, and vendor delivery planning. The glasses adapter remains simulated; Meta's SDK is not added yet, and no physical glasses have been connected.
+**Status:** Combines the live count and camera-indicator fixes with local inventory, manager approvals, barcode scanning, POS preview models and vendor delivery planning. Runs on Robbie's iPhone and in the simulator. The glasses adapter and item detection are simulated; Meta's SDK is not wired in and no physical glasses have been connected.
 **Added by:** Claude (Claude Code), December 1, 2026, branch `ai/claude/ios-collective-vision`
 **Platform decision:** iOS first, per `docs/ios_dat_setup.md` (Robert has the glasses and an iPhone). The Android track in `apps/collective-vision-android/` stays active.
 
@@ -9,8 +9,13 @@
 - The approved first screen from `apps/collective-vision-android/FIRST_SCREEN_UI_SPEC.md`: **Collective Vision**, *Powered by The Hive*, with **Open Eyes**, **Start Vision**, **Pause Vision** and **Close Eyes**.
 - Buttons enable only when their step is allowed. The screen changes only after the device side confirms each step.
 - Camera status is always shown in words plus a LIVE badge, not by color alone. Pause stops frames; it doesn't just hide them.
-- Close Eyes tears down in order (stop preview → end session → disconnect). If teardown fails it shows an error, never a false "Disconnected", and a retry resumes where it stopped.
-- Five-tab app layout: **Vision** (simulated glasses), **Count** (local inventory and manager approvals), **Purchases** (planned), **Deliveries** (local vendor schedule), and **Review** (planned).
+- When the camera is on and you switch tabs, a red bar at the top says so and links back to Vision.
+- Close Eyes tears down in order (stop preview → end session → disconnect). If teardown fails it shows an error, never a false "Disconnected" or "camera off". If stopping the preview fails, it says the camera may still be on. A retry resumes where it stopped.
+- **Live count (Count tab):** pick a storage area from the Utah location register, turn on the camera, and watch the inventory list build itself as items are spotted. Each item shows a count or range, a confidence level, and how it was seen (visually counted, label recognized, partially obscured). A second, clearer look refines an item in place. Hidden stock goes under "Couldn't see" as unknown, never guessed. The count pauses by itself if the camera stops, from any tab. Finishing shows a summary labeled as a preliminary estimate, not an official count, and nothing is saved.
+- **Detections are simulated.** `MockItemDetector` replays a scripted ice cream shop walkthrough and the screen labels it "Simulated detections." No real image analysis happens yet.
+- **Inventory tab:** local inventory with search, add and edit, Set / Receive / Deduct with confirmation, barcode scanning, manager PIN approval for large changes, and an append-only movement history.
+- **Deliveries tab:** local vendor delivery planner.
+- Six tabs: **Vision**, **Count** (live count), **Inventory**, **Deliveries**, then **Purchases** and **Review** (planned) under **More** on iPhone.
 
 ## How it's organized
 
@@ -20,9 +25,10 @@
 | `CollectiveVision/Device/GlassesAdapter.swift` | The one boundary between the app and any glasses. |
 | `CollectiveVision/Device/MockGlassesAdapter.swift` | Simulated glasses with a moving test pattern labeled "SIMULATED GLASSES". |
 | `CollectiveVision/Vision/` | First screen and its view model. |
+| `CollectiveVision/Count/` | Live count: session logic, item models, the detector boundary (`ItemDetector`) and its simulated version, and the screen. |
 | `CollectiveVision/Inventory/` | Local inventory, manager approvals, barcode scanner, POS preview, and vendor delivery planning. |
-| `CollectiveVision/App/` | App entry, tab layout, placeholder screens. |
-| `CollectiveVisionTests/` | 13 tests covering the reducer and the spec's acceptance checks. |
+| `CollectiveVision/App/` | App entry, tab layout, camera bar, placeholder screens. |
+| `CollectiveVisionTests/` | 47 tests covering the reducer, first-screen acceptance checks, live count, inventory and vendor models. |
 
 Files added inside these folders are picked up by Xcode automatically.
 
@@ -34,15 +40,16 @@ Open `CollectiveVision.xcodeproj` in Xcode, choose an iPhone simulator, and pres
 xcodebuild test -project CollectiveVision.xcodeproj -scheme CollectiveVision -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-Verified December 1, 2026: Xcode 27.2, iOS 27.2 simulator (iPhone 17), all 13 tests passed. Open Eyes → Start Vision → Close Eyes checked by hand in the simulator.
+Verified December 1, 2026: Xcode 27.2, iOS 27.2 simulator (iPhone 17), all 47 tests passed (December 5, combined build). Open Eyes → Start Vision → Close Eyes, the camera bar on other tabs, and a full live count of Freezer 1 checked by hand in the simulator.
 
 ## Next steps
 
 1. **Add Meta's SDK** as a Swift package (`https://github.com/meta/meta-wearables-dat-ios`) and write a `MetaGlassesAdapter` that conforms to `GlassesAdapter`, following Meta's CameraAccess sample. No screen code should need to change.
 2. **Add the MWDAT keys** from `docs/ios_dat_setup.md` through local configuration only. Never commit the app ID or client token.
 3. **Test with Meta's Mock Device Kit**, then on the real Ray-Ban Meta Gen 2 after it arrives (about December 22).
-4. Build the Purchases and Review workflows; the Count and Deliveries tabs now provide the local inventory and vendor planning foundations.
-5. **Running on a real iPhone** needs an Apple Developer team selected under Signing & Capabilities.
+4. **Replace the simulated detector with real image analysis.** Write a detector that sends selected frames to an approved AI vision service through a Collective backend and returns the same `Detection` results. The AI provider is still an open owner decision (`docs/collective_vision_android_mvp.md`, section 6).
+5. **Build the Purchases tab** (receipt upload → purchase ledger), the first step of the two-week experiment.
+6. **Running on a real iPhone** needs an Apple Developer team selected under Signing & Capabilities.
 
 ## Inventory boundary
 
@@ -51,6 +58,7 @@ Inventory starts empty on a new install and is stored locally on the iPhone. Exi
 ## Not done or not verified
 
 - Meta Wearables SDK not added. No real device connection exists.
-- Not run on a physical iPhone. No Apple Developer team is set.
-- No app icon, recording, photo capture, audio, upload, or AI analysis (all out of scope for the first-screen milestone).
+- Signing uses Robbie's personal Apple team, passed at build time; the project file still has no team set.
+- No real AI image analysis: Count's detections are scripted. No app icon, recording, photo capture, audio, or upload.
+- Live count results are not saved anywhere.
 - Bundle ID `com.collectivemind.vision` is the suggestion from `docs/ios_dat_setup.md` and is not registered.

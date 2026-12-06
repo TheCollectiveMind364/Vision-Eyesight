@@ -49,10 +49,10 @@ struct VisionScreen: View {
                 value: model.connectionText
             )
             StatusRow(
-                symbol: model.isCameraLive ? "record.circle.fill" : "camera",
+                symbol: cameraSymbol,
                 title: "Camera",
                 value: model.cameraText,
-                highlight: model.isCameraLive
+                highlight: model.cameraNeedsIndicator
             )
             if let progress = model.activity.progressText {
                 HStack(spacing: 8) {
@@ -70,6 +70,14 @@ struct VisionScreen: View {
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var cameraSymbol: String {
+        switch model.cameraStatus {
+        case .live: return "record.circle.fill"
+        case .unconfirmed: return "exclamationmark.triangle.fill"
+        case .inactive: return "camera"
+        }
     }
 
     private var preview: some View {

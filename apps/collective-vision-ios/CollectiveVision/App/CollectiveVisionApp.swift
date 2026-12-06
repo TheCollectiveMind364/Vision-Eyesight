@@ -3,28 +3,64 @@ import SwiftUI
 @main
 struct CollectiveVisionApp: App {
     @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
+    @State private var count = CountSessionViewModel(detector: MockItemDetector())
 
     var body: some Scene {
         WindowGroup {
-            RootTabs(vision: vision)
+            RootTabs(vision: vision, count: count)
         }
     }
 }
 
 /// App layout. Tabs follow the first experiment in docs/collective_food_operations_assistant.md:
-/// upload purchases, walk the shelves for a count, then review differences.
+/// walk the shelves for a live count, keep the confirmed inventory, track deliveries and
+/// purchases, then review differences. Tabs past the fifth appear under "More" on iPhone.
 struct RootTabs: View {
+    enum AppTab: Hashable { case vision, count, inventory, deliveries, purchases, review }
+
     let vision: VisionViewModel
+    let count: CountSessionViewModel
+    @State private var selection: AppTab = .vision
 
     var body: some View {
-        TabView {
-            Tab("Vision", systemImage: "eyeglasses") {
+        tabs
+            // The camera indicator must stay visible on every tab while the camera is,
+            // or may still be, running (FIRST_SCREEN_UI_SPEC.md section 5).
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if vision.cameraNeedsIndicator && !screenShowsOwnCameraIndicator {
+                    CameraLiveBar(text: vision.cameraText) { selection = .vision }
+                }
+            }
+            // A live count never keeps going after the camera stops, whatever tab is open.
+            .onChange(of: vision.isCameraLive) { _, isLive in
+                if !isLive { count.cameraStopped() }
+            }
+    }
+
+    /// Vision, and Count during a live session, already show a LIVE camera view.
+    private var screenShowsOwnCameraIndicator: Bool {
+        switch selection {
+        case .vision: return true
+        case .count: return (count.phase == .running || count.phase == .paused) && vision.isCameraLive
+        case .inventory, .deliveries, .purchases, .review: return false
+        }
+    }
+
+    private var tabs: some View {
+        TabView(selection: $selection) {
+            Tab("Vision", systemImage: "eyeglasses", value: AppTab.vision) {
                 VisionScreen(model: vision)
             }
-            Tab("Count", systemImage: "square.grid.3x3") {
+            Tab("Count", systemImage: "dot.radiowaves.left.and.right", value: AppTab.count) {
+                CountScreen(session: count, vision: vision)
+            }
+            Tab("Inventory", systemImage: "square.grid.3x3", value: AppTab.inventory) {
                 InventoryScreen()
             }
-            Tab("Purchases", systemImage: "doc.text.viewfinder") {
+            Tab("Deliveries", systemImage: "truck.box", value: AppTab.deliveries) {
+                VendorScheduleScreen()
+            }
+            Tab("Purchases", systemImage: "doc.text.viewfinder", value: AppTab.purchases) {
                 PlannedScreen(
                     title: "Purchases",
                     symbol: "doc.text.viewfinder",
@@ -37,10 +73,7 @@ struct RootTabs: View {
                     ]
                 )
             }
-            Tab("Deliveries", systemImage: "truck.box") {
-                VendorScheduleScreen()
-            }
-            Tab("Review", systemImage: "checklist") {
+            Tab("Review", systemImage: "checklist", value: AppTab.review) {
                 PlannedScreen(
                     title: "Review",
                     symbol: "checklist",
@@ -58,5 +91,8 @@ struct RootTabs: View {
 }
 
 #Preview {
-    RootTabs(vision: VisionViewModel(adapter: MockGlassesAdapter()))
+    RootTabs(
+        vision: VisionViewModel(adapter: MockGlassesAdapter()),
+        count: CountSessionViewModel(detector: MockItemDetector())
+    )
 }

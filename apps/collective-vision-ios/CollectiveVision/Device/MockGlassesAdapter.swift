@@ -11,6 +11,8 @@ final class MockGlassesAdapter: GlassesAdapter {
     var failNextConnect = false
     var failNextPreview = false
     var failNextTeardown = false
+    /// Fails stopPreview() before frames stop, like hardware that won't let go.
+    var failNextStopPreview = false
 
     /// Simulated hardware latency. Tests set this to zero.
     var latency: Duration = .milliseconds(600)
@@ -43,6 +45,7 @@ final class MockGlassesAdapter: GlassesAdapter {
     }
 
     func stopPreview() async throws {
+        if failNextStopPreview { failNextStopPreview = false; throw GlassesAdapterError.teardownFailed }
         frameTask?.cancel()
         frameTask = nil
         isDeliveringFrames = false
