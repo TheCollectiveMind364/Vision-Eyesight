@@ -28,7 +28,11 @@ struct PlannedScreen: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(HivePalette.background)
             .navigationTitle(title)
+            .toolbarBackground(HivePalette.background, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
         }
     }
 }
