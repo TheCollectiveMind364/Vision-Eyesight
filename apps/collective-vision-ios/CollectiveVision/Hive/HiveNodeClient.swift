@@ -1,0 +1,222 @@
+import Foundation
+import Observation
+import Security
+
+struct HiveNodeCredentials: Codable, Equatable {
+    let nodeID: String
+    let bearerToken: String
+}
+
+enum HiveNodeRole: String, Decodable {
+    case primaryAdmin = "primary_admin"
+    case secondary
+}
+
+struct HiveHeartbeat: Decodable {
+    let nodeID: String
+    let role: HiveNodeRole
+    let status: String
+    let lastSeenAt: String
+}
+
+struct HiveNodeStatus: Decodable, Identifiable {
+    let nodeID: String
+    let role: HiveNodeRole
+    let status: String
+    let capabilities: [String]
+    let keyFingerprint: String
+    let approvedAt: String?
+    let lastSeenAt: String?
+
+    var id: String { nodeID }
+}
+
+private struct HiveAdminNodeResponse: Decodable {
+    let nodes: [HiveNodeStatus]
+}
+
+enum HiveNodeClientError: LocalizedError {
+    case invalidNodeID
+    case invalidToken
+    case invalidResponse
+    case httpStatus(Int, String)
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidNodeID: return "Enter the node ID assigned by the Hive administrator."
+        case .invalidToken: return "Enter the bearer token provisioned for this iPhone."
+        case .invalidResponse: return "The Hive server returned an unreadable response."
+        case .httpStatus(let code, let detail):
+            return "Hive request failed (HTTP \(code)): \(detail)"
+        }
+    }
+}
+
+/// Stores this device's node ID and bearer token in the iOS Keychain.
+/// The token is never written to UserDefaults or app source.
+struct HiveNodeCredentialStore {
+    private let service = "com.collectivemind.vision.hive"
+    private let account = "node-credentials"
+
+    func save(_ credentials: HiveNodeCredentials) throws {
+        let data = try JSONEncoder().encode(credentials)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+        SecItemDelete(query as CFDictionary)
+        var item = query
+        item[kSecValueData as String] = data
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let status = SecItemAdd(item as CFDictionary, nil)
+        guard status == errSecSuccess else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+    }
+
+    func load() throws -> HiveNodeCredentials? {
+        var query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        query[kSecUseAuthenticationUI as String] = kSecUseAuthenticationUIFail
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+        return try JSONDecoder().decode(HiveNodeCredentials.self, from: data)
+    }
+
+    func delete() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+}
+
+struct HiveNodeClient {
+    let baseURL: URL
+    let session: URLSession
+
+    init(
+        baseURL: URL = URL(string: "https://collective-hive-staging.onrender.com")!,
+        session: URLSession = .shared
+    ) {
+        self.baseURL = baseURL
+        self.session = session
+    }
+
+    func heartbeat(credentials: HiveNodeCredentials) async throws -> HiveHeartbeat {
+        let url = baseURL.appending(path: "v1/nodes/\(credentials.nodeID)/heartbeat")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
+        return try await send(request, as: HiveHeartbeat.self)
+    }
+
+    func adminNodes(credentials: HiveNodeCredentials) async throws -> [HiveNodeStatus] {
+        let url = baseURL.appending(path: "v1/admin/nodes")
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue("Bearer \(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
+        request.setValue(credentials.nodeID, forHTTPHeaderField: "X-Hive-Node-ID")
+        let response = try await send(request, as: HiveAdminNodeResponse.self)
+        return response.nodes
+    }
+
+    private func send<T: Decodable>(_ request: URLRequest, as type: T.Type) async throws -> T {
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw HiveNodeClientError.invalidResponse
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            let detail = (try? JSONDecoder().decode([String: String].self, from: data)["detail"]) ?? "Request was rejected."
+            throw HiveNodeClientError.httpStatus(http.statusCode, detail)
+        }
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(type, from: data)
+    }
+}
+
+@MainActor
+@Observable
+final class HiveNodeViewModel {
+    var nodeIDInput = ""
+    private(set) var statusText = "This iPhone has not been configured as a Hive node."
+    private(set) var roleText = "Not connected"
+    private(set) var nodes: [HiveNodeStatus] = []
+    private(set) var isBusy = false
+    private(set) var hasSavedCredentials = false
+
+    private let store: HiveNodeCredentialStore
+    private let client: HiveNodeClient
+    private var credentials: HiveNodeCredentials?
+
+    init(store: HiveNodeCredentialStore = HiveNodeCredentialStore(), client: HiveNodeClient = HiveNodeClient()) {
+        self.store = store
+        self.client = client
+        if let saved = try? store.load(), let saved {
+            credentials = saved
+            nodeIDInput = saved.nodeID
+            hasSavedCredentials = true
+            statusText = "Credentials are saved on this iPhone. Check the Hive connection."
+        }
+    }
+
+    func configure(token: String) async {
+        let nodeID = nodeIDInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        let bearerToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !nodeID.isEmpty else { statusText = HiveNodeClientError.invalidNodeID.localizedDescription; return }
+        guard !bearerToken.isEmpty else { statusText = HiveNodeClientError.invalidToken.localizedDescription; return }
+        let value = HiveNodeCredentials(nodeID: nodeID, bearerToken: bearerToken)
+        do {
+            try store.save(value)
+            credentials = value
+            hasSavedCredentials = true
+            await refresh()
+        } catch {
+            statusText = "Could not securely save this iPhone's credentials: \(error.localizedDescription)"
+        }
+    }
+
+    func refresh() async {
+        guard let credentials else {
+            statusText = "Enter the node ID and bearer token provisioned for this iPhone."
+            return
+        }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            let heartbeat = try await client.heartbeat(credentials: credentials)
+            roleText = heartbeat.role.rawValue == "primary_admin" ? "PRIMARY / ADMIN" : "SECONDARY"
+            statusText = "Heartbeat accepted • \(heartbeat.status) • \(heartbeat.lastSeenAt)"
+            if heartbeat.role == .primaryAdmin {
+                nodes = try await client.adminNodes(credentials: credentials)
+            } else {
+                nodes = []
+            }
+        } catch {
+            statusText = error.localizedDescription
+            nodes = []
+        }
+    }
+
+    func forgetCredentials() {
+        store.delete()
+        credentials = nil
+        hasSavedCredentials = false
+        nodes = []
+        roleText = "Not connected"
+        statusText = "This iPhone's Hive credentials were cleared from Keychain."
+    }
+}
