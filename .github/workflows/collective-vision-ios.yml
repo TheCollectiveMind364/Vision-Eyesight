@@ -1,0 +1,44 @@
+name: Collective Vision iOS
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/collective-vision-ios/**"
+      - ".github/workflows/collective-vision-ios.yml"
+  pull_request:
+    paths:
+      - "apps/collective-vision-ios/**"
+      - ".github/workflows/collective-vision-ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Select an available iPhone simulator
+        id: simulator
+        shell: bash
+        run: |
+          DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ { print $2; exit }')"
+          if [ -z "$DEVICE_ID" ]; then
+            echo "No available iPhone simulator was found."
+            exit 1
+          fi
+          echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Build and run iOS tests
+        run: |
+          xcodebuild test \
+            -project apps/collective-vision-ios/CollectiveVision.xcodeproj \
+            -scheme CollectiveVision \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO
