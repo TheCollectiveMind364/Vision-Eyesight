@@ -102,7 +102,7 @@ tabs.forEach((tab, index) => {
 });
 
 
-// Ember's introduction is intentionally a static website guide for this phase.
+// Ember's current approved visual asset is website/ember.svg. Keep this identity consistent across website surfaces.
 const emberGuide = document.querySelector('.ember-guide');
 const emberDismiss = document.querySelector('.ember-dismiss');
 emberDismiss?.addEventListener('click', () => {
@@ -132,7 +132,7 @@ function initializeEmberChat() {
   launcher.type = 'button';
   launcher.setAttribute('aria-expanded', 'false');
   launcher.setAttribute('aria-controls', 'ember-chat-panel');
-  launcher.innerHTML = '<span class="ember-launcher-orb">E</span><span>Talk with Ember</span><span class="ember-launcher-pulse"></span>';
+  launcher.innerHTML = '<span class="ember-launcher-orb"><img src="ember.svg" alt=""></span><span>Talk with Ember</span><span class="ember-launcher-pulse"></span>';
 
   const panel = document.createElement('section');
   panel.className = 'ember-chat-panel';
@@ -141,7 +141,7 @@ function initializeEmberChat() {
   panel.hidden = true;
   panel.innerHTML = `
     <header class="ember-chat-header">
-      <div class="ember-chat-avatar">E</div>
+      <div class="ember-chat-avatar"><img src="ember.svg" alt="Ember"></div>
       <div class="ember-chat-heading"><strong>Ember</strong><span><i></i> THE COLLECTIVE AI GUIDE</span></div>
       <button class="ember-chat-close" type="button" aria-label="Close chat">×</button>
     </header>
