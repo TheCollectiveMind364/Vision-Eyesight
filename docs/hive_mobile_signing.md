@@ -15,6 +15,10 @@ Each app displays its public key after credentials are configured. The server's 
 
 The current registry is provisioned from server configuration. Updating that configuration requires the owner to change the relevant Render environment setting and allow the service to restart. Do not put private keys or bearer tokens in repository files.
 
+## Node lifecycle audit
+
+Node registration, approval, and revocation are recorded in the durable `hive_v1_audit` table. Approval and revocation events identify the authenticated primary-admin node in the `actor` field and include the affected node ID, tenant, role, resulting status, and public-key fingerprint in the event detail. Heartbeats are intentionally not written to this audit stream; the current last-seen timestamp remains on the node record.
+
 ## Primary-admin approval
 
 The service now supports `POST /v1/admin/nodes/{node_id}/approve` and `POST /v1/admin/nodes/{node_id}/revoke`. Both require the authenticated primary-admin node ID in `X-Hive-Node-ID` and its bearer token. The admin can only approve or revoke secondary nodes in the same tenant; the primary-admin identity cannot revoke itself or be replaced through these routes.
