@@ -14,7 +14,7 @@ Bring all existing Collective application work into one coordinated product name
 |---|---|---|
 | Android and Meta wearables | `apps/collective-vision-android/` and Android feature branches | Android client and glasses companion |
 | Existing iOS application | `apps/collective-vision-ios/` | iOS client; retain source and history |
-| Additional iOS prototype | `apps/collective-vision-ios-chatgpt/` | Compare and reconcile iOS capabilities and tests |
+| Additional iOS prototype | Historical branch `ai/chatgpt/ios-native-port` (`apps/collective-vision-ios-chatgpt/`) | Source reference for inventory, approvals, barcode, POS preview, and vendor workflows |
 | Inventory | Android/iOS inventory modules and shared contracts | Common inventory behavior and audit semantics |
 | Hive network | `hive_gateway/`, `schemas/hive/`, Hive tests and docs | Authenticated node messaging and delivery |
 | Website | `website/` | Collective Vision web experience |
@@ -45,7 +45,7 @@ Bring all existing Collective application work into one coordinated product name
 
 - Hive protocol and staging work has automated synthetic tests. A passing simulated two-node exchange is not proof that two real devices or production nodes are connected.
 - Android and iOS workflows have separate build/test responsibilities. Physical glasses, barcode scanning, and device persistence still require hardware acceptance where indicated by their project checklists.
-- The existing iOS application and the additional iOS prototype are distinct source trees and must be reconciled deliberately.
+- The existing iOS application is canonical. Inventory and vendor source from the separate prototype has been integrated into `apps/collective-vision-ios/`; the prototype PR is closed as superseded, and its branch remains in Git history for provenance. Do not add a second iOS app target.
 - A green CI run does not validate a production data migration or live external integration.
 
 ## Completion criteria
