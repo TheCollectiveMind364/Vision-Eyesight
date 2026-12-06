@@ -45,3 +45,5 @@ jobs:
         run: python -m unittest discover -s tests -p "test_hive_delivery.py" -v
       - name: Test Render staging health surface
         run: python -m unittest discover -s tests -p "test_hive_service.py" -v
+      - name: Test transferable primary-admin role
+        run: python -m unittest discover -s tests -p "test_hive_admin_transfer.py" -v
