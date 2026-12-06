@@ -17,6 +17,16 @@ def transfer_primary_admin(registry, current_admin_id: str, target_admin_id: str
             if target.role != "secondary" or target.status != "active":
                 raise ValueError("target must be an active secondary node")
             current.role, target.role = "secondary", "primary_admin"
+            registry._record_audit(
+                "admin_role_transferred_out", current, actor=current_admin_id,
+                old_role="primary_admin", new_role="secondary",
+                counterpart_node_id=target_admin_id,
+            )
+            registry._record_audit(
+                "admin_role_transferred_in", target, actor=current_admin_id,
+                old_role="secondary", new_role="primary_admin",
+                counterpart_node_id=current_admin_id,
+            )
             return current, target
 
         db = registry.db
