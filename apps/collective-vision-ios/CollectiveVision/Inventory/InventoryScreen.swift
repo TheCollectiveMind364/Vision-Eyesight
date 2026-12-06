@@ -21,11 +21,8 @@ final class InventoryScreenModel {
     var adjustmentReason = ""
     var pendingReversalID: UUID?
     var reversalReason = ""
-    var products: [InventoryProduct] = [
-        InventoryProduct(name: "Paper Towels — 6 Roll", sku: "PT-006", location: "Stockroom A", quantity: 20),
-        InventoryProduct(name: "Hand Soap — 500 mL", sku: "HS-500", location: "Stockroom A", quantity: 8),
-        InventoryProduct(name: "Coffee Beans — 1 kg", sku: "CB-1000", location: "Stockroom B", quantity: 3)
-    ]
+    // Start empty; never seed example stock into a real operator's inventory.
+    var products: [InventoryProduct] = []
     var selectedProductID: UUID?
     var operation: InventoryOperation = .setOnHand
     var enteredQuantity = "0"
