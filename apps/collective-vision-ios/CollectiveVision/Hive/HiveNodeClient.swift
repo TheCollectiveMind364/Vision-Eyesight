@@ -401,7 +401,7 @@ struct HiveNodeClient {
         let url = baseURL.appendingPathComponent("v1/messages")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue("Bearer \\(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = requestBody
         return try await send(request, as: HiveMessageSubmitResponse.self)
@@ -429,10 +429,10 @@ struct HiveNodeClient {
         nodeID: String
     ) async throws -> HiveAdminNodeActionResponse {
         let safeNodeID = nodeID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? nodeID
-        let url = baseURL.appendingPathComponent("v1/admin/nodes/\\(safeNodeID)/approve")
+        let url = baseURL.appendingPathComponent("v1/admin/nodes/\(safeNodeID)/approve")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue("Bearer \\(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
         request.setValue(credentials.nodeID, forHTTPHeaderField: "X-Hive-Node-ID")
         return try await send(request, as: HiveAdminNodeActionResponse.self)
     }
@@ -442,10 +442,10 @@ struct HiveNodeClient {
         nodeID: String
     ) async throws -> HiveAdminNodeActionResponse {
         let safeNodeID = nodeID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? nodeID
-        let url = baseURL.appendingPathComponent("v1/admin/nodes/\\(safeNodeID)/revoke")
+        let url = baseURL.appendingPathComponent("v1/admin/nodes/\(safeNodeID)/revoke")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue("Bearer \\(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
         request.setValue(credentials.nodeID, forHTTPHeaderField: "X-Hive-Node-ID")
         return try await send(request, as: HiveAdminNodeActionResponse.self)
     }
@@ -590,9 +590,9 @@ final class HiveNodeViewModel {
         do {
             let result = try await client.approveNode(credentials: credentials, nodeID: nodeID)
             nodes = try await client.adminNodes(credentials: credentials)
-            statusText = "Node \\(result.nodeId) approved and active."
+            statusText = "Node \(result.nodeId) approved and active."
         } catch {
-            statusText = "Node approval failed: \\(error.localizedDescription)"
+            statusText = "Node approval failed: \(error.localizedDescription)"
         }
     }
 
@@ -607,9 +607,9 @@ final class HiveNodeViewModel {
         do {
             let result = try await client.revokeNode(credentials: credentials, nodeID: nodeID)
             nodes = try await client.adminNodes(credentials: credentials)
-            statusText = "Node \\(result.nodeId) revoked."
+            statusText = "Node \(result.nodeId) revoked."
         } catch {
-            statusText = "Node revocation failed: \\(error.localizedDescription)"
+            statusText = "Node revocation failed: \(error.localizedDescription)"
         }
     }
 
@@ -658,7 +658,7 @@ final class HiveNodeViewModel {
             do {
                 let response = try await client.submitMessage(credentials: credentials, requestBody: requestBody)
                 messageBodyInput = ""
-                statusText = "Message \\(response.messageId) accepted by Hive as \\(response.status)."
+                statusText = "Message \(response.messageId) accepted by Hive as \(response.status)."
             } catch {
                 if isRetryableHiveSendError(error) {
                     let messageID = envelope["message_id"] as? String ?? UUID().uuidString
@@ -671,7 +671,7 @@ final class HiveNodeViewModel {
                 }
             }
         } catch {
-            statusText = "Hive message submission failed: \\(error.localizedDescription)"
+            statusText = "Hive message submission failed: \(error.localizedDescription)"
         }
     }
 
