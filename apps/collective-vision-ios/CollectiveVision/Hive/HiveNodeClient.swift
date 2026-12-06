@@ -116,13 +116,28 @@ struct HiveNodeCredentialStore {
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
-        SecItemDelete(query as CFDictionary)
+        let updateStatus = SecItemUpdate(
+            query as CFDictionary,
+            [kSecValueData as String: data] as CFDictionary
+        )
+        if updateStatus == errSecSuccess { return }
+        guard updateStatus == errSecItemNotFound else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(updateStatus))
+        }
         var item = query
         item[kSecValueData as String] = data
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        let status = SecItemAdd(item as CFDictionary, nil)
-        guard status == errSecSuccess else {
-            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        let addStatus = SecItemAdd(item as CFDictionary, nil)
+        if addStatus == errSecDuplicateItem {
+            let retryStatus = SecItemUpdate(
+                query as CFDictionary,
+                [kSecValueData as String: data] as CFDictionary
+            )
+            guard retryStatus == errSecSuccess else {
+                throw NSError(domain: NSOSStatusErrorDomain, code: Int(retryStatus))
+            }
+        } else if addStatus != errSecSuccess {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(addStatus))
         }
     }
 
@@ -144,13 +159,16 @@ struct HiveNodeCredentialStore {
         return try JSONDecoder().decode(HiveNodeCredentials.self, from: data)
     }
 
-    func delete() {
+    func delete() throws {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
-        SecItemDelete(query as CFDictionary)
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
     }
 }
 
@@ -194,13 +212,16 @@ struct HiveSigningKeyStore {
         try saveQueue(queuedMessages().filter { $0.messageID != messageID })
     }
 
-    func clearOutbox() {
+    func clearOutbox() throws {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: outboxAccount
         ]
-        SecItemDelete(query as CFDictionary)
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
     }
 
     private func saveQueue(_ queue: [HiveQueuedMessage]) throws {
@@ -210,7 +231,10 @@ struct HiveSigningKeyStore {
             kSecAttrAccount as String: outboxAccount
         ]
         if queue.isEmpty {
-            SecItemDelete(query as CFDictionary)
+            let deleteStatus = SecItemDelete(query as CFDictionary)
+            guard deleteStatus == errSecSuccess || deleteStatus == errSecItemNotFound else {
+                throw NSError(domain: NSOSStatusErrorDomain, code: Int(deleteStatus))
+            }
             return
         }
         let data = try JSONEncoder().encode(queue)
@@ -293,13 +317,16 @@ struct HiveSigningKeyStore {
         return signed
     }
 
-    func delete() {
+    func delete() throws {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
-        SecItemDelete(query as CFDictionary)
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
     }
 
     private func loadOrCreateKey() throws -> Curve25519.Signing.PrivateKey {
@@ -708,17 +735,22 @@ final class HiveNodeViewModel {
     }
 
     func forgetCredentials() {
-        store.delete()
+        do {
+            try signingKeyStore.clearOutbox()
+            try store.delete()
+            try signingKeyStore.delete()
+        } catch {
+            statusText = "Hive reset could not be completed safely. Existing signing keys were retained where possible: \\(error.localizedDescription)"
+            return
+        }
         credentials = nil
         hasSavedCredentials = false
         nodes = []
         inboxMessages = []
         inboxNextCursor = nil
-        signingKeyStore.delete()
-        signingKeyStore.clearOutbox()
         queuedMessageCount = 0
         signingPublicKeyBase64 = ""
         roleText = "Not connected"
-        statusText = "This iPhone's Hive credentials were cleared from Keychain."
+        statusText = "This iPhone's Hive credentials and encrypted outbox were cleared from Keychain."
     }
 }
