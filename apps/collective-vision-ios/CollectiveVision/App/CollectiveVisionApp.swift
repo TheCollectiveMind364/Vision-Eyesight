@@ -8,6 +8,8 @@ struct CollectiveVisionApp: App {
     var body: some Scene {
         WindowGroup {
             RootTabs(vision: vision, hive: hive)
+                .tint(HivePalette.copper)
+                .preferredColorScheme(.dark)
         }
     }
 }
