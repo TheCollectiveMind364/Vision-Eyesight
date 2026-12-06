@@ -181,7 +181,11 @@ class HiveServiceTests(unittest.TestCase):
                 "AND detail LIKE '%\\"node_id\\": \\"audit-node\\"%' "
                 "ORDER BY id"
             ).fetchall()
-            events = [(row["event"], row["actor"], row["detail"]) for row in rows]
+            events = [
+                (row["event"], row["actor"], row["detail"])
+                for row in rows
+                if '"node_id": "audit-node"' in row["detail"]
+            ]
             registry.close()
         self.assertEqual(
             [(event, actor) for event, actor, _ in events],
