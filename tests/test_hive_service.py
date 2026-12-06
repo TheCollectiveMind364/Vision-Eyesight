@@ -3,10 +3,11 @@ import unittest
 
 from fastapi.testclient import TestClient
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from hive_gateway.identity import generate_keypair, sign_envelope
+from hive_gateway.protocol_v1 import payload_digest
 from hive_gateway.service import app, create_app
 
 
@@ -82,6 +83,50 @@ class HiveServiceTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 422)
         self.assertIn("unknown message", response.json()["detail"])
+
+    def test_authenticated_inbox_supports_bounded_cursor_pagination(self):
+        for body in ("first", "second"):
+            payload = {"schema": "collective.message.v1", "data": {"body": body}}
+            now = datetime.now(timezone.utc)
+            envelope = sign_envelope({
+                "protocol_version": "1.0",
+                "message_id": str(uuid4()),
+                "message_type": "event",
+                "sender_node_id": "iphone-primary",
+                "recipient_node_id": "android-secondary",
+                "created_at": now.isoformat(),
+                "expires_at": (now + timedelta(minutes=5)).isoformat(),
+                "correlation_id": str(uuid4()),
+                "policy_revision": 1,
+                "scope": "messages",
+                "payload_sha256": payload_digest(payload),
+                "payload": payload,
+            }, self.admin_private)
+            sent = self.client.post(
+                "/v1/messages",
+                headers={"Authorization": f"Bearer {self.admin_token}"},
+                json={"envelope": envelope},
+            )
+            self.assertEqual(sent.status_code, 200)
+
+        headers = {"Authorization": f"Bearer {self.secondary_token}"}
+        first = self.client.get("/v1/nodes/android-secondary/inbox?limit=1", headers=headers)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(len(first.json()["messages"]), 1)
+        cursor = first.json()["next_cursor"]
+        self.assertTrue(cursor)
+
+        second = self.client.get(
+            "/v1/nodes/android-secondary/inbox?limit=1&cursor=" + cursor,
+            headers=headers,
+        )
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(len(second.json()["messages"]), 1)
+        self.assertIsNone(second.json()["next_cursor"])
+        self.assertNotEqual(
+            first.json()["messages"][0]["envelope"]["message_id"],
+            second.json()["messages"][0]["envelope"]["message_id"],
+        )
 
     def test_secondary_can_send_authenticated_heartbeat(self):
         response = self.client.post(
