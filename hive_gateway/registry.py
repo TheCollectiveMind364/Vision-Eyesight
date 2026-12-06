@@ -82,27 +82,69 @@ class NodeRegistry:
             return
         self.db.execute("BEGIN IMMEDIATE")
         try:
-            self.db.execute(
-                """INSERT INTO hive_v1_nodes
-                   (node_id,tenant_id,capabilities_json,public_key_b64,key_fingerprint,
-                    role,status,approved_at,revoked_at,last_seen_at)
-                   VALUES(?,?,?,?,?,?,?,?,?,?)
-                   ON CONFLICT(node_id) DO UPDATE SET
-                    tenant_id=excluded.tenant_id,
-                    capabilities_json=excluded.capabilities_json,
-                    public_key_b64=excluded.public_key_b64,
-                    key_fingerprint=excluded.key_fingerprint,
-                    role=excluded.role,
-                    status=excluded.status,
-                    approved_at=excluded.approved_at,
-                    revoked_at=excluded.revoked_at,
-                    last_seen_at=excluded.last_seen_at""",
-                (
-                    node.node_id, node.tenant_id, json.dumps(sorted(node.capabilities)),
-                    node.public_key_b64, node.key_fingerprint, node.role, node.status,
-                    node.approved_at, node.revoked_at, node.last_seen_at,
-                ),
-            )
+            if event == "node_registered":
+                cursor = self.db.execute(
+                    """INSERT INTO hive_v1_nodes
+                       (node_id,tenant_id,capabilities_json,public_key_b64,key_fingerprint,
+                        role,status,approved_at,revoked_at,last_seen_at)
+                       VALUES(?,?,?,?,?,?,?,?,?,?)
+                       ON CONFLICT(node_id) DO NOTHING""",
+                    (
+                        node.node_id, node.tenant_id, json.dumps(sorted(node.capabilities)),
+                        node.public_key_b64, node.key_fingerprint, node.role, node.status,
+                        node.approved_at, node.revoked_at, node.last_seen_at,
+                    ),
+                )
+                if cursor.rowcount != 1:
+                    raise ValueError("node already exists in the persistent registry")
+            elif event == "node_approved":
+                cursor = self.db.execute(
+                    """UPDATE hive_v1_nodes
+                       SET status='active', approved_at=?
+                       WHERE node_id=? AND status='pending'""",
+                    (node.approved_at, node.node_id),
+                )
+                if cursor.rowcount != 1:
+                    current = self.db.execute(
+                        "SELECT status FROM hive_v1_nodes WHERE node_id=?", (node.node_id,)
+                    ).fetchone()
+                    if current is None:
+                        raise ValueError("unknown node")
+                    if current["status"] == "revoked":
+                        raise ValueError("revoked nodes cannot be re-approved")
+                    # A concurrent administrator may already have approved it.
+                    if current["status"] != "active":
+                        raise ValueError("node approval could not be committed")
+                    self.db.commit()
+                    return
+            elif event == "node_revoked":
+                cursor = self.db.execute(
+                    """UPDATE hive_v1_nodes
+                       SET status='revoked', revoked_at=?
+                       WHERE node_id=? AND status!='revoked'""",
+                    (node.revoked_at, node.node_id),
+                )
+                if cursor.rowcount != 1:
+                    current = self.db.execute(
+                        "SELECT status FROM hive_v1_nodes WHERE node_id=?", (node.node_id,)
+                    ).fetchone()
+                    if current is None:
+                        raise ValueError("unknown node")
+                    if current["status"] != "revoked":
+                        raise ValueError("node revocation could not be committed")
+                    self.db.commit()
+                    return
+            else:
+                # Heartbeats may update liveness only. They must never write a
+                # stale cached status over a concurrent revocation.
+                cursor = self.db.execute(
+                    """UPDATE hive_v1_nodes SET last_seen_at=?
+                       WHERE node_id=? AND status='active'""",
+                    (node.last_seen_at, node.node_id),
+                )
+                if cursor.rowcount != 1:
+                    raise PermissionError("node is not active")
+
             if event is not None:
                 self.db.execute(
                     "INSERT INTO hive_v1_audit(event,message_id,actor,detail,at) VALUES(?,?,?,?,?)",
