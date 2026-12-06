@@ -47,6 +47,23 @@ final class HiveNodeClientTests: XCTestCase {
         XCTAssertEqual(body["count"], .number(2))
     }
 
+    func testInboxResponseDecodesContinuationCursor() throws {
+        let payload = """
+        {
+          "node_id": "android-secondary",
+          "messages": [],
+          "next_cursor": "eyJjdXJzb3IiOiJ2MSJ9"
+        }
+        """
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let response = try decoder.decode(HiveInboxResponse.self, from: Data(payload.utf8))
+
+        XCTAssertEqual(response.nodeId, "android-secondary")
+        XCTAssertEqual(response.messages.count, 0)
+        XCTAssertEqual(response.nextCursor, "eyJjdXJzb3IiOiJ2MSJ9")
+    }
+
     func testAdminNodeStatusDecodesWithoutCredentialMaterial() throws {
         let payload = """
         {
