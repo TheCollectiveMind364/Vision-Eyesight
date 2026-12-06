@@ -45,6 +45,8 @@ class HiveNodeActivity : ComponentActivity() {
             var token by remember { mutableStateOf("") }
             var status by remember { mutableStateOf("This Android device has not checked in with Hive.") }
             var role by remember { mutableStateOf("Not connected") }
+            var inboxMessages by remember { mutableStateOf<List<HiveInboxMessage>>(emptyList()) }
+            var inboxNextCursor by remember { mutableStateOf<String?>(null) }
             var busy by remember { mutableStateOf(false) }
             var hasSavedCredentials by remember {
                 mutableStateOf(runCatching { store.load() != null }.getOrDefault(false))
@@ -103,7 +105,14 @@ class HiveNodeActivity : ComponentActivity() {
                                         token = ""
                                         hasSavedCredentials = true
                                         status = "Credentials saved in Android Keystore. Checking in…"
-                                        checkIn(store, client, scope, { busy = it }, { role = it }, { status = it })
+                                        checkIn(
+                                            store, client, scope,
+                                            { busy = it }, { role = it }, { status = it },
+                                            { page ->
+                                                inboxMessages = page.messages
+                                                inboxNextCursor = page.nextCursor
+                                            },
+                                        )
                                     } catch (error: Exception) {
                                         status = error.message ?: "Could not securely save Hive credentials."
                                     }
@@ -117,7 +126,14 @@ class HiveNodeActivity : ComponentActivity() {
                         if (hasSavedCredentials) {
                             OutlinedButton(
                                 onClick = {
-                                    checkIn(store, client, scope, { busy = it }, { role = it }, { status = it })
+                                    checkIn(
+                                        store, client, scope,
+                                        { busy = it }, { role = it }, { status = it },
+                                        { page ->
+                                            inboxMessages = page.messages
+                                            inboxNextCursor = page.nextCursor
+                                        },
+                                    )
                                 },
                                 enabled = !busy,
                                 modifier = Modifier.fillMaxWidth(),
@@ -130,6 +146,8 @@ class HiveNodeActivity : ComponentActivity() {
                                     nodeId = ""
                                     token = ""
                                     hasSavedCredentials = false
+                                    inboxMessages = emptyList()
+                                    inboxNextCursor = null
                                     role = "Not connected"
                                     status = "This Android device's saved Hive credentials were cleared."
                                 },
@@ -143,6 +161,51 @@ class HiveNodeActivity : ComponentActivity() {
                         Text("NODE ROLE", style = MaterialTheme.typography.labelMedium)
                         Text(role, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                         Text(status, style = MaterialTheme.typography.bodyMedium)
+                        if (inboxMessages.isNotEmpty()) {
+                            Text(
+                                "HIVE INBOX • ${inboxMessages.size} LOADED",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            inboxMessages.forEach { message ->
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        message.envelope.optString("message_id"),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        "From: ${message.envelope.optString("sender_node_id", "Unknown node")} • ${message.envelope.optString("scope", "message")}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                    Text("Status: ${message.status}", style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                        if (inboxNextCursor != null && hasSavedCredentials) {
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        try {
+                                            val credentials = store.load()
+                                                ?: throw IllegalStateException("No saved Hive credentials.")
+                                            val page = client.inbox(credentials, cursor = inboxNextCursor)
+                                            inboxMessages = inboxMessages + page.messages
+                                            inboxNextCursor = page.nextCursor
+                                        } catch (error: Exception) {
+                                            status = error.message ?: "Could not load the next inbox page."
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("LOAD MORE MESSAGES")
+                            }
+                        }
                         if (busy) {
                             Text("Contacting Hive…", color = MaterialTheme.colorScheme.primary)
                         }
@@ -164,6 +227,7 @@ class HiveNodeActivity : ComponentActivity() {
         setBusy: (Boolean) -> Unit,
         setRole: (String) -> Unit,
         setStatus: (String) -> Unit,
+        setInbox: (HiveInboxResponse) -> Unit,
     ) {
         scope.launch {
             setBusy(true)
@@ -171,8 +235,10 @@ class HiveNodeActivity : ComponentActivity() {
                 val credentials = store.load()
                     ?: throw IllegalStateException("No saved Hive credentials. Save the provisioned credentials first.")
                 val response = client.heartbeat(credentials)
+                val inbox = client.inbox(credentials)
                 setRole(if (response.role == "primary_admin") "PRIMARY / ADMIN" else "SECONDARY")
-                setStatus("Heartbeat accepted • ${response.status} • ${response.lastSeenAt}")
+                setInbox(inbox)
+                setStatus("Heartbeat accepted • ${response.status} • ${inbox.messages.size} pending message(s)")
             } catch (error: Exception) {
                 setStatus(error.message ?: "Hive heartbeat failed.")
             } finally {
