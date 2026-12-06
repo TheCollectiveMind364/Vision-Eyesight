@@ -21,7 +21,7 @@ The service now supports `POST /v1/admin/nodes/{node_id}/approve` and `POST /v1/
 
 To stage a secondary node for manual approval, include `"approval_required": true` in that node's owner-managed `HIVE_NODES_JSON` entry. Its matching bearer token must also be present in `HIVE_NODE_TOKENS_JSON`. The node remains pending and cannot heartbeat, send, receive, or acknowledge until the primary admin approves it. Existing configurations without this flag retain their current trusted environment-provisioned behavior.
 
-This is an admin approval control for owner-provisioned pending nodes, not yet a self-service enrollment endpoint. New-node enrollment requests and safe one-time credential issuance remain outstanding.
+The primary-admin node itself must be provisioned active out-of-band and cannot be marked `approval_required`; this prevents a tenant from booting with no administrator able to approve nodes. This is an admin approval control for owner-provisioned pending nodes, not yet a self-service enrollment endpoint. New-node enrollment requests and safe one-time credential issuance remain outstanding.
 
 ## Signing contract
 
