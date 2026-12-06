@@ -150,6 +150,79 @@ struct HiveSigningKeyStore {
     private let service = "com.collectivemind.vision.hive"
     private let account = "node-signing-private-key"
 
+    private let outboxAccount = "node-signed-outbox"
+
+    func queuedMessages() throws -> [HiveQueuedMessage] {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: outboxAccount,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { return [] }
+        guard status == errSecSuccess, let data = result as? Data else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+        return try JSONDecoder().decode([HiveQueuedMessage].self, from: data)
+    }
+
+    func enqueueMessage(messageID: String, requestBody: Data) throws {
+        var queue = try queuedMessages()
+        let encoded = requestBody.base64EncodedString()
+        if let existing = queue.first(where: { $0.messageID == messageID }) {
+            guard existing.requestBodyBase64 == encoded else {
+                throw HiveNodeClientError.invalidResponse
+            }
+            return
+        }
+        queue.append(HiveQueuedMessage(messageID: messageID, requestBodyBase64: encoded))
+        try saveQueue(queue)
+    }
+
+    func removeQueuedMessage(messageID: String) throws {
+        try saveQueue(queuedMessages().filter { $0.messageID != messageID })
+    }
+
+    func clearOutbox() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: outboxAccount
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+
+    private func saveQueue(_ queue: [HiveQueuedMessage]) throws {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: outboxAccount
+        ]
+        if queue.isEmpty {
+            SecItemDelete(query as CFDictionary)
+            return
+        }
+        let data = try JSONEncoder().encode(queue)
+        let status = SecItemUpdate(
+            query as CFDictionary,
+            [kSecValueData as String: data] as CFDictionary
+        )
+        if status == errSecItemNotFound {
+            var item = query
+            item[kSecValueData as String] = data
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            let addStatus = SecItemAdd(item as CFDictionary, nil)
+            guard addStatus == errSecSuccess else {
+                throw NSError(domain: NSOSStatusErrorDomain, code: Int(addStatus))
+            }
+        } else if status != errSecSuccess {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+    }
+
     func publicKeyBase64() throws -> String {
         try loadOrCreateKey().publicKey.rawRepresentation.base64EncodedString()
     }
@@ -253,6 +326,11 @@ struct HiveSigningKeyStore {
         }
         return generated
     }
+}
+
+struct HiveQueuedMessage: Codable, Sendable {
+    let messageID: String
+    let requestBodyBase64: String
 }
 
 struct HiveAcknowledgementResponse: Decodable, Sendable {
@@ -363,6 +441,14 @@ struct HiveNodeClient {
     }
 }
 
+private func isRetryableHiveSendError(_ error: Error) -> Bool {
+    if error is URLError { return true }
+    if case HiveNodeClientError.httpStatus(let code, _) = error {
+        return code == 408 || code == 429 || code >= 500
+    }
+    return false
+}
+
 @MainActor
 @Observable
 final class HiveNodeViewModel {
@@ -377,6 +463,7 @@ final class HiveNodeViewModel {
     private(set) var signingPublicKeyBase64 = ""
     private(set) var isBusy = false
     private(set) var hasSavedCredentials = false
+    private(set) var queuedMessageCount = 0
 
     private let store: HiveNodeCredentialStore
     private let signingKeyStore: HiveSigningKeyStore
@@ -397,6 +484,7 @@ final class HiveNodeViewModel {
                 nodeIDInput = saved.nodeID
                 hasSavedCredentials = true
                 signingPublicKeyBase64 = try signingKeyStore.publicKeyBase64()
+                queuedMessageCount = try signingKeyStore.queuedMessages().count
                 statusText = "Credentials and signing identity are saved on this iPhone. Check the Hive connection."
             }
         } catch {
@@ -436,6 +524,16 @@ final class HiveNodeViewModel {
             } else {
                 nodes = []
             }
+            for queued in try signingKeyStore.queuedMessages() {
+                guard let body = Data(base64Encoded: queued.requestBodyBase64) else { continue }
+                do {
+                    _ = try await client.submitMessage(credentials: credentials, requestBody: body)
+                    try signingKeyStore.removeQueuedMessage(messageID: queued.messageID)
+                } catch {
+                    break
+                }
+            }
+            queuedMessageCount = try signingKeyStore.queuedMessages().count
             let inbox = try await client.inbox(credentials: credentials)
             inboxMessages = inbox.messages
             inboxNextCursor = inbox.nextCursor
@@ -488,9 +586,21 @@ final class HiveNodeViewModel {
                 withJSONObject: ["envelope": envelope],
                 options: [.sortedKeys, .withoutEscapingSlashes]
             )
-            let response = try await client.submitMessage(credentials: credentials, requestBody: requestBody)
-            messageBodyInput = ""
-            statusText = "Message \\(response.messageId) accepted by Hive as \\(response.status)."
+            do {
+                let response = try await client.submitMessage(credentials: credentials, requestBody: requestBody)
+                messageBodyInput = ""
+                statusText = "Message \\(response.messageId) accepted by Hive as \\(response.status)."
+            } catch {
+                if isRetryableHiveSendError(error) {
+                    let messageID = envelope["message_id"] as? String ?? UUID().uuidString
+                    try signingKeyStore.enqueueMessage(messageID: messageID, requestBody: requestBody)
+                    queuedMessageCount = try signingKeyStore.queuedMessages().count
+                    messageBodyInput = ""
+                    statusText = "Network unavailable. Message saved in the encrypted Keychain outbox; it has NOT been delivered and will retry on the next check-in."
+                } else {
+                    throw error
+                }
+            }
         } catch {
             statusText = "Hive message submission failed: \\(error.localizedDescription)"
         }
@@ -536,6 +646,8 @@ final class HiveNodeViewModel {
         inboxMessages = []
         inboxNextCursor = nil
         signingKeyStore.delete()
+        signingKeyStore.clearOutbox()
+        queuedMessageCount = 0
         signingPublicKeyBase64 = ""
         roleText = "Not connected"
         statusText = "This iPhone's Hive credentials were cleared from Keychain."
