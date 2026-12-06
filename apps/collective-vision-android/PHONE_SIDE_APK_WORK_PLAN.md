@@ -67,6 +67,10 @@ Prepare, but do not silently finalize, these values:
 
 **Output:** Initial phone install smoke test recorded against a specific CI build. This does not imply DAT/glasses acceptance.
 
+## Unified app scope
+
+The Android app combines the glasses Vision screen with a separate Inventory screen in the same installable application. The Vision screen remains the launcher; Inventory is opened explicitly from the home screen. Inventory is local-only, starts empty on a new install, and preserves approval/audit controls. This does not migrate data from another phone or connect a live POS service.
+
 ## APK build path and current limitation
 
 The repository contains a complete Gradle Android app module, launcher manifest, Meta DAT 1.1.0 dependencies, registration/session/camera-stream integration, a pinned Gradle 8.13 wrapper, and a GitHub Actions workflow. CI uses `./gradlew testDebugUnitTest assembleDebug` and uploads a debug APK only after success. Workflow run #60 passed on commit `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff297`; its artifact is `collective-vision-debug-apk` (artifact ID `15905367099`, expires 2026-12-12).
