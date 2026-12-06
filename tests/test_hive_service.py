@@ -156,6 +156,7 @@ class HiveServiceTests(unittest.TestCase):
             json={"envelope": acknowledgement},
         )
         self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["ack_id"], acknowledgement["message_id"])
         self.assertEqual(response.json()["message_id"], original["message_id"])
         self.assertEqual(response.json()["status"], "processed")
 
