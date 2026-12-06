@@ -288,6 +288,40 @@ class HiveServiceTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 503)
 
+    def test_primary_admin_cannot_approve_or_revoke_across_tenants(self):
+        _, admin_public = generate_keypair()
+        _, target_public = generate_keypair()
+        tokens = {"tenant-admin": "A" * 48, "foreign-node": "F" * 48}
+        client = TestClient(create_app(
+            nodes_config=[
+                {
+                    "node_id": "tenant-admin",
+                    "tenant_id": "tenant-one",
+                    "capabilities": ["messages"],
+                    "public_key_b64": admin_public,
+                    "role": "primary_admin",
+                },
+                {
+                    "node_id": "foreign-node",
+                    "tenant_id": "tenant-two",
+                    "capabilities": ["messages"],
+                    "public_key_b64": target_public,
+                    "role": "secondary",
+                    "approval_required": True,
+                },
+            ],
+            node_tokens=tokens,
+            database=":memory:",
+        ))
+        headers = {
+            "Authorization": f"Bearer {tokens['tenant-admin']}",
+            "X-Hive-Node-ID": "tenant-admin",
+        }
+        approved = client.post("/v1/admin/nodes/foreign-node/approve", headers=headers)
+        revoked = client.post("/v1/admin/nodes/foreign-node/revoke", headers=headers)
+        self.assertEqual(approved.status_code, 404)
+        self.assertEqual(revoked.status_code, 404)
+
     def test_secondary_cannot_approve_or_revoke_nodes(self):
         secondary_headers = {
             "Authorization": f"Bearer {self.secondary_token}",
