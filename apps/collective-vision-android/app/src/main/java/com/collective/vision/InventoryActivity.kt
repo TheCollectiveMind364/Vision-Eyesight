@@ -297,7 +297,7 @@ class InventoryActivity : Activity() {
         }
         val operation = Spinner(this).apply {
             adapter = ArrayAdapter(
-                this@MainActivity,
+                this@InventoryActivity,
                 android.R.layout.simple_spinner_dropdown_item,
                 listOf("Set on hand", "Receive stock", "Deduct stock"),
             )
