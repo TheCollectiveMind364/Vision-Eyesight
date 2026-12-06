@@ -209,6 +209,8 @@ final class HiveNodeViewModel {
     private(set) var statusText = "This iPhone has not been configured as a Hive node."
     private(set) var roleText = "Not connected"
     private(set) var nodes: [HiveNodeStatus] = []
+    private(set) var inboxMessages: [HiveInboxMessage] = []
+    private(set) var inboxNextCursor: String?
     private(set) var isBusy = false
     private(set) var hasSavedCredentials = false
 
@@ -257,15 +259,31 @@ final class HiveNodeViewModel {
         do {
             let heartbeat = try await client.heartbeat(credentials: credentials)
             roleText = heartbeat.role.rawValue == "primary_admin" ? "PRIMARY / ADMIN" : "SECONDARY"
-            statusText = "Heartbeat accepted • \(heartbeat.status) • \(heartbeat.lastSeenAt)"
             if heartbeat.role == .primaryAdmin {
                 nodes = try await client.adminNodes(credentials: credentials)
             } else {
                 nodes = []
             }
+            let inbox = try await client.inbox(credentials: credentials)
+            inboxMessages = inbox.messages
+            inboxNextCursor = inbox.nextCursor
+            statusText = "Heartbeat accepted • \(heartbeat.status) • \(inboxMessages.count) pending message(s)"
         } catch {
             statusText = error.localizedDescription
             nodes = []
+        }
+    }
+
+    func loadMoreInbox() async {
+        guard let credentials, let cursor = inboxNextCursor, !isBusy else { return }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            let page = try await client.inbox(credentials: credentials, cursor: cursor)
+            inboxMessages.append(contentsOf: page.messages)
+            inboxNextCursor = page.nextCursor
+        } catch {
+            statusText = "Could not load the next Hive inbox page: \(error.localizedDescription)"
         }
     }
 
@@ -274,6 +292,8 @@ final class HiveNodeViewModel {
         credentials = nil
         hasSavedCredentials = false
         nodes = []
+        inboxMessages = []
+        inboxNextCursor = nil
         roleText = "Not connected"
         statusText = "This iPhone's Hive credentials were cleared from Keychain."
     }
