@@ -1,7 +1,7 @@
 # Collective Hive Core Stabilization Plan — 2026-12-05
 
 **Status:** Owner-approved implementation roadmap; staged implementation and verification remain in progress.
-**Direction:** The Collective Vision iPhone and Android clients are part of one unified Collective system. The owner-designated primary/admin device is Robbie's iPhone; the owner's Android device is the secondary node. This is an application role assignment, not proof that either physical device is enrolled or connected.
+**Direction:** The Collective Vision iPhone and Android clients are part of one unified Collective system. The designated iOS device is the primary/admin node; the Android device is the secondary node. This is an application role assignment, not proof that either physical device is enrolled or connected.
 **Independent review:** Grok is the Collective's designated independent verification checkpoint. A Grok review is complete only when its actual findings are supplied or made available through an authorized integration and recorded against a specific commit/PR.
 
 ## 1. Approval and scope
@@ -69,7 +69,7 @@ The transport must not equate HTTP success with business processing. Human appro
 4. Enforce one designated primary-admin identity per tenant unless a future documented policy explicitly allows more.
 5. Support safe key/token rotation and revocation without exposing secrets.
 
-The intended initial assignment is Robbie's iPhone = `primary_admin`, owner's Android = `secondary`. This assignment is configuration intent only until both devices complete secure enrollment and verified heartbeats.
+The intended initial assignment is iOS device = `primary_admin`, Android device = `secondary`. This assignment is configuration intent only until both devices complete secure enrollment and verified heartbeats.
 
 **Acceptance:** tests prove secondary nodes cannot approve/revoke, revoked nodes cannot authenticate, role changes are audited, and a primary-admin recovery path exists.
 
