@@ -2,6 +2,16 @@
 
 Independent Node.js service for the public website. It does not import app code or connect to app databases.
 
+## Shared Collective rules
+
+At startup, Ember loads the same authoritative contributor documents used by the other Collective AI contributors:
+- `AGENTS.md` — shared rules, human authority, preservation, Git discipline, architecture and safety.
+- `docs/AI_COLLABORATION_WORKFLOW.md` — multi-AI and human coordination.
+- `docs/PRESERVATION_AND_CHANGE_POLICY.md` — no-deletion default and approval requirements.
+- `docs/PROJECT_INDEX.md` — project boundaries and maturity context.
+
+It also loads Ember's identity, public Collective knowledge, and scientific/engineering playbook. These repository documents are passed into the model instructions at runtime; Ember is not given a separate or weaker governance policy.
+
 ## Local run
 
 Requires Node.js 20+ and an OpenAI API key supplied through the environment.
@@ -19,7 +29,7 @@ Create a new Web Service from this repository using `Ember/service` as the root 
 
 Set these environment variables in the hosting dashboard:
 - `OPENAI_API_KEY`: secret API key (never commit it).
-- `EMBER_ALLOWED_ORIGINS`: exact public website origin, e.g. `https://your-site.example` (comma-separated if needed).
+- `EMBER_ALLOWED_ORIGINS`: exact public website origin (comma-separated if needed).
 - `EMBER_MODEL`: optional; defaults to `gpt-4.1-mini`.
 
 After deployment, set `EMBER_API_URL` in `website/ember-chat-config.js` to the service base URL, ending without a slash.
@@ -32,5 +42,5 @@ After deployment, set `EMBER_API_URL` in `website/ember-chat-config.js` to the s
 - API key stays on the server.
 - Request size, message length, history length, CORS origin, and per-IP request rate are bounded.
 - In-memory rate limits reset on service restart and are not a substitute for an edge/WAF limit at scale.
-- Only approved public knowledge is loaded from `Ember/knowledge/COLLECTIVE_PUBLIC.md`.
+- Only approved public knowledge and the shared Collective governance documents are loaded.
 - Never add app credentials, app data, private records, or user exports.
