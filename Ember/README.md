@@ -11,9 +11,9 @@ Ember is the dedicated AI identity and future assistant build for The Collective
 
 ## Current phase
 
-This folder establishes the independent foundation and design contract. It is not yet a running AI service and does not contain production credentials, user data, or app database connections.
+This folder contains Ember's independent foundation, behavior contract, approved public knowledge, and isolated website-service implementation. The service is not considered production-ready until deployment configuration, privacy disclosures, operational monitoring, and end-to-end tests are verified. It contains no app database connections or committed production credentials.
 
-The website only displays Ember's identity and introduction. It does not send visitor messages to an AI provider.
+The website includes Ember's visual introduction and a chat interface. The chat backend is a separate service scaffold; it only becomes conversational when a service URL and server-side provider credentials are configured. Do not describe it as live until the endpoint is deployed and tested.
 
 ## Planned structure
 
