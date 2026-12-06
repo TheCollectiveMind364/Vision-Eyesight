@@ -101,10 +101,11 @@ Keep platform-native secure storage: iOS Keychain and Android Keystore. Maintain
 ## 4. Current implementation progress
 
 - **Completed in PR #37:** canonical outbox routing with an explicit legacy compatibility adapter; signed recipient acknowledgement verification and persistence; acknowledgement idempotency and recipient authorization; authenticated HTTP acknowledgement endpoint; defensive acknowledgement-field validation.
+- **Completed in PR #37:** the database layer now supports SQLite and PostgreSQL connections, PostgreSQL advisory locking for idempotent delivery/acknowledgement transactions, and a runtime `HIVE_DATABASE_URL` setting. The PostgreSQL driver is pinned and an ephemeral PostgreSQL service is included in CI integration tests; this does not provision or connect a production database.
 - **Completed in PR #37:** message receipt and acknowledgement writes now use atomic SQLite transactions; regression coverage exercises concurrent duplicate delivery and concurrent duplicate acknowledgements across separate database connections. The registry also has an optional SQLite persistence adapter for node identity, approval, revocation, and heartbeat state, with restart coverage.
 - **Completed in PR #37:** inbox retrieval is bounded (1–100 messages per request) and cursor-paginated; both mobile clients accept a page size and continuation cursor, display received messages, and expose a load-more action. iOS and Android have inbox response decoding/parsing tests.
 - **Verified:** protocol-contract CI passed on the atomic-delivery implementation and the server pagination implementation. Latest iOS and Android CI for the most recent client/test changes is running.
-- **Still outstanding:** PostgreSQL adapter and migrations; authenticated enrollment requests and primary-admin approval API; mobile Ed25519 message creation and signed acknowledgements; encrypted offline queues; retry/lease integration; real-device pilot.
+- **Still outstanding:** versioned PostgreSQL schema migrations, backup/restore and production restart validation; authenticated enrollment requests and primary-admin approval API; mobile Ed25519 message creation and signed acknowledgements; encrypted offline queues; retry/lease integration; real-device pilot. Production PostgreSQL provisioning remains a separate owner-controlled infrastructure decision.
 
 ## 5. Verification checkpoints
 
