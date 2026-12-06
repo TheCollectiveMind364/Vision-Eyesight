@@ -57,7 +57,7 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
         except json.JSONDecodeError as exc:
             raise RuntimeError("Hive node configuration is invalid JSON") from exc
     node_tokens = node_tokens or {}
-    database = database or os.getenv("HIVE_DATABASE_PATH", "/tmp/hive-staging.sqlite3")
+    database = database or os.getenv("HIVE_DATABASE_URL") or os.getenv("HIVE_DATABASE_PATH", "/tmp/hive-staging.sqlite3")
     runtime = None
     runtime_error = None
     if nodes_config and node_tokens:
