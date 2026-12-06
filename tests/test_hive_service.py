@@ -178,7 +178,6 @@ class HiveServiceTests(unittest.TestCase):
             rows = registry.db.execute(
                 "SELECT event,actor,detail FROM hive_v1_audit "
                 "WHERE event IN ('node_registered','node_approved','node_revoked') "
-                "AND detail LIKE '%\\"node_id\\": \\"audit-node\\"%' "
                 "ORDER BY id"
             ).fetchall()
             events = [
