@@ -443,7 +443,8 @@ struct HiveNodeClient {
 
 private func isRetryableHiveSendError(_ error: Error) -> Bool {
     if error is URLError { return true }
-    if case HiveNodeClientError.httpStatus(let code, _) = error {
+    if let nodeError = error as? HiveNodeClientError,
+       case .httpStatus(let code, _) = nodeError {
         return code == 408 || code == 429 || code >= 500
     }
     return false
