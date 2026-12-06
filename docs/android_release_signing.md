@@ -23,7 +23,7 @@ keytool -genkeypair -v \
 Encode the file locally (Linux/macOS):
 
 ```sh
-base64 -w 0 collective-vision-release.jks
+base64 collective-vision-release.jks | tr -d '\\n'
 ```
 
 Add the encoded value and passwords directly in GitHub repository Settings → Secrets and variables → Actions. Never paste keystore files, passwords, private keys, or base64 keystore contents into chat or commit them to Git. Keep an offline backup of the keystore and passwords; losing them prevents future in-place updates.
