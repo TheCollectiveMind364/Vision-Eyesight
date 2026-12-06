@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,6 +51,13 @@ class HiveNodeActivity : ComponentActivity() {
             var busy by remember { mutableStateOf(false) }
             var hasSavedCredentials by remember {
                 mutableStateOf(runCatching { store.load() != null }.getOrDefault(false))
+            }
+            var signingPublicKey by remember {
+                mutableStateOf(
+                    runCatching {
+                        if (hasSavedCredentials) store.loadOrCreateSigningIdentity().publicKeyBase64 else ""
+                    }.getOrDefault("")
+                )
             }
 
             MaterialTheme(
@@ -104,7 +112,8 @@ class HiveNodeActivity : ComponentActivity() {
                                         nodeId = cleanNodeId
                                         token = ""
                                         hasSavedCredentials = true
-                                        status = "Credentials saved in Android Keystore. Checking in…"
+                                        signingPublicKey = store.loadOrCreateSigningIdentity().publicKeyBase64
+                                        status = "Credentials and Ed25519 signing identity saved securely. Checking in…"
                                         checkIn(
                                             store, client, scope,
                                             { busy = it }, { role = it }, { status = it },
@@ -112,6 +121,7 @@ class HiveNodeActivity : ComponentActivity() {
                                                 inboxMessages = page.messages
                                                 inboxNextCursor = page.nextCursor
                                             },
+                                            { signingPublicKey = it },
                                         )
                                     } catch (error: Exception) {
                                         status = error.message ?: "Could not securely save Hive credentials."
@@ -133,6 +143,7 @@ class HiveNodeActivity : ComponentActivity() {
                                             inboxMessages = page.messages
                                             inboxNextCursor = page.nextCursor
                                         },
+                                        { signingPublicKey = it },
                                     )
                                 },
                                 enabled = !busy,
@@ -148,6 +159,7 @@ class HiveNodeActivity : ComponentActivity() {
                                     hasSavedCredentials = false
                                     inboxMessages = emptyList()
                                     inboxNextCursor = null
+                                    signingPublicKey = ""
                                     role = "Not connected"
                                     status = "This Android device's saved Hive credentials were cleared."
                                 },
@@ -161,6 +173,19 @@ class HiveNodeActivity : ComponentActivity() {
                         Text("NODE ROLE", style = MaterialTheme.typography.labelMedium)
                         Text(role, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                         Text(status, style = MaterialTheme.typography.bodyMedium)
+                        if (signingPublicKey.isNotBlank()) {
+                            Text("DEVICE ED25519 PUBLIC KEY", style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                signingPublicKey,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                            )
+                            Text(
+                                "The server registry must contain this exact public key. The private signing key remains encrypted with Android Keystore.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                            )
+                        }
                         if (inboxMessages.isNotEmpty()) {
                             Text(
                                 "HIVE INBOX • ${inboxMessages.size} LOADED",
@@ -179,6 +204,66 @@ class HiveNodeActivity : ComponentActivity() {
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                     Text("Status: ${message.status}", style = MaterialTheme.typography.labelSmall)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    busy = true
+                                                    try {
+                                                        val credentials = store.load()
+                                                            ?: throw IllegalStateException("No saved Hive credentials.")
+                                                        val acknowledgement = mapOf(
+                                                            "ack_id" to java.util.UUID.randomUUID().toString().lowercase(),
+                                                            "message_id" to message.envelope.getString("message_id"),
+                                                            "node_id" to credentials.nodeId,
+                                                            "status" to "processed",
+                                                            "created_at" to java.time.Instant.now().toString(),
+                                                        )
+                                                        val signed = store.signAcknowledgement(acknowledgement)
+                                                        val response = client.acknowledge(credentials, signed)
+                                                        inboxMessages = inboxMessages.filterNot {
+                                                            it.envelope.optString("message_id") == response.messageId
+                                                        }
+                                                        status = "Message ${response.messageId} acknowledged as ${response.status}."
+                                                    } catch (error: Exception) {
+                                                        status = error.message ?: "Could not acknowledge this message."
+                                                    } finally {
+                                                        busy = false
+                                                    }
+                                                }
+                                            },
+                                            enabled = !busy,
+                                        ) { Text("PROCESSED") }
+                                        OutlinedButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    busy = true
+                                                    try {
+                                                        val credentials = store.load()
+                                                            ?: throw IllegalStateException("No saved Hive credentials.")
+                                                        val acknowledgement = mapOf(
+                                                            "ack_id" to java.util.UUID.randomUUID().toString().lowercase(),
+                                                            "message_id" to message.envelope.getString("message_id"),
+                                                            "node_id" to credentials.nodeId,
+                                                            "status" to "rejected",
+                                                            "created_at" to java.time.Instant.now().toString(),
+                                                        )
+                                                        val signed = store.signAcknowledgement(acknowledgement)
+                                                        val response = client.acknowledge(credentials, signed)
+                                                        inboxMessages = inboxMessages.filterNot {
+                                                            it.envelope.optString("message_id") == response.messageId
+                                                        }
+                                                        status = "Message ${response.messageId} rejected and acknowledged."
+                                                    } catch (error: Exception) {
+                                                        status = error.message ?: "Could not reject this message."
+                                                    } finally {
+                                                        busy = false
+                                                    }
+                                                }
+                                            },
+                                            enabled = !busy,
+                                        ) { Text("REJECT") }
+                                    }
                                 }
                             }
                         }
@@ -228,6 +313,7 @@ class HiveNodeActivity : ComponentActivity() {
         setRole: (String) -> Unit,
         setStatus: (String) -> Unit,
         setInbox: (HiveInboxResponse) -> Unit,
+        setSigningPublicKey: (String) -> Unit,
     ) {
         scope.launch {
             setBusy(true)
@@ -236,8 +322,10 @@ class HiveNodeActivity : ComponentActivity() {
                     ?: throw IllegalStateException("No saved Hive credentials. Save the provisioned credentials first.")
                 val response = client.heartbeat(credentials)
                 val inbox = client.inbox(credentials)
+                val signingIdentity = store.loadOrCreateSigningIdentity()
                 setRole(if (response.role == "primary_admin") "PRIMARY / ADMIN" else "SECONDARY")
                 setInbox(inbox)
+                setSigningPublicKey(signingIdentity.publicKeyBase64)
                 setStatus("Heartbeat accepted • ${response.status} • ${inbox.messages.size} pending message(s)")
             } catch (error: Exception) {
                 setStatus(error.message ?: "Hive heartbeat failed.")
