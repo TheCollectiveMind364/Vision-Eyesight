@@ -191,7 +191,7 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
         if target.role != "secondary":
             raise HTTPException(status_code=403, detail="primary admin role cannot be changed through node approval")
         try:
-            updated = active_runtime[0].approve(node_id)
+            updated = active_runtime[0].approve(node_id, actor=requester.node_id)
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         return {"node_id": updated.node_id, "role": updated.role, "status": updated.status,
@@ -214,7 +214,7 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
             raise HTTPException(status_code=404, detail="node not found")
         if target.role != "secondary":
             raise HTTPException(status_code=403, detail="primary admin node cannot be revoked through this endpoint")
-        updated = active_runtime[0].revoke(node_id)
+        updated = active_runtime[0].revoke(node_id, actor=requester.node_id)
         return {"node_id": updated.node_id, "role": updated.role, "status": updated.status,
                 "revoked_at": updated.revoked_at}
 
