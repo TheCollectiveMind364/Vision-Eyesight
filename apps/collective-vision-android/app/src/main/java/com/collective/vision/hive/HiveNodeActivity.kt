@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 class HiveNodeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +46,8 @@ class HiveNodeActivity : ComponentActivity() {
                 mutableStateOf(runCatching { store.load()?.nodeId.orEmpty() }.getOrDefault(""))
             }
             var token by remember { mutableStateOf("") }
+            var recipientNodeId by remember { mutableStateOf("") }
+            var messageBody by remember { mutableStateOf("") }
             var status by remember { mutableStateOf("This Android device has not checked in with Hive.") }
             var role by remember { mutableStateOf("Not connected") }
             var inboxMessages by remember { mutableStateOf<List<HiveInboxMessage>>(emptyList()) }
@@ -135,6 +138,50 @@ class HiveNodeActivity : ComponentActivity() {
                             Text("SAVE CREDENTIALS & CHECK IN")
                         }
                         if (hasSavedCredentials) {
+                            Text("SEND A SIGNED HIVE MESSAGE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            OutlinedTextField(
+                                value = recipientNodeId,
+                                onValueChange = { recipientNodeId = it },
+                                label = { Text("Recipient node ID") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                            )
+                            OutlinedTextField(
+                                value = messageBody,
+                                onValueChange = { messageBody = it },
+                                label = { Text("Message") },
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 2,
+                            )
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        try {
+                                            val credentials = store.load()
+                                                ?: throw IllegalStateException("No saved Hive credentials.")
+                                            val body = messageBody.trim()
+                                            require(body.isNotEmpty()) { "Enter a message before sending." }
+                                            val envelope = store.createSignedMessageEnvelope(
+                                                senderNodeId = credentials.nodeId,
+                                                recipientNodeId = recipientNodeId.trim(),
+                                                scope = "messages",
+                                                payloadSchema = "collective.message.text.v1",
+                                                data = JSONObject().put("body", body),
+                                            )
+                                            val response = client.submitMessage(credentials, envelope)
+                                            messageBody = ""
+                                            status = "Message ${response.messageId} accepted by Hive as ${response.status}."
+                                        } catch (error: Exception) {
+                                            status = error.message ?: "Could not send this Hive message."
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                },
+                                enabled = !busy && recipientNodeId.isNotBlank() && messageBody.isNotBlank(),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("SIGN & SEND MESSAGE") }
                             OutlinedButton(
                                 onClick = {
                                     checkIn(
