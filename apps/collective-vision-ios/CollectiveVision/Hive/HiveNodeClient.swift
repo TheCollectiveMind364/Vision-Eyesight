@@ -13,14 +13,14 @@ enum HiveNodeRole: String, Decodable {
 }
 
 struct HiveHeartbeat: Decodable {
-    let nodeID: String
+    let nodeId: String
     let role: HiveNodeRole
     let status: String
     let lastSeenAt: String
 }
 
 struct HiveNodeStatus: Decodable, Identifiable {
-    let nodeID: String
+    let nodeId: String
     let role: HiveNodeRole
     let status: String
     let capabilities: [String]
@@ -28,7 +28,7 @@ struct HiveNodeStatus: Decodable, Identifiable {
     let approvedAt: String?
     let lastSeenAt: String?
 
-    var id: String { nodeID }
+    var id: String { nodeId }
 }
 
 private struct HiveAdminNodeResponse: Decodable {
