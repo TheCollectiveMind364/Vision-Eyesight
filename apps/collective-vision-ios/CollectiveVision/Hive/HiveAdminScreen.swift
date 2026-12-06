@@ -71,6 +71,39 @@ struct HiveAdminScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
+                if !model.inboxMessages.isEmpty || model.inboxNextCursor != nil {
+                    GroupBox("Hive inbox • \(model.inboxMessages.count) loaded") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(model.inboxMessages) { message in
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(message.id)
+                                        .font(.subheadline.weight(.semibold))
+                                        .textSelection(.enabled)
+                                    Text("From: \(message.senderNodeID ?? "Unknown node") • \(message.scope ?? "message")")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    Text("Status: \(message.status)")
+                                        .font(.caption)
+                                }
+                                if message.id != model.inboxMessages.last?.id {
+                                    Divider()
+                                }
+                            }
+                            if model.inboxNextCursor != nil {
+                                Button {
+                                    Task { await model.loadMoreInbox() }
+                                } label: {
+                                    Label("Load more messages", systemImage: "arrow.down.circle")
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.bordered)
+                                .disabled(model.isBusy)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+
                 if !model.nodes.isEmpty {
                     GroupBox("Connected node registry") {
                         VStack(alignment: .leading, spacing: 12) {
