@@ -79,6 +79,14 @@ final class HiveNodeClientTests: XCTestCase {
         XCTAssertTrue(privateKey.publicKey.isValidSignature(pythonSignature, for: canonical))
     }
 
+    func testRetryClassifierQueuesOnlyTransientFailures() {
+        XCTAssertTrue(isRetryableHiveSendError(URLError(.notConnectedToInternet)))
+        XCTAssertTrue(isRetryableHiveSendError(HiveNodeClientError.httpStatus(503, "unavailable")))
+        XCTAssertTrue(isRetryableHiveSendError(HiveNodeClientError.httpStatus(429, "rate limited")))
+        XCTAssertFalse(isRetryableHiveSendError(HiveNodeClientError.httpStatus(422, "invalid signature")))
+        XCTAssertFalse(isRetryableHiveSendError(HiveNodeClientError.httpStatus(401, "invalid token")))
+    }
+
     func testSignedMessagePayloadHashMatchesProtocolFixture() throws {
         let payload: [String: Any] = [
             "schema": "collective.message.text.v1",
