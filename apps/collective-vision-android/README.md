@@ -76,13 +76,13 @@ Workflow run #60 passed on exact PR head `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff2
 
 - [x] Current PR head completes CI build and unit tests and uploads its APK (workflow #60).
 - [x] Owner-reported phone installation and successful launch/operation of the current APK.
-- [ ] Validate registration and session lifecycle with Meta MockDevice.
+- [ ] Pass the new CI instrumentation test for DAT registration, MockDevice pairing, and session start/stop lifecycle (added; exact-head emulator run pending).
 - [ ] Validate camera permission and preview with supported Ray-Ban Meta glasses.
 - [ ] Confirm frame layout, color, orientation, and performance on target hardware.
 - [ ] Verify STOP VISION and background shutdown behavior on device.
 - [ ] Confirm the registered application ID and credentials with the authorized Meta app owner.
 
-The phone installation result does not imply that Meta registration, MockDevice, or physical-glasses camera streaming has passed.
+The phone installation result does not imply that Meta registration or physical-glasses camera streaming has passed. CI now includes an Android-emulator instrumentation test using Meta's `mwdat-mockdevice:1.1.0` dependency to exercise mock registration, pairing, and session start/stop; that new test remains pending its first exact-head run.
 
 ## Related project documents
 
