@@ -22,17 +22,7 @@ struct RootTabs: View {
                 VisionScreen(model: vision)
             }
             Tab("Count", systemImage: "square.grid.3x3") {
-                PlannedScreen(
-                    title: "Count",
-                    symbol: "square.grid.3x3",
-                    summary: "Walk a storage area with the glasses or phone camera and get an estimate of visible products.",
-                    steps: [
-                        "Pick a location (Freezer 1, Dry Storage 1, …)",
-                        "Capture a walkthrough",
-                        "See estimated items, counts, and confidence",
-                        "Stock the camera can't see is marked unknown",
-                    ]
-                )
+                InventoryScreen()
             }
             Tab("Purchases", systemImage: "doc.text.viewfinder") {
                 PlannedScreen(
@@ -46,6 +36,9 @@ struct RootTabs: View {
                         "Log items used, wasted, or moved",
                     ]
                 )
+            }
+            Tab("Deliveries", systemImage: "truck.box") {
+                VendorScheduleScreen()
             }
             Tab("Review", systemImage: "checklist") {
                 PlannedScreen(
