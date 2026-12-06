@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import XCTest
 @testable import CollectiveVision
 
@@ -45,6 +46,31 @@ final class HiveNodeClientTests: XCTestCase {
         XCTAssertEqual(body["body"], .string("hello"))
         XCTAssertEqual(body["enabled"], .bool(true))
         XCTAssertEqual(body["count"], .number(2))
+    }
+
+    func testEd25519AcknowledgementMatchesSharedProtocolFixture() throws {
+        let acknowledgement = [
+            "ack_id": "11111111-1111-4111-8111-111111111111",
+            "message_id": "22222222-2222-4222-8222-222222222222",
+            "node_id": "android-secondary",
+            "status": "processed",
+            "created_at": "2026-12-06T03:00:00+00:00",
+        ]
+        let canonical = try JSONSerialization.data(
+            withJSONObject: acknowledgement,
+            options: [.sortedKeys, .withoutEscapingSlashes]
+        )
+        let expected = "{\"ack_id\":\"11111111-1111-4111-8111-111111111111\",\"created_at\":\"2026-12-06T03:00:00+00:00\",\"message_id\":\"22222222-2222-4222-8222-222222222222\",\"node_id\":\"android-secondary\",\"status\":\"processed\"}"
+        XCTAssertEqual(String(data: canonical, encoding: .utf8), expected)
+
+        let seed = try XCTUnwrap(Data(base64Encoded: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="))
+        let privateKey = try Curve25519.Signing.PrivateKey(rawRepresentation: seed)
+        let signature = try privateKey.signature(for: canonical)
+        XCTAssertEqual(
+            signature.base64EncodedString(),
+            "ATX1bShf/dQD/mrvcsVu/M+3GwbboynziYLs1PzEMSWX0N+6sX9OtgTk1OkZFq2D434WfgjWGLMZbrtT3rlpBw=="
+        )
+        XCTAssertTrue(privateKey.publicKey.isValidSignature(signature, for: canonical))
     }
 
     func testInboxResponseDecodesContinuationCursor() throws {
