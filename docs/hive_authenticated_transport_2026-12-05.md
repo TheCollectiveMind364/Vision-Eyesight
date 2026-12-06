@@ -2,7 +2,7 @@
 
 ## Scope and safety
 
-This change adds an authenticated HTTP transport to the separate Hive staging service. It does not connect Robbie's application, repositories, databases, accounts, or credentials. It does not expose a node-enrollment or administrative endpoint, and it does not merge into `main`.
+This change adds authenticated HTTP transport to the Collective Vision Hive staging service. No mobile client or production business database is connected by this change. It does not expose node-enrollment or administrative endpoints.
 
 ## Endpoints
 
