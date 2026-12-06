@@ -7,17 +7,18 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const port = Number(process.env.PORT || 8787);
 const apiKey = process.env.OPENAI_API_KEY;
-const model = process.env.EMBER_MODEL || "gpt-4.1-mini";
+const model = process.env.EMBER_MODEL || "gpt-6.2-astra";
 const allowedOrigins = new Set((process.env.EMBER_ALLOWED_ORIGINS || "").split(",").map(v => v.trim()).filter(Boolean));
 const buckets = new Map();
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 12;
 const MAX_BODY = 12_000;
 
-const [identity, instructions, knowledge] = await Promise.all([
+const [identity, instructions, knowledge, sciencePlaybook] = await Promise.all([
   readFile(path.join(root, "persona/IDENTITY.md"), "utf8"),
   readFile(path.join(root, "persona/SYSTEM_INSTRUCTIONS.md"), "utf8"),
-  readFile(path.join(root, "knowledge/COLLECTIVE_PUBLIC.md"), "utf8")
+  readFile(path.join(root, "knowledge/COLLECTIVE_PUBLIC.md"), "utf8"),
+  readFile(path.join(root, "knowledge/SCIENCE_ENGINEERING_PLAYBOOK.md"), "utf8")
 ]);
 
 const systemPrompt = [
@@ -25,6 +26,8 @@ const systemPrompt = [
   identity,
   "Approved public knowledge (the only project facts you may assert):",
   knowledge,
+  "Scientific and engineering methodology and safety playbook:",
+  sciencePlaybook,
   "Never claim access to private app data, visitor records, or internal systems. No conversation is stored by this service. If a visitor asks for account-specific help, direct them to an official human contact."
 ].join("\n\n");
 
@@ -91,7 +94,7 @@ const server = http.createServer(async (req, res) => {
         model,
         instructions: systemPrompt,
         input: [...safeHistory, { role: "user", content: message }],
-        max_output_tokens: 500,
+        max_output_tokens: 2500,
         store: false
       }),
       signal: AbortSignal.timeout(30_000)
