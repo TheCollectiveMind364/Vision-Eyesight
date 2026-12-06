@@ -322,12 +322,15 @@ class HiveNodeCredentialStore(context: Context) {
     }
 
     fun clear() {
-        val cleared = preferences.edit().clear().commit()
-        check(cleared) { "Hive credentials and outbox could not be cleared durably; signing keys were retained." }
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        if (keyStore.containsAlias(KEY_ALIAS)) {
-            keyStore.deleteEntry(KEY_ALIAS)
-        }
+        // Remove bearer credentials and queued messages without destroying the
+        // device signing identity already registered with the Hive trust store.
+        val cleared = preferences.edit()
+            .remove(KEY_IV)
+            .remove(KEY_DATA)
+            .remove(KEY_OUTBOX_IV)
+            .remove(KEY_OUTBOX_DATA)
+            .commit()
+        check(cleared) { "Hive credentials and unsent messages could not be cleared durably." }
     }
 
     private fun getOrCreateKey(): SecretKey {
