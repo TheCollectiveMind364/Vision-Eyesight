@@ -100,3 +100,11 @@ tabs.forEach((tab, index) => {
     selectDemo(tabs[next], true);
   });
 });
+
+
+// Ember's introduction is intentionally a static website guide for this phase.
+const emberGuide = document.querySelector('.ember-guide');
+const emberDismiss = document.querySelector('.ember-dismiss');
+emberDismiss?.addEventListener('click', () => {
+  emberGuide?.classList.add('is-hidden');
+});
