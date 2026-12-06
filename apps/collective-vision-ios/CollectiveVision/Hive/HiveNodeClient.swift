@@ -175,8 +175,17 @@ struct HiveNodeCredentialStore {
 struct HiveSigningKeyStore {
     private let service = "com.collectivemind.vision.hive"
     private let account = "node-signing-private-key"
-
     private let outboxAccount = "node-signed-outbox"
+
+    #if DEBUG
+    // Test-only injection avoids simulator Keychain entitlements in unit tests.
+    // Production builds always load or create the device-bound Keychain key.
+    private let testPrivateKey: Curve25519.Signing.PrivateKey?
+
+    init(testPrivateKey: Curve25519.Signing.PrivateKey? = nil) {
+        self.testPrivateKey = testPrivateKey
+    }
+    #endif
 
     func queuedMessages() throws -> [HiveQueuedMessage] {
         let query: [String: Any] = [
@@ -374,6 +383,9 @@ struct HiveSigningKeyStore {
     }
 
     private func loadOrCreateKey() throws -> Curve25519.Signing.PrivateKey {
+        #if DEBUG
+        if let testPrivateKey { return testPrivateKey }
+        #endif
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
