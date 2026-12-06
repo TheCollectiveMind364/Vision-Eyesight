@@ -80,45 +80,50 @@ class NodeRegistry:
     def _persist(self, node: Node, *, event: str | None = None, actor: str = "system") -> None:
         if self.db is None:
             return
-        self.db.execute(
-            """INSERT INTO hive_v1_nodes
-               (node_id,tenant_id,capabilities_json,public_key_b64,key_fingerprint,
-                role,status,approved_at,revoked_at,last_seen_at)
-               VALUES(?,?,?,?,?,?,?,?,?,?)
-               ON CONFLICT(node_id) DO UPDATE SET
-                tenant_id=excluded.tenant_id,
-                capabilities_json=excluded.capabilities_json,
-                public_key_b64=excluded.public_key_b64,
-                key_fingerprint=excluded.key_fingerprint,
-                role=excluded.role,
-                status=excluded.status,
-                approved_at=excluded.approved_at,
-                revoked_at=excluded.revoked_at,
-                last_seen_at=excluded.last_seen_at""",
-            (
-                node.node_id, node.tenant_id, json.dumps(sorted(node.capabilities)),
-                node.public_key_b64, node.key_fingerprint, node.role, node.status,
-                node.approved_at, node.revoked_at, node.last_seen_at,
-            ),
-        )
-        if event is not None:
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
             self.db.execute(
-                "INSERT INTO hive_v1_audit(event,message_id,actor,detail,at) VALUES(?,?,?,?,?)",
+                """INSERT INTO hive_v1_nodes
+                   (node_id,tenant_id,capabilities_json,public_key_b64,key_fingerprint,
+                    role,status,approved_at,revoked_at,last_seen_at)
+                   VALUES(?,?,?,?,?,?,?,?,?,?)
+                   ON CONFLICT(node_id) DO UPDATE SET
+                    tenant_id=excluded.tenant_id,
+                    capabilities_json=excluded.capabilities_json,
+                    public_key_b64=excluded.public_key_b64,
+                    key_fingerprint=excluded.key_fingerprint,
+                    role=excluded.role,
+                    status=excluded.status,
+                    approved_at=excluded.approved_at,
+                    revoked_at=excluded.revoked_at,
+                    last_seen_at=excluded.last_seen_at""",
                 (
-                    event,
-                    None,
-                    actor,
-                    json.dumps({
-                        "node_id": node.node_id,
-                        "tenant_id": node.tenant_id,
-                        "role": node.role,
-                        "status": node.status,
-                        "key_fingerprint": node.key_fingerprint,
-                    }, sort_keys=True),
-                    datetime.now(timezone.utc).isoformat(),
+                    node.node_id, node.tenant_id, json.dumps(sorted(node.capabilities)),
+                    node.public_key_b64, node.key_fingerprint, node.role, node.status,
+                    node.approved_at, node.revoked_at, node.last_seen_at,
                 ),
             )
-        self.db.commit()
+            if event is not None:
+                self.db.execute(
+                    "INSERT INTO hive_v1_audit(event,message_id,actor,detail,at) VALUES(?,?,?,?,?)",
+                    (
+                        event,
+                        None,
+                        actor,
+                        json.dumps({
+                            "node_id": node.node_id,
+                            "tenant_id": node.tenant_id,
+                            "role": node.role,
+                            "status": node.status,
+                            "key_fingerprint": node.key_fingerprint,
+                        }, sort_keys=True),
+                        datetime.now(timezone.utc).isoformat(),
+                    ),
+                )
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
 
     def register(
         self,
