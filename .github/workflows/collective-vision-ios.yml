@@ -40,4 +40,5 @@ jobs:
             -project apps/collective-vision-ios/CollectiveVision.xcodeproj \
             -scheme CollectiveVision \
             -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \
+            -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO
