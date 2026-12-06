@@ -65,12 +65,18 @@ final class HiveNodeClientTests: XCTestCase {
 
         let seed = try XCTUnwrap(Data(base64Encoded: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="))
         let privateKey = try Curve25519.Signing.PrivateKey(rawRepresentation: seed)
-        let signature = try privateKey.signature(for: canonical)
         XCTAssertEqual(
-            signature.base64EncodedString(),
-            "ATX1bShf/dQD/mrvcsVu/M+3GwbboynziYLs1PzEMSWX0N+6sX9OtgTk1OkZFq2D434WfgjWGLMZbrtT3rlpBw=="
+            privateKey.publicKey.rawRepresentation.base64EncodedString(),
+            "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg="
         )
-        XCTAssertTrue(privateKey.publicKey.isValidSignature(signature, for: canonical))
+
+        let generatedSignature = try privateKey.signature(for: canonical)
+        XCTAssertTrue(privateKey.publicKey.isValidSignature(generatedSignature, for: canonical))
+
+        let pythonSignature = try XCTUnwrap(Data(base64Encoded:
+            "ATX1bShf/dQD/mrvcsVu/M+3GwbboynziYLs1PzEMSWX0N+6sX9OtgTk1OkZFq2D434WfgjWGLMZbrtT3rlpBw=="
+        ))
+        XCTAssertTrue(privateKey.publicKey.isValidSignature(pythonSignature, for: canonical))
     }
 
     func testInboxResponseDecodesContinuationCursor() throws {
