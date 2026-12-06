@@ -26,7 +26,7 @@ class MessageRequest(BaseModel):
 def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], database: str):
     if not isinstance(nodes_config, list) or not isinstance(tokens, dict):
         raise ValueError("node configuration and token map must be JSON array/object values")
-    registry = NodeRegistry()
+    registry = NodeRegistry(database=database)
     for item in nodes_config:
         if not isinstance(item, dict):
             raise ValueError("each node configuration must be an object")
@@ -37,7 +37,8 @@ def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], d
             item["public_key_b64"],
             item.get("role", "secondary"),
         )
-        registry.approve(node.node_id)
+        if node.status == "pending":
+            registry.approve(node.node_id)
     if set(tokens) != {item["node_id"] for item in nodes_config}:
         raise ValueError("each provisioned node must have exactly one bearer token")
     if any(not isinstance(token, str) or len(token) < 32 for token in tokens.values()):
