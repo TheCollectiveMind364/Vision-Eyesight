@@ -3,10 +3,11 @@ import SwiftUI
 @main
 struct CollectiveVisionApp: App {
     @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
+    @State private var hive = HiveNodeViewModel()
 
     var body: some Scene {
         WindowGroup {
-            RootTabs(vision: vision)
+            RootTabs(vision: vision, hive: hive)
         }
     }
 }
@@ -15,11 +16,15 @@ struct CollectiveVisionApp: App {
 /// upload purchases, walk the shelves for a count, then review differences.
 struct RootTabs: View {
     let vision: VisionViewModel
+    let hive: HiveNodeViewModel
 
     var body: some View {
         TabView {
             Tab("Vision", systemImage: "eyeglasses") {
                 VisionScreen(model: vision)
+            }
+            Tab("Hive", systemImage: "network") {
+                HiveAdminScreen(model: hive)
             }
             Tab("Count", systemImage: "square.grid.3x3") {
                 InventoryScreen()
@@ -58,5 +63,5 @@ struct RootTabs: View {
 }
 
 #Preview {
-    RootTabs(vision: VisionViewModel(adapter: MockGlassesAdapter()))
+    RootTabs(vision: VisionViewModel(adapter: MockGlassesAdapter()), hive: HiveNodeViewModel())
 }
