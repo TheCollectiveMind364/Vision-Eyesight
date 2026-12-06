@@ -310,20 +310,14 @@ struct HiveNodeClient {
 
     func submitMessage(
         credentials: HiveNodeCredentials,
-        envelope: [String: Any]
+        requestBody: Data
     ) async throws -> HiveMessageSubmitResponse {
-        guard envelope["sender_node_id"] as? String == credentials.nodeID else {
-            throw HiveNodeClientError.invalidResponse
-        }
         let url = baseURL.appendingPathComponent("v1/messages")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("Bearer \\(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(
-            withJSONObject: ["envelope": envelope],
-            options: [.sortedKeys, .withoutEscapingSlashes]
-        )
+        request.httpBody = requestBody
         return try await send(request, as: HiveMessageSubmitResponse.self)
     }
 
@@ -487,7 +481,14 @@ final class HiveNodeViewModel {
                 payloadSchema: "collective.message.text.v1",
                 data: ["body": body]
             )
-            let response = try await client.submitMessage(credentials: credentials, envelope: envelope)
+            guard envelope["sender_node_id"] as? String == credentials.nodeID else {
+                throw HiveNodeClientError.invalidResponse
+            }
+            let requestBody = try JSONSerialization.data(
+                withJSONObject: ["envelope": envelope],
+                options: [.sortedKeys, .withoutEscapingSlashes]
+            )
+            let response = try await client.submitMessage(credentials: credentials, requestBody: requestBody)
             messageBodyInput = ""
             statusText = "Message \\(response.messageId) accepted by Hive as \\(response.status)."
         } catch {
