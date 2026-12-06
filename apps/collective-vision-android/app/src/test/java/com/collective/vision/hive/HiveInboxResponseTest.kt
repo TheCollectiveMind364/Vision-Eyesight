@@ -82,6 +82,21 @@ class HiveInboxResponseTest {
     }
 
     @Test
+    fun canonicalMessagePayloadHashMatchesProtocolFixture() {
+        val payload = org.json.JSONObject()
+            .put("schema", "collective.message.text.v1")
+            .put("data", org.json.JSONObject().put("body", "hello"))
+        assertEquals(
+            """{"data":{"body":"hello"},"schema":"collective.message.text.v1"}""",
+            canonicalHiveJson(payload),
+        )
+        assertEquals(
+            "5a238e9404c6309387140d4ebf7914dc129d77982dd46366c130baca6557805e",
+            hivePayloadSha256(payload),
+        )
+    }
+
+    @Test
     fun rejectsResponseForDifferentNode() {
         assertThrows(IllegalArgumentException::class.java) {
             parseHiveInboxResponse(
