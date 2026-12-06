@@ -173,6 +173,24 @@ class HiveProtocolV1Tests(unittest.TestCase):
                 restored.require_active("persistent-node")
             restored.close()
 
+    def test_live_registry_refreshes_revocation_from_shared_database(self):
+        with TemporaryDirectory() as directory:
+            database = Path(directory) / "shared-registry.sqlite3"
+            _, public_key = generate_keypair()
+            first = NodeRegistry(database=database)
+            second = NodeRegistry(database=database)
+            node = first.register("shared-node", "shared-tenant", {"messages"}, public_key)
+            first.approve(node.node_id)
+            self.assertEqual(node.status, "active")
+
+            second.revoke(node.node_id)
+
+            with self.assertRaises(PermissionError):
+                first.require_active(node.node_id)
+            self.assertEqual(node.status, "revoked")
+            first.close()
+            second.close()
+
     def test_signed_schema_conformant_event_is_received(self):
         message = self.make_envelope()
         self.assertEqual(self.gateway.receive(message)["status"], "received")
