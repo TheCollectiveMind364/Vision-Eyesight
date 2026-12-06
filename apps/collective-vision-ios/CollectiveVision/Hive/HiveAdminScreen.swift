@@ -56,6 +56,22 @@ struct HiveAdminScreen: View {
                     }
                 }
 
+                if !model.signingPublicKeyBase64.isEmpty {
+                    GroupBox("Device signing identity") {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Public Ed25519 key")
+                                .font(.caption.weight(.semibold))
+                            Text(model.signingPublicKeyBase64)
+                                .font(.system(.caption, design: .monospaced))
+                                .textSelection(.enabled)
+                            Text("This public key must match the trusted node registry entry. The private key stays in this iPhone's Keychain.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+
                 GroupBox("Hive connection") {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(model.roleText)
@@ -84,6 +100,18 @@ struct HiveAdminScreen: View {
                                         .foregroundStyle(.secondary)
                                     Text("Status: \(message.status)")
                                         .font(.caption)
+                                    HStack {
+                                        Button("Mark processed") {
+                                            Task { await model.acknowledge(message: message, status: "processed") }
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                        .disabled(model.isBusy)
+                                        Button("Reject") {
+                                            Task { await model.acknowledge(message: message, status: "rejected") }
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .disabled(model.isBusy)
+                                    }
                                 }
                                 if message.id != model.inboxMessages.last?.id {
                                     Divider()
