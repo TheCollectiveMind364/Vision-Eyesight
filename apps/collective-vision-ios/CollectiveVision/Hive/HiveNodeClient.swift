@@ -60,7 +60,7 @@ struct HiveInboxMessage: Decodable, Identifiable {
     }
 }
 
-private struct HiveInboxResponse: Decodable {
+struct HiveInboxResponse: Decodable {
     let nodeId: String
     let messages: [HiveInboxMessage]
     let nextCursor: String?
