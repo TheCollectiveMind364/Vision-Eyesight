@@ -1,8 +1,8 @@
-"""Durable, transport-agnostic delivery queue for Hive node messages.
+"""Transport-agnostic outbox for canonical Hive v1 messages.
 
-This module persists outbound envelopes and retries delivery through a caller-
-provided transport adapter. It deliberately opens no sockets and contains no
-network server: production TLS/mTLS belongs in a separately reviewed adapter.
+The queue persists outbound envelopes and retries delivery through a caller-
+provided transport adapter. New v1 envelopes use recipient_node_id. The old
+recipient field is accepted only as an explicit legacy compatibility input.
 """
 import json
 import sqlite3
@@ -63,13 +63,25 @@ class DurableDeliveryQueue:
         self.db.execute("CREATE INDEX IF NOT EXISTS idx_hive_outbox_due ON hive_outbox(status,next_attempt_at)")
         self.db.commit()
 
+    @staticmethod
+    def _recipient_node_id(envelope: dict[str, Any]) -> str:
+        """Resolve canonical v1 routing, with a bounded legacy input adapter."""
+        canonical = envelope.get("recipient_node_id")
+        legacy = envelope.get("recipient")
+        if canonical is not None and legacy is not None and canonical != legacy:
+            raise DeliveryError("canonical and legacy recipient fields conflict")
+        recipient = canonical if canonical is not None else legacy
+        if not isinstance(recipient, str) or not recipient.strip():
+            raise DeliveryError("envelope requires a non-empty recipient_node_id")
+        return recipient
+
     def enqueue(self, envelope: dict[str, Any], *, now: datetime | None = None) -> dict[str, str]:
+        if not isinstance(envelope, dict):
+            raise DeliveryError("envelope must be an object")
         delivery_id = envelope.get("message_id")
-        recipient = envelope.get("recipient")
         if not isinstance(delivery_id, str) or not delivery_id.strip():
             raise DeliveryError("envelope requires a non-empty message_id")
-        if not isinstance(recipient, str) or not recipient.strip():
-            raise DeliveryError("envelope requires a non-empty recipient")
+        recipient_node_id = self._recipient_node_id(envelope)
         encoded = json.dumps(envelope, sort_keys=True, separators=(",", ":"))
         timestamp = _iso(_utc(now))
         existing = self.db.execute(
@@ -83,7 +95,7 @@ class DurableDeliveryQueue:
             """INSERT INTO hive_outbox
                (delivery_id,recipient,envelope_json,status,attempts,next_attempt_at,created_at)
                VALUES(?,?,?,'queued',0,?,?)""",
-            (delivery_id, recipient, encoded, timestamp, timestamp),
+            (delivery_id, recipient_node_id, encoded, timestamp, timestamp),
         )
         self.db.commit()
         return {"delivery_id": delivery_id, "status": "queued", "duplicate": "false"}
@@ -132,7 +144,7 @@ class DurableDeliveryQueue:
             self.db.commit()
             return {
                 "delivery_id": row["delivery_id"],
-                "recipient": row["recipient"],
+                "recipient_node_id": row["recipient"],
                 "envelope": envelope,
                 "attempts": attempts,
                 "lease_until": lease_s,
@@ -185,7 +197,7 @@ class DurableDeliveryQueue:
         if item is None:
             return None
         try:
-            send(item["recipient"], item["envelope"])
+            send(item["recipient_node_id"], item["envelope"])
         except Exception as exc:
             return self.mark_failed(item["delivery_id"], str(exc), now=now)
         self.mark_delivered(item["delivery_id"], now=now)
