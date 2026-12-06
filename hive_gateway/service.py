@@ -30,6 +30,9 @@ def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], d
     for item in nodes_config:
         if not isinstance(item, dict):
             raise ValueError("each node configuration must be an object")
+        approval_required = item.get("approval_required", False)
+        if not isinstance(approval_required, bool):
+            raise ValueError("approval_required must be a boolean")
         node = registry.register(
             item["node_id"],
             item["tenant_id"],
@@ -37,7 +40,7 @@ def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], d
             item["public_key_b64"],
             item.get("role", "secondary"),
         )
-        if node.status == "pending":
+        if node.status == "pending" and not approval_required:
             registry.approve(node.node_id)
     if set(tokens) != {item["node_id"] for item in nodes_config}:
         raise ValueError("each provisioned node must have exactly one bearer token")
@@ -167,6 +170,51 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
                 for node in active_runtime[0].list_for_tenant(requester.tenant_id)
             ]
         }
+
+    @api.post("/v1/admin/nodes/{node_id}/approve")
+    def approve_node(
+        node_id: str,
+        authorization: str | None = Header(default=None),
+        x_hive_node_id: str | None = Header(default=None),
+    ):
+        active_runtime, requester = authenticate(x_hive_node_id or "", authorization)
+        if requester.role != "primary_admin":
+            raise HTTPException(status_code=403, detail="primary admin role required")
+        try:
+            target = active_runtime[0].get(node_id)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="node not found")
+        if target.tenant_id != requester.tenant_id:
+            raise HTTPException(status_code=404, detail="node not found")
+        if target.role != "secondary":
+            raise HTTPException(status_code=403, detail="primary admin role cannot be changed through node approval")
+        try:
+            updated = active_runtime[0].approve(node_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return {"node_id": updated.node_id, "role": updated.role, "status": updated.status,
+                "approved_at": updated.approved_at}
+
+    @api.post("/v1/admin/nodes/{node_id}/revoke")
+    def revoke_node(
+        node_id: str,
+        authorization: str | None = Header(default=None),
+        x_hive_node_id: str | None = Header(default=None),
+    ):
+        active_runtime, requester = authenticate(x_hive_node_id or "", authorization)
+        if requester.role != "primary_admin":
+            raise HTTPException(status_code=403, detail="primary admin role required")
+        try:
+            target = active_runtime[0].get(node_id)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="node not found")
+        if target.tenant_id != requester.tenant_id:
+            raise HTTPException(status_code=404, detail="node not found")
+        if target.role != "secondary":
+            raise HTTPException(status_code=403, detail="primary admin node cannot be revoked through this endpoint")
+        updated = active_runtime[0].revoke(node_id)
+        return {"node_id": updated.node_id, "role": updated.role, "status": updated.status,
+                "revoked_at": updated.revoked_at}
 
     return api
 
