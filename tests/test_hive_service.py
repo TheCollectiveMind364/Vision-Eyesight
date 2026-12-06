@@ -22,7 +22,11 @@ class HiveServiceTests(unittest.TestCase):
                 "/v1/messages",
                 "/v1/nodes/{node_id}/inbox",
                 "/v1/nodes/{node_id}/heartbeat",
+                "/v1/nodes/{node_id}/acks",
                 "/v1/admin/nodes",
+                "/v1/admin/transfer",
+                "/v1/admin/nodes/{node_id}/approve",
+                "/v1/admin/nodes/{node_id}/revoke",
             },
         )
 

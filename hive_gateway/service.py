@@ -11,9 +11,10 @@ import json
 import os
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 
+from .admin import transfer_primary_admin
 from .protocol_v1 import HiveProtocolV1Gateway, ProtocolError
 from .registry import Node, NodeRegistry
 
@@ -23,6 +24,11 @@ class MessageRequest(BaseModel):
     envelope: dict[str, Any]
 
 
+class AdminTransferRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_node_id: str
+
+
 def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], database: str):
     if not isinstance(nodes_config, list) or not isinstance(tokens, dict):
         raise ValueError("node configuration and token map must be JSON array/object values")
@@ -30,6 +36,11 @@ def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], d
     for item in nodes_config:
         if not isinstance(item, dict):
             raise ValueError("each node configuration must be an object")
+        approval_required = item.get("approval_required", False)
+        if not isinstance(approval_required, bool):
+            raise ValueError("approval_required must be a boolean")
+        if approval_required and item.get("role", "secondary") == "primary_admin":
+            raise ValueError("the primary admin must be provisioned active out-of-band")
         node = registry.register(
             item["node_id"],
             item["tenant_id"],
@@ -37,7 +48,8 @@ def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], d
             item["public_key_b64"],
             item.get("role", "secondary"),
         )
-        registry.approve(node.node_id)
+        if node.status == "pending" and not approval_required:
+            registry.approve(node.node_id)
     if set(tokens) != {item["node_id"] for item in nodes_config}:
         raise ValueError("each provisioned node must have exactly one bearer token")
     if any(not isinstance(token, str) or len(token) < 32 for token in tokens.values()):
@@ -56,7 +68,7 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
         except json.JSONDecodeError as exc:
             raise RuntimeError("Hive node configuration is invalid JSON") from exc
     node_tokens = node_tokens or {}
-    database = database or os.getenv("HIVE_DATABASE_PATH", "/tmp/hive-staging.sqlite3")
+    database = database or os.getenv("HIVE_DATABASE_URL") or os.getenv("HIVE_DATABASE_PATH", "/tmp/hive-staging.sqlite3")
     runtime = None
     runtime_error = None
     if nodes_config and node_tokens:
@@ -66,6 +78,8 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
             runtime_error = str(exc)
 
     api = FastAPI(title="The Collective Hive Staging", docs_url=None, redoc_url=None, openapi_url=None)
+    api.state.runtime_error = runtime_error  # Internal diagnostic for tests; never returned by API routes.
+    api.state.registry = runtime[0] if runtime is not None else None
 
     @api.get("/healthz", include_in_schema=False)
     def healthz():
@@ -107,13 +121,31 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
         return result
 
     @api.get("/v1/nodes/{node_id}/inbox")
-    def read_inbox(node_id: str, authorization: str | None = Header(default=None)):
+    def read_inbox(
+        node_id: str,
+        authorization: str | None = Header(default=None),
+        limit: int = Query(default=50, ge=1, le=100),
+        cursor: str | None = Query(default=None, max_length=512),
+    ):
         active_runtime, _ = authenticate(node_id, authorization)
         try:
-            messages = active_runtime[1].pending_for(node_id)
+            page = active_runtime[1].pending_page_for(node_id, limit=limit, cursor=cursor)
+        except ProtocolError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         except (ValueError, PermissionError) as exc:
             raise HTTPException(status_code=403, detail="node is not authorized") from exc
-        return {"node_id": node_id, "messages": messages}
+        return {"node_id": node_id, **page}
+
+    @api.post("/v1/nodes/{node_id}/acks")
+    def acknowledge_message(node_id: str, request: MessageRequest, authorization: str | None = Header(default=None)):
+        active_runtime, _ = authenticate(node_id, authorization)
+        ack = request.envelope
+        if ack.get("node_id") != node_id:
+            raise HTTPException(status_code=403, detail="acknowledgement node does not match authenticated node")
+        try:
+            return active_runtime[1].acknowledge(ack)
+        except ProtocolError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @api.post("/v1/nodes/{node_id}/heartbeat")
     def heartbeat(node_id: str, authorization: str | None = Header(default=None)):
@@ -148,6 +180,76 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
                 for node in active_runtime[0].list_for_tenant(requester.tenant_id)
             ]
         }
+
+    @api.post("/v1/admin/transfer")
+    def transfer_admin(
+        request: AdminTransferRequest,
+        authorization: str | None = Header(default=None),
+        x_hive_node_id: str | None = Header(default=None),
+    ):
+        active_runtime, requester = authenticate(x_hive_node_id or "", authorization)
+        if requester.role != "primary_admin":
+            raise HTTPException(status_code=403, detail="primary admin role required")
+        try:
+            previous, successor = transfer_primary_admin(
+                active_runtime[0], requester.node_id, request.target_node_id.strip()
+            )
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail="node not found") from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return {
+            "previous_admin": {"node_id": previous.node_id, "role": previous.role},
+            "new_admin": {"node_id": successor.node_id, "role": successor.role},
+            "status": "transferred",
+        }
+
+    @api.post("/v1/admin/nodes/{node_id}/approve")
+    def approve_node(
+        node_id: str,
+        authorization: str | None = Header(default=None),
+        x_hive_node_id: str | None = Header(default=None),
+    ):
+        active_runtime, requester = authenticate(x_hive_node_id or "", authorization)
+        if requester.role != "primary_admin":
+            raise HTTPException(status_code=403, detail="primary admin role required")
+        try:
+            target = active_runtime[0].get(node_id)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="node not found")
+        if target.tenant_id != requester.tenant_id:
+            raise HTTPException(status_code=404, detail="node not found")
+        if target.role != "secondary":
+            raise HTTPException(status_code=403, detail="primary admin role cannot be changed through node approval")
+        try:
+            updated = active_runtime[0].approve(node_id, actor=requester.node_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return {"node_id": updated.node_id, "role": updated.role, "status": updated.status,
+                "approved_at": updated.approved_at}
+
+    @api.post("/v1/admin/nodes/{node_id}/revoke")
+    def revoke_node(
+        node_id: str,
+        authorization: str | None = Header(default=None),
+        x_hive_node_id: str | None = Header(default=None),
+    ):
+        active_runtime, requester = authenticate(x_hive_node_id or "", authorization)
+        if requester.role != "primary_admin":
+            raise HTTPException(status_code=403, detail="primary admin role required")
+        try:
+            target = active_runtime[0].get(node_id)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="node not found")
+        if target.tenant_id != requester.tenant_id:
+            raise HTTPException(status_code=404, detail="node not found")
+        if target.role != "secondary":
+            raise HTTPException(status_code=403, detail="primary admin node cannot be revoked through this endpoint")
+        updated = active_runtime[0].revoke(node_id, actor=requester.node_id)
+        return {"node_id": updated.node_id, "role": updated.role, "status": updated.status,
+                "revoked_at": updated.revoked_at}
 
     return api
 

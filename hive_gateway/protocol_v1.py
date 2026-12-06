@@ -5,6 +5,7 @@ listener and is not a production service.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import sqlite3
@@ -152,6 +153,60 @@ class HiveProtocolV1Gateway:
             (recipient_node_id, recipient.tenant_id),
         ).fetchall()
         return [{"envelope": json.loads(row["envelope_json"]), "status": row["status"]} for row in rows]
+
+    def pending_page_for(
+        self,
+        recipient_node_id: str,
+        *,
+        limit: int = 50,
+        cursor: str | None = None,
+    ) -> dict[str, Any]:
+        """Return a bounded, keyset-paginated inbox page with an opaque cursor."""
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+            raise ProtocolError("inbox page size must be between 1 and 100")
+        recipient = self.registry.require_active(recipient_node_id)
+        after_received_at = ""
+        after_message_id = ""
+        if cursor is not None:
+            if not isinstance(cursor, str) or not cursor or len(cursor) > 512:
+                raise ProtocolError("invalid inbox cursor")
+            try:
+                padding = "=" * (-len(cursor) % 4)
+                decoded = base64.urlsafe_b64decode(cursor + padding)
+                position = json.loads(decoded.decode("utf-8"))
+                if (
+                    not isinstance(position, list)
+                    or len(position) != 2
+                    or not all(isinstance(value, str) and value for value in position)
+                ):
+                    raise ValueError
+                after_received_at, after_message_id = position
+            except (ValueError, TypeError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise ProtocolError("invalid inbox cursor") from exc
+
+        rows = self.db.execute(
+            """SELECT message_id,envelope_json,status,received_at
+               FROM hive_v1_messages
+               WHERE recipient=? AND tenant_id=? AND status='received'
+                 AND (received_at > ? OR (received_at = ? AND message_id > ?))
+               ORDER BY received_at,message_id LIMIT ?""",
+            (
+                recipient_node_id, recipient.tenant_id,
+                after_received_at, after_received_at, after_message_id, limit + 1,
+            ),
+        ).fetchall()
+        has_more = len(rows) > limit
+        page_rows = rows[:limit]
+        messages = [
+            {"envelope": json.loads(row["envelope_json"]), "status": row["status"]}
+            for row in page_rows
+        ]
+        next_cursor = None
+        if has_more and page_rows:
+            last = page_rows[-1]
+            raw = json.dumps([last["received_at"], last["message_id"]], separators=(",", ":")).encode("utf-8")
+            next_cursor = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+        return {"messages": messages, "next_cursor": next_cursor}
 
     def audit_events(self) -> list[dict[str, Any]]:
         return [dict(row) for row in self.db.execute("SELECT * FROM hive_v1_audit ORDER BY id").fetchall()]
