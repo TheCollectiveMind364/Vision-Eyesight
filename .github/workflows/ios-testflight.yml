@@ -27,7 +27,6 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
       APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-      APP_STORE_CONNECT_API_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_API_PRIVATE_KEY }}
       APP_IDENTIFIER: com.collectivemind.vision
     steps:
       - name: Check out source
@@ -47,9 +46,15 @@ jobs:
       - name: Prepare private App Store Connect API key
         id: auth
         shell: bash
+        env:
+          APP_STORE_CONNECT_API_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_API_PRIVATE_KEY }}
         run: |
           set -euo pipefail
           umask 077
+          if [ -z "$APP_STORE_CONNECT_API_PRIVATE_KEY" ]; then
+            echo "::error::Required GitHub Actions secret is missing: APP_STORE_CONNECT_API_PRIVATE_KEY"
+            exit 1
+          fi
           KEY_PATH="$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
           JSON_PATH="$RUNNER_TEMP/app-store-connect-api-key.json"
           printf '%s' "$APP_STORE_CONNECT_API_PRIVATE_KEY" > "$KEY_PATH"
