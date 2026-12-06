@@ -309,5 +309,30 @@ class HiveProtocolV1Tests(unittest.TestCase):
             gateway.close()
 
 
+    def test_database_missing_node_never_falls_back_to_stale_registry_cache(self):
+        with TemporaryDirectory() as directory:
+            database = Path(directory) / "authoritative-registry.sqlite3"
+            _, public_key = generate_keypair()
+            writer = NodeRegistry(database=database)
+            writer.register("deleted-node", "deleted-tenant", {"messages"}, public_key)
+            writer.approve("deleted-node")
+
+            reader = NodeRegistry(database=database)
+            cached = reader.require_active("deleted-node")
+            self.assertEqual(cached.status, "active")
+
+            writer.db.execute("DELETE FROM hive_v1_nodes WHERE node_id=?", ("deleted-node",))
+            writer.db.commit()
+
+            with self.assertRaisesRegex(ValueError, "unknown node"):
+                reader.get("deleted-node")
+            with self.assertRaisesRegex(ValueError, "unknown node"):
+                reader.require_active("deleted-node")
+            self.assertNotIn("deleted-node", reader._nodes)
+
+            reader.close()
+            writer.close()
+
+
 if __name__ == "__main__":
     unittest.main()
