@@ -23,6 +23,7 @@ class HiveServiceTests(unittest.TestCase):
                 "/v1/nodes/{node_id}/inbox",
                 "/v1/nodes/{node_id}/heartbeat",
                 "/v1/admin/nodes",
+                "/v1/admin/transfer",
             },
         )
 
