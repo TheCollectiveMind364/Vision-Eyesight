@@ -1,8 +1,10 @@
-"""Tests for the fail-closed Render staging entrypoint."""
+"""Tests for the fail-closed Render staging entrypoint and node administration."""
 import unittest
+
 from fastapi.testclient import TestClient
 
-from hive_gateway.service import app
+from hive_gateway.identity import generate_keypair
+from hive_gateway.service import app, create_app
 
 
 class HiveServiceTests(unittest.TestCase):
@@ -11,12 +13,120 @@ class HiveServiceTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok", "service": "collective-hive-staging"})
 
-    def test_health_and_transport_routes_are_exposed_without_admin_routes(self):
+    def test_expected_transport_and_admin_routes_are_exposed(self):
         paths = {route.path for route in app.routes}
-        self.assertEqual(paths, {"/healthz", "/v1/messages", "/v1/nodes/{node_id}/inbox"})
+        self.assertEqual(
+            paths,
+            {
+                "/healthz",
+                "/v1/messages",
+                "/v1/nodes/{node_id}/inbox",
+                "/v1/nodes/{node_id}/heartbeat",
+                "/v1/admin/nodes",
+            },
+        )
 
     def test_transport_fails_closed_without_provisioned_nodes(self):
         response = TestClient(app).post("/v1/messages", json={"envelope": {}})
+        self.assertEqual(response.status_code, 503)
+
+    def setUp(self):
+        admin_private, admin_public = generate_keypair()
+        secondary_private, secondary_public = generate_keypair()
+        self.admin_token = "A" * 48
+        self.secondary_token = "B" * 48
+        self.admin_private = admin_private
+        self.secondary_private = secondary_private
+        self.client = TestClient(
+            create_app(
+                nodes_config=[
+                    {
+                        "node_id": "iphone-primary",
+                        "tenant_id": "collective-test",
+                        "capabilities": ["messages", "node_status"],
+                        "public_key_b64": admin_public,
+                        "role": "primary_admin",
+                    },
+                    {
+                        "node_id": "android-secondary",
+                        "tenant_id": "collective-test",
+                        "capabilities": ["messages", "node_status"],
+                        "public_key_b64": secondary_public,
+                        "role": "secondary",
+                    },
+                ],
+                node_tokens={
+                    "iphone-primary": self.admin_token,
+                    "android-secondary": self.secondary_token,
+                },
+                database=":memory:",
+            )
+        )
+
+    def test_secondary_can_send_authenticated_heartbeat(self):
+        response = self.client.post(
+            "/v1/nodes/android-secondary/heartbeat",
+            headers={"Authorization": f"Bearer {self.secondary_token}"},
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["node_id"], "android-secondary")
+        self.assertEqual(body["role"], "secondary")
+        self.assertEqual(body["status"], "active")
+        self.assertTrue(body["last_seen_at"])
+
+    def test_primary_admin_can_list_only_sanitized_tenant_node_status(self):
+        self.client.post(
+            "/v1/nodes/android-secondary/heartbeat",
+            headers={"Authorization": f"Bearer {self.secondary_token}"},
+        )
+        response = self.client.get(
+            "/v1/admin/nodes",
+            headers={
+                "Authorization": f"Bearer {self.admin_token}",
+                "X-Hive-Node-ID": "iphone-primary",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        nodes = response.json()["nodes"]
+        self.assertEqual([node["node_id"] for node in nodes], ["android-secondary", "iphone-primary"])
+        secondary = nodes[0]
+        self.assertEqual(secondary["role"], "secondary")
+        self.assertTrue(secondary["last_seen_at"])
+        self.assertNotIn("public_key_b64", secondary)
+        self.assertNotIn("bearer_token", secondary)
+
+    def test_secondary_cannot_access_admin_node_list(self):
+        response = self.client.get(
+            "/v1/admin/nodes",
+            headers={
+                "Authorization": f"Bearer {self.secondary_token}",
+                "X-Hive-Node-ID": "android-secondary",
+            },
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_invalid_role_configuration_fails_closed(self):
+        _, public_key = generate_keypair()
+        invalid_client = TestClient(
+            create_app(
+                nodes_config=[
+                    {
+                        "node_id": "untrusted",
+                        "tenant_id": "collective-test",
+                        "capabilities": ["messages"],
+                        "public_key_b64": public_key,
+                        "role": "admin",
+                    }
+                ],
+                node_tokens={"untrusted": "C" * 48},
+                database=":memory:",
+            )
+        )
+        response = invalid_client.post(
+            "/v1/nodes/untrusted/heartbeat",
+            headers={"Authorization": f"Bearer {'C' * 48}"},
+        )
         self.assertEqual(response.status_code, 503)
 
 

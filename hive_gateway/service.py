@@ -1,8 +1,8 @@
 """Authenticated Hive v1 HTTP transport for isolated staging.
 
-Node public identities and per-node bearer tokens are provisioned out-of-band
-through environment variables. There are no public enrollment/admin endpoints.
-Private signing keys remain with nodes and are never accepted by this service.
+Node public identities, trusted roles, and per-node bearer tokens are provisioned
+out-of-band through environment variables. Clients cannot self-enroll or self-assign
+roles. Private signing keys remain with nodes and are never accepted by this service.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, ConfigDict
 
 from .protocol_v1 import HiveProtocolV1Gateway, ProtocolError
-from .registry import NodeRegistry
+from .registry import Node, NodeRegistry
 
 
 class MessageRequest(BaseModel):
@@ -28,8 +28,14 @@ def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], d
         raise ValueError("node configuration and token map must be JSON array/object values")
     registry = NodeRegistry()
     for item in nodes_config:
+        if not isinstance(item, dict):
+            raise ValueError("each node configuration must be an object")
         node = registry.register(
-            item["node_id"], item["tenant_id"], item["capabilities"], item["public_key_b64"]
+            item["node_id"],
+            item["tenant_id"],
+            item["capabilities"],
+            item["public_key_b64"],
+            item.get("role", "secondary"),
         )
         registry.approve(node.node_id)
     if set(tokens) != {item["node_id"] for item in nodes_config}:
@@ -40,7 +46,7 @@ def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], d
 
 
 def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI:
-    """Create an app; production config is loaded only from environment variables."""
+    """Create an app; production configuration is loaded only from environment variables."""
     if nodes_config is None:
         raw_nodes = os.getenv("HIVE_NODES_JSON", "")
         raw_tokens = os.getenv("HIVE_NODE_TOKENS_JSON", "")
@@ -73,7 +79,7 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
             raise HTTPException(status_code=503, detail=detail)
         return runtime
 
-    def authenticate(node_id: str, authorization: str | None):
+    def authenticate(node_id: str, authorization: str | None) -> tuple[Any, Node]:
         active_runtime = require_runtime()
         if not isinstance(node_id, str) or not node_id or len(node_id) > 128:
             raise HTTPException(status_code=401, detail="invalid node credentials")
@@ -84,16 +90,16 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
         if not expected or not hmac.compare_digest(supplied, expected):
             raise HTTPException(status_code=401, detail="invalid node credentials")
         try:
-            active_runtime[0].require_active(node_id)
+            node = active_runtime[0].require_active(node_id)
         except (ValueError, PermissionError):
             raise HTTPException(status_code=403, detail="node is not authorized")
-        return active_runtime
+        return active_runtime, node
 
     @api.post("/v1/messages")
     def submit_message(request: MessageRequest, authorization: str | None = Header(default=None)):
         envelope = request.envelope
         sender_id = envelope.get("sender_node_id", "")
-        active_runtime = authenticate(sender_id, authorization)
+        active_runtime, _ = authenticate(sender_id, authorization)
         try:
             result = active_runtime[1].receive(envelope)
         except ProtocolError as exc:
@@ -102,12 +108,46 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
 
     @api.get("/v1/nodes/{node_id}/inbox")
     def read_inbox(node_id: str, authorization: str | None = Header(default=None)):
-        active_runtime = authenticate(node_id, authorization)
+        active_runtime, _ = authenticate(node_id, authorization)
         try:
             messages = active_runtime[1].pending_for(node_id)
         except (ValueError, PermissionError) as exc:
             raise HTTPException(status_code=403, detail="node is not authorized") from exc
         return {"node_id": node_id, "messages": messages}
+
+    @api.post("/v1/nodes/{node_id}/heartbeat")
+    def heartbeat(node_id: str, authorization: str | None = Header(default=None)):
+        active_runtime, node = authenticate(node_id, authorization)
+        try:
+            updated = active_runtime[0].record_heartbeat(node.node_id)
+        except (ValueError, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail="node is not authorized") from exc
+        return {
+            "node_id": updated.node_id,
+            "role": updated.role,
+            "status": updated.status,
+            "last_seen_at": updated.last_seen_at,
+        }
+
+    @api.get("/v1/admin/nodes")
+    def list_nodes(authorization: str | None = Header(default=None), x_hive_node_id: str | None = Header(default=None)):
+        active_runtime, requester = authenticate(x_hive_node_id or "", authorization)
+        if requester.role != "primary_admin":
+            raise HTTPException(status_code=403, detail="primary admin role required")
+        return {
+            "nodes": [
+                {
+                    "node_id": node.node_id,
+                    "role": node.role,
+                    "status": node.status,
+                    "capabilities": sorted(node.capabilities),
+                    "key_fingerprint": node.key_fingerprint,
+                    "approved_at": node.approved_at,
+                    "last_seen_at": node.last_seen_at,
+                }
+                for node in active_runtime[0].list_for_tenant(requester.tenant_id)
+            ]
+        }
 
     return api
 
