@@ -164,6 +164,50 @@ class HiveProtocolV1Gateway:
             raise
         return {"message_id": message_id, "status": "received", "duplicate": "false"}
 
+    def pending_page_for(
+        self, recipient_node_id: str, *, limit: int = 50, cursor: str | None = None
+    ) -> dict[str, Any]:
+        """Return a bounded inbox page with an opaque stable continuation cursor."""
+        import base64
+
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+            raise ProtocolError("inbox limit must be between 1 and 100")
+        recipient = self.registry.require_active(recipient_node_id)
+        parameters: list[Any] = [recipient_node_id, recipient.tenant_id]
+        cursor_clause = ""
+        if cursor:
+            try:
+                decoded = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)).decode("utf-8")
+                received_at, message_id = decoded.split("\\0", 1)
+                if not received_at or not message_id:
+                    raise ValueError
+            except (ValueError, UnicodeDecodeError):
+                raise ProtocolError("inbox cursor is invalid")
+            cursor_clause = " AND (received_at > ? OR (received_at = ? AND message_id > ?))"
+            parameters.extend([received_at, received_at, message_id])
+        parameters.append(limit + 1)
+        rows = self.db.execute(
+            "SELECT message_id,envelope_json,status,received_at FROM hive_v1_messages "
+            "WHERE recipient=? AND tenant_id=? AND status='received'"
+            + cursor_clause
+            + " ORDER BY received_at,message_id LIMIT ?",
+            tuple(parameters),
+        ).fetchall()
+        has_more = len(rows) > limit
+        page = rows[:limit]
+        next_cursor = None
+        if has_more and page:
+            last = page[-1]
+            raw = (last["received_at"] + "\\0" + last["message_id"]).encode("utf-8")
+            next_cursor = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+        return {
+            "messages": [
+                {"envelope": json.loads(row["envelope_json"]), "status": row["status"]}
+                for row in page
+            ],
+            "next_cursor": next_cursor,
+        }
+
     def pending_for(self, recipient_node_id: str) -> list[dict[str, Any]]:
         recipient = self.registry.require_active(recipient_node_id)
         rows = self.db.execute(
