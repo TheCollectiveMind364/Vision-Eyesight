@@ -242,9 +242,12 @@ class HiveNodeCredentialStore(context: Context) {
 
     @Synchronized
     fun queuedSignedMessages(): List<JSONObject> {
-        val ivText = preferences.getString(KEY_OUTBOX_IV, null) ?: return emptyList()
+        val ivText = preferences.getString(KEY_OUTBOX_IV, null)
         val dataText = preferences.getString(KEY_OUTBOX_DATA, null)
-            ?: throw IllegalStateException("Encrypted Hive outbox is incomplete.")
+        if (ivText == null && dataText == null) return emptyList()
+        if (ivText == null || dataText == null) {
+            throw IllegalStateException("Encrypted Hive outbox is incomplete; refusing to discard pending messages.")
+        }
         return try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(
