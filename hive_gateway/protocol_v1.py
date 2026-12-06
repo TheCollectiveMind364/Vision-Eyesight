@@ -1,0 +1,160 @@
+"""Schema-conformant Hive v1 gateway simulator.
+
+This is a local, synthetic-data protocol implementation. It opens no network
+listener and is not a production service.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+from jsonschema import Draft202012Validator, FormatChecker
+
+from .identity import verify_envelope
+from .registry import NodeRegistry
+
+
+class ProtocolError(Exception):
+    """A v1 envelope failed schema, trust, or routing policy."""
+
+
+def canonical_json(value: Any) -> bytes:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def payload_digest(payload: dict[str, Any]) -> str:
+    return hashlib.sha256(canonical_json(payload)).hexdigest()
+
+
+def _utc_timestamp(value: str) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            raise ValueError
+        return parsed.astimezone(timezone.utc)
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise ProtocolError("timestamps must be timezone-aware ISO-8601 values") from exc
+
+
+class HiveProtocolV1Gateway:
+    """Validates the normative v1 schema and enforces local node policy."""
+
+    def __init__(
+        self,
+        registry: NodeRegistry,
+        database: str | Path = ":memory:",
+        *,
+        policy_revision: int = 1,
+        max_envelope_bytes: int = 64 * 1024,
+        max_clock_skew_seconds: int = 60,
+    ):
+        if policy_revision < 1 or max_envelope_bytes < 1024 or max_clock_skew_seconds < 0:
+            raise ValueError("invalid gateway limits")
+        self.registry = registry
+        self.policy_revision = policy_revision
+        self.max_envelope_bytes = max_envelope_bytes
+        self.max_clock_skew_seconds = max_clock_skew_seconds
+        schema_path = Path(__file__).resolve().parents[1] / "schemas" / "hive" / "message-envelope.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        self.validator = Draft202012Validator(schema, format_checker=FormatChecker())
+        self.db = sqlite3.connect(str(database), check_same_thread=False)
+        self.db.row_factory = sqlite3.Row
+        self.db.execute("""CREATE TABLE IF NOT EXISTS hive_v1_messages (
+            message_id TEXT PRIMARY KEY, content_hash TEXT NOT NULL,
+            sender TEXT NOT NULL, recipient TEXT NOT NULL, tenant_id TEXT NOT NULL,
+            status TEXT NOT NULL, envelope_json TEXT NOT NULL, received_at TEXT NOT NULL
+        )""")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS hive_v1_audit (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL,
+            message_id TEXT, actor TEXT, detail TEXT NOT NULL, at TEXT NOT NULL
+        )""")
+        self.db.commit()
+
+    def _audit(self, event: str, message_id: str, actor: str, detail: str) -> None:
+        self.db.execute(
+            "INSERT INTO hive_v1_audit(event,message_id,actor,detail,at) VALUES(?,?,?,?,?)",
+            (event, message_id, actor, detail, datetime.now(timezone.utc).isoformat()),
+        )
+        self.db.commit()
+
+    def receive(self, envelope: dict[str, Any]) -> dict[str, str]:
+        if not isinstance(envelope, dict):
+            raise ProtocolError("envelope must be a JSON object")
+        errors = sorted(self.validator.iter_errors(envelope), key=lambda e: list(e.path))
+        if errors:
+            raise ProtocolError("schema validation failed: " + errors[0].message)
+        encoded = canonical_json(envelope)
+        if len(encoded) > self.max_envelope_bytes:
+            raise ProtocolError("envelope exceeds configured size limit")
+
+        message_id = envelope["message_id"]
+        sender_id = envelope["sender_node_id"]
+        recipient_id = envelope["recipient_node_id"]
+        try:
+            sender = self.registry.require_active(sender_id)
+            recipient = self.registry.require_active(recipient_id)
+        except (ValueError, PermissionError) as exc:
+            self._audit("rejected", message_id, sender_id, str(exc))
+            raise ProtocolError(str(exc)) from exc
+
+        if not verify_envelope(envelope, sender.public_key_b64):
+            self._audit("rejected", message_id, sender_id, "invalid Ed25519 signature")
+            raise ProtocolError("sender signature verification failed")
+        if envelope["policy_revision"] != self.policy_revision:
+            raise ProtocolError("unsupported policy revision")
+        if sender.tenant_id != recipient.tenant_id:
+            self._audit("rejected", message_id, sender_id, "cross-tenant route denied")
+            raise ProtocolError("cross-tenant routing is denied")
+        scope = envelope["scope"]
+        if scope not in sender.capabilities or scope not in recipient.capabilities:
+            raise ProtocolError("sender or recipient is not authorized for requested scope")
+        if payload_digest(envelope["payload"]) != envelope["payload_sha256"].lower():
+            raise ProtocolError("payload hash verification failed")
+
+        now = datetime.now(timezone.utc)
+        created = _utc_timestamp(envelope["created_at"])
+        expires = _utc_timestamp(envelope["expires_at"])
+        if created > now + timedelta(seconds=self.max_clock_skew_seconds):
+            raise ProtocolError("message creation time is too far in the future")
+        if expires <= now or expires <= created:
+            raise ProtocolError("message is expired or has invalid time bounds")
+
+        content_hash = hashlib.sha256(encoded).hexdigest()
+        prior = self.db.execute(
+            "SELECT content_hash,status FROM hive_v1_messages WHERE message_id=?", (message_id,)
+        ).fetchone()
+        if prior:
+            if prior["content_hash"] != content_hash:
+                self._audit("rejected", message_id, sender_id, "message ID reused with different content")
+                raise ProtocolError("message ID replayed with different content")
+            return {"message_id": message_id, "status": prior["status"], "duplicate": "true"}
+
+        self.db.execute(
+            """INSERT INTO hive_v1_messages
+               (message_id,content_hash,sender,recipient,tenant_id,status,envelope_json,received_at)
+               VALUES(?,?,?,?,?,?,?,?)""",
+            (message_id, content_hash, sender_id, recipient_id, sender.tenant_id,
+             "received", encoded.decode("utf-8"), now.isoformat()),
+        )
+        self.db.commit()
+        self._audit("received", message_id, sender_id, "schema, signature, hash, scope, and tenant verified")
+        return {"message_id": message_id, "status": "received", "duplicate": "false"}
+
+    def pending_for(self, recipient_node_id: str) -> list[dict[str, Any]]:
+        recipient = self.registry.require_active(recipient_node_id)
+        rows = self.db.execute(
+            """SELECT envelope_json,status FROM hive_v1_messages
+               WHERE recipient=? AND tenant_id=? AND status='received' ORDER BY received_at""",
+            (recipient_node_id, recipient.tenant_id),
+        ).fetchall()
+        return [{"envelope": json.loads(row["envelope_json"]), "status": row["status"]} for row in rows]
+
+    def audit_events(self) -> list[dict[str, Any]]:
+        return [dict(row) for row in self.db.execute("SELECT * FROM hive_v1_audit ORDER BY id").fetchall()]
+
+    def close(self) -> None:
+        self.db.close()
