@@ -33,6 +33,8 @@ def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], d
         approval_required = item.get("approval_required", False)
         if not isinstance(approval_required, bool):
             raise ValueError("approval_required must be a boolean")
+        if approval_required and item.get("role", "secondary") == "primary_admin":
+            raise ValueError("the primary admin must be provisioned active out-of-band")
         node = registry.register(
             item["node_id"],
             item["tenant_id"],
