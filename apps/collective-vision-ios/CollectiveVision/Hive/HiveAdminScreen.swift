@@ -47,7 +47,7 @@ struct HiveAdminScreen: View {
                             }
                             .buttonStyle(.bordered)
                             .disabled(model.isBusy)
-                            Button("Clear this device's saved credentials", role: .destructive) {
+                            Button("Clear credentials and unsent messages", role: .destructive) {
                                 model.forgetCredentials()
                                 tokenDraft = ""
                             }
@@ -80,6 +80,11 @@ struct HiveAdminScreen: View {
                         Text(model.statusText)
                             .font(.subheadline)
                             .textSelection(.enabled)
+                        if model.queuedMessageCount > 0 {
+                            Text("ENCRYPTED OUTBOX • \\(model.queuedMessageCount) message(s) waiting to retry")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Color(red: 1.0, green: 0.78, blue: 0.28))
+                        }
                         if model.isBusy {
                             ProgressView("Contacting Hive…")
                         }
