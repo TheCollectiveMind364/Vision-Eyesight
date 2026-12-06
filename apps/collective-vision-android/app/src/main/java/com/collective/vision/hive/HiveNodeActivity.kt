@@ -35,6 +35,13 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
+private fun isRetryableHiveFailure(error: Throwable): Boolean {
+    if (error is java.io.IOException) return true
+    val statusCode = Regex("HTTP (\\d{3})").find(error.message.orEmpty())
+        ?.groupValues?.getOrNull(1)?.toIntOrNull() ?: return false
+    return statusCode == 408 || statusCode == 429 || statusCode >= 500
+}
+
 class HiveNodeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +55,9 @@ class HiveNodeActivity : ComponentActivity() {
             var token by remember { mutableStateOf("") }
             var recipientNodeId by remember { mutableStateOf("") }
             var messageBody by remember { mutableStateOf("") }
+            var queuedMessageCount by remember {
+                mutableStateOf(runCatching { store.queuedSignedMessages().size }.getOrDefault(0))
+            }
             var status by remember { mutableStateOf("This Android device has not checked in with Hive.") }
             var role by remember { mutableStateOf("Not connected") }
             var inboxMessages by remember { mutableStateOf<List<HiveInboxMessage>>(emptyList()) }
@@ -126,6 +136,7 @@ class HiveNodeActivity : ComponentActivity() {
                                                 inboxNextCursor = page.nextCursor
                                             },
                                             { signingPublicKey = it },
+                                            { queuedMessageCount = it },
                                         )
                                     } catch (error: Exception) {
                                         status = error.message ?: "Could not securely save Hive credentials."
@@ -157,6 +168,7 @@ class HiveNodeActivity : ComponentActivity() {
                                 onClick = {
                                     scope.launch {
                                         busy = true
+                                        var signedEnvelope: JSONObject? = null
                                         try {
                                             val credentials = store.load()
                                                 ?: throw IllegalStateException("No saved Hive credentials.")
@@ -169,11 +181,24 @@ class HiveNodeActivity : ComponentActivity() {
                                                 payloadSchema = "collective.message.text.v1",
                                                 data = JSONObject().put("body", body),
                                             )
+                                            signedEnvelope = envelope
                                             val response = client.submitMessage(credentials, envelope)
                                             messageBody = ""
+                                            queuedMessageCount = store.queuedSignedMessages().size
                                             status = "Message ${response.messageId} accepted by Hive as ${response.status}."
                                         } catch (error: Exception) {
-                                            status = error.message ?: "Could not send this Hive message."
+                                            val pending = signedEnvelope
+                                            if (pending != null && isRetryableHiveFailure(error)) {
+                                                try {
+                                                    store.enqueueSignedMessage(pending)
+                                                    queuedMessageCount = store.queuedSignedMessages().size
+                                                    status = "Network unavailable. Message saved in the encrypted outbox; it has NOT been delivered and will retry on the next check-in."
+                                                } catch (queueError: Exception) {
+                                                    status = queueError.message ?: "Could not safely persist the signed message."
+                                                }
+                                            } else {
+                                                status = error.message ?: "Could not send this Hive message."
+                                            }
                                         } finally {
                                             busy = false
                                         }
@@ -192,6 +217,7 @@ class HiveNodeActivity : ComponentActivity() {
                                             inboxNextCursor = page.nextCursor
                                         },
                                         { signingPublicKey = it },
+                                        { queuedMessageCount = it },
                                     )
                                 },
                                 enabled = !busy,
@@ -207,6 +233,7 @@ class HiveNodeActivity : ComponentActivity() {
                                     hasSavedCredentials = false
                                     inboxMessages = emptyList()
                                     inboxNextCursor = null
+                                    queuedMessageCount = 0
                                     signingPublicKey = ""
                                     role = "Not connected"
                                     status = "This Android device's saved Hive credentials were cleared."
@@ -221,6 +248,13 @@ class HiveNodeActivity : ComponentActivity() {
                         Text("NODE ROLE", style = MaterialTheme.typography.labelMedium)
                         Text(role, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                         Text(status, style = MaterialTheme.typography.bodyMedium)
+                        if (queuedMessageCount > 0) {
+                            Text(
+                                "ENCRYPTED OUTBOX • $queuedMessageCount message(s) waiting to retry",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                         if (signingPublicKey.isNotBlank()) {
                             Text("DEVICE ED25519 PUBLIC KEY", style = MaterialTheme.typography.labelMedium)
                             SelectionContainer {
@@ -364,6 +398,7 @@ class HiveNodeActivity : ComponentActivity() {
         setStatus: (String) -> Unit,
         setInbox: (HiveInboxResponse) -> Unit,
         setSigningPublicKey: (String) -> Unit,
+        setQueuedCount: (Int) -> Unit,
     ) {
         scope.launch {
             setBusy(true)
@@ -371,6 +406,15 @@ class HiveNodeActivity : ComponentActivity() {
                 val credentials = store.load()
                     ?: throw IllegalStateException("No saved Hive credentials. Save the provisioned credentials first.")
                 val response = client.heartbeat(credentials)
+                for (queued in store.queuedSignedMessages()) {
+                    try {
+                        client.submitMessage(credentials, queued)
+                        store.removeQueuedMessage(queued.getString("message_id"))
+                    } catch (_: Exception) {
+                        break
+                    }
+                }
+                setQueuedCount(store.queuedSignedMessages().size)
                 val inbox = client.inbox(credentials)
                 val signingIdentity = store.loadOrCreateSigningIdentity()
                 setRole(if (response.role == "primary_admin") "PRIMARY / ADMIN" else "SECONDARY")
