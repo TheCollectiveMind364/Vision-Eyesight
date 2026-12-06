@@ -309,6 +309,35 @@ class HiveProtocolV1Tests(unittest.TestCase):
             gateway.close()
 
 
+    def test_register_does_not_reuse_deleted_node_from_stale_cache(self):
+        with TemporaryDirectory() as directory:
+            database = Path(directory) / "deleted-registration.sqlite3"
+            _, public_key = generate_keypair()
+            writer = NodeRegistry(database=database)
+            original = writer.register(
+                "reused-node", "reused-tenant", {"messages"}, public_key
+            )
+            writer.approve("reused-node")
+
+            reader = NodeRegistry(database=database)
+            cached = reader.require_active("reused-node")
+            self.assertEqual(cached.status, "active")
+
+            writer.db.execute(
+                "DELETE FROM hive_v1_nodes WHERE node_id=?", ("reused-node",)
+            )
+            writer.db.commit()
+
+            replacement = reader.register(
+                "reused-node", "reused-tenant", {"messages"}, public_key
+            )
+            self.assertIsNot(replacement, cached)
+            self.assertEqual(replacement.status, "pending")
+            self.assertEqual(reader.get("reused-node").status, "pending")
+
+            reader.close()
+            writer.close()
+
     def test_database_missing_node_never_falls_back_to_stale_registry_cache(self):
         with TemporaryDirectory() as directory:
             database = Path(directory) / "authoritative-registry.sqlite3"
