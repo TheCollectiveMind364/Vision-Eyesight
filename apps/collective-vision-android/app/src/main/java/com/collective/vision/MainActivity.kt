@@ -170,6 +170,7 @@ class MainActivity : ComponentActivity() {
                     onCloseEyes = ::closeEyes,
                     onStopVision = ::pauseVision,
                     onOpenInventory = { startActivity(Intent(this, InventoryActivity::class.java)) },
+                    onOpenHiveNode = { startActivity(Intent(this, com.collective.vision.hive.HiveNodeActivity::class.java)) },
                 )
             }
         }
@@ -594,6 +595,7 @@ private fun CollectiveVisionScreen(
     onCloseEyes: () -> Unit,
     onStopVision: () -> Unit,
     onOpenInventory: () -> Unit,
+    onOpenHiveNode: () -> Unit,
 ) {
     val hasSession = sessionUiState != VisionSessionUiState.Disconnected
     val coreStatus = when {
@@ -904,6 +906,14 @@ private fun CollectiveVisionScreen(
                     shape = RoundedCornerShape(14.dp),
                 ) {
                     Text("OPEN INVENTORY  •  STOCK & APPROVALS", fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                }
+
+                OutlinedButton(
+                    onClick = onOpenHiveNode,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Text("HIVE NODE  •  CONNECTION STATUS", fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
                 }
 
                 // Feedback panel

@@ -13,14 +13,14 @@ enum HiveNodeRole: String, Decodable {
 }
 
 struct HiveHeartbeat: Decodable {
-    let nodeID: String
+    let nodeId: String
     let role: HiveNodeRole
     let status: String
     let lastSeenAt: String
 }
 
 struct HiveNodeStatus: Decodable, Identifiable {
-    let nodeID: String
+    let nodeId: String
     let role: HiveNodeRole
     let status: String
     let capabilities: [String]
@@ -28,7 +28,7 @@ struct HiveNodeStatus: Decodable, Identifiable {
     let approvedAt: String?
     let lastSeenAt: String?
 
-    var id: String { nodeID }
+    var id: String { nodeId }
 }
 
 private struct HiveAdminNodeResponse: Decodable {
@@ -116,7 +116,7 @@ struct HiveNodeClient {
     }
 
     func heartbeat(credentials: HiveNodeCredentials) async throws -> HiveHeartbeat {
-        let url = baseURL.appending(path: "v1/nodes/\(credentials.nodeID)/heartbeat")
+        let url = baseURL.appendingPathComponent("v1/nodes/\(credentials.nodeID)/heartbeat")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("Bearer \(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
@@ -124,7 +124,7 @@ struct HiveNodeClient {
     }
 
     func adminNodes(credentials: HiveNodeCredentials) async throws -> [HiveNodeStatus] {
-        let url = baseURL.appending(path: "v1/admin/nodes")
+        let url = baseURL.appendingPathComponent("v1/admin/nodes")
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.setValue("Bearer \(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
@@ -165,11 +165,15 @@ final class HiveNodeViewModel {
     init(store: HiveNodeCredentialStore = HiveNodeCredentialStore(), client: HiveNodeClient = HiveNodeClient()) {
         self.store = store
         self.client = client
-        if let saved = try? store.load(), let saved {
-            credentials = saved
-            nodeIDInput = saved.nodeID
-            hasSavedCredentials = true
-            statusText = "Credentials are saved on this iPhone. Check the Hive connection."
+        do {
+            if let saved = try store.load() {
+                credentials = saved
+                nodeIDInput = saved.nodeID
+                hasSavedCredentials = true
+                statusText = "Credentials are saved on this iPhone. Check the Hive connection."
+            }
+        } catch {
+            statusText = "Saved Hive credentials could not be read from Keychain."
         }
     }
 
