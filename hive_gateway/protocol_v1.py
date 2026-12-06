@@ -7,13 +7,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
+from .database import connect_database
 from .identity import verify_envelope
 from .registry import NodeRegistry
 
@@ -61,15 +61,15 @@ class HiveProtocolV1Gateway:
         schema_path = Path(__file__).resolve().parents[1] / "schemas" / "hive" / "message-envelope.schema.json"
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
         self.validator = Draft202012Validator(schema, format_checker=FormatChecker())
-        self.db = sqlite3.connect(str(database), check_same_thread=False)
-        self.db.row_factory = sqlite3.Row
+        self.db, self.is_postgres = connect_database(database)
         self.db.execute("""CREATE TABLE IF NOT EXISTS hive_v1_messages (
             message_id TEXT PRIMARY KEY, content_hash TEXT NOT NULL,
             sender TEXT NOT NULL, recipient TEXT NOT NULL, tenant_id TEXT NOT NULL,
             status TEXT NOT NULL, envelope_json TEXT NOT NULL, received_at TEXT NOT NULL
         )""")
-        self.db.execute("""CREATE TABLE IF NOT EXISTS hive_v1_audit (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL,
+        audit_id_type = "BIGSERIAL PRIMARY KEY" if self.is_postgres else "INTEGER PRIMARY KEY AUTOINCREMENT"
+        self.db.execute(f"""CREATE TABLE IF NOT EXISTS hive_v1_audit (
+            id {audit_id_type}, event TEXT NOT NULL,
             message_id TEXT, actor TEXT, detail TEXT NOT NULL, at TEXT NOT NULL
         )""")
         self.db.execute("""CREATE TABLE IF NOT EXISTS hive_v1_acks (
@@ -131,6 +131,8 @@ class HiveProtocolV1Gateway:
         content_hash = hashlib.sha256(encoded).hexdigest()
         self.db.execute("BEGIN IMMEDIATE")
         try:
+            if self.is_postgres:
+                self.db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (message_id,))
             prior = self.db.execute(
                 "SELECT content_hash,status FROM hive_v1_messages WHERE message_id=?", (message_id,)
             ).fetchone()
@@ -248,6 +250,9 @@ class HiveProtocolV1Gateway:
         timestamp = now.isoformat()
         self.db.execute("BEGIN IMMEDIATE")
         try:
+            if self.is_postgres:
+                for lock_key in sorted((ack["ack_id"], ack["message_id"])):
+                    self.db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (lock_key,))
             prior = self.db.execute(
                 "SELECT content_hash,status FROM hive_v1_acks WHERE ack_id=?", (ack["ack_id"],)
             ).fetchone()
