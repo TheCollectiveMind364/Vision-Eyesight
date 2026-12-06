@@ -1,6 +1,6 @@
 # Management approval and identity contract
 
-## Implemented in the Collective Vision mobile workstreams
+## Implemented in the unified Collective Vision mobile applications
 
 - Significant stock changes are held as pending requests; official on-hand quantity does not change until approval.
 - The threshold is configurable and triggers when either the absolute unit delta OR percentage variance is met. Initial defaults are 10 units OR 20%.
