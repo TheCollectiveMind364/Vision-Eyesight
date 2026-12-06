@@ -31,6 +31,39 @@ struct HiveNodeStatus: Decodable, Identifiable {
     var id: String { nodeId }
 }
 
+enum HiveJSONValue: Decodable, Equatable {
+    case object([String: HiveJSONValue])
+    case array([HiveJSONValue])
+    case string(String)
+    case number(Double)
+    case bool(Bool)
+    case null
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() { self = .null }
+        else if let value = try? container.decode(Bool.self) { self = .bool(value) }
+        else if let value = try? container.decode(Double.self) { self = .number(value) }
+        else if let value = try? container.decode(String.self) { self = .string(value) }
+        else if let value = try? container.decode([String: HiveJSONValue].self) { self = .object(value) }
+        else if let value = try? container.decode([HiveJSONValue].self) { self = .array(value) }
+        else { throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unsupported Hive JSON value") }
+    }
+}
+
+struct HiveInboxMessage: Decodable, Identifiable {
+    let envelope: [String: HiveJSONValue]
+    let status: String
+    var id: String {
+        if case .string(let value)? = envelope["message_id"] { return value }
+        return UUID().uuidString
+    }
+}
+
+private struct HiveInboxResponse: Decodable {
+    let nodeId: String
+    let messages: [HiveInboxMessage]
+}
 private struct HiveAdminNodeResponse: Decodable {
     let nodes: [HiveNodeStatus]
 }
@@ -121,6 +154,17 @@ struct HiveNodeClient {
         request.httpMethod = "POST"
         request.setValue("Bearer \(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
         return try await send(request, as: HiveHeartbeat.self)
+    }
+
+    func inbox(credentials: HiveNodeCredentials) async throws -> [HiveInboxMessage] {
+        let nodeID = credentials.nodeID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? credentials.nodeID
+        let url = baseURL.appendingPathComponent("v1/nodes/\(nodeID)/inbox")
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue("Bearer \(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
+        let response = try await send(request, as: HiveInboxResponse.self)
+        guard response.nodeId == credentials.nodeID else { throw HiveNodeClientError.invalidResponse }
+        return response.messages
     }
 
     func adminNodes(credentials: HiveNodeCredentials) async throws -> [HiveNodeStatus] {
