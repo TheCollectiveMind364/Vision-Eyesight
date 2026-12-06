@@ -282,6 +282,10 @@ class NodeRegistry:
                 ).fetchone()
                 if row is not None:
                     return self._cache_row(row)
+                # A configured database is authoritative. Never fall back to a
+                # stale in-memory identity if its durable registry row vanished.
+                self._nodes.pop(node_id, None)
+                raise ValueError("unknown node")
             try:
                 return self._nodes[node_id]
             except KeyError as exc:
