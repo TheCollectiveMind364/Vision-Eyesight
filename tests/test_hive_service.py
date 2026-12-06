@@ -1,5 +1,6 @@
 """Tests for the fail-closed Render staging entrypoint and node administration."""
 import unittest
+import sqlite3
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -189,6 +190,41 @@ class HiveServiceTests(unittest.TestCase):
             ],
         )
         self.assertTrue(all('"node_id": "audit-node"' in detail for _, _, detail in events[2:]))
+
+    def test_node_state_and_audit_event_roll_back_together(self):
+        _, public_key = generate_keypair()
+        with TemporaryDirectory() as directory:
+            database = Path(directory) / "atomic-audit.sqlite3"
+            registry = NodeRegistry(database=database)
+            registry.register(
+                "atomic-node",
+                "atomic-tenant",
+                ["messages"],
+                public_key,
+                "secondary",
+            )
+            registry.db.execute(
+                "CREATE TRIGGER reject_node_approval_audit "
+                "BEFORE INSERT ON hive_v1_audit "
+                "WHEN NEW.event='node_approved' "
+                "BEGIN SELECT RAISE(ABORT, 'simulated audit write failure'); END"
+            )
+            registry.db.commit()
+            with self.assertRaises(sqlite3.IntegrityError):
+                registry.approve("atomic-node", actor="atomic-admin")
+            registry.close()
+
+            reopened = NodeRegistry(database=database)
+            self.assertEqual(reopened.get("atomic-node").status, "pending")
+            reopened.db.execute("DROP TRIGGER reject_node_approval_audit")
+            reopened.db.commit()
+            approved = reopened.approve("atomic-node", actor="atomic-admin")
+            self.assertEqual(approved.status, "active")
+            audit = reopened.db.execute(
+                "SELECT event,actor FROM hive_v1_audit WHERE event='node_approved'"
+            ).fetchone()
+            self.assertEqual((audit["event"], audit["actor"]), ("node_approved", "atomic-admin"))
+            reopened.close()
 
     def test_primary_admin_must_be_bootstrapped_active_out_of_band(self):
         _, public_key = generate_keypair()
