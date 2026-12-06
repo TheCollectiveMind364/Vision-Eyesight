@@ -24,6 +24,25 @@ data class HiveInboxResponse(
     val messages: List<HiveInboxMessage>,
     val nextCursor: String?,
 )
+internal fun parseHiveInboxResponse(body: String, expectedNodeId: String): HiveInboxResponse {
+    val json = JSONObject(body)
+    val responseNodeId = json.getString("node_id")
+    require(responseNodeId == expectedNodeId) { "Hive inbox node identity mismatch." }
+    val messagesJson = json.getJSONArray("messages")
+    val messages = (0 until messagesJson.length()).map { index ->
+        val item = messagesJson.getJSONObject(index)
+        HiveInboxMessage(
+            envelope = item.getJSONObject("envelope"),
+            status = item.getString("status"),
+        )
+    }
+    return HiveInboxResponse(
+        nodeId = responseNodeId,
+        messages = messages,
+        nextCursor = json.optString("next_cursor").takeIf { it.isNotBlank() && it != "null" },
+    )
+}
+
 class HiveNodeClient(
     private val baseUrl: String = "https://collective-hive-staging.onrender.com",
 ) {
@@ -52,22 +71,7 @@ class HiveNodeClient(
                         ?.takeIf { it.isNotBlank() } ?: "Request was rejected."
                     throw IllegalStateException("Hive request failed (HTTP $code): $detail")
                 }
-                val json = JSONObject(body)
-                val responseNodeId = json.getString("node_id")
-                require(responseNodeId == credentials.nodeId) { "Hive inbox node identity mismatch." }
-                val messagesJson = json.getJSONArray("messages")
-                val messages = (0 until messagesJson.length()).map { index ->
-                    val item = messagesJson.getJSONObject(index)
-                    HiveInboxMessage(
-                        envelope = item.getJSONObject("envelope"),
-                        status = item.getString("status"),
-                    )
-                }
-                HiveInboxResponse(
-                    nodeId = responseNodeId,
-                    messages = messages,
-                    nextCursor = json.optString("next_cursor").takeIf { it.isNotBlank() && it != "null" },
-                )
+                parseHiveInboxResponse(body, credentials.nodeId)
             } finally {
                 connection.disconnect()
             }
