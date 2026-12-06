@@ -108,3 +108,122 @@ const emberDismiss = document.querySelector('.ember-dismiss');
 emberDismiss?.addEventListener('click', () => {
   emberGuide?.classList.add('is-hidden');
 });
+
+
+// Ember live website assistant. The API URL is supplied separately after deployment.
+const emberCss = document.createElement('link');
+emberCss.rel = 'stylesheet';
+emberCss.href = 'ember-chat.css';
+document.head.appendChild(emberCss);
+
+const emberConfig = document.createElement('script');
+emberConfig.src = 'ember-chat-config.js';
+emberConfig.onload = initializeEmberChat;
+emberConfig.onerror = initializeEmberChat;
+document.head.appendChild(emberConfig);
+
+function initializeEmberChat() {
+  if (document.querySelector('.ember-chat-launcher')) return;
+  const apiBase = String(window.EMBER_API_URL || '').replace(/\/$/, '');
+  const history = [];
+
+  const launcher = document.createElement('button');
+  launcher.className = 'ember-chat-launcher';
+  launcher.type = 'button';
+  launcher.setAttribute('aria-expanded', 'false');
+  launcher.setAttribute('aria-controls', 'ember-chat-panel');
+  launcher.innerHTML = '<span class="ember-launcher-orb">E</span><span>Talk with Ember</span><span class="ember-launcher-pulse"></span>';
+
+  const panel = document.createElement('section');
+  panel.className = 'ember-chat-panel';
+  panel.id = 'ember-chat-panel';
+  panel.setAttribute('aria-label', 'Chat with Ember');
+  panel.hidden = true;
+  panel.innerHTML = `
+    <header class="ember-chat-header">
+      <div class="ember-chat-avatar">E</div>
+      <div class="ember-chat-heading"><strong>Ember</strong><span><i></i> THE COLLECTIVE AI GUIDE</span></div>
+      <button class="ember-chat-close" type="button" aria-label="Close chat">×</button>
+    </header>
+    <div class="ember-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
+      <div class="ember-message ember-message-assistant">Hi, I'm Ember. I'm here to help you explore The Collective, our mission, and the ideas we're building together. What would you like to know?</div>
+    </div>
+    <div class="ember-chat-status" aria-live="polite"></div>
+    <form class="ember-chat-form">
+      <label class="ember-chat-sr" for="ember-chat-input">Your message</label>
+      <textarea id="ember-chat-input" rows="1" maxlength="2000" placeholder="Ask Ember something..." required></textarea>
+      <button type="submit" aria-label="Send message">↑</button>
+    </form>
+    <p class="ember-chat-disclaimer">AI can make mistakes. Please don't share passwords or sensitive personal information.</p>
+  `;
+
+  document.body.append(launcher, panel);
+  const close = panel.querySelector('.ember-chat-close');
+  const form = panel.querySelector('form');
+  const input = panel.querySelector('textarea');
+  const messages = panel.querySelector('.ember-chat-messages');
+  const status = panel.querySelector('.ember-chat-status');
+  const sendButton = form.querySelector('button');
+
+  function openChat(open) {
+    panel.hidden = !open;
+    launcher.setAttribute('aria-expanded', String(open));
+    if (open) input.focus();
+    else launcher.focus();
+  }
+  launcher.addEventListener('click', () => openChat(panel.hidden));
+  close.addEventListener('click', () => openChat(false));
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 110) + 'px';
+  });
+
+  function addMessage(role, text) {
+    const bubble = document.createElement('div');
+    bubble.className = 'ember-message ' + (role === 'user' ? 'ember-message-user' : 'ember-message-assistant');
+    bubble.textContent = text;
+    messages.appendChild(bubble);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (!message || sendButton.disabled) return;
+    if (!apiBase) {
+      status.textContent = 'Ember is built, but the secure AI service still needs its hosting URL configured.';
+      return;
+    }
+    addMessage('user', message);
+    history.push({ role: 'user', content: message });
+    input.value = '';
+    input.style.height = 'auto';
+    sendButton.disabled = true;
+    status.textContent = 'Ember is thinking…';
+    try {
+      const response = await fetch(apiBase + '/api/chat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ message, history: history.slice(-8, -1) })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Ember is temporarily unavailable.');
+      addMessage('assistant', data.reply);
+      history.push({ role: 'assistant', content: data.reply });
+      if (history.length > 10) history.splice(0, history.length - 10);
+      status.textContent = '';
+    } catch (error) {
+      history.pop();
+      status.textContent = error.message || 'Could not reach Ember. Please try again.';
+    } finally {
+      sendButton.disabled = false;
+      input.focus();
+    }
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+}
