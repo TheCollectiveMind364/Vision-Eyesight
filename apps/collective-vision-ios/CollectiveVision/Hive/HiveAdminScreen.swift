@@ -77,7 +77,7 @@ struct HiveAdminScreen: View {
                             ForEach(model.nodes) { node in
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
-                                        Text(node.nodeID).font(.headline)
+                                        Text(node.nodeId).font(.headline)
                                         Spacer()
                                         Text(node.role == .primaryAdmin ? "PRIMARY / ADMIN" : "SECONDARY")
                                             .font(.caption2.weight(.bold))
