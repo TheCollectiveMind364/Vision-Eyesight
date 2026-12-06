@@ -31,6 +31,8 @@ class HiveServiceTests(unittest.TestCase):
                 "/v1/nodes/{node_id}/heartbeat",
                 "/v1/nodes/{node_id}/acks",
                 "/v1/admin/nodes",
+                "/v1/admin/nodes/{node_id}/approve",
+                "/v1/admin/nodes/{node_id}/revoke",
             },
         )
 
@@ -70,6 +72,80 @@ class HiveServiceTests(unittest.TestCase):
                 database=":memory:",
             )
         )
+
+    def test_primary_admin_approves_and_revokes_pending_secondary_node(self):
+        admin_private, admin_public = generate_keypair()
+        secondary_private, secondary_public = generate_keypair()
+        tokens = {
+            "admin-approval": "A" * 48,
+            "pending-secondary": "S" * 48,
+        }
+        client = TestClient(create_app(
+            nodes_config=[
+                {
+                    "node_id": "admin-approval",
+                    "tenant_id": "approval-tenant",
+                    "capabilities": ["messages", "node_status"],
+                    "public_key_b64": admin_public,
+                    "role": "primary_admin",
+                },
+                {
+                    "node_id": "pending-secondary",
+                    "tenant_id": "approval-tenant",
+                    "capabilities": ["messages", "node_status"],
+                    "public_key_b64": secondary_public,
+                    "role": "secondary",
+                    "approval_required": True,
+                },
+            ],
+            node_tokens=tokens,
+            database=":memory:",
+        ))
+        admin_headers = {
+            "Authorization": f"Bearer {tokens['admin-approval']}",
+            "X-Hive-Node-ID": "admin-approval",
+        }
+        pending_heartbeat = client.post(
+            "/v1/nodes/pending-secondary/heartbeat",
+            headers={"Authorization": f"Bearer {tokens['pending-secondary']}"},
+        )
+        self.assertEqual(pending_heartbeat.status_code, 403)
+
+        approved = client.post("/v1/admin/nodes/pending-secondary/approve", headers=admin_headers)
+        self.assertEqual(approved.status_code, 200)
+        self.assertEqual(approved.json()["status"], "active")
+        self.assertTrue(approved.json()["approved_at"])
+
+        active_heartbeat = client.post(
+            "/v1/nodes/pending-secondary/heartbeat",
+            headers={"Authorization": f"Bearer {tokens['pending-secondary']}"},
+        )
+        self.assertEqual(active_heartbeat.status_code, 200)
+
+        revoked = client.post("/v1/admin/nodes/pending-secondary/revoke", headers=admin_headers)
+        self.assertEqual(revoked.status_code, 200)
+        self.assertEqual(revoked.json()["status"], "revoked")
+        revoked_heartbeat = client.post(
+            "/v1/nodes/pending-secondary/heartbeat",
+            headers={"Authorization": f"Bearer {tokens['pending-secondary']}"},
+        )
+        self.assertEqual(revoked_heartbeat.status_code, 403)
+
+    def test_secondary_cannot_approve_or_revoke_nodes(self):
+        secondary_headers = {
+            "Authorization": f"Bearer {self.secondary_token}",
+            "X-Hive-Node-ID": "android-secondary",
+        }
+        approve = self.client.post(
+            "/v1/admin/nodes/android-secondary/approve",
+            headers=secondary_headers,
+        )
+        revoke = self.client.post(
+            "/v1/admin/nodes/android-secondary/revoke",
+            headers=secondary_headers,
+        )
+        self.assertEqual(approve.status_code, 403)
+        self.assertEqual(revoke.status_code, 403)
 
     def test_signed_ack_route_requires_known_message(self):
         ack = sign_envelope({
