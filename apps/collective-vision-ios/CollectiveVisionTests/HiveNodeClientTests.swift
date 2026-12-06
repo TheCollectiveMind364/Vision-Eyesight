@@ -79,6 +79,23 @@ final class HiveNodeClientTests: XCTestCase {
         XCTAssertTrue(privateKey.publicKey.isValidSignature(pythonSignature, for: canonical))
     }
 
+    func testSignedMessagePayloadHashMatchesProtocolFixture() throws {
+        let payload: [String: Any] = [
+            "schema": "collective.message.text.v1",
+            "data": ["body": "hello"]
+        ]
+        let canonical = try JSONSerialization.data(
+            withJSONObject: payload,
+            options: [.sortedKeys, .withoutEscapingSlashes]
+        )
+        XCTAssertEqual(
+            String(data: canonical, encoding: .utf8),
+            """{"data":{"body":"hello"},"schema":"collective.message.text.v1"}"""
+        )
+        let digest = SHA256.hash(data: canonical).map { String(format: "%02x", $0) }.joined()
+        XCTAssertEqual(digest, "5a238e9404c6309387140d4ebf7914dc129d77982dd46366c130baca6557805e")
+    }
+
     func testInboxResponseDecodesContinuationCursor() throws {
         let payload = """
         {
