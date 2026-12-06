@@ -82,6 +82,15 @@ class HiveInboxResponseTest {
     }
 
     @Test
+    fun retryClassifierQueuesOnlyTransientFailures() {
+        assertTrue(isRetryableHiveFailure(java.io.IOException("network offline")))
+        assertTrue(isRetryableHiveFailure(IllegalStateException("Hive request failed (HTTP 503): unavailable")))
+        assertTrue(isRetryableHiveFailure(IllegalStateException("Hive request failed (HTTP 429): rate limited")))
+        assertFalse(isRetryableHiveFailure(IllegalStateException("Hive request failed (HTTP 422): invalid signature")))
+        assertFalse(isRetryableHiveFailure(IllegalStateException("Hive request failed (HTTP 401): invalid token")))
+    }
+
+    @Test
     fun canonicalMessagePayloadHashMatchesProtocolFixture() {
         val payload = org.json.JSONObject()
             .put("schema", "collective.message.text.v1")
