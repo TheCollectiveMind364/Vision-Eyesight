@@ -62,3 +62,8 @@ Bring all existing Collective application work into one coordinated product name
 ## Repository status addendum
 
 The dated branch and pull-request inventory is maintained in [Collective Vision repository integration status](collective_vision_repository_status_2026-12-05.md). It supplements the historical `docs/PROJECT_INDEX.md` snapshot without replacing it, records the open PR dependency stacks, and identifies the Android, iOS, and Hive overlap that must be reconciled before a combined integration build.
+
+
+## Data migration
+
+The detailed export/import safeguards are maintained in [Collective Vision data migration](collective_vision_data_migration.md). No production inventory export has been imported yet, and the mobile stores remain device-local until an approved shared destination is implemented.
