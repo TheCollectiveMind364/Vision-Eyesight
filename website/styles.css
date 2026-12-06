@@ -14,3 +14,25 @@
 .join-actions{position:relative;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
 .join-actions .button{margin-top:12px}
 @media(max-width:800px){.status-heading{grid-template-columns:1fr;gap:20px}.status-grid{grid-template-columns:1fr}.status-grid article{min-height:0}.join-actions{align-items:flex-start;flex-direction:column;gap:14px}}
+
+/* Ember website presence — isolated presentation; no app runtime dependency */
+.ember-guide{position:fixed;z-index:18;right:24px;bottom:22px;width:min(370px,calc(100vw - 32px));display:grid;grid-template-columns:86px 1fr;gap:15px;align-items:center;padding:12px 34px 12px 12px;background:rgba(15,19,23,.96);border:1px solid #dba64a66;box-shadow:0 16px 55px #0009,0 0 28px #dba64a12;backdrop-filter:blur(16px);border-radius:5px;transition:opacity .2s,transform .2s}
+.ember-guide.is-hidden{opacity:0;pointer-events:none;transform:translateY(12px)}
+.ember-guide-portrait{height:100px;overflow:hidden;background:#090b0e;border:1px solid #dba64a55;border-radius:3px}
+.ember-guide-portrait img{width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.ember-eyebrow{display:flex;align-items:center;gap:7px;color:var(--gold);font:600 8px var(--font);letter-spacing:1.5px}
+.ember-eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.ember-guide-copy strong{display:block;font:600 19px var(--display);margin:5px 0}
+.ember-guide-copy p{font-size:10px;line-height:1.55;color:#aab2b7;margin:0 0 7px}
+.ember-guide-copy a{font-size:10px;color:var(--gold2)}
+.ember-guide-copy a span{margin-left:5px}
+.ember-dismiss{position:absolute;right:9px;top:7px;border:0;background:transparent;color:#9aa2a7;font-size:19px;cursor:pointer}
+.ember-section{border-top:1px solid rgba(255,255,255,.07)}
+.ember-feature{display:grid;grid-template-columns:.85fr 1.15fr;gap:70px;align-items:center;margin-top:30px;padding:28px;background:linear-gradient(120deg,#151a1f,#0d1115);border:1px solid var(--line)}
+.ember-feature-art{height:420px;overflow:hidden;position:relative;background:radial-gradient(circle at 50% 36%,#b8752d35,transparent 58%),#080a0d;border:1px solid #dba64a35}
+.ember-feature-art img{width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+.ember-feature-copy h2{margin:20px 0;font-size:clamp(38px,4.2vw,54px)}
+.ember-feature-copy h2 em{color:var(--gold);font-style:normal}
+.ember-feature-copy p{font-size:13px;line-height:1.85;color:#a3abb1}
+@media(max-width:800px){.ember-guide{right:12px;bottom:12px;width:min(340px,calc(100vw - 24px));grid-template-columns:70px 1fr}.ember-guide-portrait{height:84px}.ember-feature{grid-template-columns:1fr;gap:25px;padding:18px}.ember-feature-art{height:340px;max-width:420px;width:100%;margin:auto}.ember-feature-copy{padding:0 5px}}
+@media(max-width:480px){.ember-feature-art{height:280px}.ember-guide-copy p{font-size:9px}}
