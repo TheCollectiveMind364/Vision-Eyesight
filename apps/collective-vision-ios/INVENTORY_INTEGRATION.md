@@ -15,6 +15,7 @@ The additional inventory implementation from the iOS prototype has been integrat
 ## Data and security boundaries
 
 - Inventory is stored locally in the app's Application Support directory.
+- A new installation starts with an empty inventory; no demo products are seeded into operational records.
 - Existing local JSON inventory format compatibility is retained.
 - Manager PIN verification uses the iOS Keychain with this-device-only accessibility.
 - Significant changes can require manager approval using both absolute and percentage thresholds.
