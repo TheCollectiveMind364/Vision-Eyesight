@@ -123,7 +123,10 @@ class HiveProtocolV1Tests(unittest.TestCase):
         first = self.gateway.acknowledge(acknowledgement)
         second = self.gateway.acknowledge(acknowledgement)
         self.assertEqual(first, {
-            "message_id": original["message_id"], "status": "processed", "duplicate": "false"
+            "ack_id": acknowledgement["message_id"],
+            "message_id": original["message_id"],
+            "status": "processed",
+            "duplicate": "false",
         })
         self.assertEqual(second["duplicate"], "true")
         self.assertEqual(self.gateway.pending_for("ios-demo"), [])
