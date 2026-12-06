@@ -22,6 +22,7 @@ class HiveTransportTests(unittest.TestCase):
             {"node_id": "node-beta", "tenant_id": "tenant-test", "capabilities": ["test.ping"], "public_key_b64": beta_public},
         ]
         self.client = TestClient(create_app(nodes_config=nodes, node_tokens=self.tokens, database=":memory:"))
+        self.assertIsNone(self.client.app.state.runtime_error, repr(self.client.app.state.runtime_error))
 
     def envelope(self):
         now = datetime.now(timezone.utc)
