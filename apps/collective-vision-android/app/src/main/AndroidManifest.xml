@@ -33,5 +33,6 @@
                 <data android:scheme="collectivevision" />
             </intent-filter>
         </activity>
+        <activity android:name=".InventoryActivity" android:exported="false" />
     </application>
 </manifest>
