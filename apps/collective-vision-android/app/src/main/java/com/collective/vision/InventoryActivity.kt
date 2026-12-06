@@ -1,0 +1,743 @@
+package com.collective.vision
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Spinner
+import android.widget.ArrayAdapter
+import android.widget.TextView
+import android.widget.Toast
+import com.collective.vision.inventory.AndroidInventoryStore
+import com.collective.vision.inventory.VendorScheduleStore
+import com.collective.vision.inventory.InventoryChangeRequest
+import com.collective.vision.inventory.InventoryOperation
+import com.collective.vision.inventory.InventoryProduct
+import com.collective.vision.inventory.InventoryResult
+import com.collective.vision.inventory.InventorySource
+import com.collective.vision.inventory.InventoryState
+import com.collective.vision.inventory.InventorySubmissionResult
+import com.collective.vision.inventory.ManagerApprovalMethod
+import com.collective.vision.inventory.ManagerPinVault
+import com.collective.vision.inventory.submitInventoryChange
+import com.collective.vision.inventory.decideInventoryApproval
+import com.collective.vision.inventory.confirmInventoryChange
+import com.collective.vision.inventory.setProductArchived
+import com.collective.vision.inventory.reverseInventoryMovement
+import com.collective.vision.inventory.validateProductUniqueness
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import java.util.UUID
+
+/**
+ * Initial phone-first inventory UI. This screen is separate from the glasses
+ * connection lifecycle. Barcode capture is user-initiated and delegated to Google Play services.
+ */
+class InventoryActivity : Activity() {
+    private lateinit var store: AndroidInventoryStore
+    private lateinit var vendorStore: VendorScheduleStore
+    private lateinit var managerPinVault: ManagerPinVault
+    private val vendorSchedules = mutableListOf<com.collective.vision.inventory.VendorDeliverySchedule>()
+    private var state = InventoryState()
+    private lateinit var root: LinearLayout
+    private lateinit var searchInput: EditText
+    private lateinit var productList: LinearLayout
+    private lateinit var countLabel: TextView
+    private var loadError: String? = null
+    private var showingArchived = false
+    private lateinit var archiveToggle: Button
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        store = AndroidInventoryStore(this)
+        managerPinVault = ManagerPinVault(this)
+        vendorStore = VendorScheduleStore(this)
+        try {
+            vendorSchedules.addAll(vendorStore.load())
+        } catch (error: Exception) {
+            toast(error.message ?: "Vendor deliveries could not be loaded safely.")
+        }
+        try {
+            state = store.load()
+        } catch (error: Exception) {
+            loadError = error.message ?: "Saved inventory could not be opened."
+        }
+        buildScreen()
+        renderProducts()
+    }
+
+    private fun buildScreen() {
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setBackgroundColor(0xFF101713.toInt())
+        }
+
+        val title = TextView(this).apply {
+            text = "COLLECTIVE VISION"
+            textSize = 22f
+            setTextColor(0xFFFFC857.toInt())
+        }
+        val subtitle = TextView(this).apply {
+            text = "HIVE INVENTORY  •  ON THIS DEVICE"
+            textSize = 12f
+            setTextColor(0xFFB8C8BD.toInt())
+            setPadding(0, dp(4), 0, dp(12))
+        }
+        countLabel = TextView(this).apply {
+            textSize = 13f
+            setTextColor(0xFFE1EAE4.toInt())
+            setPadding(0, 0, 0, dp(10))
+        }
+        searchInput = EditText(this).apply {
+            hint = "Search name, SKU, barcode, location"
+            setSingleLine(true)
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9BAAA0.toInt())
+            setBackgroundColor(0xFF26352D.toInt())
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = renderProducts()
+                override fun afterTextChanged(s: Editable?) = Unit
+            })
+        }
+        val scanButton = actionButton("SCAN BARCODE") { startBarcodeScan() }.apply { isEnabled = loadError == null }
+        val addButton = actionButton("＋  ADD PRODUCT") { showProductEditor(null) }.apply { isEnabled = loadError == null }
+        val historyButton = actionButton("VIEW STOCK HISTORY") { showHistory() }.apply { isEnabled = loadError == null }
+        val approvalsButton = actionButton("MANAGEMENT APPROVALS (${state.pendingApprovals.size})") { showPendingApprovals() }.apply { isEnabled = loadError == null }
+        val managerSetupButton = actionButton(if (managerPinVault.isEnrolled()) "MANAGER PIN ENROLLED" else "ENROLL MANAGER OFFLINE PIN") { showManagerPinSetup() }.apply { isEnabled = loadError == null && !managerPinVault.isEnrolled() }
+        val approvalPolicyButton = actionButton("APPROVAL THRESHOLDS") { showApprovalPolicy() }.apply { isEnabled = loadError == null }
+        val squareButton = actionButton("SQUARE POS  •  CONNECTION SETUP") { showSquareSetup() }.apply { isEnabled = loadError == null }
+        val vendorButton = actionButton("VENDOR DELIVERY SCHEDULE") { showVendorSchedule() }.apply { isEnabled = loadError == null }
+        archiveToggle = actionButton("SHOW ARCHIVED PRODUCTS") { showingArchived = !showingArchived; renderProducts() }
+        productList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        root.addView(title)
+        root.addView(subtitle)
+        root.addView(countLabel)
+        root.addView(searchInput, matchWidth())
+        root.addView(scanButton, matchWidth())
+        root.addView(addButton, matchWidth())
+        root.addView(historyButton, matchWidth())
+        root.addView(approvalsButton, matchWidth())
+        root.addView(managerSetupButton, matchWidth())
+        root.addView(approvalPolicyButton, matchWidth())
+        root.addView(squareButton, matchWidth())
+        root.addView(vendorButton, matchWidth())
+        root.addView(archiveToggle, matchWidth())
+        root.addView(sectionHeading("PRODUCTS"))
+        root.addView(productList, LinearLayout.LayoutParams(-1, -2))
+
+        val scroll = ScrollView(this).apply { addView(root) }
+        setContentView(scroll)
+    }
+
+    private fun renderProducts() {
+        if (!::productList.isInitialized) return
+        productList.removeAllViews()
+        val query = searchInput.text.toString().trim().lowercase()
+        val visible = state.products.filter { product ->
+            product.isArchived == showingArchived &&
+            listOf(product.name, product.sku, product.barcode.orEmpty(), product.location, product.description.orEmpty())
+                .any { it.lowercase().contains(query) }
+        }.sortedBy { it.name.lowercase() }
+
+        val lowStock = state.products.count { product ->
+            !product.isArchived && product.lowStockThreshold?.let { product.onHand <= it } == true
+        }
+        val activeCount = state.products.count { !it.isArchived }
+        val archivedCount = state.products.count { it.isArchived }
+        countLabel.text = "$activeCount active  •  $archivedCount archived  •  ${state.movements.size} movements  •  $lowStock low stock  •  ${state.pendingApprovals.size} awaiting approval"
+        archiveToggle.text = if (showingArchived) "SHOW ACTIVE PRODUCTS" else "SHOW ARCHIVED PRODUCTS"
+
+        loadError?.let {
+            productList.addView(messageCard("Inventory could not be loaded safely: $it"))
+            return
+        }
+        if (visible.isEmpty()) {
+            productList.addView(messageCard(if (query.isEmpty()) "No products yet. Add your first item." else "No products match that search."))
+            return
+        }
+        visible.forEach { product ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                setBackgroundColor(0xFF1C2922.toInt())
+            }
+            val name = TextView(this).apply {
+                text = product.name
+                textSize = 17f
+                setTextColor(0xFFFFFFFF.toInt())
+            }
+            val detail = TextView(this).apply {
+                text = "SKU ${product.sku}  •  ${product.location}" +
+                    (product.barcode?.let { "  •  $it" } ?: "")
+                textSize = 12f
+                setTextColor(0xFFB8C8BD.toInt())
+            }
+            val quantity = TextView(this).apply {
+                text = "ON HAND: ${product.onHand}" +
+                    (product.lowStockThreshold?.let { "  •  LOW STOCK AT $it" } ?: "")
+                textSize = 14f
+                setTextColor(if (product.lowStockThreshold != null && product.onHand <= product.lowStockThreshold) 0xFFFFC857.toInt() else 0xFF9EE0B1.toInt())
+                setPadding(0, dp(6), 0, dp(2))
+            }
+            val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            if (product.isArchived) {
+                actions.addView(actionButton("RESTORE") { confirmArchiveChange(product, false) }, LinearLayout.LayoutParams(-1, dp(44)))
+            } else {
+                actions.addView(actionButton("STOCK") { showStockEditor(product) }, LinearLayout.LayoutParams(0, dp(44), 1f))
+                actions.addView(actionButton("EDIT") { showProductEditor(product) }, LinearLayout.LayoutParams(0, dp(44), 1f))
+                actions.addView(actionButton("ARCHIVE") { confirmArchiveChange(product, true) }, LinearLayout.LayoutParams(0, dp(44), 1f))
+            }
+            card.addView(name)
+            card.addView(detail)
+            if (!product.description.isNullOrBlank()) {
+                card.addView(TextView(this).apply {
+                    text = product.description
+                    textSize = 13f
+                    setTextColor(0xFFD4DED7.toInt())
+                })
+            }
+            card.addView(quantity)
+            card.addView(actions)
+            val params = LinearLayout.LayoutParams(-1, -2)
+            params.bottomMargin = dp(10)
+            productList.addView(card, params)
+        }
+    }
+
+    private fun confirmArchiveChange(product: InventoryProduct, archived: Boolean) {
+        val action = if (archived) "Archive" else "Restore"
+        val explanation = if (archived) {
+            "This hides the product from active inventory. Its quantity and stock history will be retained."
+        } else {
+            "This returns the product to active inventory with its saved quantity and history."
+        }
+        AlertDialog.Builder(this)
+            .setTitle("$action ${product.name}?")
+            .setMessage(explanation)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton(action) { _, _ ->
+                val next = setProductArchived(state, product.id, archived).getOrElse {
+                    toast(it.message ?: "Could not update this product.")
+                    return@setPositiveButton
+                }
+                persist(next)
+            }
+            .show()
+    }
+
+    private fun showProductEditor(existing: InventoryProduct?, scannedBarcode: String? = null) {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), 0)
+        }
+        val name = field("Product name", existing?.name.orEmpty())
+        val sku = field("SKU", existing?.sku.orEmpty())
+        val barcode = field("Barcode (optional)", existing?.barcode ?: scannedBarcode.orEmpty())
+        val location = field("Location", existing?.location ?: "Unassigned")
+        val description = field("Description (optional)", existing?.description.orEmpty())
+        val threshold = field("Low-stock threshold (optional)", existing?.lowStockThreshold?.toString().orEmpty())
+        listOf(name, sku, barcode, location, description, threshold).forEach(form::addView)
+
+        AlertDialog.Builder(this)
+            .setTitle(if (existing == null) "Add product" else "Edit product")
+            .setView(form)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val candidate = try {
+                            InventoryProduct(
+                                id = existing?.id ?: UUID.randomUUID().toString(),
+                                name = name.text.toString().trim(),
+                                sku = sku.text.toString().trim(),
+                                barcode = barcode.text.toString().trim().ifEmpty { null },
+                                location = location.text.toString().trim(),
+                                description = description.text.toString().trim().ifEmpty { null },
+                                onHand = existing?.onHand ?: 0,
+                                lowStockThreshold = threshold.text.toString().trim().ifEmpty { null }?.toInt(),
+                            )
+                        } catch (error: Exception) {
+                            toast(error.message ?: "Check the product details.")
+                            return@setOnClickListener
+                        }
+                        val duplicate = validateProductUniqueness(state.products, candidate)
+                        if (duplicate != null) {
+                            toast(duplicate)
+                            return@setOnClickListener
+                        }
+                        val next = if (existing == null) {
+                            state.copy(products = state.products + candidate)
+                        } else {
+                            state.copy(products = state.products.map { if (it.id == candidate.id) candidate else it })
+                        }
+                        persist(next)
+                        dialog.dismiss()
+                    }
+                }
+            }
+    }
+
+    private fun showStockEditor(product: InventoryProduct) {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), 0)
+        }
+        val operation = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                listOf("Set on hand", "Receive stock", "Deduct stock"),
+            )
+        }
+        val quantity = field("Quantity", product.onHand.toString())
+        val reason = field("Reason (required)", "")
+        form.addView(TextView(this).apply {
+            text = "Current stock: ${product.onHand}"
+            setTextColor(0xFF202020.toInt())
+        })
+        form.addView(operation)
+        form.addView(quantity)
+        form.addView(reason)
+
+        AlertDialog.Builder(this)
+            .setTitle("Update ${product.name}")
+            .setView(form)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Review", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val qty = quantity.text.toString().trim().toIntOrNull()
+                        if (qty == null || qty < 0) {
+                            toast("Enter a valid non-negative quantity.")
+                            return@setOnClickListener
+                        }
+                        val reasonText = reason.text.toString().trim()
+                        if (reasonText.isEmpty()) {
+                            toast("Enter a reason for this stock change.")
+                            return@setOnClickListener
+                        }
+                        val selectedOperation = when (operation.selectedItemPosition) {
+                            1 -> InventoryOperation.RECEIVE
+                            2 -> InventoryOperation.DEDUCT
+                            else -> InventoryOperation.SET_ON_HAND
+                        }
+                        val request = try {
+                            InventoryChangeRequest(
+                                productId = product.id,
+                                operation = selectedOperation,
+                                quantity = qty,
+                                expectedCurrentQuantity = product.onHand,
+                                location = product.location,
+                                reason = reasonText,
+                            )
+                        } catch (error: Exception) {
+                            toast(error.message ?: "Check the quantity.")
+                            return@setOnClickListener
+                        }
+                        val preview = com.collective.vision.inventory.previewInventoryChange(state, request).getOrElse {
+                            toast(it.message ?: "Could not review this change.")
+                            return@setOnClickListener
+                        }
+                        AlertDialog.Builder(this)
+                            .setTitle("Confirm stock change")
+                            .setMessage(
+                                "Operation: ${preview.operation}\n" +
+                                    "Product: ${product.name}\n" +
+                                    "Before: ${preview.previousQuantity}\n" +
+                                    "After: ${preview.newQuantity}\n" +
+                                    "Change: ${if (preview.delta >= 0) "+" else ""}${preview.delta}\n" +
+                                    "Reason: ${preview.reason}",
+                            )
+                            .setNegativeButton("Go back", null)
+                            .setPositiveButton("Confirm") { _, _ ->
+                                val result = submitInventoryChange(
+                                    state = state, request = request, confirmed = true,
+                                    approvalId = UUID.randomUUID().toString(),
+                                    movementId = UUID.randomUUID().toString(),
+                                    actorId = "local-device-user", source = InventorySource.MANUAL,
+                                    occurredAtEpochMillis = System.currentTimeMillis(),
+                                )
+                                when (result) {
+                                    is InventorySubmissionResult.Applied -> persist(result.state)
+                                    is InventorySubmissionResult.Pending -> {
+                                        persist(result.state)
+                                        toast("Significant count held for management approval. Official stock is unchanged.")
+                                    }
+                                    is InventorySubmissionResult.Rejected -> toast(result.reason)
+                                }
+                            }
+                            .show()
+                        dialog.dismiss()
+                    }
+                }
+            }
+    }
+
+
+    /**
+     * Google Code Scanner delegates camera access to Google Play services.
+     * The app does not request CAMERA permission or receive image frames.
+     */
+    private fun startBarcodeScan() {
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(
+                Barcode.FORMAT_EAN_13,
+                Barcode.FORMAT_EAN_8,
+                Barcode.FORMAT_UPC_A,
+                Barcode.FORMAT_UPC_E,
+                Barcode.FORMAT_CODE_128,
+                Barcode.FORMAT_CODE_39,
+                Barcode.FORMAT_QR_CODE,
+            )
+            .enableAutoZoom()
+            .build()
+
+        GmsBarcodeScanning.getClient(this, options).startScan()
+            .addOnSuccessListener { barcode ->
+                val value = barcode.rawValue?.trim().orEmpty()
+                if (value.isEmpty()) {
+                    toast("The scanner returned an empty barcode.")
+                    return@addOnSuccessListener
+                }
+                val existing = state.products.firstOrNull { it.barcode.equals(value, ignoreCase = true) }
+                if (existing != null) {
+                    searchInput.setText(value)
+                    toast("Found ${existing.name}. Select it to update stock or details.")
+                } else {
+                    showProductEditor(null, value)
+                }
+            }
+            .addOnCanceledListener {
+                // Cancellation is a normal user choice; no state changes.
+            }
+            .addOnFailureListener { error ->
+                toast("Barcode scanner unavailable: ${error.localizedMessage ?: "check Google Play services and try again."}")
+            }
+    }
+
+    private fun showSquareSetup() {
+        AlertDialog.Builder(this)
+            .setTitle("Square POS integration")
+            .setMessage(
+                "Square catalog import is being prepared. The mobile app will use a secure backend for seller authorization, catalog downloads, and inventory sync. No Square credentials are stored on this phone, and no live connection is active yet."
+            )
+            .setPositiveButton("OK", null)
+            .show()
+    }
+
+    private fun showVendorSchedule() {
+        fun showDetails(schedule: com.collective.vision.inventory.VendorDeliverySchedule) {
+            val details = buildString {
+                append(schedule.vendorName)
+                append("\nExpected: ")
+                append(java.text.DateFormat.getDateInstance().format(java.util.Date(schedule.deliveryDateEpochMillis)))
+                schedule.deliveryWindow?.let { append("\nWindow: $it") }
+                schedule.referenceNumber?.let { append("\nPO / reference: $it") }
+                schedule.notes?.let { append("\n$it") }
+            }
+            val links = buildList {
+                schedule.trackingUrl?.let { add("Open tracking link" to it) }
+                schedule.vendorUrl?.let { add("Open vendor portal" to it) }
+            }
+            if (links.isEmpty()) {
+                AlertDialog.Builder(this).setTitle("Delivery details").setMessage(details)
+                    .setPositiveButton("Close", null).show()
+            } else {
+                AlertDialog.Builder(this).setTitle("Delivery details").setMessage(details)
+                    .setItems(links.map { it.first }.toTypedArray()) { _, index ->
+                        startActivity(android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(links[index].second)
+                        ))
+                    }
+                    .setPositiveButton("Close", null).show()
+            }
+        }
+
+        val entries = listOf("＋ Add delivery") + vendorSchedules.map { schedule ->
+            "${schedule.vendorName} • ${java.text.DateFormat.getDateInstance().format(java.util.Date(schedule.deliveryDateEpochMillis))}" +
+                (schedule.deliveryWindow?.let { " • $it" } ?: "")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Vendor delivery schedule")
+            .setItems(entries.toTypedArray()) { _, which ->
+                if (which > 0) {
+                    showDetails(vendorSchedules[which - 1])
+                } else {
+                    val form = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(18), dp(8), dp(18), 0)
+                    }
+                    val vendor = field("Vendor name", "")
+                    val date = field("Expected date (YYYY-MM-DD)", "")
+                    val window = field("Delivery window (e.g. 9 AM–12 PM)", "")
+                    val reference = field("PO / reference number", "")
+                    val tracking = field("Tracking URL (HTTPS)", "")
+                    val portal = field("Vendor portal URL (HTTPS)", "")
+                    val notes = field("Notes", "")
+                    listOf(vendor, date, window, reference, tracking, portal, notes).forEach(form::addView)
+                    AlertDialog.Builder(this)
+                        .setTitle("Add vendor delivery")
+                        .setView(form)
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Save") { _, _ ->
+                            try {
+                                val parsedDate = java.time.LocalDate.parse(date.text.toString().trim())
+                                val epoch = parsedDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                                val schedule = com.collective.vision.inventory.VendorDeliverySchedule(
+                                    id = UUID.randomUUID().toString(),
+                                    vendorName = vendor.text.toString().trim(),
+                                    deliveryDateEpochMillis = epoch,
+                                    deliveryWindow = window.text.toString().trim().ifEmpty { null },
+                                    referenceNumber = reference.text.toString().trim().ifEmpty { null },
+                                    notes = notes.text.toString().trim().ifEmpty { null },
+                                    trackingUrl = tracking.text.toString().trim().ifEmpty { null },
+                                    vendorUrl = portal.text.toString().trim().ifEmpty { null },
+                                )
+                                val updated = vendorSchedules + schedule
+                                vendorStore.save(updated)
+                                vendorSchedules.clear()
+                                vendorSchedules.addAll(updated)
+                                toast("Delivery saved on this device.")
+                            } catch (error: Exception) {
+                                toast(error.message ?: "Check the vendor details, date, and HTTPS links.")
+                            }
+                        }
+                        .show()
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+
+    private fun showApprovalPolicy() {
+        val absolute = field("Units requiring approval (default 10)", state.approvalPolicy.absoluteThreshold.toString()).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        }
+        val percent = field("Percent variance requiring approval (default 20)", state.approvalPolicy.percentThreshold.toString()).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        }
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0); addView(absolute); addView(percent) }
+        AlertDialog.Builder(this).setTitle("Management approval thresholds")
+            .setMessage("A change is held for approval when either threshold is met: absolute unit difference OR percentage of current stock.")
+            .setView(form).setNegativeButton("Cancel", null).setPositiveButton("Save", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val units = absolute.text.toString().toIntOrNull()
+                        val pct = percent.text.toString().toIntOrNull()
+                        if (units == null || units !in 1..100000 || pct == null || pct !in 1..1000) {
+                            toast("Enter units from 1–100000 and percent from 1–1000.")
+                            return@setOnClickListener
+                        }
+                        persist(state.copy(approvalPolicy = com.collective.vision.inventory.InventoryApprovalPolicy(units, pct)))
+                        dialog.dismiss()
+                    }
+                }
+            }.show()
+    }
+
+    private fun showManagerPinSetup() {
+        if (managerPinVault.isEnrolled()) { toast("A manager offline PIN is already enrolled on this device."); return }
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
+        val manager = field("Manager identifier (local label)", "")
+        val pin = field("Choose a 6+ digit manager PIN", "").apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD }
+        val confirm = field("Confirm manager PIN", "").apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD }
+        form.addView(manager); form.addView(pin); form.addView(confirm)
+        AlertDialog.Builder(this).setTitle("Enroll offline manager PIN")
+            .setMessage("The PIN is encrypted using Android Keystore and stored only on this device. Only an authorized manager should enroll it. The manager identifier is a local label, not a verified company account.")
+            .setView(form).setNegativeButton("Cancel", null).setPositiveButton("Enroll", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val first = pin.text.toString(); val second = confirm.text.toString()
+                        if (first != second) { toast("PIN entries do not match."); return@setOnClickListener }
+                        try { managerPinVault.enroll(manager.text.toString(), first.toCharArray()); toast("Offline manager PIN enrolled securely on this device."); dialog.dismiss(); buildScreen(); renderProducts() }
+                        catch (error: Exception) { toast(error.message ?: "Could not enroll manager PIN.") }
+                    }
+                }
+            }.show()
+    }
+
+    private fun showPendingApprovals() {
+        if (state.pendingApprovals.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("Management approvals")
+                .setMessage("No inventory changes are waiting for approval. Account-based approval will be enabled when secure organization sign-in is connected. Offline PIN approval is available after local manager enrollment.")
+                .setPositiveButton("Close", null).show(); return
+        }
+        val pending = state.pendingApprovals
+        val labels = pending.map { item ->
+            val name = state.products.firstOrNull { it.id == item.preview.productId }?.name ?: "Unknown product"
+            "$name  •  ${item.preview.previousQuantity} → ${item.preview.newQuantity}\nSubmitted by ${item.submittedBy}"
+        }
+        AlertDialog.Builder(this).setTitle("Pending management approvals")
+            .setItems(labels.toTypedArray()) { _, index -> showApprovalDecision(pending[index].id) }
+            .setNegativeButton("Close", null).show()
+    }
+
+    private fun showApprovalDecision(requestId: String) {
+        val pending = state.pendingApprovals.firstOrNull { it.id == requestId } ?: return
+        if (!managerPinVault.isEnrolled()) {
+            AlertDialog.Builder(this).setTitle("Manager verification required")
+                .setMessage("Enroll an offline manager PIN before approving or rejecting counts. Online account approval is not yet connected.")
+                .setPositiveButton("Enroll PIN") { _, _ -> showManagerPinSetup() }.setNegativeButton("Close", null).show(); return
+        }
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
+        val pin = field("Manager PIN", "").apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD }
+        val reason = field("Decision reason (required)", "")
+        val productName = state.products.firstOrNull { it.id == pending.preview.productId }?.name ?: "Product"
+        form.addView(TextView(this).apply { text = "$productName\n${pending.preview.previousQuantity} → ${pending.preview.newQuantity}\nSubmitted by: ${pending.submittedBy}\nReason: ${pending.request.reason}"; setTextColor(0xFF202020.toInt()) })
+        form.addView(pin); form.addView(reason)
+        AlertDialog.Builder(this).setTitle("Verify manager decision").setView(form)
+            .setNeutralButton("Reject", null).setNegativeButton("Cancel", null).setPositiveButton("Approve", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    fun decide(approved: Boolean) {
+                        val managerId = managerPinVault.verify(pin.text.toString().toCharArray())
+                        if (managerId == null) { toast("Manager PIN was not accepted, or the temporary lockout is active."); return }
+                        val result = decideInventoryApproval(state, requestId, managerId, ManagerApprovalMethod.OFFLINE_PIN, approved, reason.text.toString(), UUID.randomUUID().toString(), System.currentTimeMillis())
+                        when (result) {
+                            is InventorySubmissionResult.Applied -> { persist(result.state); dialog.dismiss() }
+                            is InventorySubmissionResult.Pending -> toast("Unexpected pending result.")
+                            is InventorySubmissionResult.Rejected -> toast(result.reason)
+                        }
+                    }
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { decide(true) }
+                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { decide(false) }
+                }
+            }.show()
+    }
+    private fun showHistory() {
+        if (state.movements.isEmpty()) {
+            toast("No stock movements yet.")
+            return
+        }
+        val movements = state.movements.asReversed().take(100)
+        val lines = movements.map { movement ->
+            val productName = state.products.firstOrNull { it.id == movement.productId }?.name ?: "Archived product"
+            "$productName  •  ${movement.operation}\n" +
+                "${movement.previousQuantity} → ${movement.newQuantity}  (${if (movement.delta >= 0) "+" else ""}${movement.delta})\n" +
+                "${movement.reason}  •  ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(movement.occurredAtEpochMillis))}"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Stock history — select a movement")
+            .setItems(lines.toTypedArray()) { _, index ->
+                val selected = movements[index]
+                val alreadyReversed = state.movements.any { it.reversalOfMovementId == selected.id }
+                val isReversal = selected.reversalOfMovementId != null
+                val productName = state.products.firstOrNull { it.id == selected.productId }?.name ?: "Archived product"
+                val details = "Product: $productName\nBefore: ${selected.previousQuantity}\nAfter: ${selected.newQuantity}\nReason: ${selected.reason}" +
+                    if (alreadyReversed || isReversal) "\n\nThis entry cannot be reversed again." else ""
+                val detailDialog = AlertDialog.Builder(this)
+                    .setTitle("Movement details")
+                    .setMessage(details)
+                    .setPositiveButton("Close", null)
+                if (!alreadyReversed && !isReversal) {
+                    detailDialog.setNeutralButton("REVERSE") { _, _ -> promptMovementReversal(selected.id) }
+                }
+                detailDialog.show()
+            }
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+    private fun promptMovementReversal(movementId: String) {
+        val reason = field("Reason for correction (required)", "")
+        AlertDialog.Builder(this)
+            .setTitle("Reverse stock movement?")
+            .setMessage("The original entry will remain in history. A separate compensating entry will be added only after you confirm.")
+            .setView(reason)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Review reversal", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val explanation = reason.text.toString().trim()
+                        if (explanation.isEmpty()) {
+                            toast("Enter a reason for the correction.")
+                            return@setOnClickListener
+                        }
+                        AlertDialog.Builder(this)
+                            .setTitle("Confirm reversal")
+                            .setMessage("Original movement: $movementId\nCorrection reason: $explanation\n\nThis will append a new stock movement and change the current quantity.")
+                            .setNegativeButton("Go back", null)
+                            .setPositiveButton("Confirm reversal") { _, _ ->
+                                when (val result = reverseInventoryMovement(
+                                    state = state,
+                                    movementId = movementId,
+                                    confirmed = true,
+                                    reversalMovementId = UUID.randomUUID().toString(),
+                                    actorId = "local-device-user",
+                                    reason = explanation,
+                                    occurredAtEpochMillis = System.currentTimeMillis(),
+                                )) {
+                                    is InventoryResult.Success -> persist(result.state)
+                                    is InventoryResult.Rejected -> toast(result.reason)
+                                }
+                            }
+                            .show()
+                        dialog.dismiss()
+                    }
+                }
+            }.show()
+    }
+
+    private fun persist(next: InventoryState) {
+        try {
+            store.save(next)
+            state = next
+            loadError = null
+            renderProducts()
+        } catch (error: Exception) {
+            toast(error.message ?: "Could not save inventory.")
+        }
+    }
+
+    private fun field(hintText: String, value: String): EditText = EditText(this).apply {
+        hint = hintText
+        setSingleLine(true)
+        setText(value)
+    }
+
+    private fun sectionHeading(label: String) = TextView(this).apply {
+        text = label
+        textSize = 12f
+        setTextColor(0xFFFFC857.toInt())
+        setPadding(0, dp(14), 0, dp(8))
+    }
+
+    private fun messageCard(message: String) = TextView(this).apply {
+        text = message
+        textSize = 14f
+        setTextColor(0xFFE1EAE4.toInt())
+        setPadding(dp(12), dp(18), dp(12), dp(18))
+    }
+
+    private fun actionButton(label: String, action: () -> Unit) = Button(this).apply {
+        text = label
+        textSize = 12f
+        setOnClickListener { action() }
+    }
+
+    private fun matchWidth() = LinearLayout.LayoutParams(-1, -2).apply {
+        bottomMargin = dp(8)
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+}
