@@ -61,18 +61,22 @@ jobs:
         working-directory: apps/collective-vision-android
         run: ./gradlew testDebugUnitTest assembleDebug
 
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
       - name: Run Meta DAT MockDevice integration test on an Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
           api-level: 36
           target: google_apis
           arch: x86_64
           disable-animations: true
+          emulator-boot-timeout: 900
           working-directory: apps/collective-vision-android
           script: ./gradlew connectedDebugAndroidTest
-
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         if: success()
