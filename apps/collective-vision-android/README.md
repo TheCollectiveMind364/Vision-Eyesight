@@ -33,6 +33,12 @@ The application ID is configured in Gradle; confirm it matches the app registrat
 
 The preview uses the SDK's default decoded YUV frame path (`compressVideo` is not enabled). The converter currently assumes tightly packed planar I420 (Y, U, V), validates that the buffer length is exactly `width * height * 3 / 2`, and rejects other lengths rather than displaying a potentially corrupted frame. The converter reuses its frame-sized byte/pixel scratch arrays, and the preview reuses its Android Bitmap while publishing a lightweight Compose image wrapper per frame. Meta's public Android guidance documents decoded YUV data but does not specify the plane layout or row/pixel strides. I420 layout, color, rotation, and performance remain unverified until checked against MockDevice and supported glasses; do not treat scratch-buffer reuse as validation of the pixel format.
 
+## Integrated inventory
+
+The same app includes an **Open Inventory** entry point. Inventory uses a dedicated local Activity with product search/edit, barcode scanning, explicit Set on hand / Receive / Deduct operations, manager approval thresholds, approval history, stock movement audit, reversible movements, and vendor delivery planning. A new installation starts with an empty inventory; no example stock is seeded. Data remains local to the device in this milestone.
+
+Square support is preview/planning only. Live OAuth, catalog synchronization, or stock write-back is not connected. See [inventory implementation status](INVENTORY_IMPLEMENTATION_STATUS.md), [manager approval contract](../../docs/manager-approval-auth-contract.md), and [Square backend contract](SQUARE_BACKEND_CONTRACT.md).
+
 ## Privacy boundary
 
 This milestone does not implement photo capture, video recording, microphone/audio, cloud upload, AI processing, or background capture. The preview is user-started and stopped when the app backgrounds. The manifest declares Android CAMERA permission to match Meta's official CameraAccess integration setup. It also declares INTERNET because Meta's official CameraAccess sample lists it among the permissions required by the DAT SDK; this app itself does not upload preview frames or add cloud processing. The app does not invoke the phone camera or request phone-camera access at runtime; camera authorization for the glasses is handled through the DAT permission flow in Meta AI. RECORD_AUDIO is not declared or requested.
