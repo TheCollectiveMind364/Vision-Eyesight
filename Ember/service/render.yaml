@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: ember-website-ai
+    runtime: node
+    rootDir: Ember/service
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: EMBER_MODEL
+        value: gpt-4.1-mini
+      - key: EMBER_ALLOWED_ORIGINS
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
