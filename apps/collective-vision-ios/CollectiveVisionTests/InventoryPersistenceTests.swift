@@ -4,6 +4,13 @@ import Testing
 
 @Suite("Offline inventory data")
 struct InventoryPersistenceTests {
+    @MainActor
+    @Test func newInventoryStartsEmpty() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let model = InventoryScreenModel(store: InventoryStore(fileURL: url))
+        #expect(model.products.isEmpty)
+    }
+
     @Test func productAndBarcodeSurviveCodableRoundTrip() throws {
         let product = InventoryProduct(
             name: "Sample item",
