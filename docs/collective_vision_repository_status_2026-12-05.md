@@ -39,3 +39,19 @@ The master index at `docs/PROJECT_INDEX.md` contains a historical maturity snaps
 - Review the website independently (#18).
 - Build a reviewed integration branch and run the combined workflows only after dependencies are coherent.
 - Keep all pull requests open for human review; contributors must not merge their own PRs.
+
+| Android frame-test rebase | [#28](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/28) | Corrected I420 chroma test, rebased on current Android DAT branch | Replacement for stale/diverged #14 branch; new CI result pending. |
+
+## Newly identified build issue and repair
+
+- The historical CI run for #14 failed one test: `I420FrameConverterTest.usesPlanarChromaInUThenVOrder`. The converter's BT.601 limited-range calculation produced the expected blue-dominant pixel `0xff4562ff`; the test had asserted `0xff4676e2`, which did not match the implementation's coefficients.
+- The assertion is corrected with an explanatory comment in #28. The repair was placed on a fresh branch based on the current #13 Android feature head because #14 had diverged from its base (3 commits ahead and 15 behind).
+- #28 is open and mergeable at the time of this update. Its CI result had not yet appeared when checked; do not mark this fix verified until the new Android workflow completes successfully.
+- Android PR #13 has a successful workflow on its current head. Android inventory PR #17 also has a successful workflow on its current head. These are separate checks; they do not validate a combined Android merge.
+
+## Confirmed overlapping source files
+
+- #13 and #17 both change 8 Android app/configuration files, including `MainActivity.kt`, the manifest, Gradle files, and app READMEs. They must be manually reconciled before one combined Android app branch is produced.
+- #19 and #20 both change 6 Hive contract/workflow/schema/test files. The protocol foundation and simulator must be reconciled rather than merged blindly.
+- #22 and #23 both change `tests/test_hive_delivery.py`; preserve the delivery tests from the dependent staging stack while reconciling.
+- #16 and #17 currently have no identical changed paths, but shared inventory behavior and persistence formats still require a domain-level comparison.
