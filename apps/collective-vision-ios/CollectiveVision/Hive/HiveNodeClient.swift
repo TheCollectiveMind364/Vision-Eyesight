@@ -78,6 +78,14 @@ private struct HiveAdminNodeResponse: Decodable {
     let nodes: [HiveNodeStatus]
 }
 
+struct HiveAdminNodeActionResponse: Decodable, Sendable {
+    let nodeId: String
+    let role: String
+    let status: String
+    let approvedAt: String?
+    let revokedAt: String?
+}
+
 enum HiveNodeClientError: LocalizedError {
     case invalidNodeID
     case invalidToken
@@ -416,6 +424,32 @@ struct HiveNodeClient {
         return try await send(request, as: HiveAcknowledgementResponse.self)
     }
 
+    func approveNode(
+        credentials: HiveNodeCredentials,
+        nodeID: String
+    ) async throws -> HiveAdminNodeActionResponse {
+        let safeNodeID = nodeID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? nodeID
+        let url = baseURL.appendingPathComponent("v1/admin/nodes/\\(safeNodeID)/approve")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \\(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
+        request.setValue(credentials.nodeID, forHTTPHeaderField: "X-Hive-Node-ID")
+        return try await send(request, as: HiveAdminNodeActionResponse.self)
+    }
+
+    func revokeNode(
+        credentials: HiveNodeCredentials,
+        nodeID: String
+    ) async throws -> HiveAdminNodeActionResponse {
+        let safeNodeID = nodeID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? nodeID
+        let url = baseURL.appendingPathComponent("v1/admin/nodes/\\(safeNodeID)/revoke")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \\(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
+        request.setValue(credentials.nodeID, forHTTPHeaderField: "X-Hive-Node-ID")
+        return try await send(request, as: HiveAdminNodeActionResponse.self)
+    }
+
     func adminNodes(credentials: HiveNodeCredentials) async throws -> [HiveNodeStatus] {
         let url = baseURL.appendingPathComponent("v1/admin/nodes")
         var request = URLRequest(url: url)
@@ -542,6 +576,40 @@ final class HiveNodeViewModel {
         } catch {
             statusText = error.localizedDescription
             nodes = []
+        }
+    }
+
+    func approveNode(nodeID: String) async {
+        guard let credentials, roleText == "PRIMARY / ADMIN" else {
+            statusText = "Only the primary admin can approve nodes."
+            return
+        }
+        guard !isBusy else { return }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            let result = try await client.approveNode(credentials: credentials, nodeID: nodeID)
+            nodes = try await client.adminNodes(credentials: credentials)
+            statusText = "Node \\(result.nodeId) approved and active."
+        } catch {
+            statusText = "Node approval failed: \\(error.localizedDescription)"
+        }
+    }
+
+    func revokeNode(nodeID: String) async {
+        guard let credentials, roleText == "PRIMARY / ADMIN" else {
+            statusText = "Only the primary admin can revoke nodes."
+            return
+        }
+        guard !isBusy else { return }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            let result = try await client.revokeNode(credentials: credentials, nodeID: nodeID)
+            nodes = try await client.adminNodes(credentials: credentials)
+            statusText = "Node \\(result.nodeId) revoked."
+        } catch {
+            statusText = "Node revocation failed: \\(error.localizedDescription)"
         }
     }
 
