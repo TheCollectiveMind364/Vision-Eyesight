@@ -98,6 +98,13 @@ struct InventoryReversalTests {
 
 @Suite("Management approval workflow")
 struct InventoryApprovalTests {
+    @MainActor
+    private func makeModel() -> InventoryScreenModel {
+        let product = InventoryProduct(name: "Test product", sku: "TEST-1", location: "A", quantity: 20)
+        let store = InventoryStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        return InventoryScreenModel(store: store, initialProducts: [product])
+    }
+
 
     @Test func approvalThresholdsUseAbsoluteOrPercentageAndCanBeCustomized() {
         let policy = InventoryApprovalPolicy(absoluteThreshold: 8, percentThreshold: 25)
@@ -108,7 +115,7 @@ struct InventoryApprovalTests {
 
     @Test func significantCountIsHeldUntilManagerApproval() async {
         await MainActor.run {
-            let model = InventoryScreenModel(store: InventoryStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
+            let model = makeModel()
             model.selectedProductID = model.products[0].id
             model.operation = .setOnHand
             model.enteredQuantity = "5"
@@ -130,7 +137,7 @@ struct InventoryApprovalTests {
 
     @Test func routineCountAppliesWithoutManagerApproval() async {
         await MainActor.run {
-            let model = InventoryScreenModel(store: InventoryStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
+            let model = makeModel()
             model.selectedProductID = model.products[0].id
             model.operation = .setOnHand
             model.enteredQuantity = "19"
@@ -145,7 +152,7 @@ struct InventoryApprovalTests {
 
     @Test func rejectedAndStaleApprovalsDoNotChangeOfficialCount() async {
         await MainActor.run {
-            let rejectedModel = InventoryScreenModel(store: InventoryStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
+            let rejectedModel = makeModel()
             rejectedModel.selectedProductID = rejectedModel.products[0].id
             rejectedModel.operation = .setOnHand
             rejectedModel.enteredQuantity = "5"
@@ -158,7 +165,7 @@ struct InventoryApprovalTests {
             #expect(rejectedModel.products[0].quantity == 20)
             #expect(rejectedModel.approvalHistory.last?.approved == false)
 
-            let staleModel = InventoryScreenModel(store: InventoryStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
+            let staleModel = makeModel()
             staleModel.selectedProductID = staleModel.products[0].id
             staleModel.operation = .setOnHand
             staleModel.enteredQuantity = "5"
@@ -187,7 +194,8 @@ struct ApprovalPersistenceSafetyTests {
         defer { try? FileManager.default.removeItem(at: blocker) }
 
         let store = InventoryStore(fileURL: blocker.appendingPathComponent("inventory.json"))
-        let model = InventoryScreenModel(store: store)
+        let initialProduct = InventoryProduct(name: "Test product", sku: "TEST-1", location: "A", quantity: 20)
+        let model = InventoryScreenModel(store: store, initialProducts: [initialProduct])
         let product = try #require(model.products.first)
         let change = InventoryChange(
             productID: product.id,
