@@ -74,7 +74,7 @@ The master index at `docs/PROJECT_INDEX.md` contains a historical maturity snaps
 ## Current verification snapshot
 
 - Hive umbrella PR #31: successful workflow on hardened head `145d0ca892e941ff3b536133d5aafd47944845fe`, including schema, gateway, authenticated transport, synthetic two-node, delivery, and health tests. Synthetic tests only.
-- Android PR #29: the I420 test was corrected to instantiate `I420FrameConverter` before calling `toArgb`. The previous integrated Android run found a stale `this@MainActivity` label left after the inventory screen was renamed to `InventoryActivity`. That reference is corrected on head `c38af3aa5d56880512f91a39722b5ddb4fafce75`; fresh CI is pending.
+- Android PR #29: the I420 test was corrected to instantiate `I420FrameConverter` before calling `toArgb`. The integrated Android checks found and corrected two issues: a stale `this@MainActivity` label after renaming the screen to `InventoryActivity`, and a missing Kotlin test runtime dependency for the copied inventory test suite. The latest head `8de37faa4ba079e0a23026d7f3570181cd5b6475` includes both fixes; fresh CI is pending.
 - iOS PR #30: the first integrated simulator run passed on head `ab333098afd28a71d3c110d08ef2654475c9a8e5`. Inventory was then changed to start empty rather than seed demo stock, and the README was updated; a fresh simulator workflow is running on head `c6d51b2e43048a30dc8be5ec1fc191d2b04a6694`; simulator parallel testing is disabled to avoid flaky duplicate-clone failures.
 - The existing iOS app at `apps/collective-vision-ios/` remains canonical. Inventory files from the separate prototype are incorporated into its filesystem-synchronized source group; PR #16 is closed as superseded and its branch remains in history.
 
