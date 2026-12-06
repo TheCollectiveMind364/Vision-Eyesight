@@ -165,6 +165,11 @@ class HiveProtocolV1Gateway:
         required = {"ack_id", "message_id", "node_id", "status", "created_at", "signature"}
         if set(ack) != required:
             raise ProtocolError("acknowledgement fields do not match the v1 contract")
+        for field in ("ack_id", "message_id", "node_id", "status", "created_at", "signature"):
+            if not isinstance(ack[field], str) or not ack[field] or len(ack[field]) > 4096:
+                raise ProtocolError(f"acknowledgement {field} must be a non-empty bounded string")
+        if len(ack["ack_id"]) > 128 or len(ack["message_id"]) > 128 or len(ack["node_id"]) > 128:
+            raise ProtocolError("acknowledgement identifiers exceed the v1 limits")
         if ack["status"] not in {"received", "processed", "rejected"}:
             raise ProtocolError("unsupported acknowledgement status")
         try:
