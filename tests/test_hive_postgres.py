@@ -29,8 +29,10 @@ class HivePostgresIntegrationTests(unittest.TestCase):
         self.gateway = HiveProtocolV1Gateway(self.registry, DATABASE_URL)
 
     def tearDown(self):
-        self.gateway.close()
-        self.registry.close()
+        if self.gateway is not None:
+            self.gateway.close()
+        if self.registry is not None:
+            self.registry.close()
 
     def make_message(self):
         now = datetime.now(timezone.utc)
@@ -65,7 +67,9 @@ class HivePostgresIntegrationTests(unittest.TestCase):
         ack = self.make_ack(message["message_id"])
         self.gateway.acknowledge(ack)
         self.gateway.close()
+        self.gateway = None
         self.registry.close()
+        self.registry = None
 
         restored_registry = NodeRegistry(database=DATABASE_URL)
         restored_gateway = HiveProtocolV1Gateway(restored_registry, DATABASE_URL)
