@@ -90,3 +90,13 @@ The current iOS app already present on `main` is therefore the canonical source 
 ## Cross-PR file overlap check
 
 The five main-targeted integration/review PRs (#18, #27, #29, #30, #31) currently have no identical changed file paths between any pair. They can be reviewed and merged independently without direct file-level conflicts; normal post-merge CI should still be run after the combined changes land.
+
+## Suggested human merge sequence
+
+1. #27 — establish the Collective Vision product identity and integration/data-migration documentation.
+2. #29 — merge the unified Android glasses + inventory app after its current-head CI passes.
+3. #30 — merge the existing iOS app with inventory and delivery after its current-head simulator CI passes.
+4. #31 — merge the complete Hive service stack after its current-head synthetic CI passes.
+5. #18 — merge the website and Pages workflow after review of the responsive page; deploy only through the approved main-branch workflow.
+
+The five PRs currently have no changed-file path overlap. Re-run the repository's combined workflows after all merges. Do not treat successful CI as physical device, live POS, production database, or real-node acceptance.
