@@ -16,7 +16,7 @@ final class HiveNodeClientTests: XCTestCase {
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let heartbeat = try decoder.decode(HiveHeartbeat.self, from: Data(payload.utf8))
 
-        XCTAssertEqual(heartbeat.nodeID, "iphone-primary")
+        XCTAssertEqual(heartbeat.nodeId, "iphone-primary")
         XCTAssertEqual(heartbeat.role, .primaryAdmin)
         XCTAssertEqual(heartbeat.status, "active")
         XCTAssertEqual(heartbeat.lastSeenAt, "2026-12-06T02:00:00+00:00")
