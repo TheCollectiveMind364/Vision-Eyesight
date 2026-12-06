@@ -1,16 +1,18 @@
 # Ember service and data boundaries
 
-## Phase 1 — isolated foundation
+## Website assistant — isolated service
 
-Ember has its own folder, specifications, approved public knowledge, and future service boundary. No application integration is enabled.
+The website assistant is implemented as a dedicated Node.js service under `Ember/service/`. It serves only the public website chat endpoint and loads reviewed public knowledge from `Ember/knowledge/`.
 
-## Phase 2 — website assistant (future)
+- Provider credentials remain server-side.
+- The website receives only the public service URL.
+- Requests are bounded by message size, history length, origin allowlist, and an in-memory rate limit.
+- Visitor conversations are not persisted by Ember; the browser keeps short-lived context in memory and provider requests set `store: false`.
+- Deployment is separate from GitHub Pages and from all mobile application services.
 
-If a live website conversation feature is approved, it should call a dedicated Ember backend. Provider credentials stay server-side. The browser receives only a narrowly scoped public endpoint. Add rate limits, abuse protection, logging minimization, and a clear privacy notice before launch.
+## App integration — not authorized
 
-## Phase 3 — app integration (not authorized by this change)
-
-Mobile integration is out of scope. Do not add Ember SDKs, endpoints, permissions, database tables, build dependencies, or app-side code now.
+Mobile integration is out of scope. Do not add Ember SDKs, endpoints, permissions, database tables, build dependencies, or app-side code.
 
 Any later app integration must be separately planned and approved, with explicit data contracts and access scopes. Default to no access to app data.
 
@@ -21,9 +23,9 @@ Any later app integration must be separately planned and approved, with explicit
 - Do not point Ember at existing app databases.
 - Do not reuse app credentials or secrets.
 - Do not commit secrets, personal data, conversation exports, or production logs.
-- Define consent, retention, deletion, encryption, and access controls before storing visitor conversations.
+- Define consent, retention, deletion, encryption, and access controls before adding any persistent visitor storage.
 - Keep development, staging, and production resources separate.
 
 ## Deployment
 
-No AI provider, model endpoint, vector database, analytics service, or external data connector is configured by this repository scaffold.
+The backend is designed for a separate Render web service with root directory `Ember/service`. It requires `OPENAI_API_KEY` and an exact `EMBER_ALLOWED_ORIGINS` allowlist in the hosting environment. No model provider key or visitor-data store is committed to the repository.
