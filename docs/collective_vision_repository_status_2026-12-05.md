@@ -77,3 +77,12 @@ The master index at `docs/PROJECT_INDEX.md` contains a historical maturity snaps
 - Android PR #29: the I420 test was corrected to instantiate `I420FrameConverter` before calling `toArgb`. The previous integrated Android run found a stale `this@MainActivity` label left after the inventory screen was renamed to `InventoryActivity`. That reference is corrected on head `c38af3aa5d56880512f91a39722b5ddb4fafce75`; fresh CI is pending.
 - iOS PR #30: the first integrated simulator run passed on head `ab333098afd28a71d3c110d08ef2654475c9a8e5`. Inventory was then changed to start empty rather than seed demo stock, and the README was updated; a fresh simulator workflow is running on head `c6d51b2e43048a30dc8be5ec1fc191d2b04a6694`; simulator parallel testing is disabled to avoid flaky duplicate-clone failures.
 - The existing iOS app at `apps/collective-vision-ios/` remains canonical. Inventory files from the separate prototype are incorporated into its filesystem-synchronized source group; PR #16 is closed as superseded and its branch remains in history.
+
+## Contributor branch reconciliation
+
+The reviewed Claude/Grok branches are behind the current `main` branch and contain no unique commits ahead of `main` at the time of comparison:
+- `ai/claude/ios-collective-vision`: 0 ahead / 21 behind.
+- `ai/claude/food-operator-alignment`: 0 ahead / 18 behind.
+- `ai/grok/food-operator-vision`: 0 ahead / 9 behind.
+
+The current iOS app already present on `main` is therefore the canonical source to preserve and extend. No separate newer Claude iOS commit was found that needs to be cherry-picked.
