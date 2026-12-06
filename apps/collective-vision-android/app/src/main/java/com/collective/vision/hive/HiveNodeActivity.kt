@@ -241,7 +241,7 @@ class HiveNodeActivity : ComponentActivity() {
                                 enabled = !busy,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text("CLEAR SAVED CREDENTIALS")
+                                Text("CLEAR CREDENTIALS & UNSENT MESSAGES")
                             }
                         }
                         Spacer(Modifier.height(4.dp))
