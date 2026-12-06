@@ -59,6 +59,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("com.meta.wearable:mwdat-core:1.1.0")
     implementation("com.meta.wearable:mwdat-camera:1.1.0")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.79")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
     testImplementation(kotlin("test"))
