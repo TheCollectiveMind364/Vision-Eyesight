@@ -1,9 +1,20 @@
 # Collective Vision — First-Screen UI and Interaction Specification
 
-**Status:** Owner-approved button labels and high-level behavior; implementation not yet started.
+**Status:** Owner-approved behavior; Compose screen and Meta Wearables DAT registration/session/camera-stream integration are implemented on the feature branch. The committed Gradle 8.13 wrapper and wrapper-based CI are verified: workflow run #40 passed on current PR head `467367eb82c510f10c3a46ac2f933eeeec332131`. Device/runtime verification remains pending.
 **App display name:** Collective Vision
 **Product identity:** Powered by The Hive
-**Proposed package ID:** `com.collective.vision` (not yet checked for availability or registered)
+**Android application ID:** `com.collective.vision` (configured in Gradle; Meta Developer Center registration match still requires confirmation)
+
+## Visual identity — Hive Mind command interface
+
+The Android experience uses a unified Hive Mind visual language across the main screen, launcher icon, and Android system chrome:
+
+- Near-black graphite foundation with low-contrast honeycomb geometry.
+- Amber/gold hexagonal Hive core as the primary brand mark.
+- Compact network telemetry for glasses count, session state, and camera state.
+- Dedicated Vision Feed panel with explicit LIVE/STANDBY state.
+- High-contrast Open Eyes and Start Vision actions, with STOP VISION fixed outside the scrolling content and always visible.
+- Clear privacy statement; visual styling must never imply that the camera is active unless the DAT stream state confirms it.
 
 ## 1. Purpose of the first screen
 
@@ -15,6 +26,7 @@ Provide a clear, user-controlled path from disconnected, to an authorized device
 - **Start Vision** — start the live camera preview only after a valid device connection and active authorized session.
 - **Pause Vision** — stop incoming preview frames while retaining the device connection/session where the SDK permits. The UI must report the actual resulting state.
 - **Close Eyes** — stop preview if active, end the session, and disconnect using safe ordered teardown. Do not show Disconnected until the adapter confirms teardown/disconnection.
+- **STOP VISION** — persistent, always-visible stop control; enabled only while preview is confirmed active.
 
 These labels were accepted by the owner in the December 1, 2026 conversation.
 
@@ -67,7 +79,7 @@ Do not expose tokens, internal stack traces, personal data, or raw SDK diagnosti
 
 ## 7. Implementation boundary and handoff
 
-This is a UI/behavior specification, not a working screen or APK. The repository still needs a complete Android Gradle project, manifest, UI implementation, Meta DAT adapter, build configuration, and tests. Robbie's workstation/build and Meta glasses work remain separate dependencies. A mock-device test and a physical-glasses test must be reported separately.
+The Gradle project, Compose screen, Meta DAT 1.1.0 registration/session/camera flow, decoded YUV preview path, and checksum-pinned Gradle 8.13 wrapper are present on the feature branch. Workflow run #44 passed on commit `bb0946d25ec9ca1bef7b6598b4706cc26e8b61de` and uploaded a debug APK. Later commits require their own successful workflow. MockDevice and physical-glasses validation remain outstanding. Preview conversion assumes planar YUV 4:2:0 and must be checked against real frames.
 
 ## 8. Acceptance checks for the first screen
 
@@ -77,5 +89,6 @@ This is a UI/behavior specification, not a working screen or APK. The repository
 - [ ] Preview-active state is visibly and accessibly indicated.
 - [ ] Pause Vision stops frame delivery and leaves connection state truthful.
 - [ ] Close Eyes performs safe ordered teardown.
+- [ ] STOP VISION is always visible and only actionable for a confirmed active preview.
 - [ ] Errors never display a false Connected, Preview active, or Disconnected state.
 - [ ] No unapproved recording, audio, upload, or AI processing is present.

@@ -1,78 +1,99 @@
-# Collective Vision — Android source scaffold
+# Collective Vision — Android app
 
-**Status:** Initial Kotlin session-state source scaffold; not a complete or build-verified Android application.
+**Status:** The Android app and Meta Wearables Device Access Toolkit (DAT) 1.1.0 integration are implemented on `feature/collective-vision-android-foundation`. The committed Gradle 8.13 wrapper is used by CI. Workflow run #60 passed on exact PR head `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff297` and uploaded the matching debug APK. The owner reports that this APK downloaded, installed, and is working on the Android phone. This is the current known-good phone-install baseline. MockDevice and physical-glasses validation remain outstanding.
 
-## Target and first milestone
+## First milestone
 
-- Initial hardware: Ray-Ban Meta Gen 2.
-- Phone bridge: Android.
-- First acceptance milestone: connect glasses and show the live camera preview in the Android app.
-- Official integration source: Meta's CameraAccess sample, pinned for review to commit `73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4`.
+Connect compatible Ray-Ban Meta glasses through Meta's supported DAT flow and show an explicitly started live camera preview on the Android phone.
 
-## Meta Glasses Live Preview – Android App Concept
-
-This diagram documents the intended first-milestone data path. It is an architecture concept, not evidence that the integration has been implemented or tested.
-
-```mermaid
-flowchart LR
-    A["Ray-Ban Meta Gen 2"] -->|"Authorized camera stream via Meta DAT"| B["Collective Vision Android app"]
-    B --> C["Live preview UI"]
-    B --> D["Privacy and session controls"]
-    D -->|"User can stop session"| B
-    B -. "Later phase; not part of preview milestone" .-> E["Authenticated Collective API gateway"]
-    E -.-> F["Approved AI services"]
-```
-
-**First-milestone boundary:** establish the authorized glasses-to-Android connection and render the live camera preview. Do not imply cloud upload, AI analysis, recording, or production deployment until each is separately implemented, permissioned, and verified. The Android app must make camera/session state visible and provide a clear stop control.
-
-**Integration constraint:** use Meta's Wearables Device Access Toolkit (DAT) as the supported access path. Do not assume the glasses expose a direct camera stream to arbitrary third-party apps.
-
-## First-screen interaction
-
-The owner approved the initial app identity and button labels:
-
-- App display name: **Collective Vision**
+- App name: **Collective Vision**
 - Product identity: **Powered by The Hive**
-- Primary connection action: **Open Eyes**
-- Preview action: **Start Vision**
-- Pause action: **Pause Vision**
-- Session shutdown/disconnect action: **Close Eyes**
+- Visual system: near-black graphite surfaces, low-contrast honeycomb geometry, amber-gold hexagonal Hive core, compact network telemetry, dedicated Vision Feed with explicit LIVE/STANDBY state, and high-contrast actions.
+- Launcher icon and Android system bars use the matching Hive palette.
+- **STOP VISION** remains fixed outside scrolling content and always visible.
+- Android application ID: `com.collective.vision`
+- Minimum Android version: API 31
+- Compile/target SDK: API 36
+- Java/Kotlin target: 17
+- DAT SDK: 1.1.0
+- Gradle: 8.13 (pinned in the committed wrapper)
 
-These labels are documented in [the first-screen UI specification](FIRST_SCREEN_UI_SPEC.md). The specification defines state-aware behavior and privacy requirements; it is not an implemented UI.
+The application ID is configured in Gradle; confirm it matches the app registration in Meta Wearables Developer Center before using registered-app credentials.
 
-## Official source to integrate
+## Implemented app behavior
 
-- Sample overview and setup: https://github.com/meta/meta-wearables-dat-android/tree/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess
-- Main activity: https://github.com/meta/meta-wearables-dat-android/blob/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess/app/src/main/java/com/meta/wearable/dat/externalsampleapps/cameraaccess/MainActivity.kt
-- Camera lifecycle implementation: https://github.com/meta/meta-wearables-dat-android/blob/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess/app/src/main/java/com/meta/wearable/dat/externalsampleapps/cameraaccess/camera/CameraViewModel.kt
-- Wearables registration/device management: https://github.com/meta/meta-wearables-dat-android/blob/73193a6faa0dcd651b12cd8ebb47b9e6dc14bfc4/samples/CameraAccess/app/src/main/java/com/meta/wearable/dat/externalsampleapps/cameraaccess/wearables/WearablesViewModel.kt
+- Requests Android Bluetooth Connect permission, then initializes Meta DAT.
+- **Open Eyes** starts Meta AI app authorization/registration.
+- **Start Vision** creates an `AutoDeviceSelector` device session, waits for the session to reach `STARTED`, checks DAT camera permission, and requests permission through Meta AI when needed.
+- Starts a low-resolution 15 FPS DAT camera stream and displays incoming decoded YUV frames.
+- **Pause Vision** and the always-visible **STOP VISION** control stop the camera capability while retaining the session.
+- **Close Eyes** ends the active device session while keeping app authorization intact; unregistration is intentionally not part of this session control.
+- Stops the preview when the app moves to the background.
+- Shows connection/session state separately from camera-preview state.
 
-Meta's sample is the authoritative implementation reference for DAT calls. The Kotlin file in this directory is original Collective session-state foundation code; it does not pretend to implement Meta's SDK or camera streaming.
+The preview uses the SDK's default decoded YUV frame path (`compressVideo` is not enabled). The converter currently assumes tightly packed planar I420 (Y, U, V), validates that the buffer length is exactly `width * height * 3 / 2`, and rejects other lengths rather than displaying a potentially corrupted frame. The converter reuses its frame-sized byte/pixel scratch arrays, and the preview reuses its Android Bitmap while publishing a lightweight Compose image wrapper per frame. Meta's public Android guidance documents decoded YUV data but does not specify the plane layout or row/pixel strides. I420 layout, color, rotation, and performance remain unverified until checked against MockDevice and supported glasses; do not treat scratch-buffer reuse as validation of the pixel format.
+
+## Integrated inventory
+
+The same app includes an **Open Inventory** entry point. Inventory uses a dedicated local Activity with product search/edit, barcode scanning, explicit Set on hand / Receive / Deduct operations, manager approval thresholds, approval history, stock movement audit, reversible movements, and vendor delivery planning. A new installation starts with an empty inventory; no example stock is seeded. Data remains local to the device in this milestone.
+
+Square support is preview/planning only. Live OAuth, catalog synchronization, or stock write-back is not connected. See [inventory implementation status](INVENTORY_IMPLEMENTATION_STATUS.md), [manager approval contract](../../docs/manager-approval-auth-contract.md), and [Square backend contract](SQUARE_BACKEND_CONTRACT.md).
+
+## Privacy boundary
+
+This milestone does not implement photo capture, video recording, microphone/audio, cloud upload, AI processing, or background capture. The preview is user-started and stopped when the app backgrounds. The manifest declares Android CAMERA permission to match Meta's official CameraAccess integration setup. It also declares INTERNET because Meta's official CameraAccess sample lists it among the permissions required by the DAT SDK; this app itself does not upload preview frames or add cloud processing. The app does not invoke the phone camera or request phone-camera access at runtime; camera authorization for the glasses is handled through the DAT permission flow in Meta AI. RECORD_AUDIO is not declared or requested.
+
+The manifest registers an app-specific `collectivevision://` callback scheme, matching the official CameraAccess sample's intent-filter pattern (the sample uses its own `cameraaccess://` scheme and does not add an app-level `onNewIntent` handler). This app likewise does not add an unverified callback handler; confirm the real registered-app authorization round trip on MockDevice and supported glasses before treating deep-link behavior as accepted.
 
 ## Developer setup
 
-1. An authorized person registers the application in the Meta Wearables Developer Center: https://developers.meta.com/wearables/
-2. Review the DAT guide: https://developers.meta.com/wearables/device-access-toolkit/
-3. Follow the current official sample prerequisites and build instructions.
-4. Store `mwdat_application_id` and `mwdat_client_token` only in local developer configuration (for example, ignored `local.properties`) or approved secret storage. Never commit credentials.
-5. Enable Developer Mode in the Meta AI app and follow Meta's supported registration/pairing flow.
+1. Register the app through [Meta Wearables Developer Center](https://developers.meta.com/wearables/).
+2. For local development, enable Developer Mode in the Meta AI app. Meta's SDK requires both manifest placeholders to be the literal value `0` in Developer Mode; the Gradle defaults now do this automatically.
+3. Create a local-only `local.properties` file in `apps/collective-vision-android/` when using registered-app credentials:
 
-## Planned source layout
+   ```properties
+   mwdat_application_id=YOUR_APPLICATION_ID
+   mwdat_client_token=YOUR_CLIENT_TOKEN
+   ```
 
-- `app/src/main/java/com/collective/vision/session/` — provider-neutral session state and transitions.
-- `app/src/main/java/com/collective/vision/device/meta/` — Meta DAT adapter, to be implemented from the pinned official sample.
-- `app/src/main/java/com/collective/vision/camera/` — preview and capture UI.
-- `app/src/main/java/com/collective/vision/privacy/` — consent, visible camera/transmission state, and stop controls.
-- `app/src/main/java/com/collective/vision/network/` — later authenticated API gateway client.
-- `app/src/test/` — state-transition tests.
+4. Never commit application credentials, client tokens, signing keys, or passwords.
 
-## Not yet implemented or verified
+The DAT Android SDK is published to Maven Central. The official SDK repository and current CameraAccess sample are the implementation references:
 
-- No Gradle Android project/build files have been added yet.
-- No Meta DAT calls are implemented in the Collective source scaffold.
-- No app has been built or installed.
-- No developer application credentials have been created or stored.
-- No physical glasses have been paired or tested.
-- No live preview, upload, or AI request has been demonstrated.
+- [Meta Wearables DAT Android repository](https://github.com/meta/meta-wearables-dat-android)
+- [Official CameraAccess sample](https://github.com/meta/meta-wearables-dat-android/tree/main/samples/CameraAccess)
+- [DAT Android getting started](https://developers.meta.com/wearables/device-access-toolkit/)
 
-See [the full MVP specification](../../docs/collective_vision_android_mvp.md), [the hardware handoff note](../../docs/collective_vision_hardware_handoff.md), and [the phone-side APK work plan](PHONE_SIDE_APK_WORK_PLAN.md).
+## Build and verification
+
+From `apps/collective-vision-android/`:
+
+```bash
+./gradlew testDebugUnitTest assembleDebug
+```
+
+The committed Gradle wrapper pins Gradle 8.13 and verifies the distribution checksum. GitHub Actions uses this same wrapper to run unit tests and assemble the debug APK, then uploads `collective-vision-debug-apk` only when the build and tests succeed.
+
+When no local `local.properties` exists, the debug build uses Meta's documented Developer Mode values: `mwdat_application_id=0` and `mwdat_client_token=0`. This is intentional, not an empty credential configuration. For a registered app, override both values in the ignored local `local.properties` file with the credentials from Wearables Developer Center. A successful CI build verifies compilation and the configured unit tests; it does not prove Meta registration, glasses pairing, or a working camera preview.
+
+Workflow run #60 passed on exact PR head `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff297` and uploaded artifact `collective-vision-debug-apk` (artifact ID `15905367099`, SHA-256 `d89cfe2b0534789534f80bf160ced0722ed2e7e7142dd687b63aee881f87017e`). The owner reports successful download, installation, and operation of this APK on the Android phone.
+
+## Acceptance status
+
+- [x] Current PR head completes CI build and unit tests and uploads its APK (workflow #60).
+- [x] Owner-reported phone installation and successful launch/operation of the current APK.
+- [ ] Validate registration and session lifecycle with Meta MockDevice.
+- [ ] Validate camera permission and preview with supported Ray-Ban Meta glasses.
+- [ ] Confirm frame layout, color, orientation, and performance on target hardware.
+- [ ] Verify STOP VISION and background shutdown behavior on device.
+- [ ] Confirm the registered application ID and credentials with the authorized Meta app owner.
+
+The phone installation result does not imply that Meta registration, MockDevice, or physical-glasses camera streaming has passed.
+
+## Related project documents
+
+- [First-screen UI specification](FIRST_SCREEN_UI_SPEC.md)
+- [Phone-side APK work plan](PHONE_SIDE_APK_WORK_PLAN.md)
+- [Session-state test matrix](SESSION_STATE_TEST_MATRIX.md)
+- [Android MVP specification](../../docs/collective_vision_android_mvp.md)
+- [Hardware handoff](../../docs/collective_vision_hardware_handoff.md)
