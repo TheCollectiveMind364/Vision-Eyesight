@@ -62,7 +62,7 @@ class HiveProtocolV1Gateway:
         schema_path = Path(__file__).resolve().parents[1] / "schemas" / "hive" / "message-envelope.schema.json"
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
         self.validator = Draft202012Validator(schema, format_checker=FormatChecker())
-        self.db = sqlite3.connect(str(database), check_same_thread=False)
+        self.db = registry.db if getattr(registry, "db", None) is not None else sqlite3.connect(str(database), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.execute("""CREATE TABLE IF NOT EXISTS hive_v1_messages (
             message_id TEXT PRIMARY KEY, content_hash TEXT NOT NULL,

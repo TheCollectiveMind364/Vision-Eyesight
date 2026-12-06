@@ -32,7 +32,7 @@ class AdminTransferRequest(BaseModel):
 def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], database: str):
     if not isinstance(nodes_config, list) or not isinstance(tokens, dict):
         raise ValueError("node configuration and token map must be JSON array/object values")
-    registry = NodeRegistry()
+    registry = NodeRegistry(database)
     for item in nodes_config:
         if not isinstance(item, dict):
             raise ValueError("each node configuration must be an object")
