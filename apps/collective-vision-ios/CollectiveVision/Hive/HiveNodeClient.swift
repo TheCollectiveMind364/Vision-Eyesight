@@ -520,11 +520,6 @@ final class HiveNodeViewModel {
         do {
             let heartbeat = try await client.heartbeat(credentials: credentials)
             roleText = heartbeat.role.rawValue == "primary_admin" ? "PRIMARY / ADMIN" : "SECONDARY"
-            if heartbeat.role == .primaryAdmin {
-                nodes = try await client.adminNodes(credentials: credentials)
-            } else {
-                nodes = []
-            }
             for queued in try signingKeyStore.queuedMessages() {
                 guard let body = Data(base64Encoded: queued.requestBodyBase64) else { continue }
                 do {
@@ -535,6 +530,11 @@ final class HiveNodeViewModel {
                 }
             }
             queuedMessageCount = try signingKeyStore.queuedMessages().count
+            if heartbeat.role == .primaryAdmin {
+                nodes = try await client.adminNodes(credentials: credentials)
+            } else {
+                nodes = []
+            }
             let inbox = try await client.inbox(credentials: credentials)
             inboxMessages = inbox.messages
             inboxNextCursor = inbox.nextCursor
