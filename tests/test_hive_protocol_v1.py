@@ -111,6 +111,29 @@ class HiveProtocolV1Tests(unittest.TestCase):
                 first.close()
                 second.close()
 
+    def test_inbox_pages_are_bounded_and_cursor_continues_without_duplicates(self):
+        messages = [self.make_envelope() for _ in range(3)]
+        for message in messages:
+            self.gateway.receive(message)
+
+        first = self.gateway.pending_page_for("ios-demo", limit=2)
+        self.assertEqual(len(first["messages"]), 2)
+        self.assertIsNotNone(first["next_cursor"])
+
+        second = self.gateway.pending_page_for("ios-demo", limit=2, cursor=first["next_cursor"])
+        self.assertEqual(len(second["messages"]), 1)
+        self.assertIsNone(second["next_cursor"])
+        first_ids = {item["envelope"]["message_id"] for item in first["messages"]}
+        second_ids = {item["envelope"]["message_id"] for item in second["messages"]}
+        self.assertTrue(first_ids.isdisjoint(second_ids))
+        self.assertEqual(len(first_ids | second_ids), 3)
+
+    def test_inbox_page_rejects_invalid_limits_and_cursors(self):
+        with self.assertRaises(ProtocolError):
+            self.gateway.pending_page_for("ios-demo", limit=0)
+        with self.assertRaises(ProtocolError):
+            self.gateway.pending_page_for("ios-demo", cursor="not-a-valid-cursor")
+
     def test_signed_schema_conformant_event_is_received(self):
         message = self.make_envelope()
         self.assertEqual(self.gateway.receive(message)["status"], "received")
