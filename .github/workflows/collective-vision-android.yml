@@ -54,12 +54,22 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android API 36 platform and build tools
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Install Android API 36 platform, build tools, and emulator image
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "system-images;android-36;google_apis;x86_64"
 
-      - name: Run unit tests and assemble debug APK with the committed wrapper
+      - name: Run JVM unit tests and assemble debug APK with the committed wrapper
         working-directory: apps/collective-vision-android
         run: ./gradlew testDebugUnitTest assembleDebug
+
+      - name: Run Meta DAT MockDevice integration test on an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          working-directory: apps/collective-vision-android
+          script: ./gradlew connectedDebugAndroidTest
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
