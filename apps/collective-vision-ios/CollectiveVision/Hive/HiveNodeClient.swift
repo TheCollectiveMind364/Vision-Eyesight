@@ -58,6 +58,14 @@ struct HiveInboxMessage: Decodable, Identifiable {
         if case .string(let value)? = envelope["message_id"] { return value }
         return UUID().uuidString
     }
+    var senderNodeID: String? {
+        if case .string(let value)? = envelope["sender_node_id"] { return value }
+        return nil
+    }
+    var scope: String? {
+        if case .string(let value)? = envelope["scope"] { return value }
+        return nil
+    }
 }
 
 struct HiveInboxResponse: Decodable {
