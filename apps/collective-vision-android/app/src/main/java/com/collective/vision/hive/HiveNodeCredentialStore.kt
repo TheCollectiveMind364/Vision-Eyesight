@@ -9,6 +9,10 @@ import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters
 import org.bouncycastle.crypto.signers.Ed25519Signer
 import java.security.SecureRandom
+import java.security.MessageDigest
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import java.util.UUID
 import java.util.Base64 as JavaBase64
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -66,6 +70,28 @@ internal fun verifyHiveAcknowledgement(
         false
     }
 }
+
+internal fun canonicalHiveJson(value: Any?): String = when (value) {
+    null, JSONObject.NULL -> "null"
+    is String -> quoteHiveJsonString(value)
+    is Boolean -> value.toString()
+    is Number -> value.toString()
+    is JSONObject -> {
+        val keys = value.keys().asSequence().toList().sorted()
+        keys.joinToString(separator = ",", prefix = "{", postfix = "}") { key ->
+            "${quoteHiveJsonString(key)}:${canonicalHiveJson(value.get(key))}"
+        }
+    }
+    is org.json.JSONArray -> (0 until value.length()).joinToString(
+        separator = ",", prefix = "[", postfix = "]"
+    ) { index -> canonicalHiveJson(value.get(index)) }
+    else -> throw IllegalArgumentException("Unsupported Hive JSON value.")
+}
+
+internal fun hivePayloadSha256(payload: JSONObject): String =
+    MessageDigest.getInstance("SHA-256")
+        .digest(canonicalHiveJson(payload).toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
 
 private fun quoteHiveJsonString(value: String): String = buildString {
     append('"')
@@ -168,6 +194,50 @@ class HiveNodeCredentialStore(context: Context) {
             .putString(KEY_SIGNING_DATA, Base64.encodeToString(encrypted, Base64.NO_WRAP))
             .apply()
         return HiveSigningIdentity(publicTextNew, seed)
+    }
+
+    fun createSignedMessageEnvelope(
+        senderNodeId: String,
+        recipientNodeId: String,
+        scope: String,
+        payloadSchema: String,
+        data: JSONObject,
+    ): JSONObject {
+        require(senderNodeId.isNotBlank() && recipientNodeId.isNotBlank()) { "Sender and recipient node IDs are required." }
+        require(scope.matches(Regex("^[a-z][a-z0-9._:-]{1,63}$"))) { "Hive message scope is invalid." }
+        require(payloadSchema.isNotBlank() && payloadSchema.length <= 160) { "Hive payload schema is invalid." }
+        val now = Instant.now()
+        val payload = JSONObject()
+            .put("schema", payloadSchema)
+            .put("data", data)
+        val envelope = JSONObject()
+            .put("protocol_version", "1.0")
+            .put("message_id", UUID.randomUUID().toString())
+            .put("message_type", "event")
+            .put("sender_node_id", senderNodeId)
+            .put("recipient_node_id", recipientNodeId)
+            .put("created_at", now.toString())
+            .put("expires_at", now.plus(5, ChronoUnit.MINUTES).toString())
+            .put("correlation_id", UUID.randomUUID().toString())
+            .put("policy_revision", 1)
+            .put("scope", scope)
+            .put("priority", "normal")
+            .put("payload_sha256", hivePayloadSha256(payload))
+            .put("payload", payload)
+        return signMessageEnvelope(envelope)
+    }
+
+    fun signMessageEnvelope(envelope: JSONObject): JSONObject {
+        require(!envelope.has("signature")) { "Message envelope must be unsigned before signing." }
+        val identity = loadOrCreateSigningIdentity()
+        val signer = Ed25519Signer()
+        signer.init(true, Ed25519PrivateKeyParameters(identity.privateKeySeed, 0))
+        val canonical = canonicalHiveJson(envelope).toByteArray(Charsets.UTF_8)
+        signer.update(canonical, 0, canonical.size)
+        return JSONObject(envelope.toString()).put(
+            "signature",
+            JavaBase64.getEncoder().encodeToString(signer.generateSignature()),
+        )
     }
 
     fun signAcknowledgement(acknowledgement: Map<String, String>): JSONObject {
