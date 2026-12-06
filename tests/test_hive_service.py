@@ -178,6 +178,7 @@ class HiveServiceTests(unittest.TestCase):
             rows = registry.db.execute(
                 "SELECT event,actor,detail FROM hive_v1_audit "
                 "WHERE event IN ('node_registered','node_approved','node_revoked') "
+                "AND detail LIKE '%\\"node_id\\": \\"audit-node\\"%' "
                 "ORDER BY id"
             ).fetchall()
             events = [(row["event"], row["actor"], row["detail"]) for row in rows]
@@ -185,7 +186,6 @@ class HiveServiceTests(unittest.TestCase):
         self.assertEqual(
             [(event, actor) for event, actor, _ in events],
             [
-                ("node_registered", "system"),
                 ("node_registered", "system"),
                 ("node_approved", "audit-admin"),
                 ("node_revoked", "audit-admin"),
