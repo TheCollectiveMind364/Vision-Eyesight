@@ -2,7 +2,7 @@
 import base64
 import hashlib
 import json
-import sqlite3
+from .database import connect_database
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -32,10 +32,10 @@ class NodeRegistry:
     def __init__(self, database: str | Path | None = None):
         self._nodes: dict[str, Node] = {}
         self._lock = threading.RLock()
-        self.db: sqlite3.Connection | None = None
+        self.db = None
+        self.is_postgres = False
         if database is not None:
-            self.db = sqlite3.connect(str(database), check_same_thread=False)
-            self.db.row_factory = sqlite3.Row
+            self.db, self.is_postgres = connect_database(database)
             self.db.execute(
                 """CREATE TABLE IF NOT EXISTS hive_v1_nodes (
                     node_id TEXT PRIMARY KEY,
@@ -49,6 +49,10 @@ class NodeRegistry:
                     revoked_at TEXT,
                     last_seen_at TEXT
                 )"""
+            )
+            self.db.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS hive_v1_one_primary_per_tenant "
+                "ON hive_v1_nodes(tenant_id) WHERE role='primary_admin'"
             )
             self.db.commit()
             for row in self.db.execute("SELECT * FROM hive_v1_nodes").fetchall():
