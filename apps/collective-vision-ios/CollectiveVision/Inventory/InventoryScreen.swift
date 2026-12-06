@@ -30,8 +30,9 @@ final class InventoryScreenModel {
     var lastConfirmation: String?
     var errorMessage: String?
 
-    init(store: InventoryStore = InventoryStore()) {
+    init(store: InventoryStore = InventoryStore(), initialProducts: [InventoryProduct] = []) {
         self.store = store
+        products = initialProducts
         do {
             if let saved = try store.loadSnapshot() {
                 products = saved.products
