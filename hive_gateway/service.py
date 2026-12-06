@@ -11,7 +11,7 @@ import json
 import os
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 
 from .protocol_v1 import HiveProtocolV1Gateway, ProtocolError
@@ -107,13 +107,20 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
         return result
 
     @api.get("/v1/nodes/{node_id}/inbox")
-    def read_inbox(node_id: str, authorization: str | None = Header(default=None)):
+    def read_inbox(
+        node_id: str,
+        authorization: str | None = Header(default=None),
+        limit: int = Query(default=50, ge=1, le=100),
+        cursor: str | None = Query(default=None, max_length=512),
+    ):
         active_runtime, _ = authenticate(node_id, authorization)
         try:
-            messages = active_runtime[1].pending_for(node_id)
+            page = active_runtime[1].pending_page_for(node_id, limit=limit, cursor=cursor)
+        except ProtocolError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         except (ValueError, PermissionError) as exc:
             raise HTTPException(status_code=403, detail="node is not authorized") from exc
-        return {"node_id": node_id, "messages": messages}
+        return {"node_id": node_id, **page}
 
     @api.post("/v1/nodes/{node_id}/acks")
     def acknowledge_message(node_id: str, request: MessageRequest, authorization: str | None = Header(default=None)):
