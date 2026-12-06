@@ -3,7 +3,10 @@ package com.collective.vision.hive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
+import java.util.Base64
 
 class HiveInboxResponseTest {
     @Test
@@ -42,6 +45,40 @@ class HiveInboxResponseTest {
         )
         assertEquals(emptyList<HiveInboxMessage>(), response.messages)
         assertNull(response.nextCursor)
+    }
+
+    @Test
+    fun Ed25519AcknowledgementMatchesSharedProtocolFixture() {
+        val acknowledgement = mapOf(
+            "ack_id" to "11111111-1111-4111-8111-111111111111",
+            "message_id" to "22222222-2222-4222-8222-222222222222",
+            "node_id" to "android-secondary",
+            "status" to "processed",
+            "created_at" to "2026-12-06T03:00:00+00:00",
+        )
+        val canonical = String(canonicalHiveAcknowledgement(acknowledgement), Charsets.UTF_8)
+        assertEquals(
+            """{"ack_id":"11111111-1111-4111-8111-111111111111","created_at":"2026-12-06T03:00:00+00:00","message_id":"22222222-2222-4222-8222-222222222222","node_id":"android-secondary","status":"processed"}""",
+            canonical,
+        )
+        val seed = Base64.getDecoder().decode("AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=")
+        val signed = signHiveAcknowledgement(seed, acknowledgement)
+        assertEquals(
+            "ATX1bShf/dQD/mrvcsVu/M+3GwbboynziYLs1PzEMSWX0N+6sX9OtgTk1OkZFq2D434WfgjWGLMZbrtT3rlpBw==",
+            signed["signature"],
+        )
+        assertTrue(
+            verifyHiveAcknowledgement(
+                "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+                signed,
+            ),
+        )
+        assertFalse(
+            verifyHiveAcknowledgement(
+                "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+                signed + ("status" to "rejected"),
+            ),
+        )
     }
 
     @Test
