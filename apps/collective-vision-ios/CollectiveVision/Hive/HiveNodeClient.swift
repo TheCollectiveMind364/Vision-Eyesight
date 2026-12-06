@@ -165,6 +165,53 @@ struct HiveSigningKeyStore {
         return signed
     }
 
+    func createSignedMessageEnvelope(
+        senderNodeID: String,
+        recipientNodeID: String,
+        scope: String,
+        payloadSchema: String,
+        data: [String: Any]
+    ) throws -> [String: Any] {
+        guard !senderNodeID.isEmpty, !recipientNodeID.isEmpty,
+              scope.range(of: "^[a-z][a-z0-9._:-]{1,63}$", options: .regularExpression) != nil,
+              !payloadSchema.isEmpty, payloadSchema.count <= 160 else {
+            throw HiveNodeClientError.invalidResponse
+        }
+        let payload: [String: Any] = ["schema": payloadSchema, "data": data]
+        let payloadBytes = try JSONSerialization.data(
+            withJSONObject: payload,
+            options: [.sortedKeys, .withoutEscapingSlashes]
+        )
+        let payloadHash = SHA256.hash(data: payloadBytes)
+            .map { String(format: "%02x", $0) }.joined()
+        let now = Date()
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let envelope: [String: Any] = [
+            "protocol_version": "1.0",
+            "message_id": UUID().uuidString.lowercased(),
+            "message_type": "event",
+            "sender_node_id": senderNodeID,
+            "recipient_node_id": recipientNodeID,
+            "created_at": formatter.string(from: now),
+            "expires_at": formatter.string(from: now.addingTimeInterval(300)),
+            "correlation_id": UUID().uuidString.lowercased(),
+            "policy_revision": 1,
+            "scope": scope,
+            "priority": "normal",
+            "payload_sha256": payloadHash,
+            "payload": payload
+        ]
+        let key = try loadOrCreateKey()
+        let canonical = try JSONSerialization.data(
+            withJSONObject: envelope,
+            options: [.sortedKeys, .withoutEscapingSlashes]
+        )
+        var signed = envelope
+        signed["signature"] = try key.signature(for: canonical).base64EncodedString()
+        return signed
+    }
+
     func delete() {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -215,6 +262,12 @@ struct HiveAcknowledgementResponse: Decodable, Sendable {
     let duplicate: String
 }
 
+struct HiveMessageSubmitResponse: Decodable, Sendable {
+    let messageId: String
+    let status: String
+    let duplicate: String
+}
+
 struct HiveNodeClient {
     let baseURL: URL
     let session: URLSession
@@ -253,6 +306,25 @@ struct HiveNodeClient {
         let response = try await send(request, as: HiveInboxResponse.self)
         guard response.nodeId == credentials.nodeID else { throw HiveNodeClientError.invalidResponse }
         return response
+    }
+
+    func submitMessage(
+        credentials: HiveNodeCredentials,
+        envelope: [String: Any]
+    ) async throws -> HiveMessageSubmitResponse {
+        guard envelope["sender_node_id"] as? String == credentials.nodeID else {
+            throw HiveNodeClientError.invalidResponse
+        }
+        let url = baseURL.appendingPathComponent("v1/messages")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \\(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(
+            withJSONObject: ["envelope": envelope],
+            options: [.sortedKeys, .withoutEscapingSlashes]
+        )
+        return try await send(request, as: HiveMessageSubmitResponse.self)
     }
 
     func acknowledge(
@@ -301,6 +373,8 @@ struct HiveNodeClient {
 @Observable
 final class HiveNodeViewModel {
     var nodeIDInput = ""
+    var recipientNodeIDInput = ""
+    var messageBodyInput = ""
     private(set) var statusText = "This iPhone has not been configured as a Hive node."
     private(set) var roleText = "Not connected"
     private(set) var nodes: [HiveNodeStatus] = []
@@ -388,6 +462,36 @@ final class HiveNodeViewModel {
             inboxNextCursor = page.nextCursor
         } catch {
             statusText = "Could not load the next Hive inbox page: \(error.localizedDescription)"
+        }
+    }
+
+    func sendMessage() async {
+        guard let credentials else {
+            statusText = "Configure this iPhone's Hive credentials before sending messages."
+            return
+        }
+        let recipient = recipientNodeIDInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        let body = messageBodyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !recipient.isEmpty, !body.isEmpty else {
+            statusText = "Enter a recipient node ID and message."
+            return
+        }
+        guard !isBusy else { return }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            let envelope = try signingKeyStore.createSignedMessageEnvelope(
+                senderNodeID: credentials.nodeID,
+                recipientNodeID: recipient,
+                scope: "messages",
+                payloadSchema: "collective.message.text.v1",
+                data: ["body": body]
+            )
+            let response = try await client.submitMessage(credentials: credentials, envelope: envelope)
+            messageBodyInput = ""
+            statusText = "Message \\(response.messageId) accepted by Hive as \\(response.status)."
+        } catch {
+            statusText = "Hive message submission failed: \\(error.localizedDescription)"
         }
     }
 
