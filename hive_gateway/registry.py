@@ -77,7 +77,7 @@ class NodeRegistry:
         self._nodes[loaded.node_id] = loaded
         return loaded
 
-    def _persist(self, node: Node) -> None:
+    def _persist(self, node: Node, *, event: str | None = None, actor: str = "system") -> None:
         if self.db is None:
             return
         self.db.execute(
@@ -101,6 +101,23 @@ class NodeRegistry:
                 node.approved_at, node.revoked_at, node.last_seen_at,
             ),
         )
+        if event is not None:
+            self.db.execute(
+                "INSERT INTO hive_v1_audit(event,message_id,actor,detail,at) VALUES(?,?,?,?,?)",
+                (
+                    event,
+                    None,
+                    actor,
+                    json.dumps({
+                        "node_id": node.node_id,
+                        "tenant_id": node.tenant_id,
+                        "role": node.role,
+                        "status": node.status,
+                        "key_fingerprint": node.key_fingerprint,
+                    }, sort_keys=True),
+                    datetime.now(timezone.utc).isoformat(),
+                ),
+            )
         self.db.commit()
 
     def register(
@@ -154,10 +171,10 @@ class NodeRegistry:
                 role=role,
             )
             self._nodes[node_id] = node
-            self._persist(node)
+            self._persist(node, event="node_registered")
             return node
 
-    def approve(self, node_id: str) -> Node:
+    def approve(self, node_id: str, *, actor: str = "system") -> Node:
         with self._lock:
             node = self.get(node_id)
             if node.status == "revoked":
@@ -165,16 +182,16 @@ class NodeRegistry:
             if node.status != "active":
                 node.status = "active"
                 node.approved_at = datetime.now(timezone.utc).isoformat()
-                self._persist(node)
+                self._persist(node, event="node_approved", actor=actor)
             return node
 
-    def revoke(self, node_id: str) -> Node:
+    def revoke(self, node_id: str, *, actor: str = "system") -> Node:
         with self._lock:
             node = self.get(node_id)
             if node.status != "revoked":
                 node.status = "revoked"
                 node.revoked_at = datetime.now(timezone.utc).isoformat()
-                self._persist(node)
+                self._persist(node, event="node_revoked", actor=actor)
             return node
 
     def record_heartbeat(self, node_id: str) -> Node:
