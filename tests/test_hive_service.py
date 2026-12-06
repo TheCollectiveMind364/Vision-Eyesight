@@ -210,8 +210,12 @@ class HiveServiceTests(unittest.TestCase):
                 "BEGIN SELECT RAISE(ABORT, 'simulated audit write failure'); END"
             )
             registry.db.commit()
+            cached_node = registry.get("atomic-node")
             with self.assertRaises(sqlite3.IntegrityError):
                 registry.approve("atomic-node", actor="atomic-admin")
+            # The same object already handed to in-process callers must remain
+            # pending when the database transaction and audit write roll back.
+            self.assertEqual(cached_node.status, "pending")
             registry.close()
 
             reopened = NodeRegistry(database=database)
