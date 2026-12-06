@@ -205,6 +205,24 @@ class HiveProtocolV1Tests(unittest.TestCase):
             ["false", "true"],
         )
 
+    def test_schema_migrations_are_versioned_and_idempotent(self):
+        with TemporaryDirectory() as directory:
+            database = Path(directory) / "migrations.sqlite3"
+            registry = NodeRegistry(database=database)
+            versions = registry.db.execute(
+                "SELECT version,name FROM hive_schema_migrations"
+            ).fetchall()
+            self.assertEqual([(row["version"], row["name"]) for row in versions], [
+                (1, "initial_hive_protocol_and_registry")
+            ])
+            gateway = HiveProtocolV1Gateway(registry, database)
+            versions_after_gateway_init = gateway.db.execute(
+                "SELECT version FROM hive_schema_migrations"
+            ).fetchall()
+            self.assertEqual([row["version"] for row in versions_after_gateway_init], [1])
+            gateway.close()
+            registry.close()
+
     def test_signed_schema_conformant_event_is_received(self):
         message = self.make_envelope()
         self.assertEqual(self.gateway.receive(message)["status"], "received")
