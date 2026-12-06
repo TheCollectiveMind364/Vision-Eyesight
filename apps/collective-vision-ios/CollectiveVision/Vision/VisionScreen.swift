@@ -33,7 +33,12 @@ struct VisionScreen: View {
     }
 
     private var header: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 6) {
+            Image("HiveMark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 64, height: 64)
+                .accessibilityHidden(true)
             Text("Collective Vision")
                 .font(.system(size: 28, weight: .semibold, design: .rounded))
                 .foregroundStyle(HivePalette.text)
