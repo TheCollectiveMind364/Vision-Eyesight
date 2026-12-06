@@ -55,3 +55,25 @@ The master index at `docs/PROJECT_INDEX.md` contains a historical maturity snaps
 - #19 and #20 both change 6 Hive contract/workflow/schema/test files. The protocol foundation and simulator must be reconciled rather than merged blindly.
 - #22 and #23 both change `tests/test_hive_delivery.py`; preserve the delivery tests from the dependent staging stack while reconciling.
 - #16 and #17 currently have no identical changed paths, but shared inventory behavior and persistence formats still require a domain-level comparison.
+
+## Consolidated integration pull requests
+
+| Integration | Pull request | Included work | Current status |
+|---|---:|---|---|
+| Android unified app | [#29](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/29) | Meta DAT glasses app, corrected I420 tests, inventory domain/UI, barcode scanner, approvals, audit and local persistence | Open; latest code updated to instantiate the I420 converter correctly in unit tests; verify fresh CI before merge. |
+| Existing iOS app | [#30](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/30) | Adds inventory and vendor workflows to the existing Claude-authored iOS app; retains original Vision screen and Xcode project | Open; iOS simulator workflow was running when last checked. |
+| Hive platform | [#31](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/31) | Complete protocol → gateway → identity → reliable delivery → Render staging stack | Open; latest Hive contract/gateway CI passed and PR is mergeable. |
+
+## Consolidation decisions made
+
+- Android camera-test PR #14 was closed as superseded after its test changes were moved onto the current Android feature branch. A follow-up CI run exposed that the tests called an instance method statically; the tests now instantiate `I420FrameConverter` on both the standalone Android branch and unified Android integration branch.
+- Hive PR #19 was closed as superseded because its protocol documents, schemas, and schema tests were identical to those in #20; #20's workflow additionally tests the gateway.
+- Hive stack PRs #20–#23 were closed as superseded after a main-targeted umbrella PR #31 was created from the full dependent stack. The source branch history remains included in #31.
+- The existing iOS app at `apps/collective-vision-ios/` is the canonical iOS app. Inventory files from the separate prototype are being incorporated into that app's filesystem-synchronized source group; the duplicate prototype is not being made the new canonical app.
+
+## Current verification snapshot
+
+- Hive umbrella PR #31: successful workflow on head `356f90e326d716f9be4df75fec2024c8aab9bddd`; synthetic tests only.
+- Android PR #29: the initial CI run on the previous head failed because the test used `I420FrameConverter.toArgb` even though the converter is an instance class. The test was corrected to call `I420FrameConverter().toArgb`; the corrected head requires a fresh workflow result before it can be called passing.
+- iOS PR #30: simulator CI is configured and was in progress at the last status check.
+- The old standalone iOS prototype PR #16 remains a source reference until the integrated iOS PR #30 passes; it is not being discarded or deleted.
