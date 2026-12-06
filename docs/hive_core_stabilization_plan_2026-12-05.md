@@ -98,7 +98,15 @@ Keep platform-native secure storage: iOS Keychain and Android Keystore. Maintain
 
 **Acceptance:** synthetic two-node tests pass; then both physical devices complete authenticated enrollment, heartbeat, send, pull, and signed ack; finally, a human-approved synthetic or low-risk pilot is completed. No device connection is claimed before evidence exists.
 
-## 4. Verification checkpoints
+## 4. Current implementation progress
+
+- **Completed in PR #37:** canonical outbox routing with an explicit legacy compatibility adapter; signed recipient acknowledgement verification and persistence; acknowledgement idempotency and recipient authorization; authenticated HTTP acknowledgement endpoint; server-side tests for acknowledgement lifecycle and malformed input.
+- **Completed in PR #37:** iOS and Android clients now have authenticated inbox retrieval methods. iOS has a decoding test for structured v1 envelope payloads.
+- **Verified:** the protocol-contract workflow passed on commit `90e5b68d7aeb311614582ee65ddca789faa891d7` before the later inbox and malformed-acknowledgement additions.
+- **Pending verification:** the latest protocol, iOS, and Android workflows for the current PR head must all pass before this expanded slice is considered validated.
+- **Still outstanding:** PostgreSQL adapter and migrations; persistent registry/enrollment; mobile Ed25519 message creation and signed acknowledgement; encrypted offline queues; retry/lease integration; real-device pilot.
+
+## 5. Verification checkpoints
 
 At each checkpoint, publish:
 - commit and PR links;
@@ -110,7 +118,7 @@ At each checkpoint, publish:
 
 When the owner requests an independent review, findings should identify the exact commit/PR, severity, and required changes. The owner retains final authority over deployments, credentials, spending, and consequential data operations.
 
-## 5. Rollback and preservation
+## 6. Rollback and preservation
 
 - Keep all work on review branches; do not commit directly to `main`.
 - Do not delete legacy gateway code, old database files, or existing mobile data as part of this roadmap.
@@ -119,6 +127,6 @@ When the owner requests an independent review, findings should identify the exac
 - Keep the current staging service on synthetic data until durable storage and security gates pass.
 - Never expose private keys, signing secrets, bearer tokens, database URLs, or customer data in Git, logs, screenshots, or chat.
 
-## 6. Explicitly not claimed
+## 7. Explicitly not claimed
 
 This plan does not mean PostgreSQL has been provisioned, Render has been changed, credentials have been installed, either physical phone is enrolled, or messages are flowing between devices. Those outcomes require their own verified steps and evidence.
