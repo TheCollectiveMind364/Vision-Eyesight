@@ -5,7 +5,7 @@ import json
 from .database import connect_database
 from .migrations import apply_migrations
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
@@ -175,8 +175,10 @@ class NodeRegistry:
                 key_fingerprint=fingerprint,
                 role=role,
             )
-            self._nodes[node_id] = node
+            # Persist before publishing the node in the in-memory cache. If the
+            # database transaction fails, callers must not observe an uncommitted node.
             self._persist(node, event="node_registered")
+            self._nodes[node_id] = node
             return node
 
     def approve(self, node_id: str, *, actor: str = "system") -> Node:
@@ -185,25 +187,36 @@ class NodeRegistry:
             if node.status == "revoked":
                 raise ValueError("revoked nodes cannot be re-approved")
             if node.status != "active":
-                node.status = "active"
-                node.approved_at = datetime.now(timezone.utc).isoformat()
-                self._persist(node, event="node_approved", actor=actor)
+                updated = replace(
+                    node,
+                    status="active",
+                    approved_at=datetime.now(timezone.utc).isoformat(),
+                )
+                # Commit the durable state and audit record before mutating the
+                # shared cache object returned to other parts of this process.
+                self._persist(updated, event="node_approved", actor=actor)
+                node.__dict__.update(updated.__dict__)
             return node
 
     def revoke(self, node_id: str, *, actor: str = "system") -> Node:
         with self._lock:
             node = self.get(node_id)
             if node.status != "revoked":
-                node.status = "revoked"
-                node.revoked_at = datetime.now(timezone.utc).isoformat()
-                self._persist(node, event="node_revoked", actor=actor)
+                updated = replace(
+                    node,
+                    status="revoked",
+                    revoked_at=datetime.now(timezone.utc).isoformat(),
+                )
+                self._persist(updated, event="node_revoked", actor=actor)
+                node.__dict__.update(updated.__dict__)
             return node
 
     def record_heartbeat(self, node_id: str) -> Node:
         with self._lock:
             node = self.require_active(node_id)
-            node.last_seen_at = datetime.now(timezone.utc).isoformat()
-            self._persist(node)
+            updated = replace(node, last_seen_at=datetime.now(timezone.utc).isoformat())
+            self._persist(updated)
+            node.__dict__.update(updated.__dict__)
             return node
 
     def list_for_tenant(self, tenant_id: str) -> list[Node]:
