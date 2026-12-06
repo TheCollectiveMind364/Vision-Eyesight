@@ -131,6 +131,26 @@ class HiveServiceTests(unittest.TestCase):
         )
         self.assertEqual(revoked_heartbeat.status_code, 403)
 
+    def test_primary_admin_must_be_bootstrapped_active_out_of_band(self):
+        _, public_key = generate_keypair()
+        client = TestClient(create_app(
+            nodes_config=[{
+                "node_id": "unbootstrapped-admin",
+                "tenant_id": "approval-tenant",
+                "capabilities": ["messages"],
+                "public_key_b64": public_key,
+                "role": "primary_admin",
+                "approval_required": True,
+            }],
+            node_tokens={"unbootstrapped-admin": "A" * 48},
+            database=":memory:",
+        ))
+        response = client.post(
+            "/v1/nodes/unbootstrapped-admin/heartbeat",
+            headers={"Authorization": f"Bearer {'A' * 48}"},
+        )
+        self.assertEqual(response.status_code, 503)
+
     def test_secondary_cannot_approve_or_revoke_nodes(self):
         secondary_headers = {
             "Authorization": f"Bearer {self.secondary_token}",
