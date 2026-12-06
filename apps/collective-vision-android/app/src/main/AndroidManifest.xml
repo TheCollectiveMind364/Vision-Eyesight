@@ -34,5 +34,6 @@
             </intent-filter>
         </activity>
         <activity android:name=".InventoryActivity" android:exported="false" />
+        <activity android:name=".hive.HiveNodeActivity" android:exported="false" />
     </application>
 </manifest>
