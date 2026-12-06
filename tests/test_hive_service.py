@@ -1,6 +1,8 @@
 """Tests for the fail-closed Render staging entrypoint and node administration."""
 import unittest
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -190,6 +192,42 @@ class HiveServiceTests(unittest.TestCase):
             ],
         )
         self.assertTrue(all('"node_id": "audit-node"' in detail for _, _, detail in events[2:]))
+
+    def test_stale_heartbeat_cannot_restore_a_concurrently_revoked_node(self):
+        _, public_key = generate_keypair()
+        with TemporaryDirectory() as directory:
+            database = Path(directory) / "concurrent-revocation.sqlite3"
+            first = NodeRegistry(database=database)
+            first.register("race-node", "race-tenant", ["messages"], public_key, "secondary")
+            first.approve("race-node")
+            second = NodeRegistry(database=database)
+
+            heartbeat_reached_write = Event()
+            allow_heartbeat_write = Event()
+            original_persist = first._persist
+
+            def pause_heartbeat_after_active_check(node, *, event=None, actor="system"):
+                if event is None:
+                    heartbeat_reached_write.set()
+                    if not allow_heartbeat_write.wait(timeout=5):
+                        raise TimeoutError("test did not release heartbeat")
+                return original_persist(node, event=event, actor=actor)
+
+            first._persist = pause_heartbeat_after_active_check
+            try:
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    heartbeat = pool.submit(first.record_heartbeat, "race-node")
+                    self.assertTrue(heartbeat_reached_write.wait(timeout=5))
+                    second.revoke("race-node", actor="race-admin")
+                    allow_heartbeat_write.set()
+                    with self.assertRaises(PermissionError):
+                        heartbeat.result(timeout=5)
+
+                self.assertEqual(second.get("race-node").status, "revoked")
+            finally:
+                allow_heartbeat_write.set()
+                first.close()
+                second.close()
 
     def test_node_state_and_audit_event_roll_back_together(self):
         _, public_key = generate_keypair()
