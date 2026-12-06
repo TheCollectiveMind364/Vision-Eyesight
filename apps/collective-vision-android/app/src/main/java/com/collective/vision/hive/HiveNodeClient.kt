@@ -22,16 +22,23 @@ data class HiveInboxMessage(
 data class HiveInboxResponse(
     val nodeId: String,
     val messages: List<HiveInboxMessage>,
+    val nextCursor: String?,
 )
 class HiveNodeClient(
     private val baseUrl: String = "https://collective-hive-staging.onrender.com",
 ) {
-    suspend fun inbox(credentials: HiveNodeCredentials): HiveInboxResponse =
+    suspend fun inbox(
+        credentials: HiveNodeCredentials,
+        limit: Int = 50,
+        cursor: String? = null,
+    ): HiveInboxResponse =
         withContext(Dispatchers.IO) {
             require(credentials.nodeId.isNotBlank()) { "Node ID is required." }
             require(credentials.bearerToken.isNotBlank()) { "Hive credentials are not configured." }
+            require(limit in 1..100) { "Inbox page size must be between 1 and 100." }
             val nodeId = Uri.encode(credentials.nodeId)
-            val connection = (URL("$baseUrl/v1/nodes/$nodeId/inbox").openConnection() as HttpURLConnection)
+            val cursorQuery = cursor?.let { "&cursor=${Uri.encode(it)}" }.orEmpty()
+            val connection = (URL("$baseUrl/v1/nodes/$nodeId/inbox?limit=$limit$cursorQuery").openConnection() as HttpURLConnection)
             try {
                 connection.requestMethod = "GET"
                 connection.connectTimeout = 10_000
@@ -56,7 +63,11 @@ class HiveNodeClient(
                         status = item.getString("status"),
                     )
                 }
-                HiveInboxResponse(nodeId = responseNodeId, messages = messages)
+                HiveInboxResponse(
+                    nodeId = responseNodeId,
+                    messages = messages,
+                    nextCursor = json.optString("next_cursor").takeIf { it.isNotBlank() && it != "null" },
+                )
             } finally {
                 connection.disconnect()
             }
