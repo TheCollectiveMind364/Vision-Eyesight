@@ -1,0 +1,13 @@
+{
+  "acknowledgement": {
+    "ack_id": "11111111-1111-4111-8111-111111111111",
+    "message_id": "22222222-2222-4222-8222-222222222222",
+    "node_id": "android-secondary",
+    "status": "processed",
+    "created_at": "2026-12-06T03:00:00+00:00"
+  },
+  "canonical_json": "{\"ack_id\":\"11111111-1111-4111-8111-111111111111\",\"created_at\":\"2026-12-06T03:00:00+00:00\",\"message_id\":\"22222222-2222-4222-8222-222222222222\",\"node_id\":\"android-secondary\",\"status\":\"processed\"}",
+  "private_key_seed_base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  "public_key_base64": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+  "signature_base64": "ATX1bShf/dQD/mrvcsVu/M+3GwbboynziYLs1PzEMSWX0N+6sX9OtgTk1OkZFq2D434WfgjWGLMZbrtT3rlpBw=="
+}

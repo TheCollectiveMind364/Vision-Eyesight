@@ -7,15 +7,26 @@ from __future__ import annotations
 
 import hashlib
 import json
-import sqlite3
+import threading
+from functools import wraps
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
+from .database import connect_database
+from .migrations import apply_migrations
 from .identity import verify_envelope
 from .registry import NodeRegistry
+
+
+def _serialize_db(method):
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        with self._db_lock:
+            return method(self, *args, **kwargs)
+    return wrapped
 
 
 class ProtocolError(Exception):
@@ -54,6 +65,7 @@ class HiveProtocolV1Gateway:
     ):
         if policy_revision < 1 or max_envelope_bytes < 1024 or max_clock_skew_seconds < 0:
             raise ValueError("invalid gateway limits")
+        self._db_lock = threading.RLock()
         self.registry = registry
         self.policy_revision = policy_revision
         self.max_envelope_bytes = max_envelope_bytes
@@ -61,19 +73,10 @@ class HiveProtocolV1Gateway:
         schema_path = Path(__file__).resolve().parents[1] / "schemas" / "hive" / "message-envelope.schema.json"
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
         self.validator = Draft202012Validator(schema, format_checker=FormatChecker())
-        self.db = sqlite3.connect(str(database), check_same_thread=False)
-        self.db.row_factory = sqlite3.Row
-        self.db.execute("""CREATE TABLE IF NOT EXISTS hive_v1_messages (
-            message_id TEXT PRIMARY KEY, content_hash TEXT NOT NULL,
-            sender TEXT NOT NULL, recipient TEXT NOT NULL, tenant_id TEXT NOT NULL,
-            status TEXT NOT NULL, envelope_json TEXT NOT NULL, received_at TEXT NOT NULL
-        )""")
-        self.db.execute("""CREATE TABLE IF NOT EXISTS hive_v1_audit (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL,
-            message_id TEXT, actor TEXT, detail TEXT NOT NULL, at TEXT NOT NULL
-        )""")
-        self.db.commit()
+        self.db, self.is_postgres = connect_database(database)
+        apply_migrations(self.db, is_postgres=self.is_postgres)
 
+    @_serialize_db
     def _audit(self, event: str, message_id: str, actor: str, detail: str) -> None:
         self.db.execute(
             "INSERT INTO hive_v1_audit(event,message_id,actor,detail,at) VALUES(?,?,?,?,?)",
@@ -81,6 +84,7 @@ class HiveProtocolV1Gateway:
         )
         self.db.commit()
 
+    @_serialize_db
     def receive(self, envelope: dict[str, Any]) -> dict[str, str]:
         if not isinstance(envelope, dict):
             raise ProtocolError("envelope must be a JSON object")
@@ -124,26 +128,91 @@ class HiveProtocolV1Gateway:
             raise ProtocolError("message is expired or has invalid time bounds")
 
         content_hash = hashlib.sha256(encoded).hexdigest()
-        prior = self.db.execute(
-            "SELECT content_hash,status FROM hive_v1_messages WHERE message_id=?", (message_id,)
-        ).fetchone()
-        if prior:
-            if prior["content_hash"] != content_hash:
-                self._audit("rejected", message_id, sender_id, "message ID reused with different content")
-                raise ProtocolError("message ID replayed with different content")
-            return {"message_id": message_id, "status": prior["status"], "duplicate": "true"}
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            if self.is_postgres:
+                self.db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (message_id,))
+            prior = self.db.execute(
+                "SELECT content_hash,status FROM hive_v1_messages WHERE message_id=?", (message_id,)
+            ).fetchone()
+            if prior:
+                if prior["content_hash"] != content_hash:
+                    self.db.execute(
+                        "INSERT INTO hive_v1_audit(event,message_id,actor,detail,at) VALUES(?,?,?,?,?)",
+                        ("rejected", message_id, sender_id, "message ID reused with different content", now.isoformat()),
+                    )
+                    self.db.commit()
+                    raise ProtocolError("message ID replayed with different content")
+                self.db.commit()
+                return {"message_id": message_id, "status": prior["status"], "duplicate": "true"}
 
-        self.db.execute(
-            """INSERT INTO hive_v1_messages
-               (message_id,content_hash,sender,recipient,tenant_id,status,envelope_json,received_at)
-               VALUES(?,?,?,?,?,?,?,?)""",
-            (message_id, content_hash, sender_id, recipient_id, sender.tenant_id,
-             "received", encoded.decode("utf-8"), now.isoformat()),
-        )
-        self.db.commit()
-        self._audit("received", message_id, sender_id, "schema, signature, hash, scope, and tenant verified")
+            self.db.execute(
+                """INSERT INTO hive_v1_messages
+                   (message_id,content_hash,sender,recipient,tenant_id,status,envelope_json,received_at)
+                   VALUES(?,?,?,?,?,?,?,?)""",
+                (message_id, content_hash, sender_id, recipient_id, sender.tenant_id,
+                 "received", encoded.decode("utf-8"), now.isoformat()),
+            )
+            self.db.execute(
+                "INSERT INTO hive_v1_audit(event,message_id,actor,detail,at) VALUES(?,?,?,?,?)",
+                ("received", message_id, sender_id, "schema, signature, hash, scope, and tenant verified", now.isoformat()),
+            )
+            self.db.commit()
+        except ProtocolError:
+            raise
+        except Exception:
+            self.db.rollback()
+            raise
         return {"message_id": message_id, "status": "received", "duplicate": "false"}
 
+    @_serialize_db
+    def pending_page_for(
+        self, recipient_node_id: str, *, limit: int = 50, cursor: str | None = None
+    ) -> dict[str, Any]:
+        """Return a bounded inbox page with an opaque stable continuation cursor."""
+        import base64
+
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+            raise ProtocolError("inbox limit must be between 1 and 100")
+        recipient = self.registry.require_active(recipient_node_id)
+        parameters: list[Any] = [recipient_node_id, recipient.tenant_id]
+        cursor_clause = ""
+        if cursor:
+            if not isinstance(cursor, str) or len(cursor) > 512:
+                raise ProtocolError("inbox cursor is invalid")
+            try:
+                decoded = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)).decode("utf-8")
+                received_at, message_id = decoded.split("\\0", 1)
+                if not received_at or not message_id:
+                    raise ValueError
+            except (ValueError, UnicodeDecodeError):
+                raise ProtocolError("inbox cursor is invalid")
+            cursor_clause = " AND (received_at > ? OR (received_at = ? AND message_id > ?))"
+            parameters.extend([received_at, received_at, message_id])
+        parameters.append(limit + 1)
+        rows = self.db.execute(
+            "SELECT message_id,envelope_json,status,received_at FROM hive_v1_messages "
+            "WHERE recipient=? AND tenant_id=? AND status='received'"
+            + cursor_clause
+            + " ORDER BY received_at,message_id LIMIT ?",
+            tuple(parameters),
+        ).fetchall()
+        has_more = len(rows) > limit
+        page = rows[:limit]
+        next_cursor = None
+        if has_more and page:
+            last = page[-1]
+            raw = (last["received_at"] + "\\0" + last["message_id"]).encode("utf-8")
+            next_cursor = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+        return {
+            "messages": [
+                {"envelope": json.loads(row["envelope_json"]), "status": row["status"]}
+                for row in page
+            ],
+            "next_cursor": next_cursor,
+        }
+
+    @_serialize_db
     def pending_for(self, recipient_node_id: str) -> list[dict[str, Any]]:
         recipient = self.registry.require_active(recipient_node_id)
         rows = self.db.execute(
@@ -153,8 +222,90 @@ class HiveProtocolV1Gateway:
         ).fetchall()
         return [{"envelope": json.loads(row["envelope_json"]), "status": row["status"]} for row in rows]
 
+    @_serialize_db
+    def acknowledge(self, ack: dict[str, Any]) -> dict[str, str]:
+        """Verify and persist a signed recipient acknowledgement idempotently."""
+        if not isinstance(ack, dict):
+            raise ProtocolError("acknowledgement must be a JSON object")
+        required = {"ack_id", "message_id", "node_id", "status", "created_at", "signature"}
+        if set(ack) != required:
+            raise ProtocolError("acknowledgement fields do not match the v1 contract")
+        for field in ("ack_id", "message_id", "node_id", "status", "created_at", "signature"):
+            if not isinstance(ack[field], str) or not ack[field] or len(ack[field]) > 4096:
+                raise ProtocolError(f"acknowledgement {field} must be a non-empty bounded string")
+        if len(ack["ack_id"]) > 128 or len(ack["message_id"]) > 128 or len(ack["node_id"]) > 128:
+            raise ProtocolError("acknowledgement identifiers exceed the v1 limits")
+        if ack["status"] not in {"received", "processed", "rejected"}:
+            raise ProtocolError("unsupported acknowledgement status")
+        try:
+            node = self.registry.require_active(ack["node_id"])
+        except (ValueError, PermissionError) as exc:
+            raise ProtocolError("acknowledging node is not authorized") from exc
+        if not verify_envelope(ack, node.public_key_b64):
+            raise ProtocolError("acknowledgement signature verification failed")
+        created = _utc_timestamp(ack["created_at"])
+        now = datetime.now(timezone.utc)
+        if created > now + timedelta(seconds=self.max_clock_skew_seconds) or created < now - timedelta(days=7):
+            raise ProtocolError("acknowledgement timestamp is outside the accepted window")
+        encoded = canonical_json(ack).decode("utf-8")
+        content_hash = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+        timestamp = now.isoformat()
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            if self.is_postgres:
+                for lock_key in sorted((ack["ack_id"], ack["message_id"])):
+                    self.db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (lock_key,))
+            prior = self.db.execute(
+                "SELECT content_hash,status FROM hive_v1_acks WHERE ack_id=?", (ack["ack_id"],)
+            ).fetchone()
+            if prior:
+                if prior["content_hash"] != content_hash:
+                    raise ProtocolError("acknowledgement ID reused with different content")
+                self.db.commit()
+                return {
+                    "ack_id": ack["ack_id"], "message_id": ack["message_id"],
+                    "status": prior["status"], "duplicate": "true"
+                }
+            message = self.db.execute(
+                "SELECT recipient,tenant_id,status FROM hive_v1_messages WHERE message_id=?",
+                (ack["message_id"],),
+            ).fetchone()
+            if message is None:
+                raise ProtocolError("acknowledgement references an unknown message")
+            if message["recipient"] != node.node_id or message["tenant_id"] != node.tenant_id:
+                raise ProtocolError("only the authorized recipient may acknowledge this message")
+            target = {"received": "received_acknowledged", "processed": "processed", "rejected": "rejected"}[ack["status"]]
+            allowed = {
+                "received": {"received_acknowledged", "processed", "rejected"},
+                "received_acknowledged": {"processed", "rejected"},
+            }
+            if target not in allowed.get(message["status"], set()):
+                raise ProtocolError("acknowledgement is not valid for the current message state")
+            self.db.execute(
+                "INSERT INTO hive_v1_acks(ack_id,message_id,node_id,status,content_hash,ack_json,received_at) VALUES(?,?,?,?,?,?,?)",
+                (ack["ack_id"], ack["message_id"], node.node_id, ack["status"], content_hash, encoded, timestamp),
+            )
+            self.db.execute(
+                "UPDATE hive_v1_messages SET status=? WHERE message_id=?",
+                (target, ack["message_id"]),
+            )
+            self.db.execute(
+                "INSERT INTO hive_v1_audit(event,message_id,actor,detail,at) VALUES(?,?,?,?,?)",
+                ("ack_" + ack["status"], ack["message_id"], node.node_id, "signed recipient acknowledgement verified", timestamp),
+            )
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return {
+            "ack_id": ack["ack_id"], "message_id": ack["message_id"],
+            "status": ack["status"], "duplicate": "false"
+        }
+
+    @_serialize_db
     def audit_events(self) -> list[dict[str, Any]]:
         return [dict(row) for row in self.db.execute("SELECT * FROM hive_v1_audit ORDER BY id").fetchall()]
 
+    @_serialize_db
     def close(self) -> None:
         self.db.close()
