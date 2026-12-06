@@ -70,6 +70,21 @@ class NodeRegistry:
                 )
                 self._nodes[node.node_id] = node
 
+    @staticmethod
+    def _from_row(row) -> Node:
+        return Node(
+            node_id=row["node_id"],
+            tenant_id=row["tenant_id"],
+            capabilities=frozenset(json.loads(row["capabilities_json"])),
+            public_key_b64=row["public_key_b64"],
+            key_fingerprint=row["key_fingerprint"],
+            role=row["role"],
+            status=row["status"],
+            approved_at=row["approved_at"],
+            revoked_at=row["revoked_at"],
+            last_seen_at=row["last_seen_at"],
+        )
+
     def _persist(self, node: Node) -> None:
         if self.db is None:
             return
@@ -179,16 +194,34 @@ class NodeRegistry:
 
     def list_for_tenant(self, tenant_id: str) -> list[Node]:
         with self._lock:
+            if self.db is not None:
+                rows = self.db.execute(
+                    "SELECT * FROM hive_v1_nodes WHERE tenant_id=? ORDER BY node_id",
+                    (tenant_id,),
+                ).fetchall()
+                nodes = [self._from_row(row) for row in rows]
+                for node in nodes:
+                    self._nodes[node.node_id] = node
+                return nodes
             return sorted(
                 (node for node in self._nodes.values() if node.tenant_id == tenant_id),
                 key=lambda node: node.node_id,
             )
 
     def get(self, node_id: str) -> Node:
-        try:
-            return self._nodes[node_id]
-        except KeyError as exc:
-            raise ValueError("unknown node") from exc
+        with self._lock:
+            if self.db is not None:
+                row = self.db.execute(
+                    "SELECT * FROM hive_v1_nodes WHERE node_id=?", (node_id,)
+                ).fetchone()
+                if row is not None:
+                    node = self._from_row(row)
+                    self._nodes[node_id] = node
+                    return node
+            try:
+                return self._nodes[node_id]
+            except KeyError as exc:
+                raise ValueError("unknown node") from exc
 
     def require_active(self, node_id: str) -> Node:
         node = self.get(node_id)
