@@ -73,6 +73,11 @@ class HiveProtocolV1Gateway:
             id INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL,
             message_id TEXT, actor TEXT, detail TEXT NOT NULL, at TEXT NOT NULL
         )""")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS hive_v1_acknowledgements (
+            ack_id TEXT PRIMARY KEY, original_message_id TEXT UNIQUE NOT NULL,
+            content_hash TEXT NOT NULL, status TEXT NOT NULL,
+            envelope_json TEXT NOT NULL, received_at TEXT NOT NULL
+        )""")
         self.db.commit()
 
     def _audit(self, event: str, message_id: str, actor: str, detail: str) -> None:
@@ -207,6 +212,119 @@ class HiveProtocolV1Gateway:
             raw = json.dumps([last["received_at"], last["message_id"]], separators=(",", ":")).encode("utf-8")
             next_cursor = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
         return {"messages": messages, "next_cursor": next_cursor}
+
+    def acknowledge(self, envelope: dict[str, Any]) -> dict[str, str]:
+        """Verify a signed acknowledgement and atomically update its original message."""
+        if not isinstance(envelope, dict):
+            raise ProtocolError("acknowledgement must be a JSON object")
+        errors = sorted(self.validator.iter_errors(envelope), key=lambda e: list(e.path))
+        if errors:
+            raise ProtocolError("acknowledgement schema validation failed: " + errors[0].message)
+        if envelope.get("message_type") != "ack":
+            raise ProtocolError("message_type must be ack")
+        encoded = canonical_json(envelope)
+        if len(encoded) > self.max_envelope_bytes:
+            raise ProtocolError("acknowledgement exceeds configured size limit")
+
+        sender_id = envelope["sender_node_id"]
+        recipient_id = envelope["recipient_node_id"]
+        try:
+            sender = self.registry.require_active(sender_id)
+            recipient = self.registry.require_active(recipient_id)
+        except (ValueError, PermissionError) as exc:
+            raise ProtocolError("acknowledgement node is not active") from exc
+        if sender.tenant_id != recipient.tenant_id:
+            raise ProtocolError("cross-tenant acknowledgement is denied")
+        if not verify_envelope(envelope, sender.public_key_b64):
+            raise ProtocolError("acknowledgement signature verification failed")
+        if envelope["policy_revision"] != self.policy_revision:
+            raise ProtocolError("unsupported policy revision")
+        scope = envelope["scope"]
+        if scope not in sender.capabilities or scope not in recipient.capabilities:
+            raise ProtocolError("sender or recipient is not authorized for acknowledgement scope")
+        if payload_digest(envelope["payload"]) != envelope["payload_sha256"].lower():
+            raise ProtocolError("acknowledgement payload hash verification failed")
+
+        now = datetime.now(timezone.utc)
+        created = _utc_timestamp(envelope["created_at"])
+        expires = _utc_timestamp(envelope["expires_at"])
+        if created > now + timedelta(seconds=self.max_clock_skew_seconds):
+            raise ProtocolError("acknowledgement creation time is too far in the future")
+        if expires <= now or expires <= created:
+            raise ProtocolError("acknowledgement is expired or has invalid time bounds")
+
+        acknowledgement = envelope["acknowledgement"]
+        status = acknowledgement["status"]
+        original_message_id = envelope["correlation_id"]
+        payload_data = envelope["payload"].get("data", {})
+        if payload_data.get("message_id") != original_message_id:
+            raise ProtocolError("acknowledgement payload does not match correlation ID")
+
+        original = self.db.execute(
+            """SELECT message_id,sender,recipient,tenant_id,status
+               FROM hive_v1_messages WHERE message_id=?""",
+            (original_message_id,),
+        ).fetchone()
+        if (
+            original is None
+            or original["sender"] != recipient_id
+            or original["recipient"] != sender_id
+            or original["tenant_id"] != sender.tenant_id
+        ):
+            raise ProtocolError("acknowledgement does not match a message delivered to this node")
+
+        ack_id = envelope["message_id"]
+        content_hash = hashlib.sha256(encoded).hexdigest()
+        received_at = now.isoformat()
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            prior_id = self.db.execute(
+                "SELECT content_hash,original_message_id,status FROM hive_v1_acknowledgements WHERE ack_id=?",
+                (ack_id,),
+            ).fetchone()
+            if prior_id is not None:
+                if prior_id["content_hash"] != content_hash or prior_id["original_message_id"] != original_message_id:
+                    raise ProtocolError("acknowledgement ID reused with different content")
+                self.db.rollback()
+                return {"message_id": original_message_id, "status": prior_id["status"], "duplicate": "true"}
+
+            prior_message = self.db.execute(
+                "SELECT ack_id,content_hash,status FROM hive_v1_acknowledgements WHERE original_message_id=?",
+                (original_message_id,),
+            ).fetchone()
+            if prior_message is not None:
+                raise ProtocolError("message already has an acknowledgement")
+
+            updated = self.db.execute(
+                "UPDATE hive_v1_messages SET status=? WHERE message_id=? AND status='received'",
+                (status, original_message_id),
+            )
+            if updated.rowcount != 1:
+                raise ProtocolError("message is no longer awaiting acknowledgement")
+
+            self.db.execute(
+                """INSERT INTO hive_v1_acknowledgements
+                   (ack_id,original_message_id,content_hash,status,envelope_json,received_at)
+                   VALUES(?,?,?,?,?,?)""",
+                (ack_id, original_message_id, content_hash, status, encoded.decode("utf-8"), received_at),
+            )
+            detail = json.dumps({
+                "ack_id": ack_id,
+                "original_message_id": original_message_id,
+                "sender_node_id": sender_id,
+                "recipient_node_id": recipient_id,
+                "status": status,
+            }, sort_keys=True)
+            self.db.execute(
+                "INSERT INTO hive_v1_audit(event,message_id,actor,detail,at) VALUES(?,?,?,?,?)",
+                ("acknowledged", original_message_id, sender_id, detail, received_at),
+            )
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+
+        return {"message_id": original_message_id, "status": status, "duplicate": "false"}
 
     def audit_events(self) -> list[dict[str, Any]]:
         return [dict(row) for row in self.db.execute("SELECT * FROM hive_v1_audit ORDER BY id").fetchall()]
