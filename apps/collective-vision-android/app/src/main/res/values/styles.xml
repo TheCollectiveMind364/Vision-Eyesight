@@ -2,7 +2,7 @@
 <resources>
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">@color/hive_gold</item>
+        <item name="android:colorAccent">@color/hive_copper</item>
         <item name="android:windowBackground">@color/hive_background</item>
         <item name="android:statusBarColor">@color/hive_background</item>
         <item name="android:navigationBarColor">@color/hive_background</item>
