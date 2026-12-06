@@ -4,6 +4,16 @@
 **Added by:** Claude (Claude Code), December 1, 2026, branch `ai/claude/ios-collective-vision`
 **Platform decision:** iOS first, per `docs/ios_dat_setup.md` (Robert has the glasses and an iPhone). The Android track in `apps/collective-vision-android/` stays active.
 
+## Unified Collective Vision role and parity
+
+The iPhone running this app is designated the **Primary Node / Admin Client** for Collective Vision. The Android app is the **Secondary Node**. Both apps belong to the same product and repository; shared features and protocol changes must be implemented or tracked on both platforms.
+
+The iPhone is the primary operator/admin interface for enrollment approval, policy/configuration, and node monitoring. Render remains the always-on backend gateway: an iOS app may be suspended in the background and must not be treated as an always-on server host. Admin authority is assigned and verified by the trusted backend; it must never be granted solely because a client labels itself "admin".
+
+Every shared capability must have equivalent iOS and Android behavior, permission boundaries, error/recovery states, and tests. See `docs/COLLECTIVE_VISION_PRIMARY_IPHONE_AND_PLATFORM_PARITY.md` for the role model, security rules, and implementation sequence.
+
+**Current status remains unchanged:** this role is the approved target architecture, not a claim that this simulator prototype is already enrolled as an admin node. The current mock glasses adapter and existing iOS limitations below still apply.
+
 ## What works today
 
 - The approved first screen from `apps/collective-vision-android/FIRST_SCREEN_UI_SPEC.md`: **Collective Vision**, *Powered by The Hive*, with **Open Eyes**, **Start Vision**, **Pause Vision** and **Close Eyes**.
