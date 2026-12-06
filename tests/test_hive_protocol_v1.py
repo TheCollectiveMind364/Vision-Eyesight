@@ -134,6 +134,45 @@ class HiveProtocolV1Tests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             self.gateway.pending_page_for("ios-demo", cursor="not-a-valid-cursor")
 
+    def test_sqlite_registry_persists_approval_revocation_and_heartbeat(self):
+        with TemporaryDirectory() as directory:
+            database = Path(directory) / "registry.sqlite3"
+            private_key, public_key = generate_keypair()
+            first = NodeRegistry(database=database)
+            node = first.register(
+                "persistent-node",
+                "tenant-persist",
+                {"messages", "node_status"},
+                public_key,
+                "secondary",
+            )
+            self.assertEqual(node.status, "pending")
+            first.approve(node.node_id)
+            first.record_heartbeat(node.node_id)
+            heartbeat_at = node.last_seen_at
+            first.revoke(node.node_id)
+            revoked_at = node.revoked_at
+            first.close()
+
+            restored = NodeRegistry(database=database)
+            restored_node = restored.get("persistent-node")
+            self.assertEqual(restored_node.status, "revoked")
+            self.assertEqual(restored_node.last_seen_at, heartbeat_at)
+            self.assertEqual(restored_node.revoked_at, revoked_at)
+            same_config = restored.register(
+                "persistent-node",
+                "tenant-persist",
+                {"messages", "node_status"},
+                public_key,
+                "secondary",
+            )
+            self.assertEqual(same_config.status, "revoked")
+            with self.assertRaises(ValueError):
+                restored.approve("persistent-node")
+            with self.assertRaises(PermissionError):
+                restored.require_active("persistent-node")
+            restored.close()
+
     def test_signed_schema_conformant_event_is_received(self):
         message = self.make_envelope()
         self.assertEqual(self.gateway.receive(message)["status"], "received")
