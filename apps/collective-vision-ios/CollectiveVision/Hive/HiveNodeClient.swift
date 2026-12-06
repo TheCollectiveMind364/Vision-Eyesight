@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import Observation
 import Security
 
@@ -145,6 +146,75 @@ struct HiveNodeCredentialStore {
     }
 }
 
+struct HiveSigningKeyStore {
+    private let service = "com.collectivemind.vision.hive"
+    private let account = "node-signing-private-key"
+
+    func publicKeyBase64() throws -> String {
+        try loadOrCreateKey().publicKey.rawRepresentation.base64EncodedString()
+    }
+
+    func signAcknowledgement(_ acknowledgement: [String: String]) throws -> [String: String] {
+        let key = try loadOrCreateKey()
+        let canonical = try JSONSerialization.data(
+            withJSONObject: acknowledgement,
+            options: [.sortedKeys, .withoutEscapingSlashes]
+        )
+        var signed = acknowledgement
+        signed["signature"] = try key.signature(for: canonical).base64EncodedString()
+        return signed
+    }
+
+    func delete() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+
+    private func loadOrCreateKey() throws -> Curve25519.Signing.PrivateKey {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecSuccess, let data = result as? Data {
+            return try Curve25519.Signing.PrivateKey(rawRepresentation: data)
+        }
+        guard status == errSecItemNotFound else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+
+        let generated = Curve25519.Signing.PrivateKey()
+        var item = query
+        item.removeValue(forKey: kSecReturnData as String)
+        item.removeValue(forKey: kSecMatchLimit as String)
+        item[kSecValueData as String] = generated.rawRepresentation
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let addStatus = SecItemAdd(item as CFDictionary, nil)
+        if addStatus == errSecDuplicateItem {
+            return try loadOrCreateKey()
+        }
+        guard addStatus == errSecSuccess else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(addStatus))
+        }
+        return generated
+    }
+}
+
+struct HiveAcknowledgementResponse: Decodable, Sendable {
+    let ackId: String
+    let messageId: String
+    let status: String
+    let duplicate: String
+}
+
 struct HiveNodeClient {
     let baseURL: URL
     let session: URLSession
@@ -183,6 +253,23 @@ struct HiveNodeClient {
         let response = try await send(request, as: HiveInboxResponse.self)
         guard response.nodeId == credentials.nodeID else { throw HiveNodeClientError.invalidResponse }
         return response
+    }
+
+    func acknowledge(
+        credentials: HiveNodeCredentials,
+        acknowledgement: [String: String]
+    ) async throws -> HiveAcknowledgementResponse {
+        let nodeID = credentials.nodeID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? credentials.nodeID
+        let url = baseURL.appendingPathComponent("v1/nodes/\(nodeID)/acks")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(credentials.bearerToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(
+            withJSONObject: ["envelope": acknowledgement],
+            options: [.sortedKeys, .withoutEscapingSlashes]
+        )
+        return try await send(request, as: HiveAcknowledgementResponse.self)
     }
 
     func adminNodes(credentials: HiveNodeCredentials) async throws -> [HiveNodeStatus] {
