@@ -61,4 +61,5 @@ dependencies {
     implementation("com.meta.wearable:mwdat-camera:1.1.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    testImplementation(kotlin("test"))
 }
