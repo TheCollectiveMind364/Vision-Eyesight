@@ -22,6 +22,31 @@ final class HiveNodeClientTests: XCTestCase {
         XCTAssertEqual(heartbeat.lastSeenAt, "2026-12-06T02:00:00+00:00")
     }
 
+    func testInboxMessageDecodesCanonicalEnvelopeWithoutLosingPayload() throws {
+        let payload = """
+        {
+          "status": "received",
+          "envelope": {
+            "message_id": "msg-123",
+            "sender_node_id": "iphone-primary",
+            "recipient_node_id": "android-secondary",
+            "payload": { "kind": "text", "body": "hello", "count": 2, "enabled": true }
+          }
+        }
+        """
+        let decoder = JSONDecoder()
+        let message = try decoder.decode(HiveInboxMessage.self, from: Data(payload.utf8))
+
+        XCTAssertEqual(message.id, "msg-123")
+        XCTAssertEqual(message.status, "received")
+        guard case .object(let body)? = message.envelope["payload"] else {
+            return XCTFail("Expected a structured JSON payload")
+        }
+        XCTAssertEqual(body["body"], .string("hello"))
+        XCTAssertEqual(body["enabled"], .bool(true))
+        XCTAssertEqual(body["count"], .number(2))
+    }
+
     func testAdminNodeStatusDecodesWithoutCredentialMaterial() throws {
         let payload = """
         {
