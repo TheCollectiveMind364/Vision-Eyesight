@@ -13,7 +13,7 @@ The master index at `docs/PROJECT_INDEX.md` contains a historical maturity snaps
 |---|---:|---|---|
 | Android glasses companion | [#13](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/13) | Native Android app and Meta DAT session/camera workflow | Main-based PR; physical glasses acceptance remains outstanding. |
 | Android camera tests | Included in [#13](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/13) | Corrected I420 frame conversion tests | Former #14 branch was stale and has been closed as superseded; test commit is now on the current #13 head. |
-| iOS prototype | [#16](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/16) | Separate SwiftUI inventory and Vision prototype | Keep its source/history intact while comparing with the existing iOS project. |
+| iOS prototype | Integrated into [#30](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/30) | Inventory, approvals, barcode, POS preview and vendor workflows moved into the canonical iOS app | PR #16 closed as superseded after the integrated app's iOS simulator workflow passed; prototype branch retained in history. |
 | Android inventory | [#17](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/17) | Inventory operations, approval, audit, persistence, vendor and POS preview | Separate main-based workstream; reconcile domain behavior with both iOS projects. |
 | Website | [#18](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/18) | Static responsive website and Pages workflow | Main-based; browser and Pages deployment checks remain. |
 | Hive protocol | Included in [#20](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/20) | v1 schemas and adapter contract | Former #19 is closed as superseded; #20 contains identical protocol files and tests plus the gateway simulator. |
@@ -61,7 +61,7 @@ The master index at `docs/PROJECT_INDEX.md` contains a historical maturity snaps
 | Integration | Pull request | Included work | Current status |
 |---|---:|---|---|
 | Android unified app | [#29](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/29) | Meta DAT glasses app, corrected I420 tests, inventory domain/UI, barcode scanner, approvals, audit and local persistence | Open; latest code updated to instantiate the I420 converter correctly in unit tests; verify fresh CI before merge. |
-| Existing iOS app | [#30](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/30) | Adds inventory and vendor workflows to the existing Claude-authored iOS app; retains original Vision screen and Xcode project | Open; iOS simulator workflow was running when last checked. |
+| Existing iOS app | [#30](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/30) | Adds inventory and vendor workflows to the existing Claude-authored iOS app; retains original Vision screen and Xcode project | Open; iOS simulator build and tests passed on the exact PR head. |
 | Hive platform | [#31](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/31) | Complete protocol → gateway → identity → reliable delivery → Render staging stack | Open; latest Hive contract/gateway CI passed and PR is mergeable. |
 
 ## Consolidation decisions made
@@ -75,5 +75,5 @@ The master index at `docs/PROJECT_INDEX.md` contains a historical maturity snaps
 
 - Hive umbrella PR #31: successful workflow on head `356f90e326d716f9be4df75fec2024c8aab9bddd`; synthetic tests only.
 - Android PR #29: the initial CI run on the previous head failed because the test used `I420FrameConverter.toArgb` even though the converter is an instance class. The test was corrected to call `I420FrameConverter().toArgb`; the corrected head requires a fresh workflow result before it can be called passing.
-- iOS PR #30: simulator CI is configured and was in progress at the last status check.
+- iOS PR #30: simulator CI completed successfully on exact head `ab333098afd28a71d3c110d08ef2654475c9a8e5`; existing Vision/session tests and integrated inventory, approval, persistence, POS preview, and vendor tests passed.
 - The old standalone iOS prototype PR #16 remains a source reference until the integrated iOS PR #30 passes; it is not being discarded or deleted.
