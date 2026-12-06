@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
+from functools import wraps
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -16,6 +18,14 @@ from jsonschema import Draft202012Validator, FormatChecker
 from .database import connect_database
 from .identity import verify_envelope
 from .registry import NodeRegistry
+
+
+def _serialize_db(method):
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        with self._db_lock:
+            return method(self, *args, **kwargs)
+    return wrapped
 
 
 class ProtocolError(Exception):
@@ -54,6 +64,7 @@ class HiveProtocolV1Gateway:
     ):
         if policy_revision < 1 or max_envelope_bytes < 1024 or max_clock_skew_seconds < 0:
             raise ValueError("invalid gateway limits")
+        self._db_lock = threading.RLock()
         self.registry = registry
         self.policy_revision = policy_revision
         self.max_envelope_bytes = max_envelope_bytes
@@ -79,6 +90,7 @@ class HiveProtocolV1Gateway:
         )""")
         self.db.commit()
 
+    @_serialize_db
     def _audit(self, event: str, message_id: str, actor: str, detail: str) -> None:
         self.db.execute(
             "INSERT INTO hive_v1_audit(event,message_id,actor,detail,at) VALUES(?,?,?,?,?)",
@@ -86,6 +98,7 @@ class HiveProtocolV1Gateway:
         )
         self.db.commit()
 
+    @_serialize_db
     def receive(self, envelope: dict[str, Any]) -> dict[str, str]:
         if not isinstance(envelope, dict):
             raise ProtocolError("envelope must be a JSON object")
@@ -166,6 +179,7 @@ class HiveProtocolV1Gateway:
             raise
         return {"message_id": message_id, "status": "received", "duplicate": "false"}
 
+    @_serialize_db
     def pending_page_for(
         self, recipient_node_id: str, *, limit: int = 50, cursor: str | None = None
     ) -> dict[str, Any]:
@@ -212,6 +226,7 @@ class HiveProtocolV1Gateway:
             "next_cursor": next_cursor,
         }
 
+    @_serialize_db
     def pending_for(self, recipient_node_id: str) -> list[dict[str, Any]]:
         recipient = self.registry.require_active(recipient_node_id)
         rows = self.db.execute(
@@ -221,6 +236,7 @@ class HiveProtocolV1Gateway:
         ).fetchall()
         return [{"envelope": json.loads(row["envelope_json"]), "status": row["status"]} for row in rows]
 
+    @_serialize_db
     def acknowledge(self, ack: dict[str, Any]) -> dict[str, str]:
         """Verify and persist a signed recipient acknowledgement idempotently."""
         if not isinstance(ack, dict):
@@ -300,8 +316,10 @@ class HiveProtocolV1Gateway:
             "status": ack["status"], "duplicate": "false"
         }
 
+    @_serialize_db
     def audit_events(self) -> list[dict[str, Any]]:
         return [dict(row) for row in self.db.execute("SELECT * FROM hive_v1_audit ORDER BY id").fetchall()]
 
+    @_serialize_db
     def close(self) -> None:
         self.db.close()
