@@ -80,6 +80,7 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
             runtime_error = str(exc)
 
     api = FastAPI(title="The Collective Hive Staging", docs_url=None, redoc_url=None, openapi_url=None)
+    api.state.runtime_error = runtime_error  # Internal diagnostic for tests; never returned by health or API routes.
 
     @api.get("/healthz", include_in_schema=False)
     def healthz():
