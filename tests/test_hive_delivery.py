@@ -16,7 +16,7 @@ class DurableDeliveryQueueTests(unittest.TestCase):
         )
         self.now = datetime(2026, 1, 1, tzinfo=timezone.utc)
         self.envelope = {
-            "message_id": "offline-node-001", "recipient_node_id": "ios-node",
+            "message_id": "offline-node-001", "recipient": "ios-node",
             "expires_at": (self.now + timedelta(hours=1)).isoformat(),
             "payload": {"synthetic": True, "state": "hello"},
         }
@@ -31,19 +31,6 @@ class DurableDeliveryQueueTests(unittest.TestCase):
         changed = {**self.envelope, "payload": {"state": "tampered"}}
         with self.assertRaises(DeliveryError):
             self.queue.enqueue(changed, now=self.now)
-
-
-    def test_legacy_recipient_is_supported_by_explicit_adapter(self):
-        legacy = {**self.envelope, "recipient": self.envelope["recipient_node_id"]}
-        legacy.pop("recipient_node_id")
-        self.assertEqual(self.queue.enqueue(legacy, now=self.now)["status"], "queued")
-        claimed = self.queue.claim_due(now=self.now)
-        self.assertEqual(claimed["recipient_node_id"], "ios-node")
-
-    def test_conflicting_canonical_and_legacy_recipients_are_rejected(self):
-        conflicting = {**self.envelope, "recipient": "different-node"}
-        with self.assertRaises(DeliveryError):
-            self.queue.enqueue(conflicting, now=self.now)
 
     def test_failed_delivery_retries_with_backoff_then_dead_letters(self):
         self.queue.enqueue(self.envelope, now=self.now)

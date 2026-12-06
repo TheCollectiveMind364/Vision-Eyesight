@@ -12,17 +12,6 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use(::load)
 }
 
-val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
-val releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
-val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
-val releaseSigningConfigured = listOf(
-    releaseKeystorePath,
-    releaseStorePassword,
-    releaseKeyAlias,
-    releaseKeyPassword,
-).all { !it.isNullOrBlank() }
-
 android {
     namespace = "com.collective.vision"
     compileSdk = 36
@@ -31,8 +20,8 @@ android {
         applicationId = "com.collective.vision"
         minSdk = 31
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 1
+        versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Meta Developer Mode requires both DAT manifest placeholders to be "0".
         // Registered-app credentials override these defaults through local.properties.
@@ -42,26 +31,11 @@ android {
             localProperties.getProperty("mwdat_client_token")?.takeIf { it.isNotBlank() } ?: "0"
     }
 
-    signingConfigs {
-        if (releaseSigningConfigured) {
-            create("release") {
-                storeFile = file(releaseKeystorePath!!)
-                storePassword = releaseStorePassword
-                keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
-            }
-        }
-    }
     buildTypes {
         debug {
             versionNameSuffix = "-debug"
         }
-        release {
-            isMinifyEnabled = false
-            if (releaseSigningConfigured) {
-                signingConfig = signingConfigs.getByName("release")
-            }
-        }
+        release { isMinifyEnabled = false }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -85,10 +59,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("com.meta.wearable:mwdat-core:1.1.0")
     implementation("com.meta.wearable:mwdat-camera:1.1.0")
-    implementation("org.bouncycastle:bcprov-jdk18on:1.79")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303")
     testImplementation(kotlin("test"))
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core-ktx:1.6.1")

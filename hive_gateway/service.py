@@ -14,6 +14,7 @@ from typing import Any
 from fastapi import FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 
+from .admin import transfer_primary_admin
 from .protocol_v1 import HiveProtocolV1Gateway, ProtocolError
 from .registry import Node, NodeRegistry
 
@@ -21,6 +22,11 @@ from .registry import Node, NodeRegistry
 class MessageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     envelope: dict[str, Any]
+
+
+class AdminTransferRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_node_id: str
 
 
 def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], database: str):
@@ -171,6 +177,31 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
                 }
                 for node in active_runtime[0].list_for_tenant(requester.tenant_id)
             ]
+        }
+
+    @api.post("/v1/admin/transfer")
+    def transfer_admin(
+        request: AdminTransferRequest,
+        authorization: str | None = Header(default=None),
+        x_hive_node_id: str | None = Header(default=None),
+    ):
+        active_runtime, requester = authenticate(x_hive_node_id or "", authorization)
+        if requester.role != "primary_admin":
+            raise HTTPException(status_code=403, detail="primary admin role required")
+        try:
+            previous, successor = transfer_primary_admin(
+                active_runtime[0], requester.node_id, request.target_node_id.strip()
+            )
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail="node not found") from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return {
+            "previous_admin": {"node_id": previous.node_id, "role": previous.role},
+            "new_admin": {"node_id": successor.node_id, "role": successor.role},
+            "status": "transferred",
         }
 
     @api.post("/v1/admin/nodes/{node_id}/approve")
