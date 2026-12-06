@@ -24,6 +24,13 @@ data class HiveInboxResponse(
     val messages: List<HiveInboxMessage>,
     val nextCursor: String?,
 )
+
+data class HiveAcknowledgementResponse(
+    val ackId: String,
+    val messageId: String,
+    val status: String,
+    val duplicate: Boolean,
+)
 internal fun parseHiveInboxResponse(body: String, expectedNodeId: String): HiveInboxResponse {
     val json = JSONObject(body)
     val responseNodeId = json.getString("node_id")
@@ -76,6 +83,43 @@ class HiveNodeClient(
                 connection.disconnect()
             }
         }
+
+    suspend fun acknowledge(
+        credentials: HiveNodeCredentials,
+        acknowledgement: JSONObject,
+    ): HiveAcknowledgementResponse = withContext(Dispatchers.IO) {
+        require(credentials.nodeId.isNotBlank()) { "Node ID is required." }
+        require(credentials.bearerToken.isNotBlank()) { "Hive credentials are not configured." }
+        val nodeId = Uri.encode(credentials.nodeId)
+        val connection = (URL("$baseUrl/v1/nodes/$nodeId/acks").openConnection() as HttpURLConnection)
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 10_000
+            connection.doOutput = true
+            connection.setRequestProperty("Authorization", "Bearer ${credentials.bearerToken}")
+            connection.setRequestProperty("Content-Type", "application/json")
+            val body = JSONObject().put("envelope", acknowledgement).toString()
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val responseBody = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                val detail = runCatching { JSONObject(responseBody).optString("detail") }.getOrNull()
+                    ?.takeIf { it.isNotBlank() } ?: "Request was rejected."
+                throw IllegalStateException("Hive acknowledgement failed (HTTP $code): $detail")
+            }
+            val json = JSONObject(responseBody)
+            HiveAcknowledgementResponse(
+                ackId = json.getString("ack_id"),
+                messageId = json.getString("message_id"),
+                status = json.getString("status"),
+                duplicate = json.optString("duplicate") == "true",
+            )
+        } finally {
+            connection.disconnect()
+        }
+    }
 
     suspend fun heartbeat(credentials: HiveNodeCredentials): HiveHeartbeatResponse =
         withContext(Dispatchers.IO) {
