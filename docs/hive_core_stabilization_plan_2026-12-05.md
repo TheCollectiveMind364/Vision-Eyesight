@@ -2,7 +2,7 @@
 
 **Status:** Owner-approved implementation roadmap; staged implementation and verification remain in progress.
 **Direction:** The Collective Vision iPhone and Android clients are part of one unified Collective system. The designated iOS device is the primary/admin node; the Android device is the secondary node. This is an application role assignment, not proof that either physical device is enrolled or connected.
-**Independent review:** Grok is the Collective's designated independent verification checkpoint. A Grok review is complete only when its actual findings are supplied or made available through an authorized integration and recorded against a specific commit/PR.
+**Independent review:** Independent review is optional and may be requested by the owner at selected milestones.
 
 ## 1. Approval and scope
 
@@ -84,7 +84,7 @@ Implement matching protocol behavior on both clients:
 - clear connection, pending, delivered, processed, and error states;
 - no private key or bearer token logging.
 
-Keep platform-native secure storage: iOS Keychain and Android Keystore. Maintain feature parity through shared protocol fixtures and cross-platform contract tests. Robbie's iPhone is the designated primary/admin client; Android is the secondary client.
+Keep platform-native secure storage: iOS Keychain and Android Keystore. Maintain feature parity through shared protocol fixtures and cross-platform contract tests.
 
 **Acceptance:** identical fixture vectors pass on both platforms; each client passes send/pull/ack/retry tests; CI builds both; physical-device tests are recorded separately from CI.
 
@@ -108,7 +108,7 @@ At each checkpoint, publish:
 - rollback plan;
 - open questions and evidence still needed.
 
-Grok's review should identify the exact commit/PR, findings, severity, and required changes. A review of one checkpoint does not automatically certify later commits. The owner retains final authority over deployments, credentials, spending, and consequential data operations.
+When the owner requests an independent review, findings should identify the exact commit/PR, severity, and required changes. The owner retains final authority over deployments, credentials, spending, and consequential data operations.
 
 ## 5. Rollback and preservation
 
