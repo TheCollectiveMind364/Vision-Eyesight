@@ -306,22 +306,30 @@ final class HiveNodeViewModel {
     private(set) var nodes: [HiveNodeStatus] = []
     private(set) var inboxMessages: [HiveInboxMessage] = []
     private(set) var inboxNextCursor: String?
+    private(set) var signingPublicKeyBase64 = ""
     private(set) var isBusy = false
     private(set) var hasSavedCredentials = false
 
     private let store: HiveNodeCredentialStore
+    private let signingKeyStore: HiveSigningKeyStore
     private let client: HiveNodeClient
     private var credentials: HiveNodeCredentials?
 
-    init(store: HiveNodeCredentialStore = HiveNodeCredentialStore(), client: HiveNodeClient = HiveNodeClient()) {
+    init(
+        store: HiveNodeCredentialStore = HiveNodeCredentialStore(),
+        signingKeyStore: HiveSigningKeyStore = HiveSigningKeyStore(),
+        client: HiveNodeClient = HiveNodeClient()
+    ) {
         self.store = store
+        self.signingKeyStore = signingKeyStore
         self.client = client
         do {
             if let saved = try store.load() {
                 credentials = saved
                 nodeIDInput = saved.nodeID
                 hasSavedCredentials = true
-                statusText = "Credentials are saved on this iPhone. Check the Hive connection."
+                signingPublicKeyBase64 = try signingKeyStore.publicKeyBase64()
+                statusText = "Credentials and signing identity are saved on this iPhone. Check the Hive connection."
             }
         } catch {
             statusText = "Saved Hive credentials could not be read from Keychain."
@@ -335,6 +343,7 @@ final class HiveNodeViewModel {
         guard !bearerToken.isEmpty else { statusText = HiveNodeClientError.invalidToken.localizedDescription; return }
         let value = HiveNodeCredentials(nodeID: nodeID, bearerToken: bearerToken)
         do {
+            signingPublicKeyBase64 = try signingKeyStore.publicKeyBase64()
             try store.save(value)
             credentials = value
             hasSavedCredentials = true
@@ -382,6 +391,38 @@ final class HiveNodeViewModel {
         }
     }
 
+    func acknowledge(message: HiveInboxMessage, status: String) async {
+        guard let credentials else {
+            statusText = "Configure this iPhone's Hive credentials before acknowledging messages."
+            return
+        }
+        guard status == "processed" || status == "rejected" else {
+            statusText = "Unsupported acknowledgement status."
+            return
+        }
+        guard !isBusy else { return }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            let acknowledgement = [
+                "ack_id": UUID().uuidString.lowercased(),
+                "message_id": message.id,
+                "node_id": credentials.nodeID,
+                "status": status,
+                "created_at": ISO8601DateFormatter().string(from: Date()),
+            ]
+            let signed = try signingKeyStore.signAcknowledgement(acknowledgement)
+            let response = try await client.acknowledge(
+                credentials: credentials,
+                acknowledgement: signed
+            )
+            inboxMessages.removeAll { $0.id == message.id }
+            statusText = "Message \(response.messageId) acknowledged as \(response.status)."
+        } catch {
+            statusText = "Hive acknowledgement failed: \(error.localizedDescription)"
+        }
+    }
+
     func forgetCredentials() {
         store.delete()
         credentials = nil
@@ -389,6 +430,8 @@ final class HiveNodeViewModel {
         nodes = []
         inboxMessages = []
         inboxNextCursor = nil
+        signingKeyStore.delete()
+        signingPublicKeyBase64 = ""
         roleText = "Not connected"
         statusText = "This iPhone's Hive credentials were cleared from Keychain."
     }
