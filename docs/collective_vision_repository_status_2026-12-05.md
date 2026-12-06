@@ -86,3 +86,7 @@ The reviewed Claude/Grok branches are behind the current `main` branch and conta
 - `ai/grok/food-operator-vision`: 0 ahead / 9 behind.
 
 The current iOS app already present on `main` is therefore the canonical source to preserve and extend. No separate newer Claude iOS commit was found that needs to be cherry-picked.
+
+## Cross-PR file overlap check
+
+The five main-targeted integration/review PRs (#18, #27, #29, #30, #31) currently have no identical changed file paths between any pair. They can be reviewed and merged independently without direct file-level conflicts; normal post-merge CI should still be run after the combined changes land.
