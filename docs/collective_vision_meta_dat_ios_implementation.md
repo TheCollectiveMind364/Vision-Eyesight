@@ -4,7 +4,7 @@
 
 The iOS glasses boundary exposes a runtime capability snapshot. Capability states are independent and fail closed: an unknown capability is never treated as available. The mock adapter advertises only the camera stream it simulates; it does not claim real photo, microphone, audio, display, touch, gesture, or motion support.
 
-The official Meta DAT 1.1.0 Swift package is now linked to the app target. `Wearables.configure()` runs during app initialization, and Meta AI callback URLs carrying `metaWearablesAction` are forwarded to `Wearables.shared.handleUrl(_:)`. This is SDK bootstrap only: the Vision screen remains on `MockGlassesAdapter`; live discovery, registration UI, session creation, camera streaming, and frame decoding remain unimplemented.
+The official Meta DAT 1.1.0 Swift package is now linked to the app target. `Wearables.configure()` runs during app initialization, and Meta AI callback URLs carrying `metaWearablesAction` are forwarded to `Wearables.shared.handleUrl(_:)`. The Vision screen remains on `MockGlassesAdapter` for its preview controls. A separate Meta Wearables panel now starts registration only after the user taps Connect Meta Glasses, observes registration state, and displays the discovered-device count. This is registration/discovery only: no device session is created, no camera stream is started, and no DAT frames are decoded.
 
 ## Official SDK status and references
 
