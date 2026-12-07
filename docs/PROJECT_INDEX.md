@@ -84,3 +84,16 @@ Based on the repository reviewed on 2026-11-29:
 - Automated test suite and deployment pipeline: not identified.
 
 This snapshot should be updated after future repository reviews.
+
+## 7. Addendum — 2026-12-07, Grok, omni1 Track 3
+
+Added, not a replacement for any section above:
+
+| Path | What it is |
+|---|---|
+| `docs/research/omni1/grok/03_competitive_teardown.md` | Pricing-focused competitive teardown. Research, not an approved price. |
+| `docs/research/omni1/grok/competitors.csv` | Matrix of 81 competitors and adjacent products. |
+| `docs/research/omni1/grok/SOURCES_competitors.md` | Source log for that matrix. |
+| `docs/research/omni1/grok/00_README.md` | How to read the Grok omni1 folder. |
+
+The 2026-11-29 maturity snapshot in section 6 is unchanged. Later documents in `docs/` describe Collective Vision app work. This addendum does not rewrite that snapshot.
