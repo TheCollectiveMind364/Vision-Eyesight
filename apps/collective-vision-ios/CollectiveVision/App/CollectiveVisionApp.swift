@@ -1,13 +1,44 @@
+import MWDATCore
 import SwiftUI
 
 @main
 struct CollectiveVisionApp: App {
     @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
     @State private var hive = HiveNodeViewModel()
+    @State private var wearables: MetaWearablesConnectionModel?
+
+    init() {
+        var configuredModel: MetaWearablesConnectionModel?
+        do {
+            try Wearables.configure()
+            // Wearables.shared is accessed only after successful SDK configuration.
+            configuredModel = MetaWearablesConnectionModel(wearables: Wearables.shared)
+        } catch {
+            // Keep all non-DAT app features usable when SDK configuration is unavailable.
+            NSLog("[CollectiveVision] Meta DAT unavailable; using mock mode: %@", error.localizedDescription)
+        }
+        _wearables = State(initialValue: configuredModel)
+    }
 
     var body: some Scene {
         WindowGroup {
-            RootTabs(vision: vision, hive: hive)
+            RootTabs(vision: vision, hive: hive, wearables: wearables)
+                .onOpenURL { url in
+                    guard
+                        wearables != nil,
+                        let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                        components.queryItems?.contains(where: { $0.name == "metaWearablesAction" }) == true
+                    else {
+                        return
+                    }
+                    Task {
+                        do {
+                            _ = try await Wearables.shared.handleUrl(url)
+                        } catch {
+                            NSLog("[CollectiveVision] Meta DAT callback failed: %@", error.localizedDescription)
+                        }
+                    }
+                }
                 .tint(HivePalette.copper)
                 .preferredColorScheme(.dark)
         }
@@ -19,11 +50,12 @@ struct CollectiveVisionApp: App {
 struct RootTabs: View {
     let vision: VisionViewModel
     let hive: HiveNodeViewModel
+    let wearables: MetaWearablesConnectionModel?
 
     var body: some View {
         TabView {
             Tab("Vision", systemImage: "eyeglasses") {
-                VisionScreen(model: vision)
+                VisionScreen(model: vision, wearables: wearables)
             }
             Tab("Hive", systemImage: "network") {
                 HiveAdminScreen(model: hive)
@@ -65,5 +97,5 @@ struct RootTabs: View {
 }
 
 #Preview {
-    RootTabs(vision: VisionViewModel(adapter: MockGlassesAdapter()), hive: HiveNodeViewModel())
+    RootTabs(vision: VisionViewModel(adapter: MockGlassesAdapter()), hive: HiveNodeViewModel(), wearables: nil)
 }
