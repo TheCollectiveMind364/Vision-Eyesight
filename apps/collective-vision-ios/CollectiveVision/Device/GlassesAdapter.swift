@@ -24,6 +24,9 @@ enum GlassesAdapterError: Error, Equatable {
 
 @MainActor
 protocol GlassesAdapter: AnyObject {
+    /// Runtime capabilities discovered from the active device. Unknown is fail-closed.
+    var capabilities: GlassesCapabilitySnapshot { get }
+
     /// Called with each preview frame while the preview is running.
     var onFrame: (@MainActor (UIImage) -> Void)? { get set }
 
