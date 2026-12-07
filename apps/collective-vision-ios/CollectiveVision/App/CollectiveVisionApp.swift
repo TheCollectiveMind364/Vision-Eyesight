@@ -14,10 +14,11 @@ struct CollectiveVisionApp: App {
 
     @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
     @State private var hive = HiveNodeViewModel()
+    @State private var wearables = MetaWearablesConnectionModel()
 
     var body: some Scene {
         WindowGroup {
-            RootTabs(vision: vision, hive: hive)
+            RootTabs(vision: vision, hive: hive, wearables: wearables)
                 .onOpenURL { url in
                     guard
                         let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -44,11 +45,12 @@ struct CollectiveVisionApp: App {
 struct RootTabs: View {
     let vision: VisionViewModel
     let hive: HiveNodeViewModel
+    let wearables: MetaWearablesConnectionModel
 
     var body: some View {
         TabView {
             Tab("Vision", systemImage: "eyeglasses") {
-                VisionScreen(model: vision)
+                VisionScreen(model: vision, wearables: wearables)
             }
             Tab("Hive", systemImage: "network") {
                 HiveAdminScreen(model: hive)
@@ -90,5 +92,5 @@ struct RootTabs: View {
 }
 
 #Preview {
-    RootTabs(vision: VisionViewModel(adapter: MockGlassesAdapter()), hive: HiveNodeViewModel())
+    RootTabs(vision: VisionViewModel(adapter: MockGlassesAdapter()), hive: HiveNodeViewModel(), wearables: MetaWearablesConnectionModel())
 }
