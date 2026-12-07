@@ -19,6 +19,7 @@ The website includes Ember's visual introduction and a chat interface. The chat 
 
 - `persona/` — identity, voice, behavior, and system-instruction drafts.
 - Current canonical visual asset: `website/ember.svg` (existing illustrated design; use consistently until a replacement is explicitly approved).
+- **Update, December 7, 2026:** James merged pull request #52. The website portraits, chat launcher, and chat header now use `website/ember-3d.jpg`. The SVG line above is the earlier rule and stays. The SVG file stays. See `Ember/persona/IDENTITY.md`.
 - `knowledge/` — approved public Collective information only; no private app records.
 - `architecture/` — service boundaries, security, and future integration design.
 - `config/` — safe example configuration; secrets must be supplied through deployment secrets, never committed.

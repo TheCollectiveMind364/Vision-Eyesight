@@ -25,7 +25,7 @@ The repo already chose the shape of the offer. `docs/food_industry_operator.md` 
 
 ## The offer
 
-**Shop Rate, $149 per location per month.** Month to month. No setup fee. No per-document charge up to 80 documents; past that, a conversation, not an automatic overage. Includes item list, invoice intake, a suggested count, and a monthly statement a person on our side reviews. Does not include tax filing, placing orders, or a labor plan.
+**Shop Rate, $149 per location per month.** Month to month. No setup fee. **Superseded on setup, December 7, 2026:** the working menu charges $500 once per Shop or small Operator location. This sentence is the earlier draft. No per-document charge up to 80 documents; past that, a conversation, not an automatic overage. Includes item list, invoice intake, a suggested count, and a monthly statement a person on our side reviews. Does not include tax filing, placing orders, or a labor plan.
 
 **Operator Rate, $299 per location per month.** The Shop Rate plus a drafted monthly close: beginning, purchases, waste, sold-or-used, ending, gap written down. Same cancel terms.
 

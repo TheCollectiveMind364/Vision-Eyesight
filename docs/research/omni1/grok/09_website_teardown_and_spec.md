@@ -1,5 +1,7 @@
 # Track 9 — Website teardown and spec, and how Ember is shown
 
+**Later fact, December 7, 2026:** James merged pull request #52. The homepage portraits, chat launcher, and chat header use `website/ember-3d.jpg`. Passages below that call PR #52 open, or that call the live portrait an illustration only, are the state of this research when it was written. They are kept. The current rule is in `Ember/persona/IDENTITY.md`.
+
 **Purpose:** Answer every Track 9 question, recommend a site a shop owner and a skeptical designer can both use, and say what to do with Ember's portrait.
 **Status:** research
 **Contributor:** grok

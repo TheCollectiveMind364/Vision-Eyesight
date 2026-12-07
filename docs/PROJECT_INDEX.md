@@ -108,3 +108,16 @@ This addendum does not replace the November 29, 2026 snapshot above. Later work 
 | `docs/collective_si_website_plan.md` | Website requirements, including the required homepage sentence. |
 | `website/` | Public static site. As of the merge of pull request #52, the two homepage portraits use `website/ember-3d.jpg`. `website/ember.svg` remains in the repository. |
 | Pull request #52 | Merged by James on December 7, 2026 (`f81d1f7`). The evaluation in `docs/research/omni1/grok/09_website_teardown_and_spec.md` is kept. The "open, not merged" sentence above in this same addendum is the state when that row was first written. |
+
+## 7. Addendum — 2026-12-07, Grok, omni1 Track 3
+
+Added, not a replacement for any section above:
+
+| Path | What it is |
+|---|---|
+| `docs/research/omni1/grok/03_competitive_teardown.md` | Pricing-focused competitive teardown. Research, not an approved price. |
+| `docs/research/omni1/grok/competitors.csv` | Matrix of 81 competitors and adjacent products. |
+| `docs/research/omni1/grok/SOURCES_competitors.md` | Source log for that matrix. |
+| `docs/research/omni1/grok/00_README.md` | How to read the Grok omni1 folder. |
+
+The 2026-11-29 maturity snapshot in section 6 is unchanged. Later documents in `docs/` describe Collective Vision app work. This addendum does not rewrite that snapshot.

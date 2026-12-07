@@ -152,3 +152,20 @@ Earlier sections of this register stay as they were.
 ## Consolidation note — December 7, 2026
 
 James merged pull request #52 (`f81d1f7`). The two homepage portraits use `website/ember-3d.jpg`. D-WEB-1 in the research file is decided for those two images. Chat launcher and header still needed a follow-up, recorded in the consolidated decisions file. Pricing from pull request #54 is already on main. This note does not close $149 versus $249.
+
+## 10. Addendum — 2026-12-07, Grok, omni1 pricing (proposed, not approved)
+
+**Status:** Proposed. Research only. James Robert Berry and Robbie decide. Nothing here changes ownership, a contract, or a customer price.
+
+Source: `docs/research/omni1/grok/03_competitive_teardown.md` and `competitors.csv`.
+
+Questions:
+
+- Tier 1 (one shop): publish $249 per location per month, month-to-month, with $500 setup and an annual option at $225 per month, or choose a different number? The research recommendation is $249 because MarketMan and WISK already print $249. It is OPINION.
+- Tier 2 (multi-site): publish $249 for the first three locations and $199 from the fourth, with $250 setup per added site? OPINION.
+- Tier 3 (one plant or distribution center): publish $1,500 per facility per month as an inventory-statement service beside the existing ERP, not as a replacement ERP? A second facility at $1,000? OPINION. Do not treat food-ERP blog ranges as a quote.
+- Should prices be printed on the website for Tier 1 and Tier 2? The shop-tier competitors that a single operator can buy without a call are the ones that print a number.
+- What does the Utah pilot shop already pay for POS, accounting, and bookkeeping? Not in the repository. That fact moves Tier 1 more than another competitor page does.
+- Is a wrong inventory number our liability? Not answered here. Needs human and legal review. Do not invent a guarantee.
+
+No option above is marked approved.
