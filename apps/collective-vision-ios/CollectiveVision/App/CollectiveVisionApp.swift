@@ -5,17 +5,19 @@ import SwiftUI
 struct CollectiveVisionApp: App {
     @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
     @State private var hive = HiveNodeViewModel()
-    @State private var wearables: MetaWearablesConnectionModel
+    @State private var wearables: MetaWearablesConnectionModel?
 
     init() {
+        var configuredModel: MetaWearablesConnectionModel?
         do {
             try Wearables.configure()
+            // Wearables.shared is accessed only after successful SDK configuration.
+            configuredModel = MetaWearablesConnectionModel(wearables: Wearables.shared)
         } catch {
-            // Keep the app usable in mock mode if DAT setup is unavailable.
-            NSLog("[CollectiveVision] Meta DAT configuration failed: %@", error.localizedDescription)
+            // Keep all non-DAT app features usable when SDK configuration is unavailable.
+            NSLog("[CollectiveVision] Meta DAT unavailable; using mock mode: %@", error.localizedDescription)
         }
-        // Construct the SDK-backed model only after configure() has been attempted.
-        _wearables = State(initialValue: MetaWearablesConnectionModel())
+        _wearables = State(initialValue: configuredModel)
     }
 
     var body: some Scene {
@@ -23,6 +25,7 @@ struct CollectiveVisionApp: App {
             RootTabs(vision: vision, hive: hive, wearables: wearables)
                 .onOpenURL { url in
                     guard
+                        wearables != nil,
                         let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
                         components.queryItems?.contains(where: { $0.name == "metaWearablesAction" }) == true
                     else {
@@ -47,7 +50,7 @@ struct CollectiveVisionApp: App {
 struct RootTabs: View {
     let vision: VisionViewModel
     let hive: HiveNodeViewModel
-    let wearables: MetaWearablesConnectionModel
+    let wearables: MetaWearablesConnectionModel?
 
     var body: some View {
         TabView {
@@ -94,5 +97,5 @@ struct RootTabs: View {
 }
 
 #Preview {
-    RootTabs(vision: VisionViewModel(adapter: MockGlassesAdapter()), hive: HiveNodeViewModel(), wearables: MetaWearablesConnectionModel())
+    RootTabs(vision: VisionViewModel(adapter: MockGlassesAdapter()), hive: HiveNodeViewModel(), wearables: nil)
 }
