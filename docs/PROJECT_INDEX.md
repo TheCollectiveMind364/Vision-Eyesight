@@ -84,3 +84,16 @@ Based on the repository reviewed on 2026-11-29:
 - Automated test suite and deployment pipeline: not identified.
 
 This snapshot should be updated after future repository reviews.
+
+## 7. Addendum — December 7, 2026 — pricing research
+
+This addendum does not replace the snapshot above. A separate branch, `ai/grok/omni1-pricing`, holds a partial Track 2 and Track 7 pricing study. It is research, not an approved price, and it is not on the website.
+
+| Path | Purpose |
+|---|---|
+| `docs/research/omni1/grok/PRICING_RECOMMENDATION.md` | Recommended Shop Rate and Operator Rate, pilot, and draft pricing-page copy. |
+| `docs/research/omni1/grok/pricing_model.csv` | Inputs and scenarios for contribution, margin, and the path to $1M and $10M ARR. |
+| `docs/research/omni1/grok/02_market_and_money.md` | Partial Track 2: prices, time, waste, location counts. |
+| `docs/research/omni1/grok/07_business_model_and_gtm.md` | Partial Track 7: offer, pilot, objections. |
+
+Pull request #53, on `ai/grok/omni1-research`, is the Track 9 website study. It is a different branch. This addendum does not merge the two.

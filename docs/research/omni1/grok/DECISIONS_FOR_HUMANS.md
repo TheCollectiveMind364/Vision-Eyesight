@@ -1,0 +1,131 @@
+# Decisions for James and Robbie — omni1 Track 9
+
+**Purpose:** List decisions only James Robert Berry and Robbie (Robert Rudzik) can make, with options and a recommendation.
+**Status:** research
+**Contributor:** grok
+**Date:** December 7, 2026
+**Confidence summary:** high that these items are unresolved in the repo. Recommendations are opinions and are labeled in `09_website_teardown_and_spec.md`.
+**Related documents:** `09_website_teardown_and_spec.md`, `00_REPO_ORIENTATION.md`, `docs/OPEN_QUESTIONS_AND_DECISIONS.md`, `Ember/persona/IDENTITY.md`, https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/52, `PRICING_RECOMMENDATION.md`
+
+The D-WEB items below were written for the Track 9 website branch (`ai/grok/omni1-research`, pull request #53). They were copied here unchanged so this pricing branch can add decisions underneath them. They do not mean this pricing branch edits the website. D-WEB-7 still stands: do not put a price on the live site until James and Robbie accept one. D-PRICE-1 is that acceptance, still open.
+
+No item below is marked approved. Robbie's instruction on December 7, 2026, that both of them sign off on Ember's visual identity, is recorded as a process rule he stated for this work. It is not a signature on a portrait.
+
+## D-WEB-1 — Ember portrait and PR #52
+
+**Question:** Does `website/ember-3d.jpg` on open pull request #52 become Ember's official image?
+
+**Facts:** PR #52 is open, unmerged, with no reviews, as of December 7, 2026. It changes two homepage images from `ember.svg` to a 316 KB JPEG and leaves the chat on the SVG. `Ember/persona/IDENTITY.md` says the SVG stays canonical until a replacement is explicitly approved. The JPEG is a hyper-realistic face that can be read as a photograph of a person.
+
+**Who signs:** James Robert Berry and Robbie. PR #52's body asks only James. This session's owner instruction asks for both. Both are required before any contributor treats the file as official.
+
+**Options:**
+
+1. Keep `website/ember.svg` on every surface. Leave PR #52 unmerged.
+2. Merge PR #52 as proposed (two slots on the JPEG, chat still on the SVG).
+3. Adopt a 3D portrait only after the revisions in the Track 9 file: both signatures, one identity at every size, caption and alt text that say it is a render of an AI, and a much smaller file.
+4. Commission a different direction (a simpler mark) and keep the JPEG in the PR branch as a rejected study.
+
+**Recommendation:** Option 1 now. Option 3 only if you both still want a 3D portrait after looking at it beside the SVG at launcher size (about 34 pixels). Option 2 conflicts with the persona rule and with "one asset everywhere."
+
+**Affected paths:** `website/index.html`, `website/script.js`, `website/ember.svg`, `Ember/persona/IDENTITY.md`, `Ember/README.md`. Do not edit those persona files until you approve a replacement.
+
+## D-WEB-2 — Which name leads in public
+
+**Question:** When a shop owner reads the site, which name is the product: The Collective, Collective SI, or Collective Vision?
+
+**Facts:** The required homepage sentence uses Collective SI. The header says Collective Vision. The title says The Collective. README says Collective Vision is the product platform and The Collective is the broader initiative.
+
+**Options:** Leave all three visible and labeled (this branch does that). Or pick one lead name and a one-line explanation of the other two.
+
+**Recommendation:** Keep all three until you pick. Do not drop the required Collective SI sentence either way.
+
+## D-WEB-3 — Homepage job
+
+**Question:** Is the public site a movement page with a shop section, or a food-business sales page?
+
+**Options:** Keep the movement page and the shop path (this branch). Split a second URL later. Replace the hero with a restaurant-software pitch.
+
+**Recommendation:** Keep both jobs on one page until an owner conversation shows the shop path is too hard to find. Do not replace the existing hero.
+
+## D-WEB-4 — Chat, privacy, and legal pages before anything is "on"
+
+**Question:** When, if ever, may the site send a chat message to a model, and what pages must exist first?
+
+**Facts:** `EMBER_API_URL` is empty. The privacy page did not mention chat until this branch. There is no terms page and no accessibility statement. Boundaries in `Ember/architecture/BOUNDARIES.md` already list the technical checks.
+
+**Options:** Leave the chat visibly disconnected (current). Connect it only in a later PR that updates privacy, names the provider, and passes the boundary checklist. Remove the chat panel entirely until then.
+
+**Recommendation:** Leave it visibly disconnected. Do not remove the panel in this round; the persona work is already public and the empty URL does not send data. A human legal review should look at terms, the health-support card, and any future model provider before a URL is set. This note is not legal advice.
+
+## D-WEB-5 — Naming the pilot shop
+
+**Question:** May the website name the Utah ice cream shop, show its numbers, or call it a customer?
+
+**Facts:** Internal docs describe that shop as the first problem context. No publicity consent was found in the decision register.
+
+**Recommendation:** Do not name the shop on the site until its owner agrees in writing. "One ice cream shop" is as specific as the public page should be.
+
+## D-WEB-6 — Analytics and Search Console
+
+**Question:** Which measurement tools, if any, may be added?
+
+**Facts:** `website/README.md` forbids analytics scripts without a privacy review. None were added.
+
+**Options:** None for now. A human opens PageSpeed Insights with no account. Later, a human signs up for Search Console and, if wanted, a privacy-respecting counter (Plausible, Fathom, or Cloudflare Web Analytics) and updates `privacy.html` first.
+
+**Recommendation:** No script in the next merge. A manual PageSpeed check is enough.
+
+## D-WEB-7 — Public price
+
+**Question:** Do we show a price?
+
+**Facts:** Comparable public floors, December 7, 2026, include MarginEdge at $350 per location per month, MarketMan from $249, Square restaurant plans at $0 / $49 / $149, 7shifts from $0 to $134.99, Toast software from $0 or $69 before processing. We do not have an offer.
+
+**Recommendation:** Show no price until you are ready to say what is included, what is extra, and who can cancel. Do not copy a competitor's number onto our page.
+
+## D-WEB-8 — Custom domain
+
+**Question:** Is there a domain, and who controls DNS?
+
+**Facts:** `website/README.md` says no `CNAME` is configured. The live site is `https://thecollectivemind364.github.io/Vision-Eyesight/`. This branch sets a canonical link to that URL.
+
+**Recommendation:** Leave the canonical on the Pages URL until you choose a domain. Changing DNS is a human action. This session did not buy or configure a domain.
+
+## D-PRICE-1 — Accept a list price
+
+**Date:** December 7, 2026. **Status:** Open. Not approved.
+
+**Question:** Is the public offer a Shop Rate of $149 per location per month and an Operator Rate of $299 per location per month, both month to month, with no setup fee and no savings share?
+
+**Options:** Accept those two numbers. Change either number and rerun `pricing_model.csv`. Offer only the Shop Rate. Delay any number until the pilot log exists.
+
+**Recommendation:** Accept the two numbers as the working offer. Keep them off the website until you are willing to say the cancel terms in the same breath. Opinion, medium. Evidence is in `PRICING_RECOMMENDATION.md`.
+
+## D-PRICE-2 — The first shop after the free weeks
+
+**Question:** After eight weeks at $0, does the Utah ice cream shop move to $149?
+
+**Options:** Yes, month to month. Use $99 if annual sales are clearly under about $200,000. Stay at $0. Stop.
+
+**Recommendation:** Ask for $149 unless the shop's own sales, which we do not have, are clearly under that rough line. The $200,000 line is a judgment, not a measured breakpoint.
+
+## D-PRICE-3 — Annual prepay
+
+**Question:** Do we sell a cheaper annual plan?
+
+**Options:** No annual plan in the first year. An annual plan with no penalty for leaving. A non-refundable annual discount like MarginEdge.
+
+**Recommendation:** No annual plan in the first year.
+
+## D-PRICE-4 — Someone else touches the price
+
+**Question:** If an accountant, a POS marketplace, or Toast's integration fees enter the sale, who eats the cut?
+
+**Facts:** Not designed. Marketplace revenue shares were not found this session. MarginEdge publishes a Toast pass-through rather than hiding it.
+
+**Recommendation:** Do not lower the shop's price to absorb a partner cut until you have seen the cut. If a partner fee exists, show it.
+
+## Already stated, not re-opened here
+
+Robbie stated on December 7, 2026 that James and Robbie both sign off on Ember's visual identity. That is recorded as D-WEB-1's approval rule. The ownership conflict in `docs/OPEN_QUESTIONS_AND_DECISIONS.md` section 1 stays open. This file does not decide legal ownership, equity, or who may bind an entity.
