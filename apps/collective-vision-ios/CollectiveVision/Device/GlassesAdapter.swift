@@ -1,8 +1,10 @@
 // The boundary between the app and a pair of glasses.
 //
-// The real implementation will wrap Meta's Wearables Device Access Toolkit
+// The production implementation wraps Meta's Wearables Device Access Toolkit
 // (https://github.com/meta/meta-wearables-dat-ios), following Meta's official
-// CameraAccess sample. Until that SDK is added, MockGlassesAdapter stands in.
+// CameraAccess sample. The SDK package is linked and bootstrapped, but the Vision
+// screen intentionally remains on MockGlassesAdapter until the native session and
+// compressed-frame decoding lifecycle is implemented and verified.
 // The UI only talks to this protocol, so swapping adapters changes no screens.
 
 import UIKit
