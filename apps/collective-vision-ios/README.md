@@ -1,6 +1,6 @@
 # Collective Vision — iOS app
 
-**Status:** The existing SwiftUI app includes local inventory, management approvals, barcode scanning, POS preview models, and vendor delivery planning. The glasses boundary now has a tested runtime-capability contract, but the adapter remains simulated; Meta's DAT SDK is not yet linked and no physical glasses have been connected. The next native integration gate is aligning CI/Xcode to Meta's current sample toolchain before adding the official Swift package.
+**Status:** The existing SwiftUI app includes local inventory, management approvals, barcode scanning, POS preview models, and vendor delivery planning. The glasses boundary now has a tested runtime-capability contract, and the official Meta DAT 1.1.0 Swift package is linked to the iOS app target. App launch initializes DAT and forwards Meta AI registration callbacks; the Vision screen still uses `MockGlassesAdapter`, so live device discovery, session control, and camera preview are not implemented yet. The corrected package/configuration build and test workflow passed on the macOS 26 / Xcode 26 toolchain. No physical glasses have been connected.
 **Added by:** Claude (Claude Code), December 1, 2026, branch `ai/claude/ios-collective-vision`
 **Platform decision:** iOS first, per `docs/ios_dat_setup.md` (Robert has the glasses and an iPhone). The Android track in `apps/collective-vision-android/` stays active.
 
@@ -53,12 +53,12 @@ Inventory starts empty on a new install and is stored locally on the iPhone. Exi
 1. Add a thin authenticated Hive client adapter and backend-verified iPhone admin enrollment. Never trust a client-supplied role label.
 2. Implement the same node identity, heartbeat, messaging, acknowledgement, reconnect, and revocation behavior in iOS and Android.
 3. Add iOS admin screens for approving and monitoring nodes, with explicit confirmation and audit records.
-4. Integrate the official Meta Wearables DAT iOS SDK after satisfying the toolchain gate in [iOS DAT implementation notes](../../docs/collective_vision_meta_dat_ios_implementation.md), then keep MockDevice and physical-glasses validation as separate acceptance gates.
+4. Finish the native Meta DAT adapter and Vision-screen registration/session/stream integration described in [iOS DAT implementation notes](../../docs/collective_vision_meta_dat_ios_implementation.md), then keep MockDevice and physical-glasses validation as separate acceptance gates.
 5. Build the Purchases and Review workflows to match Android behavior.
 
 ## Not done or not verified
 
-- Meta Wearables SDK not added. No real device connection exists.
+- Live Meta DAT device discovery, registration UI, session creation, and camera-frame rendering are not connected to the Vision screen. No real device connection exists.
 - Not run on a physical iPhone. No Apple Developer team is set.
 - No live Hive node enrollment or physical two-device communication is claimed.
 - Bundle ID `com.collectivemind.vision` is the suggestion from `docs/ios_dat_setup.md` and is not registered.
