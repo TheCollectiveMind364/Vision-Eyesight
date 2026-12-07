@@ -115,3 +115,24 @@ For each decision, add:
 - Whether earlier documents remain historically preserved.
 
 No decision is marked approved without an explicit human decision.
+
+## 10. Addendum — December 7, 2026 — website and Ember portrait
+
+**Status:** Open. Nothing in this section is approved.
+
+Source of the research: `docs/research/omni1/grok/DECISIONS_FOR_HUMANS.md` and `docs/research/omni1/grok/09_website_teardown_and_spec.md`.
+
+Robbie stated, for this Track 9 work, that James Robert Berry and Robbie both sign off on Ember's visual identity. That statement sets who must sign. It does not approve a portrait, and it does not resolve the ownership conflict in section 1.
+
+Open items from that research:
+
+- **D-WEB-1. Ember portrait.** Pull request #52 (`website/ember-3d.jpg`, branch `ai/grok/ember-hyperrealistic-3d`) is open and unmerged. `Ember/persona/IDENTITY.md` still names `website/ember.svg` as the canonical asset until a replacement is explicitly approved. Recommendation in the research file: keep the SVG. Both signatures are required before any other image is treated as official.
+- **D-WEB-2. Public lead name.** The Collective, Collective SI, and Collective Vision are all used. The required homepage sentence uses Collective SI.
+- **D-WEB-3. Homepage job.** Movement page with a shop path, versus a food-business sales page.
+- **D-WEB-4. When chat may send a message,** and which legal pages must exist first. Not legal advice. The service URL is empty.
+- **D-WEB-5. Whether the pilot shop may be named** on the public site. No publicity consent was found.
+- **D-WEB-6. Analytics.** None added. A tool with an account needs a human signup and a privacy update.
+- **D-WEB-7. Public price.** None until an offer exists.
+- **D-WEB-8. Custom domain.** Not configured. Canonical on the research branch points at the existing GitHub Pages URL.
+
+Earlier sections of this register stay as they were.

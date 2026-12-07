@@ -5,4 +5,4 @@
 .ember-launcher-pulse{animation:emberPulse 2.8s ease-in-out infinite}
 @keyframes emberPortraitGlow{from{filter:brightness(.96) saturate(.96)}to{filter:brightness(1.08) saturate(1.08)}}
 @keyframes emberPulse{0%,100%{box-shadow:0 0 7px #e6b45e;opacity:.7}50%{box-shadow:0 0 16px #e6b45e;opacity:1}}
-@media(prefers-reduced-motion:reduce){.ember-guide-portrait img,.ember-feature-art img,.ember-launcher-orb img,.ember-launcher-pulse{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.ember-guide-portrait img,.ember-feature-art img,.ember-launcher-orb img,.ember-launcher-pulse{animation:none!important}}.ember-launcher-note{font:600 11px/1.2 "DM Sans",sans-serif;letter-spacing:.3px;color:#f7d18a;white-space:nowrap}

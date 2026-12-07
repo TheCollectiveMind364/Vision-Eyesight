@@ -84,3 +84,14 @@ Based on the repository reviewed on 2026-11-29:
 - Automated test suite and deployment pipeline: not identified.
 
 This snapshot should be updated after future repository reviews.
+
+## 7. Addendum — December 7, 2026 (Track 9 website research)
+
+This addendum does not replace the November 29, 2026 snapshot above. Later work added `website/`, `apps/`, Ember materials, and GitHub Actions workflows. Those paths are indexed by their own documents.
+
+| Path | Purpose |
+|---|---|
+| `docs/research/omni1/grok/` | Grok omni1 Track 9 research: website teardown, Ember portrait evaluation, and the site spec. Research status. Not a decision. |
+| `docs/collective_si_website_plan.md` | Website requirements, including the required homepage sentence. |
+| `website/` | Public static site. Portrait in use remains `website/ember.svg` unless James Robert Berry and Robbie approve a replacement. |
+| Pull request #52 | Open proposal for `website/ember-3d.jpg`. Not merged. Evaluated in `docs/research/omni1/grok/09_website_teardown_and_spec.md`. Do not treat it as the live portrait. |
