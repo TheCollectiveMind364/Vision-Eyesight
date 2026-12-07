@@ -5,7 +5,9 @@
 **Status:** research  
 **Contributor:** Grok  
 **Date:** 2026-12-07  
-**Round:** omni1  
+**Round:** omni1
+
+**Working menu, later the same day.** `PRICING_3_TIER_SYSTEM.md` is the offer this consolidation uses: Shop $149 per location ($249 still open), Operator $299 per location, Facility $1,500 or $3,500. The $199-from-the-fourth and $1,000-second-facility figures below are this paper's opinion. They are kept. They are not a second price list.  
 **Confidence summary:** High on vendor pages fetched this session (MarginEdge, MarketMan dollars, WISK, Square, Zoho, Sortly, inFlow, Cin7 Core, Fishbowl, ShipHero, Business Central, and others listed VERIFIED in the CSV). Medium where a vendor page and a directory disagree (Restaurant365, BevSpot's unit, Odoo geo-pricing). Low on food-ERP "per user" ranges from research blogs; those ranges conflict and are not planning numbers.  
 **Related documents:** `competitors.csv` (the matrix), `SOURCES_competitors.md`, `docs/food_industry_operator.md`, `docs/manufacturing_distribution_ai_hub.md`, `docs/vision_and_problems.md`, `DECISIONS_FOR_HUMANS.md`
 
