@@ -58,69 +58,43 @@ struct VisionScreen: View {
             if let wearables {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Label("Meta Wearables", systemImage: "eyeglasses")
-                            .font(.headline)
-                            .foregroundStyle(HivePalette.text)
+                        Label("Meta Wearables", systemImage: "eyeglasses").font(.headline).foregroundStyle(HivePalette.text)
                         Spacer()
-                        Text(wearables.registrationText)
-                            .font(.caption.weight(.medium))
+                        Text(wearables.registrationText).font(.caption.weight(.medium))
                             .foregroundStyle(wearables.isRegistered ? HivePalette.copper : .secondary)
                     }
                     if wearables.isRegistered {
-                        Label(
-                            "\(wearables.devices.count) device(s) discovered",
-                            systemImage: "dot.radiowaves.left.and.right"
-                        )
-                        .font(.callout)
+                        Label("\(wearables.devices.count) device(s) discovered", systemImage: "dot.radiowaves.left.and.right").font(.callout)
                         HStack(spacing: 8) {
-                            Circle()
-                                .fill(wearables.hasActiveDevice ? Color.green : Color.secondary)
-                                .frame(width: 8, height: 8)
-                            Text(wearables.activeDeviceName.map { "Ready: \($0)" } ?? "Waiting for an active pair of glasses")
-                                .font(.callout)
+                            Circle().fill(wearables.hasActiveDevice ? Color.green : Color.secondary).frame(width: 8, height: 8)
+                            Text(wearables.activeDeviceName.map { "Ready: \($0)" } ?? "Waiting for an active pair of glasses").font(.callout)
                         }
                     } else {
-                        Text("Register through the Meta AI app to discover your glasses.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        Button {
-                            Task { await wearables.register() }
-                        } label: {
-                            Label(
-                                wearables.isRegistering ? "Waiting for Meta AI…" : "Connect Meta Glasses",
-                                systemImage: "link"
-                            )
-                            .frame(maxWidth: .infinity, minHeight: 42)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(wearables.isRegistering)
+                        Text("Register through the Meta AI app to discover your glasses.").font(.footnote).foregroundStyle(.secondary)
+                        Button { Task { await wearables.register() } } label: {
+                            Label(wearables.isRegistering ? "Waiting for Meta AI…" : "Connect Meta Glasses", systemImage: "link")
+                                .frame(maxWidth: .infinity, minHeight: 42)
+                        }.buttonStyle(.borderedProminent).disabled(wearables.isRegistering)
                     }
                     if let error = wearables.errorMessage {
                         HStack(alignment: .top) {
                             Text(error).font(.footnote).foregroundStyle(.orange)
                             Spacer()
-                            Button("Dismiss") { wearables.dismissError() }
-                                .font(.caption)
+                            Button("Dismiss") { wearables.dismissError() }.font(.caption)
                         }
                     }
                     Text("Registration and active-device monitoring only — live camera streaming is not enabled yet.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .font(.caption2).foregroundStyle(.secondary)
                 }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding().frame(maxWidth: .infinity, alignment: .leading)
                 .background(HivePalette.surface, in: RoundedRectangle(cornerRadius: 14))
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Meta Wearables unavailable", systemImage: "eyeglasses")
-                        .font(.headline)
-                        .foregroundStyle(HivePalette.text)
+                    Label("Meta Wearables unavailable", systemImage: "eyeglasses").font(.headline)
                     Text("Meta DAT could not initialize in this environment. The rest of Collective Vision remains available in mock mode.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding().frame(maxWidth: .infinity, alignment: .leading)
                 .background(HivePalette.surface, in: RoundedRectangle(cornerRadius: 14))
             }
         }
