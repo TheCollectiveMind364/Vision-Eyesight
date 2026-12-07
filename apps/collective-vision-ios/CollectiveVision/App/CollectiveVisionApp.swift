@@ -1,13 +1,38 @@
+import MWDATCore
 import SwiftUI
 
 @main
 struct CollectiveVisionApp: App {
+    init() {
+        do {
+            try Wearables.configure()
+        } catch {
+            // Keep the app usable in mock mode if DAT setup is unavailable.
+            NSLog("[CollectiveVision] Meta DAT configuration failed: %@", error.localizedDescription)
+        }
+    }
+
     @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
     @State private var hive = HiveNodeViewModel()
 
     var body: some Scene {
         WindowGroup {
             RootTabs(vision: vision, hive: hive)
+                .onOpenURL { url in
+                    guard
+                        let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                        components.queryItems?.contains(where: { $0.name == "metaWearablesAction" }) == true
+                    else {
+                        return
+                    }
+                    Task {
+                        do {
+                            _ = try await Wearables.shared.handleUrl(url)
+                        } catch {
+                            NSLog("[CollectiveVision] Meta DAT callback failed: %@", error.localizedDescription)
+                        }
+                    }
+                }
                 .tint(HivePalette.copper)
                 .preferredColorScheme(.dark)
         }
