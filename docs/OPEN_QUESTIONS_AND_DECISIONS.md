@@ -115,3 +115,15 @@ For each decision, add:
 - Whether earlier documents remain historically preserved.
 
 No decision is marked approved without an explicit human decision.
+
+## Pricing addendum — December 7, 2026
+
+**Status:** Open. Nothing here is approved. Detail is in `docs/research/omni1/grok/DECISIONS_FOR_HUMANS.md` under D-PRICE-1 through D-PRICE-4.
+
+- **D-PRICE-1.** Whether to adopt a Shop Rate of $149 per location per month and an Operator Rate of $299, month to month, with no setup fee and no savings share. Recommendation: yes, and keep it off the website until you will say the cancel terms with the price.
+- **D-PRICE-2.** Whether the first shop pays $149 after eight free weeks, pays $99 if sales are clearly under about $200,000, or pays nothing.
+- **D-PRICE-3.** No annual prepay in the first year, unless you choose a version with no penalty for leaving.
+- **D-PRICE-4.** Do not absorb a partner or marketplace cut inside the shop's price until that cut is known.
+- **D-TIER-1 and D-TIER-2.** A later note the same day puts Shop, Operator, and Facility into one menu and drafts a Ziegenfelder pilot. Those decisions are open in `docs/research/omni1/grok/DECISIONS_FOR_HUMANS.md`. The three-tier file supersedes the offer. It does not approve a price.
+
+D-WEB items from the Track 9 branch are not repeated here. D-WEB-7 on that branch still says not to publish a price until you are ready. This addendum does not override that.
