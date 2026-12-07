@@ -9,7 +9,7 @@
 
 ## Read this first — three tiers and Ziegenfelder, December 7, 2026
 
-Robbie named The Ziegenfelder Company. Public pages support Wheeling, West Virginia, plus plants named in California and Colorado. The offer is now one menu in `PRICING_3_TIER_SYSTEM.md`: Shop $149 per location, Operator $299 per location, Facility $1,500 or $3,500 per facility. The earlier recommendation file is kept and marked superseded for the offer. Ember's home is `EMBER_WHERE_SHE_LIVES.md`. Do not say a Facility price to Ziegenfelder until D-TIER-1 and D-TIER-2 are accepted. No one was contacted.
+Robbie decided the same day that glasses are not priced. No per-pair fee. The $10 cap is a superseded note. Tier prices are unchanged. He also named The Ziegenfelder Company. Public pages support Wheeling, West Virginia, plus plants named in California and Colorado. The offer is now one menu in `PRICING_3_TIER_SYSTEM.md`: Shop $149 per location, Operator $299 per location, Facility $1,500 or $3,500 per facility. The earlier recommendation file is kept and marked superseded for the offer. Ember's home is `EMBER_WHERE_SHE_LIVES.md`. Do not say a Facility price to Ziegenfelder until D-TIER-1 and D-TIER-2 are accepted. No one was contacted.
 
 ## Read this first — pricing session, December 7, 2026
 

@@ -77,7 +77,7 @@ Planning month for a "Start" facility:
 - Reviewer time, 12 hours × $40 = **$480**. Cycle-count exceptions, lot questions, one statement a person on our side reads.
 - Model calls, **$40**. About twenty times the shop invoice estimate, for more receipts and production batches. Still not the thing that sets the price.
 - Hosting and file storage, **$50**. Assumption, not a cloud bill.
-- Device support, **$40**. One hour. The facility fee includes up to five phones or scanners they already own, and up to two glasses pairs. We are not buying the hardware in this price.
+- Device support, **$40**. One hour of planning support, not a per-pair toll. Robbie decided on December 7, 2026 that glasses are not billed. Whatever pairs the plant uses are inside the Facility tier. We are not buying the hardware in this price. The $40 figure stays as a single support hour, not as a cap on pairs.
 - Card fee, assumption 3% + $0.30 on $1,500 = **$45.30**.
 
 Variable cost about **$655**. At **$1,500** the contribution is about **$845**, about **56%**. Hour ceiling before contribution is zero: ($1,500 − $45 − $40 − $50 − $40) / $40 = **33 hours**. If the first plant takes 40 hours of our time every month, this price is wrong.
@@ -92,7 +92,7 @@ A "Grow" month at 25 hours is $1,000 of labor. Other costs scale a little: model
 
 | Tier | Monthly, per facility | One-time onboarding | Volume the price assumes | Included |
 |---|---|---|---|---|
-| Facility Start | $1,500 | $8,000 | Up to about 500 active SKUs, one cold building, up to about 1,000 shipments a month | Phones they bring, up to 5 scan devices, 2 glasses pairs, 2 system connections. Extra glasses follow the shop cap of $10, not a per-worker fee. |
+| Facility Start | $1,500 | $8,000 | Up to about 500 active SKUs, one cold building, up to about 1,000 shipments a month | Phones they bring, up to 5 scan devices, glasses they use (not a separate fee; the earlier $10 cap is superseded), 2 system connections. |
 | Facility Grow | $3,500 | $15,000 | A second building, or clearly more lots and shipments than Start | Same device rule. More of our hours. |
 | Above Grow | Written quote | Written quote | Multi-plant, catch-weight, or a full ERP replacement | We say no rather than invent an Aptean price. |
 
@@ -107,7 +107,7 @@ Month to month after onboarding. The onboarding fee is the part that is paid for
 | Buyer | Price | ARR per buyer |
 |---|---|---|
 | One scoop shop, Shop Rate | $149 a month | $1,788 |
-| One shop plus one extra glasses pair | $159 a month | $1,908 |
+| One shop plus one extra glasses pair | $159 a month | $1,908. **Superseded.** Robbie dropped per-pair fees. A shop with extra glasses stays at $149. |
 | One Facility Start | $1,500 a month | $18,000, plus $8,000 once |
 | One Facility Grow | $3,500 a month | $42,000, plus $15,000 once |
 | Three Start buildings, if they really have three plants | $4,500 a month | $54,000 |

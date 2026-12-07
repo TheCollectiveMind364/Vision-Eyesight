@@ -148,11 +148,15 @@ No item below is marked approved. Robbie's instruction on December 7, 2026, that
 
 ## D-PRICE-5 — Glasses add-on
 
+**Status:** Decided by Robbie on December 7, 2026. No glasses add-on.
+
 **Question:** First pair included, then $10 per extra pair, stop charging after four extra pairs?
 
 **Options:** That cap. Include every pair in the location or facility fee. Charge $5, $20, or $25 on every pair.
 
-**Recommendation:** The cap. $5 does not pay for support. $20 and $25 tax the crew. Detail is the addendum in `PRICING_RECOMMENDATION.md`.
+**Earlier recommendation, superseded:** The cap. $5 does not pay for support. $20 and $25 tax the crew. That write-up stays in the addendum of `PRICING_RECOMMENDATION.md`.
+
+**Decision:** Glasses are not a priced item. Whatever glasses a customer uses are part of their tier. No per-pair fee, no $10 extra pairs, no cap. Recorded from Robbie. James was not asked to sign this item.
 
 ## D-EMBER-1 — Where the shop AI runs
 

@@ -1,41 +1,44 @@
 record_type,name,monthly_price_usd,locations,human_hours,arr_usd,ai_usd,hosting_usd,processing_usd,human_cost_usd,variable_cost_usd,contribution_usd,contribution_margin,months_to_recover_onboarding,input_label,notes
 input,human_rate_usd_per_hour,40,,,,,,,,,,,,ESTIMATE,"BLS national median food-service manager $33.36/hour (May 2025) times 1.20 burden. 33.36*1.20=40.03, rounded to 40."
-input,ai_usd_per_location_month,3,,,,,,,,,,,,ESTIMATE,"Planning figure above a worked Haiku 5.5 invoice example of well under $1. See 02_market_and_money.md."
-input,hosting_base_usd_month,25,,,,,,,,,,,,ASSUMPTION,"Shared service before the per-location add. Not a host quote."
-input,hosting_incremental_usd_per_location,1.5,,,,,,,,,,,,ASSUMPTION,"Per-location hosting guess. Per-shop hosting = (25 + 1.50*locations)/locations."
-input,card_percent,0.03,,,,,,,,,,,,ASSUMPTION,"Plus card_fixed. Not re-read from a processor rate card this session."
-input,card_fixed_usd,0.3,,,,,,,,,,,,ASSUMPTION,"Waived in the model when the monthly price is zero."
+input,ai_usd_per_location_month,3,,,,,,,,,,,,ESTIMATE,Planning figure above a worked Haiku 5.5 invoice example of well under $1. See 02_market_and_money.md.
+input,hosting_base_usd_month,25,,,,,,,,,,,,ASSUMPTION,Shared service before the per-location add. Not a host quote.
+input,hosting_incremental_usd_per_location,1.5,,,,,,,,,,,,ASSUMPTION,Per-location hosting guess. Per-shop hosting = (25 + 1.50*locations)/locations.
+input,card_percent,0.03,,,,,,,,,,,,ASSUMPTION,Plus card_fixed. Not re-read from a processor rate card this session.
+input,card_fixed_usd,0.3,,,,,,,,,,,,ASSUMPTION,Waived in the model when the monthly price is zero.
 input,onboarding_hours,8,,,,,,,,,,,,ASSUMPTION,"First list, first count, first statement. Untimed until the pilot logs it."
-input,model_A_steady_hours,1.5,,,,,,,,,,,,ASSUMPTION,"The sensitive input. One-shop break-even is about 2.9 hours."
-input,model_B_steady_hours,4,,,,,,,,,,,,ASSUMPTION,"We prepare more of the monthly close."
-input,model_C_steady_hours,2,,,,,,,,,,,,ASSUMPTION,"Time spent defining and arguing about savings."
+input,model_A_steady_hours,1.5,,,,,,,,,,,,ASSUMPTION,The sensitive input. One-shop break-even is about 2.9 hours.
+input,model_B_steady_hours,4,,,,,,,,,,,,ASSUMPTION,We prepare more of the monthly close.
+input,model_C_steady_hours,2,,,,,,,,,,,,ASSUMPTION,Time spent defining and arguing about savings.
 input,sales_low_usd,264000,,,,,,,,,,,,ESTIMATE,"Baskin-Robbins 2026 FDD Item 19 fourth-quartile average AUV $263,978, rounded. Secondary report of the FDD. Not the pilot."
 input,sales_mid_usd,527000,,,,,,,,,,,,ESTIMATE,"Baskin-Robbins 2026 FDD Item 19 average AUV $526,669, rounded. Same caveat."
-input,food_cost_ratio,0.3,,,,,,,,,,,,ASSUMPTION,"Placeholder. The FDD excerpts say Item 19 does not disclose cost of sales."
+input,food_cost_ratio,0.3,,,,,,,,,,,,ASSUMPTION,Placeholder. The FDD excerpts say Item 19 does not disclose cost of sales.
 input,surplus_ratio_of_purchases,0.04,,,,,,,,,,,,ESTIMATE,"Near ReFED's 3.99% food-efficiency rate for corporate dining, used only as a ceiling. Wrong segment."
-scenario,A_shop_rate,149.00,1,1.50,1788,3.00,26.50,4.77,60.00,94.27,54.73,0.3673,5.85,ESTIMATE,"One shop carries the hosting box. Contribution about $55 a month if review stays at 1.5 hours."
-scenario,A_shop_rate,149.00,50,1.50,89400,3.00,2.00,4.77,60.00,69.77,79.23,0.5317,4.04,ESTIMATE,"Hosting about $2. Contribution margin about 53% if hours stay at 1.5."
+scenario,A_shop_rate,149.00,1,1.50,1788,3.00,26.50,4.77,60.00,94.27,54.73,0.3673,5.85,ESTIMATE,One shop carries the hosting box. Contribution about $55 a month if review stays at 1.5 hours.
+scenario,A_shop_rate,149.00,50,1.50,89400,3.00,2.00,4.77,60.00,69.77,79.23,0.5317,4.04,ESTIMATE,Hosting about $2. Contribution margin about 53% if hours stay at 1.5.
 scenario,A_shop_rate,149.00,559,1.50,999492,3.00,1.54,4.77,60.00,69.31,79.69,0.5348,4.02,ESTIMATE,"About $1M ARR on model A only (149*12*559=999,492)."
 scenario,A_shop_rate,149.00,5593,1.50,10000284,3.00,1.50,4.77,60.00,69.27,79.73,0.5351,4.01,ESTIMATE,"About $10M ARR on model A only (149*12*5593=10,000,284). About 30% of the IBIS beachhead. Not a beachhead plan."
-scenario,A_shop_rate,149.00,1,2.87,1788,3.00,26.50,4.77,114.80,149.07,-0.07,-0.0005,,ESTIMATE,"Near the one-shop hour ceiling. Contribution is about zero."
-scenario,B_operator_rate,299.00,1,4.00,3588,3.00,26.50,9.27,160.00,198.77,100.23,0.3352,3.19,ESTIMATE,"Higher price and more of our time. Still positive at one shop near 4 hours."
-scenario,B_operator_rate,299.00,50,4.00,179400,3.00,2.00,9.27,160.00,174.27,124.73,0.4172,2.57,ESTIMATE,"Contribution margin about 42% at 50 shops and 4 hours."
+scenario,A_shop_rate,149.00,1,2.87,1788,3.00,26.50,4.77,114.80,149.07,-0.07,-0.0005,,ESTIMATE,Near the one-shop hour ceiling. Contribution is about zero.
+scenario,B_operator_rate,299.00,1,4.00,3588,3.00,26.50,9.27,160.00,198.77,100.23,0.3352,3.19,ESTIMATE,Higher price and more of our time. Still positive at one shop near 4 hours.
+scenario,B_operator_rate,299.00,50,4.00,179400,3.00,2.00,9.27,160.00,174.27,124.73,0.4172,2.57,ESTIMATE,Contribution margin about 42% at 50 shops and 4 hours.
 scenario,B_operator_rate,299.00,279,4.00,1001052,3.00,1.59,9.27,160.00,173.86,125.14,0.4185,2.56,ESTIMATE,"About $1M ARR if every shop is on B (299*12*279=1,001,052)."
-scenario,B_operator_rate,299.00,1,6.51,3588,3.00,26.50,9.27,260.40,299.17,-0.17,-0.0006,,ESTIMATE,"Hour ceiling at one shop before contribution hits zero."
-scenario,blend_70A_30B,194.00,1,2.25,2328,3.00,26.50,6.12,90.00,125.62,68.38,0.3525,4.68,ESTIMATE,"Illustrative mix. Price 0.7*149+0.3*299=194. Hours 0.7*1.5+0.3*4=2.25. Not a forecast."
+scenario,B_operator_rate,299.00,1,6.51,3588,3.00,26.50,9.27,260.40,299.17,-0.17,-0.0006,,ESTIMATE,Hour ceiling at one shop before contribution hits zero.
+scenario,blend_70A_30B,194.00,1,2.25,2328,3.00,26.50,6.12,90.00,125.62,68.38,0.3525,4.68,ESTIMATE,Illustrative mix. Price 0.7*149+0.3*299=194. Hours 0.7*1.5+0.3*4=2.25. Not a forecast.
 scenario,blend_70A_30B,194.00,430,2.25,1001040,3.00,1.56,6.12,90.00,100.68,93.32,0.4810,3.43,ESTIMATE,"About $1M ARR at the blend (194*12*430=1,001,040)."
 scenario,blend_70A_30B,194.00,4296,2.25,10001088,3.00,1.51,6.12,90.00,100.63,93.37,0.4813,3.43,ESTIMATE,"About $10M ARR at the blend (194*12*4296=10,001,088)."
 scenario,C_savings_share_low_sales,53.00,1,2.00,636,3.00,26.50,1.89,80.00,111.39,-58.39,-1.1017,,ESTIMATE,"Expected monthly bill, not a list price. 20% of (4% of 30% of $264,000) / 12 = $52.80, rounded to $53. Loses money."
 scenario,C_savings_share_mid_sales,105.00,1,2.00,1260,3.00,26.50,3.45,80.00,112.95,-7.95,-0.0757,,ESTIMATE,"Same formula on $527,000 sales: $105.40, rounded to $105. Still below cost at 2 review hours on one shop."
 scenario,pilot_8_weeks,0.00,1,8.00,0,3.00,26.50,0.00,320.00,349.50,-349.50,,,ESTIMATE,"Price $0. Human cost is 8 hours times $40. Cash hosting and tokens still occur. This row is the cost of learning, not a product price."
-scenario,addon_extra_pair_5,5.00,1,0.10,60,2.00,0.50,0.45,4.00,6.95,-1.95,-0.3900,,ESTIMATE,"Extra pair at $5. Support 0.1h at $40 is $4 plus $2 model and $0.50 bandwidth. Card 3%+$0.30=$0.45. Contribution negative."
-scenario,addon_extra_pair_10,10.00,1,0.10,120,2.00,0.50,0.60,4.00,7.10,2.90,0.2900,,ESTIMATE,"Recommended extra-pair price. First pair is inside the tier. Contribution thin and positive."
-scenario,addon_extra_pair_20,20.00,1,0.10,240,2.00,0.50,0.90,4.00,7.40,12.60,0.6300,,ESTIMATE,"Covers support easily. Starts to feel like a seat tax. Not recommended."
-scenario,addon_extra_pair_25,25.00,1,0.10,300,2.00,0.50,1.05,4.00,7.55,17.45,0.6980,,ESTIMATE,"Robbie high end. Highest margin and the worst people-first fit."
-scenario,addon_arr_30pct_one_extra_pair,10.00,168,0.10,20160,2.00,0.50,0.60,4.00,7.10,2.90,0.2900,,ESTIMATE,"559 Shop locations times 30% buying one extra pair at $10. ARR add about $20,160. About 2% of Shop-only $1M."
-scenario,addon_rejected_25_times_two_pairs,50.00,559,0.20,335400,4.00,1.00,1.80,8.00,14.80,35.20,0.7040,,ESTIMATE,"Rejected. Every Shop location pays $25 on two pairs. Extra ARR $335,400. This is the per-worker failure mode. Price column is $50 per location for two pairs."
-scenario,addon_extra_connection_20,20.00,1,0.25,240,1.00,0.50,0.90,10.00,12.40,7.60,0.3800,,ESTIMATE,"Second system connection. 0.25 hour to keep it healthy. First connection is included."
+scenario,addon_extra_pair_5,5.00,1,0.10,60,2.00,0.50,0.45,4.00,6.95,-1.95,-0.3900,,ESTIMATE,SUPERSEDED 2026-12-07 by Robbie: no glasses add-on. Numbers kept as the analysis. Extra pair at $5. Support 0.1h at $40 is $4 plus $2 model and $0.50 bandwidth. Card 3%+$0.30=$0.45. Contribution negative.
+scenario,addon_extra_pair_10,10.00,1,0.10,120,2.00,0.50,0.60,4.00,7.10,2.90,0.2900,,ESTIMATE,SUPERSEDED 2026-12-07 by Robbie: no glasses add-on. Numbers kept as the analysis. Recommended extra-pair price. First pair is inside the tier. Contribution thin and positive.
+scenario,addon_extra_pair_20,20.00,1,0.10,240,2.00,0.50,0.90,4.00,7.40,12.60,0.6300,,ESTIMATE,SUPERSEDED 2026-12-07 by Robbie: no glasses add-on. Numbers kept as the analysis. Covers support easily. Starts to feel like a seat tax. Not recommended.
+scenario,addon_extra_pair_25,25.00,1,0.10,300,2.00,0.50,1.05,4.00,7.55,17.45,0.6980,,ESTIMATE,SUPERSEDED 2026-12-07 by Robbie: no glasses add-on. Numbers kept as the analysis. Robbie high end. Highest margin and the worst people-first fit.
+scenario,addon_arr_30pct_one_extra_pair,10.00,168,0.10,20160,2.00,0.50,0.60,4.00,7.10,2.90,0.2900,,ESTIMATE,"SUPERSEDED 2026-12-07 by Robbie: no glasses add-on. Numbers kept as the analysis. 559 Shop locations times 30% buying one extra pair at $10. ARR add about $20,160. About 2% of Shop-only $1M."
+scenario,addon_rejected_25_times_two_pairs,50.00,559,0.20,335400,4.00,1.00,1.80,8.00,14.80,35.20,0.7040,,ESTIMATE,"SUPERSEDED 2026-12-07 by Robbie: no glasses add-on. Numbers kept as the analysis. Rejected. Every Shop location pays $25 on two pairs. Extra ARR $335,400. This is the per-worker failure mode. Price column is $50 per location for two pairs."
+scenario,addon_extra_connection_20,20.00,1,0.25,240,1.00,0.50,0.90,10.00,12.40,7.60,0.3800,,ESTIMATE,Second system connection. 0.25 hour to keep it healthy. First connection is included.
 scenario,tier_facility_start,1500.00,1,12.00,18000,40.00,50.00,45.30,480.00,655.30,844.70,0.5631,3.79,ESTIMATE,"Facility Start. Onboarding list $8,000. Months column recovers 80 hours at $40, which is $3,200, not the full $8,000 cash fee. Contribution about $845."
 scenario,tier_facility_grow,3500.00,1,25.00,42000,40.00,50.00,105.30,1000.00,1235.30,2264.70,0.6471,1.41,ESTIMATE,"Facility Grow. Onboarding list $15,000. Labor 25 hours. Still positive. Volume bands are assumptions."
 scenario,tier_facility_pilot_ziegenfelder,1500.00,1,12.00,18000,40.00,50.00,45.30,480.00,655.30,844.70,0.5631,1.89,ESTIMATE,"Draft first-plant pilot. Same $1,500 monthly. Onboarding hours assumed 40 because the fee is $4,000, half of list. Not a quote until D-TIER-1 is accepted."
 scenario,tier_facility_three_plants,4500.00,3,36.00,54000,120.00,150.00,135.30,1440.00,1845.30,2654.70,,,ESTIMATE,"Three Start buildings at $1,500. ARR $54,000. Hours column is 12 per building times 3. A flagship, not the $1M plan."
+scenario,shop_glasses_included_4_extra_pairs,149.00,1,1.50,1788,3.00,26.50,4.77,60.00,120.27,28.73,0.1928,,ESTIMATE,"Robbie decision: no pair fee. Absorb about $6.50 per extra pair (model $2, bandwidth $0.50, support $4, no card fee). Four extra pairs cost $26. Contribution falls from about $55 to about $29. Margin about 19%. Tier price still works."
+scenario,shop_glasses_included_9_extra_pairs,149.00,1,1.50,1788,3.00,26.50,4.77,60.00,152.77,-3.77,-0.0253,,ESTIMATE,Same absorption. Nine extra pairs cost about $58.50. Contribution at one shop goes slightly negative. The $149 price still works for a few pairs. It does not work if one shop actively supports about nine or more pairs at the assumed 0.1 hour each.
+scenario,facility_glasses_included_20_pairs,1500.00,1,12.00,18000,40.00,50.00,45.30,480.00,785.30,714.70,0.4765,,ESTIMATE,"Twenty pairs absorbed at $6.50 each ($130) on top of Facility Start variable cost $655.30. Contribution stays about $715. Glasses are not a reason to change $1,500."

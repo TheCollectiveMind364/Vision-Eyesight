@@ -23,7 +23,7 @@ Do **not** sell a savings share, a discount for cutting staff, a hardware bundle
 
 A flat month-to-month fee pays us to keep a person on the statement, and the bill does not get cheaper if the shop cuts staff.
 
-Device and connection add-ons, added later the same day, are in the addendum at the end of this file. The $149 and $299 location rates above are unchanged. The addendum's recommendation is one glasses pair included, then $10 a month for each extra pair up to a cap, and one system connection included.
+Device and connection notes are in the addendum at the end of this file. Robbie decided on December 7, 2026 that glasses are not a priced item. The $10-per-extra-pair recommendation in that addendum is superseded. The location rates are unchanged. A second system connection can still be $20. The addendum's research is kept.
 
 ### What "people first" means here
 
@@ -121,6 +121,8 @@ Includes a place for the shop's items and invoices, a suggested count, and a mon
 - James and Robbie want a different lead price. The sheet is built so another price can be dropped in. The people-first tests stay either way.
 
 ## Addendum — December 7, 2026 — glasses pairs and AI connections
+
+**Superseded the same day by Robbie.** He decided there is no glasses add-on: no per-pair fee, no $10 extra pairs, and no cap. Glasses a customer uses are part of their tier. The sections below are the analysis that led up to that decision. They are not the offer. See D-PRICE-5.
 
 **Purpose:** Answer Robbie's request to consider $5, $20, or $25 a month per pair of glasses and per AI connection, without turning the bill into a tax on staff.
 **Status:** research. This addendum does not replace the location rates above.

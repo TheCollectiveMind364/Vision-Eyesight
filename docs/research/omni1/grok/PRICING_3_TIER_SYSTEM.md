@@ -7,7 +7,9 @@
 **Confidence summary:** the shop prices reuse the earlier verified competitive band and the cost model. The Facility price is an estimate. Ziegenfelder's public footprint is verified as far as the articles go; their software and volume are not.
 **Related documents:** `PRICING_RECOMMENDATION.md`, `WAREHOUSE_PRICING.md`, `EMBER_WHERE_SHE_LIVES.md`, `pricing_model.csv`, `DECISIONS_FOR_HUMANS.md`
 
-This file supersedes the offer in `PRICING_RECOMMENDATION.md`. That file stays. Its $149 and $299 rates are Tier Shop and Tier Operator here. Its glasses finding is folded in, not dropped: the first pair sits inside the tier, extra pairs are $10 until a cap, because a per-pair fee on every worker acts like a payroll tax.
+This file supersedes the offer in `PRICING_RECOMMENDATION.md`. That file stays. Its $149 and $299 rates are Tier Shop and Tier Operator here.
+
+**Glasses, decided by Robbie on December 7, 2026.** There is no per-pair fee, no $10 extra-pair charge, and no cap. Glasses a customer uses are part of the tier. The earlier $5 / $10 / $20 / $25 analysis stays in the addendum of `PRICING_RECOMMENDATION.md` as a superseded note. It is not the offer.
 
 Ember is included in every tier. She is the face. A human still signs the count. Where she runs is in `EMBER_WHERE_SHE_LIVES.md`. There is no per-person AI seat.
 
@@ -21,11 +23,11 @@ Month to month after any onboarding project. No annual lock-in. No per-worker pr
 
 **Price.** **$149 per location per month.** A second shop is another $149. No setup fee.
 
-**Included.** One selling location. The phone. One pair of glasses. One connection to a system they already use. A suggested count. A monthly statement. A person on our side reviews it before it is called final. Planning load: about 1.5 hours of our time a month, which is the case that still contributes about $55 at one shop in `pricing_model.csv`.
+**Included.** One selling location. The phone. Whatever glasses that shop uses. One connection to a system they already use. A suggested count. A monthly statement. A person on our side reviews it before it is called final. Planning load: about 1.5 hours of our time a month, which is the case that still contributes about $55 at one shop in `pricing_model.csv` before any extra glasses support.
 
-**Not included.** We do not draft the full close unless they move to Operator. We do not place orders. Extra glasses after the first pair are $10 a month, and we stop charging after four extra pairs. A second system connection is $20 a month. Ember is not extra.
+**Not included.** We do not draft the full close unless they move to Operator. We do not place orders. We do not sell glasses and we do not bill for them. A second system connection is $20 a month. Ember is not extra.
 
-**People-first.** The crew can share the phone. Buying a second pair does not require a hiring plan. The bill does not fall if they send someone home.
+**People-first.** The crew can all wear glasses without a new line on the bill. The bill does not fall if they send someone home.
 
 **Pilot.** Unchanged from the earlier note: eight weeks at $0 for the first Utah ice cream shop, then Shop, unless sales are clearly under about $200,000 and James and Robbie choose $99 or a pause. That is D-PRICE-2.
 
@@ -35,7 +37,7 @@ Month to month after any onboarding project. No annual lock-in. No per-worker pr
 
 **Price.** **$299 per location per month.** Five shops are five times $299, not a seat license. No setup fee on this tier. If the work is a plant or a warehouse, they are on Facility, not five "locations" of Operator.
 
-**Included.** Everything in Shop, plus we draft beginning, purchases, waste, sold-or-used, and ending, and we write the gap if it does not balance. Two glasses pairs. Two system connections. Planning load: about 4 hours of our time a month per location. The earlier sheet shows that still contributes about $100 at one location, and it breaks near 6.5 hours.
+**Included.** Everything in Shop, plus we draft beginning, purchases, waste, sold-or-used, and ending, and we write the gap if it does not balance. Glasses they use. Two system connections. Planning load: about 4 hours of our time a month per location. The earlier sheet shows that still contributes about $100 at one location, and it breaks near 6.5 hours.
 
 **People-first.** The extra money pays for our hours, not for a smaller crew of theirs. A group is not pushed to fire a manager to "earn" a discount.
 
@@ -47,9 +49,9 @@ Month to month after any onboarding project. No annual lock-in. No per-worker pr
 
 **Start band, ASSUMPTION.** One cold building, up to about 500 active SKUs, up to about 1,000 shipments a month. **Grow** is a second building or clearly more lots and shipments. Above that, a written quote. We do not pretend to be Aptean.
 
-**Included.** The building, not the headcount. Up to five phones or scanners they already own. Two glasses pairs. Two system connections. Cycle counts and a monthly inventory statement a person signs. Lot and FEFO as the way the count is kept. Human review on our side. Planning load at Start: about 12 hours a month, contribution about $845 on $1,500 before anyone argues the assumptions. Math is in `WAREHOUSE_PRICING.md` and in the CSV.
+**Included.** The building, not the headcount. Up to five phones or scanners they already own. Glasses they use. Two system connections. Cycle counts and a monthly inventory statement a person signs. Lot and FEFO as the way the count is kept. Human review on our side. Planning load at Start: about 12 hours a month, contribution about $845 on $1,500 before any extra glasses support. Math is in `WAREHOUSE_PRICING.md` and in the CSV.
 
-**Not included.** Replacing their ERP. Running a recall for them. A promise of labor reduction. Extra glasses beyond two follow the same $10 cap as Shop, so a Saturday crew is not a per-badge invoice.
+**Not included.** Replacing their ERP. Running a recall for them. A promise of labor reduction. A glasses invoice.
 
 **People-first.** Counters get time off the clipboard. The night shift can all record counts. The price does not rise because more of them do. The pitch is not a smaller payroll. Ziegenfelder's own public comments talk about the crew as the point of the place. We should not walk in with the opposite sentence.
 
@@ -57,9 +59,11 @@ Month to month after any onboarding project. No annual lock-in. No per-worker pr
 
 Shop at $149 and Operator at $299 are the earlier recommendation. They still sit under MarginEdge at $350 and at or under WISK and MarketMan's $249 entry, and the cost model still depends on hours, not on tokens. They were not cut or raised to make room for Ziegenfelder.
 
-What changed is the shape. A warehouse is not a $149 location. Facility is the third tier so one menu covers both. Glasses stay inside the tier instead of becoming the product. $5 a pair was too cheap to support. $20 and $25 a pair were too close to a worker tax. $10 after an included pair, with a cap, is the finding that survived.
+What changed is the shape. A warehouse is not a $149 location. Facility is the third tier so one menu covers both. Glasses are part of whichever tier the customer is on. Robbie decided on December 7, 2026 that there is no per-pair fee. The $5 / $10 / $20 / $25 comparison remains only as a superseded note.
 
 Savings-share stays rejected. A hardware bundle stays rejected. Per-user prices such as MRPeasy's stay rejected.
+
+**Margins after the glasses decision.** The tier prices did not change. Pair fees were never in the $149, $299, or $1,500 contribution. Absorbing glasses adds about $6.50 a month of model, bandwidth, and light support per extra pair, with no revenue. Four extra pairs leave Shop with about $29 of contribution at one location (about 19%). About nine actively supported pairs would wipe that $55. Facility Start still has about $715 of contribution after twenty pairs. The prices still work for a normal shop and for a plant. They get thin only if one $149 shop carries a large, high-touch glasses fleet. That is a cost to watch, not a fee to put back.
 
 ## Ziegenfelder, and the pilot
 
