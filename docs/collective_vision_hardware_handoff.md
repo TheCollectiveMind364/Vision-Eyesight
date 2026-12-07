@@ -1,6 +1,7 @@
 # Collective Vision — Glasses Acquisition and Developer Handoff
 
 **Initial hardware target:** Ray-Ban Meta Gen 2  
+**Confirmed model:** Ray-Ban Meta Wayfarer (Gen 2) | Custom  
 **Project:** The Collective / Collective Vision  
 **Purpose:** Give the person sourcing the glasses the official Meta information needed to identify the target device and understand the development platform.
 
@@ -40,3 +41,18 @@ Do not send developer credentials, client tokens, or passwords in ordinary text 
 ## Update — November 30, 2026
 
 The owner reported that the Ray-Ban Meta Gen 2 has been purchased. Next steps are delivery, firmware v20+ check, Meta AI app pairing and Developer Mode. Return/cancel remains an option pending research round 1 (`docs/glasses_inventory/`).
+
+## Update — December 6, 2026 — Confirmed purchase details
+
+Owner confirmed the ordered glasses from the Meta order page:
+
+- **Model:** Ray-Ban Meta Wayfarer (Gen 2) | Custom
+- **Order number:** #1482543398269149
+- **Order date:** November 30, 2026
+- **Serial number:** 4V37W23J9Y00Y6
+- **Warranty expires:** December 5, 2027
+- **Estimated delivery:** Tuesday, December 22, 2026
+- **Tracking number:** 2581860890
+- **Add-on:** Meta Warranty Plus
+
+This is the physical hardware target for DAT integration and glasses-assisted inventory work. Delivery, pairing, Developer Mode, and firmware checks remain pending. No developer credentials or tokens are included in this document.
