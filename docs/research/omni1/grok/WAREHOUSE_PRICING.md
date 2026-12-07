@@ -82,7 +82,7 @@ Planning month for a "Start" facility:
 
 Variable cost about **$655**. At **$1,500** the contribution is about **$845**, about **56%**. Hour ceiling before contribution is zero: ($1,500 − $45 − $40 − $50 − $40) / $40 = **33 hours**. If the first plant takes 40 hours of our time every month, this price is wrong.
 
-Onboarding, assumed **80 hours** = $3,200 of that rate, plus travel we have not priced. A published **$8,000** one-time fee covers the hours with room for two trips and does not pretend implementation is free. Confidence on the 80 hours: low.
+Onboarding, assumed **80 hours** = $3,200 of that rate, plus travel we have not priced. A published **$8,000** one-time fee was the earlier list. **Superseded December 7, 2026 by Robbie:** Facility setup is waived, or billed at $40 an hour after a walkthrough and capped at $1,000. The $8,000 figure stays as the dated estimate of a heavy start, not as the offer. Confidence on the 80 hours: low. $3,200 is 2.1 months of the $1,500 fee.
 
 A "Grow" month at 25 hours is $1,000 of labor. Other costs scale a little: model $80, hosting $80, support $80, card fee on $3,500 about $105. Variable about **$1,345**. Contribution on **$3,500** about **$2,155**, about **62%**. These rows are in `pricing_model.csv`.
 
@@ -92,8 +92,8 @@ A "Grow" month at 25 hours is $1,000 of labor. Other costs scale a little: model
 
 | Tier | Monthly, per facility | One-time onboarding | Volume the price assumes | Included |
 |---|---|---|---|---|
-| Facility Start | $1,500 | $8,000 | Up to about 500 active SKUs, one cold building, up to about 1,000 shipments a month | Phones they bring, up to 5 scan devices, glasses they use (not a separate fee; the earlier $10 cap is superseded), 2 system connections. |
-| Facility Grow | $3,500 | $15,000 | A second building, or clearly more lots and shipments than Start | Same device rule. More of our hours. |
+| Facility Start | $1,500 | Waived, or up to $1,000 after a walkthrough. The $8,000 list is superseded. | Up to about 500 active SKUs, one cold building, up to about 1,000 shipments a month | Phones they bring, up to 5 scan devices, glasses they use (not a separate fee; the earlier $10 cap is superseded), 2 system connections. |
+| Facility Grow | $3,500 | Same rule, cap $1,000. The $15,000 list is superseded. | A second building, or clearly more lots and shipments than Start | Same device rule. More of our hours. |
 | Above Grow | Written quote | Written quote | Multi-plant, catch-weight, or a full ERP replacement | We say no rather than invent an Aptean price. |
 
 Month to month after onboarding. The onboarding fee is the part that is paid for a project, and it should be invoiced as a project with a scope, not as a surprise. No annual lock-in in the recommendation. No per-user fee. No fee that falls if they lay people off.
@@ -108,8 +108,8 @@ Month to month after onboarding. The onboarding fee is the part that is paid for
 |---|---|---|
 | One scoop shop, Shop Rate | $149 a month | $1,788 |
 | One shop plus one extra glasses pair | $159 a month | $1,908. **Superseded.** Robbie dropped per-pair fees. A shop with extra glasses stays at $149. |
-| One Facility Start | $1,500 a month | $18,000, plus $8,000 once |
-| One Facility Grow | $3,500 a month | $42,000, plus $15,000 once |
+| One Facility Start | $1,500 a month | $18,000. Setup waived or at most $1,000. The old "$18,000 plus $8,000" line is superseded. |
+| One Facility Grow | $3,500 a month | $42,000. Same setup rule. The old $15,000 onboarding line is superseded. |
 | Three Start buildings, if they really have three plants | $4,500 a month | $54,000 |
 
 The shop path to about $1M ARR is still about 559 Shop Rate locations. Facility Start reaches $1M ARR at **56 facilities** ($1,500 × 12 × 56 = $1,008,000). That is a sales motion we do not have. One popsicle company, even at three buildings, is a flagship, on the order of **$54,000 a year** at Start, not the $1M plan and not the $10M plan.

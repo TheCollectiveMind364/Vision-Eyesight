@@ -92,6 +92,22 @@ No item below is marked approved. Robbie's instruction on December 7, 2026, that
 
 **Recommendation:** Leave the canonical on the Pages URL until you choose a domain. Changing DNS is a human action. This session did not buy or configure a domain.
 
+## D-SETUP-1 — Setup fees
+
+**Status:** Decided by Robbie on December 7, 2026.
+
+**Decision:** Shop and Operator pay a small flat setup. The recommended number inside his $250 to $500 band is **$500** once per location, because that matches Orderly's published activation fee in pull request #55 and it covers the assumed 8 setup hours at $40 ($320). Facility and a big multi-site roll-out: setup waived, or hours at $40 after a walkthrough, capped at $1,000. The $8,000, $15,000, and $4,000 onboarding figures are superseded notes, not the offer.
+
+## D-PRICE-SHOP — $149 or $249
+
+**Status:** Open. Not decided.
+
+**Question:** Is the Shop monthly price $149, as in this pricing file, or $249, as pull request #55 recommends from the Orderly–MarketMan–WISK–MarginEdge cluster?
+
+**Options:** Keep $149. Move the list to $249. Use $149 only for the first pilot and $249 after.
+
+**Recommendation:** Opinion, medium: **$249** as the list, with the eight free weeks kept for the Utah shop. Both columns are in `PRICING_3_TIER_SYSTEM.md`. This note does not make the change.
+
 ## D-PRICE-1 — Accept a list price
 
 **Date:** December 7, 2026. **Status:** Open. Not approved.
@@ -138,7 +154,7 @@ No item below is marked approved. Robbie's instruction on December 7, 2026, that
 
 ## D-TIER-2 — Ziegenfelder pilot, before anyone speaks a number
 
-**Question:** May Robbie tell The Ziegenfelder Company, after a walkthrough, that the draft is $4,000 to start and $1,500 a month for one facility?
+**Question:** May Robbie tell The Ziegenfelder Company, after a walkthrough, that the draft is **$1,500 a month for one facility, setup waived**, unless the walkthrough shows more than about 25 hours, in which case the start is narrowed or stopped and any hours fee stays at or under **$1,000**? The earlier $4,000 onboarding line is superseded.
 
 **Facts:** He named the company. Public sources place plants in Wheeling, West Virginia, and also name Chino, California, and Denver, Colorado. Output figures in local news conflict. Their current software is unknown. This session did not contact them.
 
