@@ -3,6 +3,10 @@ import SwiftUI
 
 @main
 struct CollectiveVisionApp: App {
+    @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
+    @State private var hive = HiveNodeViewModel()
+    @State private var wearables: MetaWearablesConnectionModel
+
     init() {
         do {
             try Wearables.configure()
@@ -10,11 +14,9 @@ struct CollectiveVisionApp: App {
             // Keep the app usable in mock mode if DAT setup is unavailable.
             NSLog("[CollectiveVision] Meta DAT configuration failed: %@", error.localizedDescription)
         }
+        // Construct the SDK-backed model only after configure() has been attempted.
+        _wearables = State(initialValue: MetaWearablesConnectionModel())
     }
-
-    @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
-    @State private var hive = HiveNodeViewModel()
-    @State private var wearables = MetaWearablesConnectionModel()
 
     var body: some Scene {
         WindowGroup {
