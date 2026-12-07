@@ -67,6 +67,14 @@ Every shared capability has a platform-neutral contract and a native implementat
 - A newly announced model is **planned / not verified** until DAT exposes it and the test matrix passes.
 - If a model is unsupported, show a clear unsupported-device message; do not silently fall back to an unsafe or undocumented pairing route.
 
+## First physical test device — owner-confirmed
+
+- Model: **Ray-Ban Meta Wayfarer (Gen 2)**.
+- Delivery estimate supplied by owner: **Tuesday, December 22, 2026**.
+- Initial validation target: native Collective Vision apps on both iOS and Android.
+- Status: **Expected / not yet received**. Pairing, firmware, DAT discovery, capabilities, and physical tests remain unverified.
+- Privacy: device serial and shipment tracking identifiers are intentionally excluded from this public repository.
+
 ## Verification status at creation
 
 - Android DAT 1.1.0 core/camera integration is present in the repository; physical connection and Mock Device Kit acceptance remain outstanding.
