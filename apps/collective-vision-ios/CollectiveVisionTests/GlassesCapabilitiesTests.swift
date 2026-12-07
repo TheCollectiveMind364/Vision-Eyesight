@@ -21,11 +21,14 @@ final class GlassesCapabilitiesTests: XCTestCase {
         XCTAssertEqual(snapshot.state(for: .photoCapture), .unknown)
     }
 
+    @MainActor
     func testMockAdvertisesOnlyWhatItActuallySimulates() {
         let adapter = MockGlassesAdapter()
-        XCTAssertTrue(adapter.capabilities.supports(.cameraStream))
-        XCTAssertFalse(adapter.capabilities.supports(.displayOutput))
-        XCTAssertFalse(adapter.capabilities.supports(.microphoneInput))
-        XCTAssertEqual(adapter.capabilities.state(for: .photoCapture), .unknown)
+        let capabilities = adapter.capabilities
+
+        XCTAssertTrue(capabilities.supports(.cameraStream))
+        XCTAssertFalse(capabilities.supports(.displayOutput))
+        XCTAssertFalse(capabilities.supports(.microphoneInput))
+        XCTAssertEqual(capabilities.state(for: .photoCapture), .unknown)
     }
 }
