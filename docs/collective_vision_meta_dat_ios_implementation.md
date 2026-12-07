@@ -4,7 +4,7 @@
 
 The iOS glasses boundary exposes a runtime capability snapshot. Capability states are independent and fail closed: an unknown capability is never treated as available. The mock adapter advertises only the camera stream it simulates; it does not claim real photo, microphone, audio, display, touch, gesture, or motion support.
 
-The official Meta DAT 1.1.0 Swift package is now linked to the app target. `Wearables.configure()` runs during app initialization, and Meta AI callback URLs carrying `metaWearablesAction` are forwarded to `Wearables.shared.handleUrl(_:)`. The Vision screen remains on `MockGlassesAdapter` for its preview controls. A separate Meta Wearables panel now starts registration only after the user taps Connect Meta Glasses, observes registration state, and displays the discovered-device count. This is registration/discovery only: no device session is created, no camera stream is started, and no DAT frames are decoded.
+The official Meta DAT 1.1.0 Swift package is now linked to the app target. `Wearables.configure()` runs during app initialization, and Meta AI callback URLs carrying `metaWearablesAction` are forwarded to `Wearables.shared.handleUrl(_:)`. The Vision screen remains on `MockGlassesAdapter` for its preview controls. A separate Meta Wearables panel now starts registration only after the user taps Connect Meta Glasses, observes registration state and discovered devices, and tracks the selector's active eligible device using `AutoDeviceSelector.activeDeviceStream()`. The SDK-backed model is constructed only after `Wearables.configure()` is attempted. This is registration/discovery/readiness only: no device session is created, no camera stream is started, and no DAT frames are decoded.
 
 ## Official SDK status and references
 
@@ -31,10 +31,10 @@ The iOS workflow has been moved to the supported GitHub-hosted `macos-26` arm64 
 4. [x] Call `Wearables.configure()` once at app launch and forward Meta AI callback URLs carrying `metaWearablesAction`.
 5. [ ] Add explicit registration UI and observable registration state. Call `Wearables.shared.startRegistration()` only after a user action; do not silently launch Meta AI.
 6. [ ] Implement the native adapter using Meta's current `AutoDeviceSelector` / `DeviceSession` lifecycle, monitor device availability, and handle permission/firmware/update errors without claiming a connection prematurely.
-7. [ ] Attach the camera with the SDK's current camera configuration API, start its stream only after session start and permission grant, and decode compressed `hvc1` frames using the official sample's `VideoFrameDecoder` path. Retain observation tasks for their required lifetime and keep decoding off the main thread.
-8. [ ] Stop frame delivery on Pause Vision. End the session on Close Eyes and when the app backgrounds, following the CameraAccess lifecycle.
-9. [ ] Populate capability states from runtime SDK/device information and permission state. Never infer display/audio/gesture/motion support solely from a product name.
-10. [ ] Add MockDeviceKit tests for discovery, registration, permissions, stream start/stop, and teardown. Keep simulator MockDevice acceptance and physical-glasses acceptance as separate gates.
+8. [ ] Attach the camera with the SDK's current camera configuration API, start its stream only after session start and permission grant, and decode compressed `hvc1` frames using the official sample's `VideoFrameDecoder` path. Retain observation tasks for their required lifetime and keep decoding off the main thread.
+9. [ ] Stop frame delivery on Pause Vision. End the session on Close Eyes and when the app backgrounds, following the CameraAccess lifecycle.
+10. [ ] Populate capability states from runtime SDK/device information and permission state. Never infer display/audio/gesture/motion support solely from a product name.
+11. [ ] Add MockDeviceKit tests for discovery, registration, permissions, stream start/stop, and teardown. Keep simulator MockDevice acceptance and physical-glasses acceptance as separate gates.
 
 ## Privacy, credentials, and distribution
 
