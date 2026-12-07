@@ -20,7 +20,7 @@ final class MetaWearablesConnectionModel {
 
     private let wearables: WearablesInterface
 
-    init(wearables: WearablesInterface = Wearables.shared) {
+    init(wearables: WearablesInterface) {
         self.wearables = wearables
         self.registrationState = wearables.registrationState
         self.devices = wearables.devices
