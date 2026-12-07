@@ -126,6 +126,48 @@ No item below is marked approved. Robbie's instruction on December 7, 2026, that
 
 **Recommendation:** Do not lower the shop's price to absorb a partner cut until you have seen the cut. If a partner fee exists, show it.
 
+## D-TIER-1 — Adopt the three-tier menu
+
+**Date:** December 7, 2026. **Status:** Open. Not approved to say to a customer.
+
+**Question:** Is the offer Shop at $149 per location, Operator at $299 per location, and Facility at $1,500 or $3,500 per facility, with the included devices and connections in `PRICING_3_TIER_SYSTEM.md`?
+
+**Options:** Accept that menu. Keep only Shop and Operator. Change Facility after a plant walkthrough.
+
+**Recommendation:** Accept it as the working menu. It keeps the earlier shop prices and adds a plant price that is not a per-worker fee. Opinion, medium.
+
+## D-TIER-2 — Ziegenfelder pilot, before anyone speaks a number
+
+**Question:** May Robbie tell The Ziegenfelder Company, after a walkthrough, that the draft is $4,000 to start and $1,500 a month for one facility?
+
+**Facts:** He named the company. Public sources place plants in Wheeling, West Virginia, and also name Chino, California, and Denver, Colorado. Output figures in local news conflict. Their current software is unknown. This session did not contact them.
+
+**Options:** Approve that draft for a written follow-up after a visit. Require the visit before any number. Do not pursue the introduction.
+
+**Recommendation:** No number in the first conversation. Approve the draft only for a written scope after they have seen one cold room, and only if you still want the work. The conversation outline in `WAREHOUSE_PRICING.md` is the safer first page.
+
+## D-PRICE-5 — Glasses add-on
+
+**Question:** First pair included, then $10 per extra pair, stop charging after four extra pairs?
+
+**Options:** That cap. Include every pair in the location or facility fee. Charge $5, $20, or $25 on every pair.
+
+**Recommendation:** The cap. $5 does not pay for support. $20 and $25 tax the crew. Detail is the addendum in `PRICING_RECOMMENDATION.md`.
+
+## D-EMBER-1 — Where the shop AI runs
+
+**Question:** Is Ember's working home our hosted service, with a local box only as a later project?
+
+**Facts:** The code calls OpenAI from `Ember/service`. The website is not connected. Apps are not allowed to embed Ember yet. A shop box is not in the repo.
+
+**Recommendation:** Cloud host first, one set of rules, no box price until a box exists. See `EMBER_WHERE_SHE_LIVES.md`.
+
+## D-EMBER-2 — One Ember, separate shop data
+
+**Question:** One Ember voice for every customer, with a separate data space per shop or plant before any of their records are stored?
+
+**Recommendation:** Yes. Do not make a second personality per customer, and do not mix two customers' lots.
+
 ## Already stated, not re-opened here
 
 Robbie stated on December 7, 2026 that James and Robbie both sign off on Ember's visual identity. That is recorded as D-WEB-1's approval rule. The ownership conflict in `docs/OPEN_QUESTIONS_AND_DECISIONS.md` section 1 stays open. This file does not decide legal ownership, equity, or who may bind an entity.

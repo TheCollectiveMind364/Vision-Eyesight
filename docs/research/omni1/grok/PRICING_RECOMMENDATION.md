@@ -5,7 +5,9 @@
 **Contributor:** grok
 **Date:** December 7, 2026
 **Confidence summary:** high on competitor list prices that were read from vendor pages. Medium on what a small shop will pay, because survey averages and vendor price lists describe different populations. The cost-to-serve figures are estimates. The recommendation is an opinion.
-**Related documents:** `02_market_and_money.md`, `07_business_model_and_gtm.md`, `pricing_model.csv`, `DECISIONS_FOR_HUMANS.md`, `docs/food_industry_operator.md`, pull request #53
+**Related documents:** `02_market_and_money.md`, `07_business_model_and_gtm.md`, `pricing_model.csv`, `DECISIONS_FOR_HUMANS.md`, `docs/food_industry_operator.md`, pull request #53, `PRICING_3_TIER_SYSTEM.md`
+
+**Superseded for the offer, kept as the record.** A later note the same day, `PRICING_3_TIER_SYSTEM.md`, is the single three-tier price. The $149 and $299 figures below become the Shop tier and the Operator tier inside that system. They were not thrown out. The Facility tier is new. Read the three-tier file for what to say to a shop or to Ziegenfelder. This file still holds the cost math, the people-first tests, and the glasses addendum.
 
 ## The recommendation
 
@@ -20,6 +22,8 @@ Do **not** sell a savings share, a discount for cutting staff, a hardware bundle
 ### One-line people-first rationale
 
 A flat month-to-month fee pays us to keep a person on the statement, and the bill does not get cheaper if the shop cuts staff.
+
+Device and connection add-ons, added later the same day, are in the addendum at the end of this file. The $149 and $299 location rates above are unchanged. The addendum's recommendation is one glasses pair included, then $10 a month for each extra pair up to a cap, and one system connection included.
 
 ### What "people first" means here
 
@@ -115,3 +119,89 @@ Includes a place for the shop's items and invoices, a suggested count, and a mon
 - The owner will not pay $149 after the free weeks. Then try $99 or wait. Do not "make it up" with a lock-in or a share of savings.
 - A year of signed statements shows a measured surplus both sides trust, large enough that a capped share is real money. Then reopen model C. Not before.
 - James and Robbie want a different lead price. The sheet is built so another price can be dropped in. The people-first tests stay either way.
+
+## Addendum — December 7, 2026 — glasses pairs and AI connections
+
+**Purpose:** Answer Robbie's request to consider $5, $20, or $25 a month per pair of glasses and per AI connection, without turning the bill into a tax on staff.
+**Status:** research. This addendum does not replace the location rates above.
+**Related:** `pricing_model.csv` rows named `addon_*`, `EMBER_WHERE_SHE_LIVES.md`, `DECISIONS_FOR_HUMANS.md` items D-PRICE-5 and D-PRICE-6.
+
+### Updated recommendation
+
+**OPINION, medium.** Keep the Shop Rate at $149 per location. That price already includes the phone and **one pair of glasses**. Each **additional** pair is **$10 per month**. After four paid extra pairs (five pairs on the shop), further pairs are included. The shop buys the glasses. We do not sell the hardware and we do not add a monthly fee for the first pair.
+
+**One system connection is included** (the POS, a spreadsheet, or whatever they already use). Each **additional** named connection (a second system: accounting, or a distributor) is **$20 per month**, and the third extra connection is included. The AI itself is not a connection fee. Ember and the model behind her are part of the location rate. See `EMBER_WHERE_SHE_LIVES.md`.
+
+Do not lead with $5, $20, or $25 per pair. $5 does not cover a short support call. $20 and $25 rhyme with Toast's extra-terminal fee and will make a shop leave the second pair in a drawer.
+
+### What comparable products actually charge
+
+| Pattern | What was published | How it maps to us | Label |
+|---|---|---|---|
+| Per person, monthly | 7shifts Payroll, read December 7, 2026 on 7shifts.com/pricing: **$6 per month per employee paid**, on top of the location plan | This is a per-worker meter. It fits payroll. It is the pattern to avoid for glasses, because every person who wears a pair would raise the bill. | VERIFIED earlier the same day |
+| Extra device, monthly, on top of hardware | WHICHpos, October 20, 2026, citing Toast checkout: extra terminal or handheld **+$50 a month**; Toast Go 3 cellular **+$70 a month**. Ginger, September 2026, citing vendor pages: Toast Go 3 hardware **$599**. Toast's own pricing page, read earlier today, says additional charges apply for subsequent devices and does not print the $50 on that page. | A second device can carry a real monthly software fee. $50 is a terminal fee, not a glasses fee. Treat $50 as secondary until we read it on a Toast checkout ourselves. | Secondary for the $50. The "additional charges apply" line is VERIFIED on Toast's pricing page. |
+| Hardware you buy, software separate | Square Handheld **$399** or $37 a month for 12 months. Square Terminal **$299** or $27 a month for 12 months. squareup.com, December 7, 2026. The monthly figure is financing (Block credit sale, 15% APR in the footnote), not a forever SaaS seat. Square Free software is $0 per location. | The shop can own the device. The monthly number ends. Our glasses fee should not pretend to be a loan. | VERIFIED |
+| No monthly fee for the glasses | Meta's Ray-Ban page, December 7, 2026: Gen 2 from **$379**, Gen 3 from **$449**. FAQ: there is **no monthly fee**; camera and Meta AI are included with the purchase. | A shop that already bought glasses has been told the glasses have no subscription. A $25 "pair fee" from us will feel like we added the fee Meta refused to charge. **NOT FOUND:** a Meta business, fleet, or MDM plan for Ray-Ban. | VERIFIED for the consumer page. Business fleet NOT FOUND. |
+| Fleet software, per device, with a minimum | Esper MDM, esper.io/pricing, December 7, 2026: **$2, $4, or $6 per device per month**. Contracts have a **25-device minimum**. | Useful as a cost of managing devices, useless as a price for a shop with two pairs. We should not copy the minimum. | VERIFIED from the pricing page content |
+
+### Our cost to serve one active pair
+
+The repo does not promise continuous video from the glasses. `AGENTS.md` says not to assume a stream. A count is a set of photos or a typed count. This estimate is a photo walk, not a livestream.
+
+**ASSUMPTION, low confidence, replace with the pilot log:** 12 counts a month, 15 photos each, about 1,500 input tokens and 300 output tokens per photo.
+
+On the model named in `Ember/service/server.js`, `gpt-4.1-mini`, OpenAI's model page lists **$0.40 per million input tokens and $1.60 per million output tokens** (page also marks that model deprecated). December 7, 2026.
+
+- Input: 12 × 15 × 1,500 = 270,000 tokens × $0.40 / 1,000,000 = **$0.11**
+- Output: 12 × 15 × 300 = 54,000 tokens × $1.60 / 1,000,000 = **$0.09**
+- A ten-times retry and a larger image budget is still about **$2**
+
+Bandwidth for those photos, at a rough 1.5 MB each, is under a gigabyte a month. **ASSUMPTION:** well under **$0.50**. A livestream would be a different product and is not priced here.
+
+Support is the real cost. **ASSUMPTION:** 0.1 hour a month of our time per extra pair, averaged across pairs that need nothing and pairs that need a call. At the $40 rate already in the sheet, that is **$4**.
+
+Planning cost per extra pair: **about $6 to $7** before the card fee ($2 model + $0.50 bandwidth + $4 support). Card fee assumption 3% + $0.30 is $0.45 at $5, $0.60 at $10, $0.90 at $20, and $1.05 at $25.
+
+| Add-on | Price | Variable cost at one shop | Contribution | People-first note |
+|---|---|---|---|---|
+| $5 per extra pair | $5 | about $6.95 | about **−$2** | Too cheap to support. We would skip the help call. |
+| $10 per extra pair | $10 | about $7.10 | about **$2.90 (29%)** | Covers a light support touch. Small enough that a second pair is not a hiring decision. |
+| $20 per extra pair | $20 | about $7.40 | about **$12.60 (63%)** | Healthy margin. Starts to feel like a seat license. |
+| $25 per extra pair | $25 | about $7.55 | about **$17.45 (70%)** | Closest to Robbie's high end. Worst fit for "give every closer a pair." |
+
+Rows are in `pricing_model.csv`. The location hosting box is not loaded again onto the pair. That would double-count the $25 base.
+
+### Options that were compared
+
+1. **$5, $10, $20, or $25 on every pair, including the first.** Rejected. The phone is supposed to be enough (`docs/food_industry_operator.md`). Charging for the first pair tells the shop glasses are mandatory.
+2. **N pairs included, then a fee.** This is the recommendation. N = 1 pair included. Phone is always included and is not a pair.
+3. **Per AI connection.** Robbie's "AI connection" can mean two different things. The model that answers is included in $149. A connection we set up to Square, QuickBooks, or a distributor is labor. One included. Further ones $20, because the worked connection cost is mostly a setup and a break-fix hour, not tokens. **ASSUMPTION:** 0.25 hour a month to keep an extra connection healthy, $10 of the $40 rate, plus about $1 of calls and $0.90 of card fee. Contribution on a $20 connection is about **$8**. A $5 connection does not pay for that hour fragment.
+4. **Everything included in the location rate.** Cleanest people-first design. We would do this if support for pairs stays near zero. It is the fallback if James and Robbie dislike any per-pair line. Opinion: keep the $10 line so a shop with ten pairs is not a silent cost, and cap it so it cannot become payroll.
+
+### People-first test
+
+A per-pair fee is a per-worker fee whenever each worker has their own glasses. The shop then saves money by sharing one pair or by leaving people off the tool. That fights the mission. Staff who cannot wear the glasses do more clipboard work, or the manager keeps the only pair and goes back into the freezer.
+
+How this recommendation avoids that:
+
+- The phone is free. Nobody needs glasses to be on the count.
+- The first pair is inside $149. Trying glasses does not raise the bill.
+- The cap stops the fee at four extra pairs. A Saturday crew of eight is not eight times the add-on.
+- We do not discount $149 when headcount falls, and we do not raise $149 when headcount rises.
+- We do not charge per person for Ember. One shop, one Ember relationship, separate data for that shop when shop data exists. That split is a decision, D-EMBER-2.
+
+**Red team.** The cap is a hole. A 20-location group could put five pairs in each shop and never pay more, and our support cost would scale with pairs. If that happens, revisit the cap for groups only, not for the first ice cream shop. The other attack: $10 is still a seat fee, and a skeptical owner hears "per pair" as "per person" no matter the cap. If the pilot shop reacts that way, drop the add-on and include two pairs in $149. What would change the $10 figure is a log that shows extra pairs costing us closer to $20 of support, or a log that shows they cost almost nothing.
+
+### ARR effect
+
+The $1M and $10M paths in the first half of this file do not depend on glasses. They still stand for phone-only shops and for shops with one included pair.
+
+| Case | Extra ARR on 559 Shop Rate locations | Share of the ~$999,000 location ARR |
+|---|---|---|
+| Nobody buys an extra pair | $0 | 0 |
+| 30% of shops buy one extra pair at $10 | 168 shops × $120 = **$20,160** | about 2% |
+| Every shop pays $25 on two pairs (rejected) | 559 × 2 × $25 × 12 = **$335,400** | about 34% |
+
+The rejected case is how a device fee starts to look like the business. It is also how we would pressure shops to buy fewer pairs. Do not put $10M plans on pair fees.
+
+Draft line for a future pricing page, still not published: "The phone is included. The first pair of glasses is included. Each extra pair is $10 a month, and we stop charging after four extra pairs. One connection to a system you already use is included. Another system is $20 a month."

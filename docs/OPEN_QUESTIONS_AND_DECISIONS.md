@@ -124,5 +124,6 @@ No decision is marked approved without an explicit human decision.
 - **D-PRICE-2.** Whether the first shop pays $149 after eight free weeks, pays $99 if sales are clearly under about $200,000, or pays nothing.
 - **D-PRICE-3.** No annual prepay in the first year, unless you choose a version with no penalty for leaving.
 - **D-PRICE-4.** Do not absorb a partner or marketplace cut inside the shop's price until that cut is known.
+- **D-TIER-1 and D-TIER-2.** A later note the same day puts Shop, Operator, and Facility into one menu and drafts a Ziegenfelder pilot. Those decisions are open in `docs/research/omni1/grok/DECISIONS_FOR_HUMANS.md`. The three-tier file supersedes the offer. It does not approve a price.
 
 D-WEB items from the Track 9 branch are not repeated here. D-WEB-7 on that branch still says not to publish a price until you are ready. This addendum does not override that.

@@ -102,3 +102,24 @@ Access date December 7, 2026. MarginEdge, MarketMan, Toast, Square, 7shifts, Nor
 - A Census or NRA national count of all US restaurant locations opened as its own table this session.
 - Square or Toast marketplace revenue-share percentages.
 - Utah SBIR or state grant terms. Not searched in depth. Funding is partial in Track 7.
+
+## Devices, Ember's model, and Ziegenfelder — December 7, 2026
+
+| Title | URL | What it supported |
+|---|---|---|
+| Square Handheld | https://squareup.com/us/en/hardware/handheld | $399, or $37 a month for 12 months as financing |
+| Square Terminal | https://squareup.com/us/en/hardware/terminal | $299, or $27 a month for 12 months as financing |
+| Ray-Ban Meta glasses | https://www.meta.com/ai-glasses/ray-ban-meta/ | Gen 2 from $379, Gen 3 from $449. FAQ: no monthly fee. No business fleet plan found. |
+| Esper MDM pricing | https://www.esper.io/pricing | $2, $4, or $6 per device per month. 25-device minimum. |
+| Toast extra devices | https://whichpos.com/toast-pricing | Secondary, October 20, 2026. Claims +$50 a month per extra terminal from Toast checkout. Not re-read on a Toast page. |
+| OpenAI GPT-4.1 mini | https://developers.openai.com/api/docs/models/gpt-4.1-mini | $0.40 / $1.60 per million tokens. Page marks the model deprecated. This is the default name in `Ember/service/server.js`. |
+| inFlow pricing | https://www.inflowinventory.com/software-pricing-inflow-2026 | Inventory plans $99 to $699 a month on annual billing, users included |
+| SOS Inventory pricing | https://sosinventory.com/pricing/ | $74.95 to $199.95. Extra users shown as both $30 and $25 on the same page. |
+| Newsweek on Twin Pops | https://www.newsweek.com/kids-popsicles-now-have-a-new-ingredientparents-may-not-want-to-say-what-11726284 | March 25, 2026. Wheeling, West Virginia. Kevin Heller. Retail bag price. |
+| Intelligencer on Ziegenfelder | https://www.theintelligencer.net/news/top-headlines/2022/07/ziegenfelder-to-expand-production-increase-starting-wage-to-15-an-hour/ | July 8, 2022. Wheeling address, about 200 people, plants also named in Chino and Denver, Armstrong Group. |
+| Ziegenfelder contact | https://www.ziegenfelder.com/contact/contact-ziegenfelder/148 | Wheeling mailing address |
+| WTRF, July 20, 2026 | https://www.wtrf.com/news/how-one-wheeling-factory-stays-cool-during-the-summer-heat/ | Floor and freezer temperatures. "More than a million" treats line. |
+| WTRF, May 14, 2026 | https://www.wtrf.com/top-stories/ziegenfelder-hiring-seasonal-employees-for-summer-in-wheeling/ | Conflicts with the July output figure. "700 million cases" not used for planning. |
+| Twin Pops bonus note | https://twinpops.com/ziegenfelder-thanks-employees-for-working-during-pandemic-with-750000-in-bonuses/ | Headcount story: about 150 in Wheeling and about 200 at two other factories. Conflicts with the 2022 article. |
+
+Cin7, Fishbowl, Katana, MRPeasy, Extensiv, Deposco, and Aptean or JustFood prices used in `WAREHOUSE_PRICING.md` are secondary or quote-only, as labeled there. They were not all re-opened on the vendor's own price page in this pass. Aptean publishes no list price.
