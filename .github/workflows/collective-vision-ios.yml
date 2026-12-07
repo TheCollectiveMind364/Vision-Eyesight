@@ -18,11 +18,19 @@ permissions:
 
 jobs:
   build-and-test:
-    runs-on: macos-15
+    # Meta's current DAT iOS sample requires Xcode 26.4+ / Swift 6.3+.
+    # macos-26 is a supported arm64 hosted runner with Xcode 26.4.1+ installed.
+    runs-on: macos-26
     timeout-minutes: 25
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Verify Apple toolchain
+        shell: bash
+        run: |
+          xcodebuild -version
+          swift --version
 
       - name: Select an available iPhone simulator
         id: simulator
