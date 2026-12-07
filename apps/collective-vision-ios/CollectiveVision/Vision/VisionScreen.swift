@@ -70,6 +70,13 @@ struct VisionScreen: View {
                     systemImage: "dot.radiowaves.left.and.right"
                 )
                 .font(.callout)
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(wearables.hasActiveDevice ? Color.green : Color.secondary)
+                        .frame(width: 8, height: 8)
+                    Text(wearables.activeDeviceName.map { "Ready: \($0)" } ?? "Waiting for an active pair of glasses")
+                        .font(.callout)
+                }
             } else {
                 Text("Register through the Meta AI app to discover your glasses.")
                     .font(.footnote)
@@ -94,7 +101,7 @@ struct VisionScreen: View {
                         .font(.caption)
                 }
             }
-            Text("Registration and discovery only — live camera streaming is not enabled yet.")
+            Text("Registration and active-device monitoring only — live camera streaming is not enabled yet.")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
