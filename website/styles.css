@@ -36,3 +36,44 @@
 .ember-feature-copy p{font-size:13px;line-height:1.85;color:#a3abb1}
 @media(max-width:800px){.ember-guide{right:12px;bottom:12px;width:min(340px,calc(100vw - 24px));grid-template-columns:70px 1fr}.ember-guide-portrait{height:84px}.ember-feature{grid-template-columns:1fr;gap:25px;padding:18px}.ember-feature-art{height:340px;max-width:420px;width:100%;margin:auto}.ember-feature-copy{padding:0 5px}}
 @media(max-width:480px){.ember-feature-art{height:280px}.ember-guide-copy p{font-size:9px}}
+
+
+/* Track 9 additive layer, 2026-12-07. Does not replace earlier rules. */
+.future-line{margin:0 0 18px;max-width:18em;font:600 clamp(22px,2.4vw,32px)/1.25 var(--display);color:var(--gold2)}
+.shop-status{margin:18px 0 0;max-width:46em;font-size:15px;line-height:1.6;color:#d5dbe0}
+.shop-actions{margin-top:22px}
+.demo-banner{margin:0 0 18px;padding:12px 14px;border:1px solid #dba64a88;background:#1a140c;color:var(--gold2);font:600 13px/1.5 var(--font)}
+.count-demo-grid{display:grid;grid-template-columns:minmax(240px,.8fr) 1.4fr;gap:22px}
+.count-demo-card{background:var(--panel);border:1px solid var(--line);padding:18px;border-radius:4px}
+.count-demo-card h3{margin:0 0 12px;font:600 18px var(--display)}
+.sample-invoice{margin:0 0 16px;padding-left:18px;color:#d5dbe0;line-height:1.7}
+.count-table-wrap{overflow-x:auto}
+.count-table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.45}
+.count-table caption{text-align:left;font-size:12px;color:#c5ced4;margin-bottom:8px}
+.count-table th,.count-table td{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.button-quiet{background:transparent;color:var(--gold2);border:1px solid var(--line);cursor:pointer;font-family:inherit}
+.ember-guide-copy p{font-size:12px}
+@media(max-width:1100px) and (min-width:801px){.main-nav{gap:14px;font-size:11px}}
+@media(max-width:800px){.count-demo-grid{grid-template-columns:1fr}.ember-guide-copy p{font-size:12px}}
+.ember-guide:not(.is-hidden) ~ .ember-chat-launcher{bottom:210px}
+body:has(.ember-guide:not(.is-hidden)){padding-bottom:210px}
+body:has(.ember-guide:not(.is-hidden)) #count-demo .count-demo-grid{margin-right:min(400px,42vw)}
+#count-demo .hero-actions{flex-direction:column;align-items:flex-start;gap:10px}
+#count-demo .button{white-space:nowrap}
+html{overflow-x:clip}
+@media(max-width:800px){
+  body{display:flex;flex-direction:column}
+  .site-header{order:0}
+  main{order:1}
+  .ember-guide{order:2;position:relative;right:auto;bottom:auto;left:auto;width:min(420px,calc(100% - 32px));margin:12px auto 20px;z-index:1}
+  .site-footer{order:3}
+  .ember-guide:not(.is-hidden) ~ .ember-chat-launcher{bottom:16px}
+  body:has(.ember-guide:not(.is-hidden)){padding-bottom:88px}
+  body:has(.ember-guide:not(.is-hidden)) #count-demo .count-demo-grid{margin-right:0}
+  .hero{padding-bottom:28px}
+  .shop-status{position:relative;z-index:3;background:#090b0e;box-shadow:0 0 0 10px #090b0e}
+}
+.count-table thead th{white-space:nowrap}
+.ember-dismiss{min-width:24px;min-height:24px}
+:focus-visible{outline:2px solid #f7d18a;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}

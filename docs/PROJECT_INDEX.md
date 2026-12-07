@@ -97,3 +97,14 @@ This addendum does not replace the snapshot above. A separate branch, `ai/grok/o
 | `docs/research/omni1/grok/07_business_model_and_gtm.md` | Partial Track 7: offer, pilot, objections. |
 
 Pull request #53, on `ai/grok/omni1-research`, is the Track 9 website study. It is a different branch. This addendum does not merge the two.
+
+## 7b. Addendum — December 7, 2026 (Track 9 website research)
+
+This addendum does not replace the November 29, 2026 snapshot above. Later work added `website/`, `apps/`, Ember materials, and GitHub Actions workflows. Those paths are indexed by their own documents.
+
+| Path | Purpose |
+|---|---|
+| `docs/research/omni1/grok/` | Grok omni1 Track 9 research: website teardown, Ember portrait evaluation, and the site spec. Research status. Not a decision. |
+| `docs/collective_si_website_plan.md` | Website requirements, including the required homepage sentence. |
+| `website/` | Public static site. As of the merge of pull request #52, the two homepage portraits use `website/ember-3d.jpg`. `website/ember.svg` remains in the repository. |
+| Pull request #52 | Merged by James on December 7, 2026 (`f81d1f7`). The evaluation in `docs/research/omni1/grok/09_website_teardown_and_spec.md` is kept. The "open, not merged" sentence above in this same addendum is the state when that row was first written. |

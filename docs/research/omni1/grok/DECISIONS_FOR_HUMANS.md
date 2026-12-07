@@ -5,9 +5,9 @@
 **Contributor:** grok
 **Date:** December 7, 2026
 **Confidence summary:** high that these items are unresolved in the repo. Recommendations are opinions and are labeled in `09_website_teardown_and_spec.md`.
-**Related documents:** `09_website_teardown_and_spec.md`, `00_REPO_ORIENTATION.md`, `docs/OPEN_QUESTIONS_AND_DECISIONS.md`, `Ember/persona/IDENTITY.md`, https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/52, `PRICING_RECOMMENDATION.md`
+**Related documents:** `09_website_teardown_and_spec.md`, `00_REPO_ORIENTATION.md`, `docs/OPEN_QUESTIONS_AND_DECISIONS.md`, `Ember/persona/IDENTITY.md`, https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/52, `PRICING_RECOMMENDATION.md`, `PRICING_3_TIER_SYSTEM.md`
 
-The D-WEB items below were written for the Track 9 website branch (`ai/grok/omni1-research`, pull request #53). They were copied here unchanged so this pricing branch can add decisions underneath them. They do not mean this pricing branch edits the website. D-WEB-7 still stands: do not put a price on the live site until James and Robbie accept one. D-PRICE-1 is that acceptance, still open.
+The D-WEB items below were written for the Track 9 website branch. Pricing decisions were added under them. D-WEB-7 still stands: do not put a price on the live site until James and Robbie accept one.
 
 No item below is marked approved. Robbie's instruction on December 7, 2026, that both of them sign off on Ember's visual identity, is recorded as a process rule he stated for this work. It is not a signature on a portrait.
 
