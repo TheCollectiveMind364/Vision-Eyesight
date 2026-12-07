@@ -140,8 +140,8 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
     def acknowledge_message(node_id: str, request: MessageRequest, authorization: str | None = Header(default=None)):
         active_runtime, _ = authenticate(node_id, authorization)
         ack = request.envelope
-        if ack.get("node_id") != node_id:
-            raise HTTPException(status_code=403, detail="acknowledgement node does not match authenticated node")
+        if ack.get("sender_node_id") != node_id:
+            raise HTTPException(status_code=403, detail="acknowledgement sender does not match authenticated node")
         try:
             return active_runtime[1].acknowledge(ack)
         except ProtocolError as exc:

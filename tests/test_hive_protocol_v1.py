@@ -93,6 +93,70 @@ class HiveProtocolV1Tests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             self.gateway.receive(self.make_envelope())
 
+    def make_acknowledgement(self, original, status="processed", *, signing_node="ios-demo"):
+        now = datetime.now(timezone.utc)
+        payload = {
+            "schema": "collective.hive.acknowledgement.v1",
+            "data": {"message_id": original["message_id"]},
+        }
+        envelope = {
+            "protocol_version": "1.0",
+            "message_id": str(uuid4()),
+            "message_type": "ack",
+            "sender_node_id": original["recipient_node_id"],
+            "recipient_node_id": original["sender_node_id"],
+            "created_at": now.isoformat(),
+            "expires_at": (now + timedelta(minutes=5)).isoformat(),
+            "correlation_id": original["message_id"],
+            "policy_revision": 1,
+            "scope": original["scope"],
+            "payload_sha256": payload_digest(payload),
+            "payload": payload,
+            "acknowledgement": {"status": status, "recorded_at": now.isoformat()},
+        }
+        return sign_envelope(envelope, self.private[signing_node])
+
+    def test_signed_acknowledgement_updates_original_and_is_idempotent(self):
+        original = self.make_envelope()
+        self.gateway.receive(original)
+        acknowledgement = self.make_acknowledgement(original)
+        first = self.gateway.acknowledge(acknowledgement)
+        second = self.gateway.acknowledge(acknowledgement)
+        self.assertEqual(first, {
+            "ack_id": acknowledgement["message_id"],
+            "message_id": original["message_id"],
+            "status": "processed",
+            "duplicate": "false",
+        })
+        self.assertEqual(second["duplicate"], "true")
+        self.assertEqual(self.gateway.pending_for("ios-demo"), [])
+        stored = self.gateway.db.execute(
+            "SELECT status FROM hive_v1_messages WHERE message_id=?",
+            (original["message_id"],),
+        ).fetchone()
+        self.assertEqual(stored["status"], "processed")
+
+    def test_acknowledgement_rejects_wrong_signing_identity(self):
+        original = self.make_envelope()
+        self.gateway.receive(original)
+        invalid = self.make_acknowledgement(original, signing_node="android-demo")
+        with self.assertRaises(ProtocolError):
+            self.gateway.acknowledge(invalid)
+
+    def test_acknowledgement_must_reference_message_delivered_to_signer(self):
+        original = self.make_envelope()
+        self.gateway.receive(original)
+        invalid = self.make_acknowledgement(original)
+        invalid["correlation_id"] = str(uuid4())
+        invalid["payload"]["data"]["message_id"] = invalid["correlation_id"]
+        invalid["payload_sha256"] = payload_digest(invalid["payload"])
+        invalid = sign_envelope(
+            {key: value for key, value in invalid.items() if key != "signature"},
+            self.private["ios-demo"],
+        )
+        with self.assertRaises(ProtocolError):
+            self.gateway.acknowledge(invalid)
+
     def test_oversized_envelope_is_rejected(self):
         gateway = HiveProtocolV1Gateway(self.registry, max_envelope_bytes=1024)
         try:

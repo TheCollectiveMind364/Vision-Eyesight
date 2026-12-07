@@ -100,6 +100,66 @@ class HiveServiceTests(unittest.TestCase):
         self.assertNotIn("public_key_b64", secondary)
         self.assertNotIn("bearer_token", secondary)
 
+    def test_signed_acknowledgement_route_updates_original_message(self):
+        from datetime import datetime, timedelta, timezone
+        from uuid import uuid4
+        from hive_gateway.identity import sign_envelope
+        from hive_gateway.protocol_v1 import payload_digest
+
+        now = datetime.now(timezone.utc)
+        payload = {"schema": "collective.message.text.v1", "data": {"body": "hello"}}
+        original = {
+            "protocol_version": "1.0",
+            "message_id": str(uuid4()),
+            "message_type": "event",
+            "sender_node_id": "iphone-primary",
+            "recipient_node_id": "android-secondary",
+            "created_at": now.isoformat(),
+            "expires_at": (now + timedelta(minutes=5)).isoformat(),
+            "correlation_id": str(uuid4()),
+            "policy_revision": 1,
+            "scope": "messages",
+            "payload_sha256": payload_digest(payload),
+            "payload": payload,
+        }
+        original = sign_envelope(original, self.admin_private)
+        sent = self.client.post(
+            "/v1/messages",
+            headers={"Authorization": f"Bearer {self.admin_token}"},
+            json={"envelope": original},
+        )
+        self.assertEqual(sent.status_code, 200, sent.text)
+
+        ack_payload = {
+            "schema": "collective.hive.acknowledgement.v1",
+            "data": {"message_id": original["message_id"]},
+        }
+        acknowledgement = {
+            "protocol_version": "1.0",
+            "message_id": str(uuid4()),
+            "message_type": "ack",
+            "sender_node_id": "android-secondary",
+            "recipient_node_id": "iphone-primary",
+            "created_at": now.isoformat(),
+            "expires_at": (now + timedelta(minutes=5)).isoformat(),
+            "correlation_id": original["message_id"],
+            "policy_revision": 1,
+            "scope": "messages",
+            "payload_sha256": payload_digest(ack_payload),
+            "payload": ack_payload,
+            "acknowledgement": {"status": "processed", "recorded_at": now.isoformat()},
+        }
+        acknowledgement = sign_envelope(acknowledgement, self.secondary_private)
+        response = self.client.post(
+            "/v1/nodes/android-secondary/acks",
+            headers={"Authorization": f"Bearer {self.secondary_token}"},
+            json={"envelope": acknowledgement},
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["ack_id"], acknowledgement["message_id"])
+        self.assertEqual(response.json()["message_id"], original["message_id"])
+        self.assertEqual(response.json()["status"], "processed")
+
     def test_secondary_cannot_access_admin_node_list(self):
         response = self.client.get(
             "/v1/admin/nodes",
