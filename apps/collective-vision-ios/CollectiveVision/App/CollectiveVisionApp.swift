@@ -5,7 +5,7 @@ import SwiftUI
 struct CollectiveVisionApp: App {
     @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
     @State private var hive = HiveNodeViewModel()
-    @State private var wearables: MetaWearablesConnectionModel??
+    @State private var wearables: MetaWearablesConnectionModel?
 
     init() {
         var configuredModel: MetaWearablesConnectionModel?
