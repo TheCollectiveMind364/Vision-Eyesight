@@ -7,7 +7,7 @@
 
 ## Canonical visual asset
 
-The approved canonical visual asset for Ember is the hyper-realistic 3D figure at `website/ember-3d.jpg`. Reuse this exact asset for website portraits, the chat launcher, and the chat header. This replaces the previous illustrated SVG design following explicit approval for the Collective Overview.
+Until a different portrait is explicitly approved, use `website/ember.svg` as Ember's current canonical visual asset. Reuse this exact asset for website portraits, the chat launcher, and the chat header. This is the existing illustrated Ember design, not a claim that a hyper-realistic portrait has been supplied.
 
 ## Personality
 
