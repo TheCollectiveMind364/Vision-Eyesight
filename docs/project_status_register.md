@@ -234,3 +234,14 @@ A final branch-head read is performed after this inventory commit; consult the l
 - The designation does not itself change The Collective ownership, membership, officer status, company signatory authority, or legal/financial authority to bind The Collective. Those matters remain subject to controlling legal documents and separate written company authorization.
 - Robbie's participation and project-wide input do not depend on repeated acknowledgment. Actual GitHub and connected-system permissions remain a separate technical configuration and verification matter.
 - Status: **Governance policy updated by James Robert Berry's explicit direction; technical account permissions and any separate company-authority documents are not changed by this repository update.**
+
+
+## December 6, 2026 — Meta Wearables all-model readiness
+
+- Added `docs/collective_vision_meta_wearables_support_matrix.md` covering the current Meta DAT portfolio: Ray-Ban Meta Gen 1 and Gen 2, Meta Ray-Ban Display, Oakley Meta HSTN, and Oakley Meta Vanguard, plus a future-SKU policy.
+- Added `docs/collective_vision_meta_wearables_cross_platform_contract.md` defining a provider-neutral adapter contract, independent runtime capability/permission states, privacy controls, and iOS/Android parity tests.
+- Added `docs/collective_vision_meta_wearables_real_device_readiness.md` with iOS/Android work packages, developer setup gates, mock-device limitations, and a per-model physical verification template.
+- Linked the new guidance from the repository README and both mobile app READMEs.
+- Verified against Meta's current public Wearables FAQ and DAT overview. Meta lists the five current device families above; capability availability varies by model. Meta's current Mock Device Kit does not support display glasses, so display workflows require physical hardware testing.
+- Current implementation facts are unchanged: Android has DAT 1.1.0 camera/session integration, but Mock Device Kit and physical model-family tests remain outstanding. iOS still uses a simulated glasses adapter and needs the official iOS DAT package and native adapter.
+- **Status:** Documentation and integration plan added on branch `ai/chatgpt/meta-wearables-all-model-readiness`; no app source adapter implementation or physical-glasses test is claimed in this change. Awaiting review and merge.

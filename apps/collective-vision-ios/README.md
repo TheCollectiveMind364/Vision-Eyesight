@@ -4,6 +4,10 @@
 **Added by:** Claude (Claude Code), December 1, 2026, branch `ai/claude/ios-collective-vision`
 **Platform decision:** iOS first, per `docs/ios_dat_setup.md` (Robert has the glasses and an iPhone). The Android track in `apps/collective-vision-android/` stays active.
 
+## Meta glasses integration status
+
+The iOS app remains on its simulated glasses adapter. The next implementation step is the official Meta Wearables DAT Swift Package and a native adapter behind the existing `GlassesAdapter` protocol. The target is the full current Meta DAT device portfolio, with runtime capability discovery rather than model-name assumptions. See the [supported-model matrix](../../docs/collective_vision_meta_wearables_support_matrix.md), [adapter contract](../../docs/collective_vision_meta_wearables_cross_platform_contract.md), and [real-device readiness plan](../../docs/collective_vision_meta_wearables_real_device_readiness.md).
+
 ## Unified Collective Vision role and parity
 
 Robbie's iPhone app is designated the **Primary Node / Admin Client**. The Android app is the **Secondary Node**. Both applications belong to one Collective Vision system and repository; shared capabilities, protocol changes, security behavior, and tests must be delivered or explicitly tracked on both platforms.
