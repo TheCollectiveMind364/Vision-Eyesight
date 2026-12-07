@@ -4,7 +4,7 @@
 
 The iOS glasses boundary exposes a runtime capability snapshot. Capability states are independent and fail closed: an unknown capability is never treated as available. The mock adapter advertises only the camera stream it simulates; it does not claim real photo, microphone, audio, display, touch, gesture, or motion support.
 
-This is an app contract, not a claim that Meta DAT is already connected.
+The official Meta DAT 1.1.0 Swift package is now linked to the app target. `Wearables.configure()` runs during app initialization, and Meta AI callback URLs carrying `metaWearablesAction` are forwarded to `Wearables.shared.handleUrl(_:)`. This is SDK bootstrap only: the Vision screen remains on `MockGlassesAdapter`; live discovery, registration UI, session creation, camera streaming, and frame decoding remain unimplemented.
 
 ## Official SDK status and references
 
@@ -19,22 +19,22 @@ Use the SDK's current public APIs, not older/incorrect API spellings. The curren
 
 ## Toolchain and CI gate
 
-The existing iOS project uses Swift 6.0 and targets iOS 18.0. Its former `macos-15` runner selected Xcode 16.4, which is below Meta's documented Xcode 26.4 / Swift 6.3 minimum.
+The existing iOS project targets iOS 18.0. Its former `macos-15` runner selected Xcode 16.4, below Meta's documented Xcode 26.4 / Swift 6.3 minimum.
 
-The iOS workflow has now been moved to the supported GitHub-hosted `macos-26` arm64 runner and prints the selected Xcode and Swift versions. The official GitHub runner image includes Xcode 26.4.1 and newer, satisfying Meta's stated minimum. This CI change must pass before the SDK package is added. Do not lower the app's iOS deployment target simply because Meta's minimum is lower; keep the app's existing iOS 18.0 target unless a separate product decision changes it.
+The iOS workflow has been moved to the supported GitHub-hosted `macos-26` arm64 runner and prints the selected Xcode and Swift versions. The corrected package/configuration increment passed GitHub Actions run 47753076776 (workflow run #169), including the iOS build and test job. This verifies compilation and tests for the current bootstrap increment, not a live device connection or stream. Do not lower the app's iOS deployment target simply because Meta's minimum is lower; keep the app's existing iOS 18.0 target unless a separate product decision changes it.
 
 ## Native adapter implementation sequence
 
-1. Add the official Swift package `https://github.com/meta/meta-wearables-dat-ios` through Swift Package Manager and link `MWDATCore` and `MWDATCamera` to the iOS app target.
-2. Add the required Meta callback URL scheme and DAT Info.plist configuration. Keep the URL scheme and `MWDAT.AppLinkURLScheme` in sync.
-3. Add the documented Bluetooth LE background/usage entries, Local Network permission/Bonjour entries, Hotspot Configuration capability, and Access Wi-Fi Information entitlement needed for the SDK's BLE setup and Wi-Fi camera stream. Review existing app entitlements first; do not overwrite unrelated capabilities.
-4. Call `Wearables.configure()` once at app launch and safely handle Meta AI callback URLs.
-5. Expose registration state separately from device-session state. Start registration only after an explicit user action; do not silently launch Meta AI.
-6. Implement a native adapter that monitors available devices and compatibility, creates a session only when the user starts Vision, and handles permission/firmware/update errors without claiming a connection prematurely.
-7. Attach the camera capability and start its stream only after session start and permission grant. Convert frames using the official `VideoFrame` API and documented image conversion path; retain listener tokens for the required lifetime and process frames off the main thread where appropriate.
-8. Stop frame delivery on Pause Vision. End the session on Close Eyes and when the app backgrounds, following the CameraAccess lifecycle.
-9. Populate capability states from runtime SDK/device information and permission state. Never infer display/audio/gesture/motion support solely from a product name.
-10. Add MockDeviceKit tests for discovery, registration, permissions, stream start/stop, and teardown. Keep simulator MockDevice acceptance and physical-glasses acceptance as separate gates.
+1. [x] Add the official Swift package `https://github.com/meta/meta-wearables-dat-ios` through Swift Package Manager and link `MWDATCore` and `MWDATCamera` to the iOS app target.
+2. [x] Add the Meta callback URL scheme and DAT Info.plist configuration.
+3. [x] Add the initial Bluetooth, Local Network, Bonjour, Hotspot Configuration, and Wi-Fi entitlement scaffolding; review each entry against Meta's current sample before release.
+4. [x] Call `Wearables.configure()` once at app launch and forward Meta AI callback URLs carrying `metaWearablesAction`.
+5. [ ] Add explicit registration UI and observable registration state. Call `Wearables.shared.startRegistration()` only after a user action; do not silently launch Meta AI.
+6. [ ] Implement the native adapter using Meta's current `AutoDeviceSelector` / `DeviceSession` lifecycle, monitor device availability, and handle permission/firmware/update errors without claiming a connection prematurely.
+7. [ ] Attach the camera with the SDK's current camera configuration API, start its stream only after session start and permission grant, and decode compressed `hvc1` frames using the official sample's `VideoFrameDecoder` path. Retain observation tasks for their required lifetime and keep decoding off the main thread.
+8. [ ] Stop frame delivery on Pause Vision. End the session on Close Eyes and when the app backgrounds, following the CameraAccess lifecycle.
+9. [ ] Populate capability states from runtime SDK/device information and permission state. Never infer display/audio/gesture/motion support solely from a product name.
+10. [ ] Add MockDeviceKit tests for discovery, registration, permissions, stream start/stop, and teardown. Keep simulator MockDevice acceptance and physical-glasses acceptance as separate gates.
 
 ## Privacy, credentials, and distribution
 
