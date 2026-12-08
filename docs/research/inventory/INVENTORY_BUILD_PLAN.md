@@ -87,34 +87,34 @@ Recommended stack (OPINION, see the decision page for costs and sources): Supaba
 
 ## 5. Task list
 
-Lanes: iOS, Android, Hive/backend, Ember service, website, docs. **DECIDE** = human-only (James or Robbie). **BUILD** = agent-able once its DECIDE dependencies are closed.
+**DECIDE** = human-only (James or Robbie). **BUILD** = any AI may claim it once its DECIDE dependencies are closed. Owner: unassigned (humans assign; any AI may claim). Code areas such as iOS, Android, or the backend are named in the task detail. They are not an assignment to an AI.
 
-| ID | Title | Type | Phase | Depends on | Lane |
+| ID | Title | Type | Phase | Depends on | Owner |
 |---|---|---|---|---|---|
-| INV-01 | Approve architecture and hosting accounts | DECIDE | Pilot | — | docs |
-| INV-02 | Pick model vendors, sign DPAs, authorize Count Assist | DECIDE | Pilot | — | docs |
-| INV-03 | Approval policy: roles, thresholds, two-person rule | DECIDE | Pilot | — | docs |
-| INV-04 | Photo retention, face blur, employee notice | DECIDE | Pilot | — | docs |
-| INV-05 | Utah pilot scope and success measures | DECIDE | Pilot | — | docs |
-| INV-10 | Tenant schema, forced RLS, append-only records | BUILD | Pilot | INV-01, INV-03 | Hive/backend |
-| INV-11 | Audit hash chain and signed daily anchor | BUILD | Pilot | INV-10 | Hive/backend |
-| INV-12 | Real sign-in and tenant roles in the apps | BUILD | Pilot | INV-01, INV-10 | iOS, Android |
-| INV-13 | Photo capture, blur, upload to tenant bucket | BUILD | Pilot | INV-04, INV-10 | iOS, Android |
-| INV-14 | Barcode and OCR first, on device | BUILD | Pilot | — | iOS, Android |
-| INV-15 | Count Assist worker with pinned model | BUILD | Pilot | INV-02, INV-10 | Ember service |
-| INV-16 | Review and confirm screen | BUILD | Pilot | INV-12, INV-15 | iOS, Android |
-| INV-17 | Kill switches, budgets, rate limits, anomaly flags | BUILD | Pilot | INV-10, INV-15 | Hive/backend |
-| INV-18 | Offline queue and sync rules | BUILD | Pilot | INV-12, INV-13 | iOS, Android |
-| INV-19 | Hive inventory event types | BUILD | Pilot | INV-11 | Hive/backend |
-| INV-20 | Eval set and model upgrade gate | BUILD | Pilot | INV-02, INV-04, INV-15 | Ember service |
-| INV-21 | Move website Ember off deprecated model | BUILD | Pilot | INV-02 | Ember service, website |
-| INV-22 | Privacy notice and employee notice text | BUILD | Pilot | INV-04 | website, docs |
-| INV-30 | Ziegenfelder pilot scope and security packet | DECIDE | Later | INV-05 | docs |
-| INV-31 | Silo tenant deployment for Facility tier | BUILD | Later | INV-30 | Hive/backend |
-| INV-32 | Two-person rule and lot fields (FSMA-ready) | BUILD | Later | INV-30 | Hive/backend, iOS |
-| INV-33 | Glasses still-photo capture via Meta DAT | BUILD | Later | PR #57 merged, INV-13 | iOS, Android |
-| INV-34 | SOC 2-lite controls and restore drill | BUILD | Later | INV-10 | Hive/backend, docs |
-| INV-35 | Signed monthly inventory statement and CSV export | BUILD | Later | INV-11 | Hive/backend |
+| INV-01 | Approve architecture and hosting accounts | DECIDE | Pilot | — | James / Robbie |
+| INV-02 | Pick model vendors, sign DPAs, authorize Count Assist | DECIDE | Pilot | — | James / Robbie |
+| INV-03 | Approval policy: roles, thresholds, two-person rule | DECIDE | Pilot | — | James / Robbie |
+| INV-04 | Photo retention, face blur, employee notice | DECIDE | Pilot | — | James / Robbie |
+| INV-05 | Utah pilot scope and success measures | DECIDE | Pilot | — | James / Robbie |
+| INV-10 | Tenant schema, forced RLS, append-only records | BUILD | Pilot | INV-01, INV-03 | unassigned (humans assign; any AI may claim) |
+| INV-11 | Audit hash chain and signed daily anchor | BUILD | Pilot | INV-10 | unassigned (humans assign; any AI may claim) |
+| INV-12 | Real sign-in and tenant roles in the apps | BUILD | Pilot | INV-01, INV-10 | unassigned (humans assign; any AI may claim) |
+| INV-13 | Photo capture, blur, upload to tenant bucket | BUILD | Pilot | INV-04, INV-10 | unassigned (humans assign; any AI may claim) |
+| INV-14 | Barcode and OCR first, on device | BUILD | Pilot | — | unassigned (humans assign; any AI may claim) |
+| INV-15 | Count Assist worker with pinned model | BUILD | Pilot | INV-02, INV-10 | unassigned (humans assign; any AI may claim) |
+| INV-16 | Review and confirm screen | BUILD | Pilot | INV-12, INV-15 | unassigned (humans assign; any AI may claim) |
+| INV-17 | Kill switches, budgets, rate limits, anomaly flags | BUILD | Pilot | INV-10, INV-15 | unassigned (humans assign; any AI may claim) |
+| INV-18 | Offline queue and sync rules | BUILD | Pilot | INV-12, INV-13 | unassigned (humans assign; any AI may claim) |
+| INV-19 | Hive inventory event types | BUILD | Pilot | INV-11 | unassigned (humans assign; any AI may claim) |
+| INV-20 | Eval set and model upgrade gate | BUILD | Pilot | INV-02, INV-04, INV-15 | unassigned (humans assign; any AI may claim) |
+| INV-21 | Move website Ember off deprecated model | BUILD | Pilot | INV-02 | unassigned (humans assign; any AI may claim) |
+| INV-22 | Privacy notice and employee notice text | BUILD | Pilot | INV-04 | unassigned (humans assign; any AI may claim) |
+| INV-30 | Ziegenfelder pilot scope and security packet | DECIDE | Later | INV-05 | James / Robbie |
+| INV-31 | Silo tenant deployment for Facility tier | BUILD | Later | INV-30 | unassigned (humans assign; any AI may claim) |
+| INV-32 | Two-person rule and lot fields (FSMA-ready) | BUILD | Later | INV-30 | unassigned (humans assign; any AI may claim) |
+| INV-33 | Glasses still-photo capture via Meta DAT | BUILD | Later | PR #57 merged, INV-13 | unassigned (humans assign; any AI may claim) |
+| INV-34 | SOC 2-lite controls and restore drill | BUILD | Later | INV-10 | unassigned (humans assign; any AI may claim) |
+| INV-35 | Signed monthly inventory statement and CSV export | BUILD | Later | INV-11 | unassigned (humans assign; any AI may claim) |
 
 ### Task details
 
@@ -197,7 +197,7 @@ Forbidden in any payload: quantities, deltas, prices, product names or SKUs, pho
 
 1. Read section 2 (NON-NEGOTIABLES), `AGENTS.md`, and the task's related files.
 2. Check section 8. Pick a task with status `open` whose DECIDE dependencies are `decided`. Do not start a BUILD task while any DECIDE it depends on is open; you may draft a proposal doc instead.
-3. Claim it: open a draft PR from `ai/<agent>/inv-XX-short-name` (for example `ai/claude/inv-10-tenant-schema`) that changes this file's status row to `claimed (<agent>, date, PR #)`. If someone already claimed it, pick another.
+3. Claim it: open a draft PR from `ai/<agent>/inv-XX-short-name` that changes this file's status row to `claimed (<agent>, date, PR #)`. Owner stays unassigned until James or Robbie assign it. If someone already claimed it, pick another.
 4. Keep the PR to one task. State purpose, files changed, tests, sources, security/privacy impact (`AGENTS.md` section 9).
 5. Synthetic data only. No secrets. No real photos in Git.
 6. When done, set the row to `in review` in the same PR. Humans merge and set `done`.
@@ -212,25 +212,25 @@ Forbidden in any payload: quantities, deltas, prices, product names or SKUs, pho
 | INV-03 | DECIDE | open | James / Robbie | 2026-12-07 |
 | INV-04 | DECIDE | open | James / Robbie | 2026-12-07 |
 | INV-05 | DECIDE | open | James / Robbie | 2026-12-07 |
-| INV-10 | BUILD | open (blocked: INV-01, INV-03) | — | 2026-12-07 |
-| INV-11 | BUILD | open (blocked: INV-10) | — | 2026-12-07 |
-| INV-12 | BUILD | open (blocked: INV-01, INV-10) | — | 2026-12-07 |
-| INV-13 | BUILD | open (blocked: INV-04, INV-10) | — | 2026-12-07 |
-| INV-14 | BUILD | open (ready) | — | 2026-12-07 |
-| INV-15 | BUILD | open (blocked: INV-02, INV-10) | — | 2026-12-07 |
-| INV-16 | BUILD | open (blocked: INV-12, INV-15) | — | 2026-12-07 |
-| INV-17 | BUILD | open (blocked: INV-10, INV-15) | — | 2026-12-07 |
-| INV-18 | BUILD | open (blocked: INV-12, INV-13) | — | 2026-12-07 |
-| INV-19 | BUILD | open (blocked: INV-11) | — | 2026-12-07 |
-| INV-20 | BUILD | open (blocked: INV-02, INV-04, INV-15) | — | 2026-12-07 |
-| INV-21 | BUILD | open (blocked: INV-02) | — | 2026-12-07 |
-| INV-22 | BUILD | open (blocked: INV-04) | — | 2026-12-07 |
+| INV-10 | BUILD | open (blocked: INV-01, INV-03) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-11 | BUILD | open (blocked: INV-10) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-12 | BUILD | open (blocked: INV-01, INV-10) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-13 | BUILD | open (blocked: INV-04, INV-10) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-14 | BUILD | open (ready) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-15 | BUILD | open (blocked: INV-02, INV-10) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-16 | BUILD | open (blocked: INV-12, INV-15) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-17 | BUILD | open (blocked: INV-10, INV-15) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-18 | BUILD | open (blocked: INV-12, INV-13) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-19 | BUILD | open (blocked: INV-11) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-20 | BUILD | open (blocked: INV-02, INV-04, INV-15) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-21 | BUILD | open (blocked: INV-02) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-22 | BUILD | open (blocked: INV-04) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
 | INV-30 | DECIDE | open | James / Robbie | 2026-12-07 |
-| INV-31 | BUILD | open (blocked: INV-30) | — | 2026-12-07 |
-| INV-32 | BUILD | open (blocked: INV-30) | — | 2026-12-07 |
-| INV-33 | BUILD | open (blocked: PR #57, INV-13) | — | 2026-12-07 |
-| INV-34 | BUILD | open (blocked: INV-10) | — | 2026-12-07 |
-| INV-35 | BUILD | open (blocked: INV-11) | — | 2026-12-07 |
+| INV-31 | BUILD | open (blocked: INV-30) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-32 | BUILD | open (blocked: INV-30) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-33 | BUILD | open (blocked: PR #57, INV-13) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-34 | BUILD | open (blocked: INV-10) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-35 | BUILD | open (blocked: INV-11) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
 
 ## 9. Conflicts and gaps with existing docs (for humans; nothing changed)
 
