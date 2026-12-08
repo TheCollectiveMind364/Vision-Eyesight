@@ -4,6 +4,8 @@
 
 - Significant stock changes are held as pending requests; official on-hand quantity does not change until approval.
 - The threshold is configurable and triggers when either the absolute unit delta OR percentage variance is met. Initial defaults are 10 units OR 20%.
+
+> Note (2026-12-07, Ember/Grok): Under `docs/research/inventory/INVENTORY_BUILD_PLAN.md`, any AI-suggested count always needs a signed-in human to confirm, whatever its size. The manager threshold (over 10 units or 20%) is an extra layer on top of that.
 - Routine changes below both thresholds continue through normal review and confirmation.
 - A manager decision requires a reason and is recorded with request, submitter, manager identifier, decision method, quantities, and timestamp.
 - Approval is rejected if the product quantity changed after the request was submitted.

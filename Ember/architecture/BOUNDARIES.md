@@ -47,6 +47,8 @@ A connector must never inherit permissions merely because another AI product or 
 
 ## Phase 4 — Collective app integration (not authorized)
 
+> Note (2026-12-07, Ember/Grok): `docs/research/inventory/INVENTORY_BUILD_PLAN.md` proposes that Ember suggest counts inside the shop apps through the backend only, with a named human approving. That is pending a decision by James and Robbie (the plan's DECIDE tasks, including INV-02). This Phase 4 boundary stays in force until they change it.
+
 Mobile integration is out of scope until separately planned and explicitly approved. Do not add Ember SDKs, endpoints, permissions, database tables, build dependencies, or app-side code now.
 
 Any later app integration must use explicit data contracts and narrow scopes. Default to no access to app data.
