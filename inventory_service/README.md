@@ -12,7 +12,9 @@ The database for Collective Vision inventory: each business's data kept apart, s
 | File | What it does |
 |---|---|
 | `migrations/0001_tenant_core.sql` | Tables, row-level security, grants, and the three write functions |
-| `tests/test_tenant_core.sql` | 75 checks, synthetic data only |
+| `migrations/0002_count_drafts.sql` | Daily count drafts: the AI fills out the count sheet, a person reviews and submits it |
+| `tests/test_01_tenant_core.sql`, `tests/test_02_count_drafts.sql` | 106 checks, synthetic data only |
+| `tests/helpers.sql` | Shared test helpers |
 | `tests/supabase_shim.sql` | Stand-in for Supabase's roles and `auth.uid()`. **Tests only.** Never apply it to a Supabase project. |
 | `tests/run_tests.sh` | Spins up a throwaway Postgres (or uses `DATABASE_URL`) and runs everything |
 | `../.github/workflows/inventory-service.yml` | Runs the tests on every PR that touches this folder |
@@ -35,6 +37,21 @@ Everything matches the apps (`apps/collective-vision-*/…/Inventory*`):
 - the threshold: 10 units or 20%, using `max(before, 1)`
 - reversals as new rows
 - a required reason on every change
+
+## Daily count drafts (0002)
+
+This is the flow Robbie described: the AI takes the count and opens it like a pull request, and a person reviews it and sends it.
+
+1. **The AI drafts.** `count_assist` creates a `count_sessions` row and one `count_lines` row per item it saw, each pointing at its suggestion. The database fills in the AI's number and the on-hand at draft time, so the AI can't fake either. A draft changes no stock.
+2. **A person reviews.** Staff open the draft and see every line: what the AI counted, what the system expected, and any item the AI couldn't see (no number).
+3. **They submit, with any edits.** Call `inventory.submit_count(session, {"<line id>": 36, ...})`. Unedited lines take the AI number, and edited lines take the person's. Every line posts through `confirm_change`, so the 0001 rules apply line by line:
+   - A small difference posts right away.
+   - A big difference waits for a manager in the normal approval queue.
+   - **Stale lines** (stock moved after the draft, say a delivery got recorded mid-count) don't post. Everything else does, and the count shows `partially_posted`.
+   - Submitting again after seeing the stale flag posts those lines against current stock.
+4. **Managers can cancel a bad draft** with a reason. That never undoes anything already posted.
+
+Each line records whether the person edited the AI's number. That's the accuracy data INV-20 needs.
 
 ## What the tests prove
 

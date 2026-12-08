@@ -13,8 +13,12 @@ run_sql() {
   for m in "$root"/migrations/*.sql; do
     psql "$1" -v ON_ERROR_STOP=1 -q -f "$m"
   done
-  psql "$1" -v ON_ERROR_STOP=1 -q -f "$root/tests/test_tenant_core.sql" 2>&1 | sed -E 's/^psql:[^ ]+ NOTICE:  //'
-  return "${PIPESTATUS[0]}"
+  psql "$1" -v ON_ERROR_STOP=1 -q -f "$root/tests/helpers.sql" >/dev/null
+  for t in "$root"/tests/test_*.sql; do
+    echo "# $(basename "$t")"
+    psql "$1" -v ON_ERROR_STOP=1 -q -f "$t" 2>&1 | sed -E 's/^psql:[^ ]+ NOTICE:  //'
+    [[ "${PIPESTATUS[0]}" == "0" ]] || return 1
+  done
 }
 
 if [[ -n "${DATABASE_URL:-}" ]]; then
