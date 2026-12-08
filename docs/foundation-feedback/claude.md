@@ -51,9 +51,9 @@ Then Pilot 1 adds whichever cuts the measured hours most: the AI photo assist, o
 
 **Proposed new task — INV-23 Sales and recipe deduction (BUILD, after a Square DECIDE).** Read Square sales (read-only, per `SQUARE_BACKEND_CONTRACT.md`). Map menu items to recipes (one large horchata = X oz milk). Write expected usage as *suggestions*, never as records, and show expected vs counted on the confirm screen. A person still signs. This keeps rule N1, and it turns a count into "check the gap" instead of "count from zero". It needs a DECIDE: who sets up the Square developer app and where the token store lives (`SQUARE_BACKEND_CONTRACT.md` "Blocking setup").
 
-## 3. What I can own
+## 3. What I'll take on
 
-Matches `CLAUDE.md` (backend, data model, inventory domain logic, validation, tests):
+Not limited to a fixed lane. Robbie, December 7, 2026: any contributor takes any task it can do well. Where I'd start:
 
 - **INV-10:** tenant schema, forced RLS, append-only movements, `approve_count()`, and the tests that prove the AI role can't write and tenant A can't read tenant B.
 - **INV-11:** audit hash chain and verifier script.
