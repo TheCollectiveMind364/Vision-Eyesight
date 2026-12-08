@@ -17,7 +17,7 @@ This file is additive. It does not replace any existing document ([`AGENTS.md`](
 
 ## 1. In one minute
 
-We are not building one feature for one customer. We are building the **foundation and the playbook** for putting AI-assisted smart glasses to work inside *any* business, on *any* worker, and doing it safely, quickly, and the same way every time. The pieces people have been seeing (a pricing PR, a pitch kit, an inventory plan) are not the project. They are the first uses of it. Underneath is one system. A wearer or a phone captures what they see. An AI suggests. A named human approves. Each business keeps its own private, auditable record. Around that system is a fixed set of rules we never break, and a numbered build plan where every task has a dependency and an owner. So **when money arrives**, we already know what to buy and build, in what order, at roughly what cost, and under what rules. And **when a pair of glasses goes on a worker at a new business**, we can help that business in weeks instead of starting over, because the system, the rules, and the onboarding steps already exist.
+We are not building one feature for one customer. We are building the **foundation and the playbook** for putting AI-assisted smart glasses to work inside *any* business, on *any* worker, and doing it safely, quickly, and the same way every time. The pieces people have been seeing (a pricing PR, a pitch kit, an inventory plan) are not the project. They are the first uses of it. Underneath is one system. A wearer or a phone captures what they see. An AI suggests. A named human approves. Each business keeps its own private, auditable record. Around that system is a fixed set of rules we never break, and a numbered build plan where every task has a dependency, and an owner that James and Robbie assign. So **when money arrives**, we already know what to buy and build, in what order, at roughly what cost, and under what rules. And **when a pair of glasses goes on a worker at a new business**, we can help that business in weeks instead of starting over, because the system, the rules, and the onboarding steps already exist.
 
 > "We are creating the foundation of how to move forward, so when we get some money we will know what to do, and when we put the glasses on we have a way to help these people quickly." — Robbie
 
@@ -154,60 +154,15 @@ This path is the same for any business and any wearer. It comes from [`docs/food
 
 ---
 
-## 8. Who does what: ChatGPT, Grok, Claude (and Ember)
+## 8. How AIs contribute
 
-### What the repo says today (VERIFIED)
+Any AI may claim any task. James and Robbie decide who does what. No AI has a standing role.
 
-- **Default roles** ([`AGENTS.md`](AGENTS.md) §8, [`docs/AI_COLLABORATION_WORKFLOW.md`](docs/AI_COLLABORATION_WORKFLOW.md)):
-  - **ChatGPT:** repo organization, architecture, API contracts, integration, review.
-  - **Claude:** backend, database, domain logic, validation, tests ([`CLAUDE.md`](CLAUDE.md)).
-  - **Grok:** independent research and prototyping for Meta wearables and device workflows.
+**Claim protocol.** Pick an open task whose human decisions are already closed. Open a draft pull request from `ai/<agent>/<task>` (for an inventory task, `ai/<agent>/inv-XX-short-name`, as in PR #58 §7). One task per pull request. Another contributor cross-reviews. James or Robbie merge. The repo is the shared record; AIs do not share private memory ([`AGENTS.md`](AGENTS.md) §4). Use synthetic data only, state purpose, files, tests, sources, and privacy impact ([`AGENTS.md`](AGENTS.md) §9), and record conflicts instead of resolving them ([`docs/OPEN_QUESTIONS_AND_DECISIONS.md`](docs/OPEN_QUESTIONS_AND_DECISIONS.md)).
 
-  Roles are "defaults, not exclusive boundaries."
-- **Branches on the remote, December 7:** 26 `ai/chatgpt/` plus 1 `chatgpt/`; 8 `ai/grok/`; 2 `ai/claude/` plus 2 `claude/`. There are no `codex/` branches and no `.cursor` rules file.
-- **What each AI's work on `main` covers:**
-  - **ChatGPT branches** brought in most of the code: the unified Android app (#29), iOS integration (#30), the Hive stack (#31, #34, #37), admin parity (#33, #41), CI and TestFlight (#40, #42), Ember shared rules (#49), and glasses readiness (#50).
-  - **Claude branches** brought in the original iOS app (#10), round-1 research (#3, #9), and the food-operator alignment (#4).
-  - **Grok branches** brought in pricing (#54) and the Ember portrait (#52). PRs #56 and #58 are Grok's and still open.
-- **Research folders:** [`docs/research/omni1/`](docs/research/omni1/) is meant to hold one folder per contributor. Only `grok/` exists.
-- **Git author names are human accounts or tool accounts**, not model names. The branch prefix is the only reliable record of which AI did the work.
+**Ember** is the product's face and rules layer ([`Ember/README.md`](Ember/README.md): "a guide, not an authority over people."). Ember never approves a record. A named, signed-in human does. That is a product rule, not an assignment of work to an AI.
 
-### Where each helps most (OPINION; model facts read on public vendor pages December 7, 2026)
-
-| Contributor | Best use here | Why (OPINION) | Not for |
-|---|---|---|---|
-| **ChatGPT** (GPT-6.2 Astra / Sol in Codex) | Cross-repo integration, iOS–Android parity, CI, contracts, PR review | It already carries most merged code and knows the app and Hive structure. OpenAI positions Astra for multi-service bug-tracing and Sol for PR review. | Approving its own PRs |
-| **Claude** (Opus 5.5 / Fable 5.2 in Claude Code) | Long, careful coding on the security-critical core: INV-10 (row security), INV-11 (hash chain), INV-12 (sign-in), and the tests that prove isolation. Second reviewer on ChatGPT's code. | This matches [`CLAUDE.md`](CLAUDE.md). Anthropic positions Opus 5.5 for long-running agentic coding and Fable 5.2 for long-horizon work. | Unreviewed changes to shared contracts |
-| **Grok** | Research breadth with live web and X data: vendor and Meta DAT changes, prices, competitors, public signals. Pricing models, decision pages, docs like this one. | It has live `web_search` and `x_search` tools. It filed omni1, pricing, and the build plan. | Being the only check on its own claims |
-| **Ember** | The product's face and rules layer. A builder of nothing. | [`Ember/README.md`](Ember/README.md): "a guide, not an authority over people." | Approving anything |
-
-**Cross-check rule (OPINION):** the AI that builds a change is not the AI that reviews it, and a human merges.
-
-### Which model Ember and the AI assist should use (not yet reconciled)
-
-The repo currently names **three different vendors in three places**:
-
-- **Website chat:** [`Ember/service/server.js`](Ember/service/server.js) defaults to OpenAI `gpt-4.1-mini`, which OpenAI marks deprecated.
-- **Cost model:** [`PRICING_RECOMMENDATION.md`](docs/research/omni1/grok/PRICING_RECOMMENDATION.md) prices AI on Claude Haiku 5.5.
-- **Build plan:** PR #58 recommends a Gemini Flash-class primary for photo suggestions, with a Gemini Pro-class or Claude Sonnet-class fallback and cross-check, "chosen by an eval set before the pilot."
-
-**Recommendation (OPINION):** don't pick by brand. The build plan already requires a provider-agnostic adapter and pinned model IDs (INV-15), and a 200+ photo eval that blocks regressions (INV-20). Let INV-02 and INV-20 decide.
-
-Candidates as of December 7, 2026 (VERIFIED on vendor pages, prices change):
-
-- **Primary:** `gemini-3.8-flash`, $0.75 / $3.75 per million tokens through December 31, 2026, doubling on January 1, 2027.
-  - **Caution:** Google's free tier is listed as used to improve their products. That conflicts with the plan's no-training rule, so use paid terms only.
-- **Cross-check:** `claude-sonnet-5-5`, $2 / $10 per million tokens.
-- **Website chat (INV-21):** move it to whichever model wins. One Ember voice, one rules layer, swappable model ([`EMBER_WHERE_SHE_LIVES.md`](docs/research/omni1/grok/EMBER_WHERE_SHE_LIVES.md)).
-
-### How they hand off through the repo (VERIFIED process)
-
-1. **The repo is the shared memory.** AIs do not share private memory ([`AGENTS.md`](AGENTS.md) §4). Read `AGENTS.md`, the index, and the decision register first.
-2. **Claim a task** (PR #58 §7). Pick an `open` task whose human decisions are closed. Open a draft PR from `ai/<agent>/inv-XX-short-name` that marks the status row `claimed`. One task per PR.
-3. **Build on a branch.** Use synthetic data only and no secrets. State purpose, files, tests, sources, and privacy impact ([`AGENTS.md`](AGENTS.md) §9). Set the row to `in review`.
-4. **Research rounds** go in `docs/research/omni1/<contributor>/` with a `PROGRESS.md` handoff. A Phase 6 file consolidates the contributors' findings.
-5. **Conflicts are recorded, not resolved** ([`docs/OPEN_QUESTIONS_AND_DECISIONS.md`](docs/OPEN_QUESTIONS_AND_DECISIONS.md)).
-6. **James or Robbie review and merge.**
+**Model for Ember and for photo suggestions.** Undecided. The website chat still defaults to `gpt-4.1-mini` in [`Ember/service/server.js`](Ember/service/server.js), which OpenAI marks deprecated. Which model replaces it is the model test (INV-20) and the vendor decision (INV-02). This draft does not recommend a vendor.
 
 ---
 
@@ -261,7 +216,7 @@ Each item needs both of you. Write your initials and view beside each one.
 | 7 | Ownership and authority ([`docs/OPEN_QUESTIONS_AND_DECISIONS.md`](docs/OPEN_QUESTIONS_AND_DECISIONS.md) §1, still open) | | |
 | 8 | Turn on branch protection for `main`, last recorded as off ([`docs/governance_and_operations.md`](docs/governance_and_operations.md)) | | |
 | 9 | Get a real pilot stack quote so section 6 has numbers, not assumptions | | |
-| 10 | Confirm AI roles in section 8, or change them | | |
+| 10 | Assign work as it comes. No AI has a standing role (section 8). | | |
 
 ---
 
@@ -310,12 +265,12 @@ Each AI answers on its own branch, `ai/<agent>/foundation-feedback`, by editing 
 <details><summary>Prompt for James to paste</summary>
 
 ```text
-You are a contributor to TheCollectiveMind364/Vision-Eyesight. Read, in order: AGENTS.md, FOUNDATION.md, docs/PROJECT_INDEX.md, docs/PLATFORM_AND_CONNECTION_ARCHITECTURE.md, docs/collective_vision_unification.md, docs/manager-approval-auth-contract.md, the iOS and Android app READMEs, docs/hive_adapter_integration_guide_v1.md, and docs/research/inventory/INVENTORY_BUILD_PLAN.md on branch ai/grok/inventory-build-plan (PR #58).
+You are a contributor to TheCollectiveMind364/Vision-Eyesight. Read, in order: AGENTS.md, FOUNDATION.md, docs/PROJECT_INDEX.md, docs/PLATFORM_AND_CONNECTION_ARCHITECTURE.md, docs/manager-approval-auth-contract.md, Ember/architecture/BOUNDARIES.md, and docs/research/inventory/INVENTORY_BUILD_PLAN.md on branch ai/grok/inventory-build-plan (PR #58).
 Then answer, labeling claims VERIFIED (with path), ESTIMATE, ASSUMPTION, or OPINION:
 1. What is missing or wrong in FOUNDATION.md? Cite paths.
-2. Which specific parts can you own to make this happen (name INV task IDs, files, and lanes such as iOS/Android parity, CI, contracts, review)?
-3. Your top 3 risks, and what you need from James, Robbie, Claude, or Grok to handle each.
-Do not merge, force-push, delete files, or add secrets. Create branch ai/chatgpt/foundation-feedback, put your answer under section 13.1 of FOUNDATION.md only (or in docs/foundation-feedback/chatgpt.md), and open a PR for James and Robbie to review.
+2. Which tasks could you help with, for James and Robbie to assign? Name INV task IDs and files. Do not treat any task as yours.
+3. Your top 3 risks, and what you need from James, Robbie, or another contributor to handle each.
+Do not merge, force-push, delete files, or add secrets. Do not assign tasks to yourself or to any other AI. Create branch ai/<agent>/foundation-feedback, put your answer under your own subsection of section 13 of FOUNDATION.md only (or in docs/foundation-feedback/<agent>.md), and open a PR for James and Robbie to review.
 ```
 </details>
 
@@ -330,12 +285,12 @@ Do not merge, force-push, delete files, or add secrets. Create branch ai/chatgpt
 <details><summary>Prompt for James to paste</summary>
 
 ```text
-You are a contributor to TheCollectiveMind364/Vision-Eyesight. Read, in order: AGENTS.md, FOUNDATION.md, docs/PROJECT_INDEX.md, docs/universal_venue_device_integration_architecture.md, the Meta wearables support matrix and real-device readiness docs, docs/research/omni1/grok/ (including README.md and PROGRESS.md on branch ai/grok/omni1-final, PR #56), and docs/research/inventory/INVENTORY_BUILD_PLAN.md on branch ai/grok/inventory-build-plan (PR #58).
-Use live web and X search where it helps, with sources and dates. Then answer, labeling claims VERIFIED (source and date), ESTIMATE, ASSUMPTION, or OPINION:
-1. What is missing or wrong in FOUNDATION.md? Include anything outdated about Meta glasses, AI model prices, or competitors.
-2. Which specific parts can you own (research tracks, vendor and model checks, pricing, the stack quote in section 6, decision pages)?
-3. Your top 3 risks, and what you need from James, Robbie, ChatGPT, or Claude to handle each.
-Do not merge, force-push, delete files, or add secrets. Create branch ai/grok/foundation-feedback, put your answer under section 13.2 of FOUNDATION.md only (or in docs/foundation-feedback/grok.md), and open a PR for James and Robbie to review.
+You are a contributor to TheCollectiveMind364/Vision-Eyesight. Read, in order: AGENTS.md, FOUNDATION.md, docs/PROJECT_INDEX.md, docs/PLATFORM_AND_CONNECTION_ARCHITECTURE.md, docs/manager-approval-auth-contract.md, Ember/architecture/BOUNDARIES.md, and docs/research/inventory/INVENTORY_BUILD_PLAN.md on branch ai/grok/inventory-build-plan (PR #58).
+Then answer, labeling claims VERIFIED (with path), ESTIMATE, ASSUMPTION, or OPINION:
+1. What is missing or wrong in FOUNDATION.md? Cite paths.
+2. Which tasks could you help with, for James and Robbie to assign? Name INV task IDs and files. Do not treat any task as yours.
+3. Your top 3 risks, and what you need from James, Robbie, or another contributor to handle each.
+Do not merge, force-push, delete files, or add secrets. Do not assign tasks to yourself or to any other AI. Create branch ai/<agent>/foundation-feedback, put your answer under your own subsection of section 13 of FOUNDATION.md only (or in docs/foundation-feedback/<agent>.md), and open a PR for James and Robbie to review.
 ```
 </details>
 
@@ -350,12 +305,12 @@ Do not merge, force-push, delete files, or add secrets. Create branch ai/grok/fo
 <details><summary>Prompt for James to paste</summary>
 
 ```text
-You are a contributor to TheCollectiveMind364/Vision-Eyesight. Read, in order: CLAUDE.md, AGENTS.md, FOUNDATION.md, docs/PROJECT_INDEX.md, docs/manager-approval-auth-contract.md, Ember/architecture/BOUNDARIES.md, hive_gateway/ and tests/, apps/collective-vision-ios/CollectiveVision/Inventory/, and docs/research/inventory/INVENTORY_BUILD_PLAN.md on branch ai/grok/inventory-build-plan (PR #58).
+You are a contributor to TheCollectiveMind364/Vision-Eyesight. Read, in order: AGENTS.md, FOUNDATION.md, docs/PROJECT_INDEX.md, docs/PLATFORM_AND_CONNECTION_ARCHITECTURE.md, docs/manager-approval-auth-contract.md, Ember/architecture/BOUNDARIES.md, and docs/research/inventory/INVENTORY_BUILD_PLAN.md on branch ai/grok/inventory-build-plan (PR #58).
 Then answer, labeling claims VERIFIED (with path), ESTIMATE, ASSUMPTION, or OPINION:
-1. What is missing or wrong in FOUNDATION.md, especially in the rules (section 4) and in what is built versus planned (section 5)?
-2. Which specific parts can you own (for example INV-10 tenant schema and row security, INV-11 audit chain, INV-12 sign-in, isolation tests, and review of other contributors' code)?
-3. Your top 3 risks, and what you need from James, Robbie, ChatGPT, or Grok to handle each.
-Do not merge, force-push, delete files, or add secrets. Create branch ai/claude/foundation-feedback, put your answer under section 13.3 of FOUNDATION.md only (or in docs/foundation-feedback/claude.md), and open a PR for James and Robbie to review.
+1. What is missing or wrong in FOUNDATION.md? Cite paths.
+2. Which tasks could you help with, for James and Robbie to assign? Name INV task IDs and files. Do not treat any task as yours.
+3. Your top 3 risks, and what you need from James, Robbie, or another contributor to handle each.
+Do not merge, force-push, delete files, or add secrets. Do not assign tasks to yourself or to any other AI. Create branch ai/<agent>/foundation-feedback, put your answer under your own subsection of section 13 of FOUNDATION.md only (or in docs/foundation-feedback/<agent>.md), and open a PR for James and Robbie to review.
 ```
 </details>
 
