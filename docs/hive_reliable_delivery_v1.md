@@ -47,4 +47,4 @@ envelopes before remote processing status can be trusted.
 - Dead-letter replay must preserve the original message ID only when replaying
   the exact original bytes; changed content requires a new ID and signature.
 - This is a local reliability component, not a deployed service or a complete
-  internet transport. No Robbie project or source is involved.
+  internet transport.
