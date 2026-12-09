@@ -57,6 +57,11 @@ jobs:
       - name: Install Android API 36 platform and build tools
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "system-images;android-36;google_apis;x86_64"
 
+      - name: Prepare official Android and iOS app icons
+        run: |
+          python3 -m pip install --user Pillow
+          python3 scripts/prepare_collective_vision_app_icons.py
+
       - name: Run unit tests and assemble debug APK with the committed wrapper
         working-directory: apps/collective-vision-android
         run: ./gradlew testDebugUnitTest assembleDebug
