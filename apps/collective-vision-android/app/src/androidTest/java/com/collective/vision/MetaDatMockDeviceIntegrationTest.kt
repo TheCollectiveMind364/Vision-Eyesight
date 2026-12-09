@@ -47,6 +47,13 @@ class MetaDatMockDeviceIntegrationTest {
             glasses.unfold()
             glasses.don()
 
+            // MockDevice pairing and the DAT device registry update asynchronously.
+            // Wait until DAT publishes the paired device before asking the selector
+            // to create a session, otherwise the test can race and report no eligible device.
+            withTimeout(10_000) {
+                Wearables.devices.first { discoveredDevices -> discoveredDevices.isNotEmpty() }
+            }
+
             val activeSession = Wearables.createSession(AutoDeviceSelector()).getOrThrow()
             session = activeSession
 

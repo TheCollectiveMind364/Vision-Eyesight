@@ -1,12 +1,12 @@
 # Collective Vision — iOS app
 
-**Status:** The existing SwiftUI app now includes local inventory, management approvals, barcode scanning, POS preview models, and vendor delivery planning. The glasses adapter remains simulated; Meta's SDK is not added yet, and no physical glasses have been connected.
+**Status:** The SwiftUI app includes local inventory, management approvals, barcode scanning, POS preview models, vendor delivery planning, Hive node controls, and the initial Meta DAT 1.1.0 registration/discovery integration. Live DAT camera sessions and frame streaming remain gated until the native adapter and device acceptance tests pass.
 **Added by:** Claude (Claude Code), December 1, 2026, branch `ai/claude/ios-collective-vision`
 **Platform decision:** iOS first, per `docs/ios_dat_setup.md` (Robert has the glasses and an iPhone). The Android track in `apps/collective-vision-android/` stays active.
 
 ## Meta glasses integration status
 
-The iOS app remains on its simulated glasses adapter. The next implementation step is the official Meta Wearables DAT Swift Package and a native adapter behind the existing `GlassesAdapter` protocol. The target is the full current Meta DAT device portfolio, with runtime capability discovery rather than model-name assumptions. See the [supported-model matrix](../../docs/collective_vision_meta_wearables_support_matrix.md), [adapter contract](../../docs/collective_vision_meta_wearables_cross_platform_contract.md), and [real-device readiness plan](../../docs/collective_vision_meta_wearables_real_device_readiness.md).
+The iOS app now links the official Meta Wearables DAT 1.1.0 Swift package, exposes fail-closed runtime capabilities, and supports user-triggered registration plus device discovery/active-device readiness. The Vision preview remains on the mock adapter until native `DeviceSession`, camera streaming, and frame decoding are implemented and verified. See the [supported-model matrix](../../docs/collective_vision_meta_wearables_support_matrix.md), [adapter contract](../../docs/collective_vision_meta_wearables_cross_platform_contract.md), and [real-device readiness plan](../../docs/collective_vision_meta_wearables_real_device_readiness.md).
 
 ## Unified Collective Vision role and parity
 
