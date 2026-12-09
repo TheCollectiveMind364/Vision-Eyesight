@@ -27,9 +27,14 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Set up Python for icon generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Prepare official Collective Vision app icons
         run: |
-          python3 -m pip install --user Pillow
+          python3 -m pip install Pillow
           python3 scripts/prepare_collective_vision_app_icons.py
 
       - name: Verify Apple toolchain
