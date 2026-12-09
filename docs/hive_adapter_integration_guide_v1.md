@@ -3,9 +3,9 @@
 **Status:** Integration plan; no client adapter or live endpoint exists yet.
 **Applies to:** Independently maintained Collective clients that are explicitly approved to join the Hive network.
 
-## Boundary first
+## Shared application integration
 
-The Hive protocol is a separately versioned interface. Joining it does not require applications to share source code, local databases, release schedules, or credentials. This guide does not authorize changes to Robbie's separate iOS project (`apps/collective-vision-ios/`), and that directory is outside this workstream.
+The Hive protocol is a separately versioned interface shared across the Collective Vision applications. Each platform may keep its native implementation while using the same protocol, identity, authorization, and message contracts.
 
 ## Proposed adapter responsibilities
 
@@ -23,13 +23,13 @@ The adapter must not expose an app's local database, manager PIN, authentication
 
 ## Initial app mapping
 
-| Independent client | Candidate node type | Initial scope | Explicit exclusions |
+| Collective Vision application | Candidate node type | Initial scope | Explicit exclusions |
 |---|---|---|---|
-| Collective Vision Android in this repository | mobile_app | `vision.status`, later approved `inventory.event` | No remote camera activation, no remote inventory mutation |
-| Independent Collective Vision iOS prototype under `apps/collective-vision-ios-chatgpt/` | mobile_app | `vision.status`, later approved `inventory.event` | No remote camera activation, no remote inventory mutation |
+| Android app | mobile_app | `vision.status`, later approved `inventory.event` | No remote camera activation, no remote inventory mutation |
+| iOS app | mobile_app | `vision.status`, later approved `inventory.event` | No remote camera activation, no remote inventory mutation |
 | Hive gateway (future) | gateway | Registry-approved routing and acknowledgements | No tenant-wide unrestricted data access |
 
-These are proposed mappings, not active registrations or grants. Robbie's separate app is intentionally not listed as an integration target.
+These are proposed mappings, not active registrations or grants.
 
 ## Safe first exchange
 

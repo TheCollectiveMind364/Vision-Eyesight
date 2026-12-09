@@ -28,6 +28,4 @@ The existing `render.yaml` sets `autoDeployTrigger: commit`, while the earlier s
 
 This remains a local simulator plus a health-only Render shell. It does not implement operator-authenticated enrollment/approval endpoints, persistent production registry, production key custody or rotation, mTLS, signed remote acknowledgements, rate limiting at an internet ingress, PostgreSQL, monitoring, backup/recovery, or a production data-retention policy. Do not send real customer, health, biometric, financial, camera, or inventory data.
 
-## Robbie workstream boundary
 
-No files under `apps/collective-vision-ios/`, `apps/collective-vision-android/`, or Robbie's separate workstream were changed by this addendum. No source, credentials, or app-private data were transferred.
