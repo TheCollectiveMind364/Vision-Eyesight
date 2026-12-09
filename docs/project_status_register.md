@@ -200,14 +200,12 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Status: **Research only. No app has been built, and no glasses have been connected.**
 
 
-## November 30, 2026 — Collective Vision Contributor Coordination: Robbie
+## November 30, 2026 — Collective Vision Contributor Coordination
 
-- **Acknowledged:** Robbie's planned contribution to the Collective Vision mobile application work is recognized.
-- **Our workstream:** Continue the Android/Kotlin implementation in this repository, with the first milestone unchanged: verify a glasses-to-Android live camera preview through Meta DAT.
-- **Robbie's workstream:** Robbie is expected to work on an Android or iPhone application version. The exact platform split (including whether Robbie is taking the iPhone/iOS track or contributing a parallel Android implementation) remains to be confirmed; no conflicting ownership is assumed.
-- **Coordination:** External changes are proposals until reviewed. Use documented handoffs or pull requests; cross-check code, official SDK/API compatibility, privacy/security controls, and reproducible build/test evidence before integration.
-- **Authority:** James Robert Berry retains final approval over architecture, scope, merges, credentials, spending, and deployment. This acknowledgment is not acceptance of unreviewed code and does not claim that Robbie's work has been delivered or merged.
-- **Status:** **Contribution acknowledged; platform allocation and deliverables pending confirmation. Android workstream remains active.**
+- **Acknowledged:** Robbie's contribution to the Collective Vision mobile application work is recognized.
+- **Unified implementation:** Android and iOS are parts of one Collective Vision system. Shared capabilities and platform-specific implementations are coordinated across both apps.
+- **Engineering standard:** Cross-check code, official SDK/API compatibility, privacy/security controls, and reproducible build/test evidence before release.
+- **Status:** **Collective Vision mobile development continues across Android and iOS.**
 
 ## December 1, 2026 — Collective Vision iOS app shell (Claude)
 
