@@ -1,5 +1,7 @@
 # Collective Vision
 
+**Start here:** [FOUNDATION.md](FOUNDATION.md) is the draft foundation and playbook.
+
 **One unified, human-governed platform for the Collective ecosystem.**
 
 Collective Vision brings the Collective's mobile applications, smart-glasses experiences, inventory workflows, Hive node network, web presence, and future connected services under one product identity and coordinated architecture.
