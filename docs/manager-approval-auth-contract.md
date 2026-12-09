@@ -37,3 +37,9 @@ Proposed server contract:
 4. Whether offline PIN approvals may later synchronize, and what reconciliation policy applies.
 
 No credentials, secrets, or production service endpoints belong in this repository.
+
+## Approved policy addendum — December 9, 2026
+
+The initial inventory approval policy is approved and recorded in `docs/decisions/2026-12-09-inventory-approval-policy.md`. In summary: routine changes may be submitted by authenticated staff; every AI-generated count requires named human confirmation; manager approval is required at 10 units OR 20% variance; only managers/owners may reverse movements; and the two-person rule, when enabled, requires a different manager to approve a submitter's significant change.
+
+This policy approval does not deploy the proposed online service or authenticate company roles in the current device-local PIN flow. A local PIN label remains device-local and must not be represented as a server-verified manager identity. Offline PIN decisions remain explicitly marked `offlinePIN` and require online review/reconciliation before becoming authoritative server records. Hosting and identity-provider decisions remain open.
