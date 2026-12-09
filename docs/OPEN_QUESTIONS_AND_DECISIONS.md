@@ -169,3 +169,23 @@ Questions:
 - Is a wrong inventory number our liability? Not answered here. Needs human and legal review. Do not invent a guarantee.
 
 No option above is marked approved.
+
+
+## Inventory approval policy decision — December 9, 2026
+
+**Decision ID:** D-INV-03  
+**Status:** Approved for the initial Collective Vision inventory policy.  
+**Approval:** Explicit approval from a project co-authority in the December 9, 2026 conversation, under `docs/governance_and_operations.md`, Rules 1 and 7.  
+**Decision record:** `docs/decisions/2026-12-09-inventory-approval-policy.md`
+
+The initial policy is approved as follows:
+
+1. Any authenticated staff member may submit routine inventory changes.
+2. Every AI-generated count requires confirmation by a named, authenticated human, regardless of size. AI output alone never changes official stock.
+3. A change at or above either threshold — 10 units or 20% variance from the current on-hand quantity — requires manager approval. Meeting either threshold is sufficient.
+4. Only managers or owners may reverse a recorded inventory movement. A reversal creates a new, auditable opposite movement; it does not erase history.
+5. When a business enables the two-person rule, the person who submitted a significant change cannot approve that same change.
+
+**Scope and implementation caveat:** This approves the policy, not a claim that the online identity service, tenant backend, or cross-device approval queue is deployed. The current mobile local-PIN flow is not proof of an organization-assigned role. Online approvals must use server-verified identity and tenant roles. Offline PIN decisions remain explicitly marked `offlinePIN` and require online review before becoming authoritative server records. Hosting/identity decisions and the deployment gate remain tracked separately.
+
+The December 7, 2026 proposal text and earlier open-state records are preserved as historical context; this dated entry records the human decision and does not imply that implementation or testing is complete.
