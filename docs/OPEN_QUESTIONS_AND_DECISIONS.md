@@ -127,3 +127,45 @@ No decision is marked approved without an explicit human decision.
 - **D-TIER-1 and D-TIER-2.** A later note the same day puts Shop, Operator, and Facility into one menu and drafts a Ziegenfelder pilot. Those decisions are open in `docs/research/omni1/grok/DECISIONS_FOR_HUMANS.md`. The three-tier file supersedes the offer. It does not approve a price.
 
 D-WEB items from the Track 9 branch are not repeated here. D-WEB-7 on that branch still says not to publish a price until you are ready. This addendum does not override that.
+
+## 10. Addendum — December 7, 2026 — website and Ember portrait
+
+**Status:** Open. Nothing in this section is approved.
+
+Source of the research: `docs/research/omni1/grok/DECISIONS_FOR_HUMANS.md` and `docs/research/omni1/grok/09_website_teardown_and_spec.md`.
+
+Robbie stated, for this Track 9 work, that James Robert Berry and Robbie both sign off on Ember's visual identity. That statement sets who must sign. It does not approve a portrait, and it does not resolve the ownership conflict in section 1.
+
+Open items from that research:
+
+- **D-WEB-1. Ember portrait.** Pull request #52 (`website/ember-3d.jpg`, branch `ai/grok/ember-hyperrealistic-3d`) is open and unmerged. `Ember/persona/IDENTITY.md` still names `website/ember.svg` as the canonical asset until a replacement is explicitly approved. Recommendation in the research file: keep the SVG. Both signatures are required before any other image is treated as official.
+- **D-WEB-2. Public lead name.** The Collective, Collective SI, and Collective Vision are all used. The required homepage sentence uses Collective SI.
+- **D-WEB-3. Homepage job.** Movement page with a shop path, versus a food-business sales page.
+- **D-WEB-4. When chat may send a message,** and which legal pages must exist first. Not legal advice. The service URL is empty.
+- **D-WEB-5. Whether the pilot shop may be named** on the public site. No publicity consent was found.
+- **D-WEB-6. Analytics.** None added. A tool with an account needs a human signup and a privacy update.
+- **D-WEB-7. Public price.** None until an offer exists.
+- **D-WEB-8. Custom domain.** Not configured. Canonical on the research branch points at the existing GitHub Pages URL.
+
+Earlier sections of this register stay as they were.
+
+## Consolidation note — December 7, 2026
+
+James merged pull request #52 (`f81d1f7`). The two homepage portraits use `website/ember-3d.jpg`. D-WEB-1 in the research file is decided for those two images. Chat launcher and header still needed a follow-up, recorded in the consolidated decisions file. Pricing from pull request #54 is already on main. This note does not close $149 versus $249.
+
+## 10. Addendum — 2026-12-07, Grok, omni1 pricing (proposed, not approved)
+
+**Status:** Proposed. Research only. James Robert Berry and Robbie decide. Nothing here changes ownership, a contract, or a customer price.
+
+Source: `docs/research/omni1/grok/03_competitive_teardown.md` and `competitors.csv`.
+
+Questions:
+
+- Tier 1 (one shop): publish $249 per location per month, month-to-month, with $500 setup and an annual option at $225 per month, or choose a different number? The research recommendation is $249 because MarketMan and WISK already print $249. It is OPINION.
+- Tier 2 (multi-site): publish $249 for the first three locations and $199 from the fourth, with $250 setup per added site? OPINION.
+- Tier 3 (one plant or distribution center): publish $1,500 per facility per month as an inventory-statement service beside the existing ERP, not as a replacement ERP? A second facility at $1,000? OPINION. Do not treat food-ERP blog ranges as a quote.
+- Should prices be printed on the website for Tier 1 and Tier 2? The shop-tier competitors that a single operator can buy without a call are the ones that print a number.
+- What does the Utah pilot shop already pay for POS, accounting, and bookkeeping? Not in the repository. That fact moves Tier 1 more than another competitor page does.
+- Is a wrong inventory number our liability? Not answered here. Needs human and legal review. Do not invent a guarantee.
+
+No option above is marked approved.

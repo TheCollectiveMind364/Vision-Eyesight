@@ -1,3 +1,13 @@
+# Omni1 wrap — December 7, 2026
+
+**Status:** omni1 for grok is wrapped on branch `ai/grok/omni1-final`. This is the index for the next session. The older handoffs below are kept.
+
+- Done and consolidated: Track 9 (website and Ember), partial Tracks 2 and 7 (pricing), Track 3 pricing matrix (81 competitors).
+- Portrait: decided. James merged pull request #52. Homepage, chat launcher, and chat header use `website/ember-3d.jpg`. `ember.svg` remains.
+- Pricing menu, not yet approved to say to a customer: Shop $149 per location per month ($249 open), setup $500; Operator $299, setup $500 for a small shop; Facility $1,500 or $3,500, setup waived or $40 an hour capped at $1,000. Glasses included. D-SETUP-1 and D-PRICE-5 are decided. D-PRICE-SHOP ($149 vs $249) is open.
+- Pull request #54 was merged to main before this wrap. Pull requests #53 and #55 stay open. This branch supersedes them. Do not close them from this work.
+- **Next round: Track 1, food-service operations. Not started.** Tracks 4, 5, 6, 8, and 10 are not started. Tracks 2 and 7 are partial.
+
 # Session handoff — omni1 Track 9
 
 **Purpose:** Let the next session start from this folder instead of rereading the whole repository.
@@ -25,6 +35,8 @@ A second omni1 session, on branch `ai/grok/omni1-pricing`, made from `main`. It 
 
 ## Status (Track 9 session, copied)
 
+## Status
+
 - Date: December 7, 2026
 - Contributor: grok
 - FOCUS: 9
@@ -45,6 +57,34 @@ Our site: in-repo `website/` and the live Pages URL on the same day. PR #52: pul
 - Done: 9 (teardowns, current-site review, portrait recommendation, audiences, spec, and a first additive website pass).
 - In progress: none.
 - Not started: 1, 2, 3, 4, 5, 6, 7, 8, 10.
+
+# Progress — omni1, Grok
+
+**Title:** Session handoff for Track 3  
+**Purpose:** So the next session does not redo this track or invent the missing rows.  
+**Status:** research  
+**Contributor:** Grok  
+**Date:** 2026-12-07  
+**FOCUS:** Track 3 only, pricing-weighted  
+**Branch:** `ai/grok/omni1-competitors`  
+**Confidence summary:** Track 3 is filed. It is not a full ten-track run.  
+**Related documents:** `03_competitive_teardown.md`, `competitors.csv`, `SOURCES_competitors.md`
+
+## Tracks
+
+| Track | State |
+|---|---|
+| 1 Food-service operations | Not started |
+| 2 Market size and money | Not started |
+| 3 Competitive teardown | Filed this session. Pricing is the depth. Feature love/hate reviews and funding were not given equal depth. |
+| 4 Capture hardware | Not started |
+| 5 AI roadmap | Not started |
+| 6 Integrations | Not started |
+| 7 Business model and GTM | Not started. Tier prices here are an input to that track, not a substitute. |
+| 8 Legal and privacy | Not started |
+| 9 Website | Not started |
+| 10 Vision | Not started |
+| Phase 6 consolidation | Not started. No other contributor's omni1 folder was present to consolidate. |
 
 ## Files written this session
 
@@ -92,3 +132,31 @@ Track 9's questions are answered. The next omni1 session should not redo this fo
 Recommended next track: **Track 1, food-service operations**, because the website now promises a count a person can sign, and the pilot shop's actual count, waste, and invoice path is the evidence that page is not allowed to invent. If James and Robbie would rather unblock the portrait first, that is a decision on D-WEB-1, not a new research track. Do not merge PR #52 as a substitute for that decision.
 
 Whoever continues should read this file, `DECISIONS_FOR_HUMANS.md`, and the top of `09_website_teardown_and_spec.md` before opening another track.
+
+- `docs/research/omni1/grok/03_competitive_teardown.md`
+- `docs/research/omni1/grok/competitors.csv` (81 rows)
+- `docs/research/omni1/grok/SOURCES.md`
+- `docs/research/omni1/grok/SOURCES_competitors.md`
+- `docs/research/omni1/grok/DECISIONS_FOR_HUMANS.md`
+- `docs/research/omni1/grok/PROGRESS.md`
+- Dated addenda on `docs/PROJECT_INDEX.md` and `docs/OPEN_QUESTIONS_AND_DECISIONS.md`. No existing paragraph was rewritten.
+
+## Counts
+
+- 81 companies in the matrix.
+- 32 with a vendor-published dollar labeled VERIFIED.
+- 20 labeled NOT FOUND for a price.
+- The rest are estimates, including food-ERP ranges that conflict and were not averaged.
+- 100 was the ask. 81 is the honest sourced count. See the teardown for names that were not given a row.
+
+## NOT FOUND (do not backfill from memory)
+
+Public rate cards, this session, for: BILL, Melio, Ramp, Tipalti, Xero, Vuzix, RealWear, TeamViewer Frontline, Scandit, Afresh, Gather AI, Manhattan, Blue Yonder, Körber, Epicor, Plex, QAD, Fourth, Harri, Choco, Pepper, Notch. A Meta Ray-Ban inventory product with a price. The Utah shop's current software bill. A primary post-mortem with a contract value for Grabango. A safe single number for Aptean, Deacom, BatchMaster, Sage X3, Infor, or NetSuite.
+
+## Next session
+
+Do not rebuild the matrix unless a vendor page has changed. If pricing is extended, add rows to the CSV and a dated note in the teardown. Do not delete rows.
+
+Best next track is **Track 7** (offer design) using the three proposed prices as options, or **Track 2** (what a shop already spends) because that is the fact that moves Tier 1. Track 4 is still required before any glasses claim on a pricing page.
+
+First question next time: what the pilot shop pays today for POS and accounting.

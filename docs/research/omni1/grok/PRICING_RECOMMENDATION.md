@@ -11,7 +11,7 @@
 
 ## The recommendation
 
-**OPINION, medium.** Sell a flat **Shop Rate of $149 per location per month**, month to month, with no setup fee, no per-invoice fee, and no annual lock-in.
+**OPINION, medium.** Sell a flat **Shop Rate of $149 per location per month**, month to month, with no setup fee, no per-invoice fee, and no annual lock-in. **Superseded on setup:** Robbie later set a $500 setup for Shop and Operator. See `PRICING_3_TIER_SYSTEM.md`. This sentence stays as the earlier recommendation.
 
 Offer a second published tier, the **Operator Rate at $299 per location per month**, only when The Collective actually prepares the monthly close with the shop. Same terms: month to month, no setup fee, no usage meter.
 
@@ -103,7 +103,7 @@ This is not on the website. Do not publish it until James and Robbie accept a pr
 
 **Headline.** One price for the month. A person still signs the number.
 
-**Shop Rate.** $149 per location per month. Cancel any month. No setup fee.
+**Shop Rate.** $149 per location per month. Cancel any month. No setup fee. The "no setup fee" words here are superseded by the $500 Shop setup in `PRICING_3_TIER_SYSTEM.md`.
 
 Includes a place for the shop's items and invoices, a suggested count, and a monthly inventory statement that someone on our side reviews before it is treated as final. Up to 80 documents a month. If you send more, we talk. We do not add a surprise per-page fee.
 
