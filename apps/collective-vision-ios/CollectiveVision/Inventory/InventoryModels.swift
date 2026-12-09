@@ -176,6 +176,7 @@ enum InventoryApprovalError: Error, Equatable {
     case invalidManager
 }
 
+/// > Note (2026-12-07, Ember/Grok): Under docs/research/inventory/INVENTORY_BUILD_PLAN.md, any AI-suggested count always needs a signed-in human to confirm, whatever its size. The manager threshold (over 10 units or 20%) is an extra layer on top of that.
 struct InventoryApprovalPolicy: Equatable, Codable {
     var absoluteThreshold = 10
     var percentThreshold = 20

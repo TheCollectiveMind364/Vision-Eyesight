@@ -7,6 +7,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const port = Number(process.env.PORT || 8787);
 const apiKey = process.env.OPENAI_API_KEY;
+// > Note (2026-12-07, Ember/Grok): gpt-4.1-mini is deprecated or retired. The inventory plan's task for moving website Ember off this default is INV-21 in docs/research/inventory/INVENTORY_BUILD_PLAN.md (INV-14 there is barcode and OCR, not the model swap). Do not change the model value in this line.
 const model = process.env.EMBER_MODEL || "gpt-4.1-mini";
 const allowedOrigins = new Set((process.env.EMBER_ALLOWED_ORIGINS || "").split(",").map(v => v.trim()).filter(Boolean));
 const buckets = new Map();

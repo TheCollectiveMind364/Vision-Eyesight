@@ -13,6 +13,8 @@ The face is Ember. She is an AI guide with a name, a drawing, and written rules.
 
 The model is swappable. The only service code in the repo calls OpenAI. If `EMBER_MODEL` is unset, it asks for `gpt-4.1-mini`. OpenAI's model page, read December 7, 2026, lists that model at $0.40 per million input tokens and $1.60 per million output tokens, and marks it deprecated. A human can point the same service at a different model name. The repo does not ship a local model.
 
+> Note (2026-12-07, Ember/Grok): `gpt-4.1-mini` is deprecated or retired. Swapping that default out is task INV-21 in `docs/research/inventory/INVENTORY_BUILD_PLAN.md`. INV-14 in that plan is barcode and OCR, not the model change. Do not change the model value until INV-02 names the replacement.
+
 A human still signs inventory. Ember does not.
 
 Today Ember does not live on the glasses, in the phone app, or on a box in a shop. The website chat is built and **not connected**. `website/ember-chat-config.js` has an empty service URL. The service is a Node program meant to run on a host such as Render, and it is not to be called live until the checks in `Ember/architecture/BOUNDARIES.md` pass.
