@@ -1,6 +1,6 @@
 # inventory_service — tenant core (INV-10)
 
-**Status:** PROPOSAL. Not deployed. INV-01 (hosting) and INV-03 (approval policy) are still open, so this is the design plus passing tests, ready to adjust when those decisions land.
+**Status:** Architecture approved (D-INV-01A, December 11, 2026). Not deployed. The existing schema and tests are a validated foundation; Supabase project provisioning, mobile authentication, tenant onboarding, and live integration remain outstanding.
 **Contributor:** claude
 **Date:** December 7, 2026
 **Plan:** `docs/research/inventory/INVENTORY_BUILD_PLAN.md` (PR #58), task INV-10, rules N1–N4.
@@ -98,3 +98,10 @@ The `inventory` schema also has to be added to Supabase's exposed schemas before
 The initial approval policy is now approved; see `docs/decisions/2026-12-09-inventory-approval-policy.md`. The previous INV-03 assumptions in this proposal are superseded only where they conflict with that decision: every AI-assisted count requires named human confirmation; manager approval triggers at 10 units OR 20% variance; reversals are manager/owner-only; and an enabled two-person rule requires a different approver.
 
 This README still describes a proposal, not a deployed service. The policy decision does not resolve hosting, identity-provider selection, tenant-role administration, or deployment. The code and tests must be updated under the appropriate BUILD task after the remaining DECIDE dependencies are resolved. In particular, do not treat the mobile apps' device-local PIN label as an authenticated company role.
+
+
+## Platform architecture decision — December 11, 2026 (D-INV-01A)
+
+Supabase Auth + Supabase Postgres are approved for online inventory identity and the authoritative inventory database. Render remains the Hive gateway; it is not the inventory system of record. See `docs/decisions/2026-12-11-inventory-platform-architecture.md`.
+
+This resolves platform selection, not account creation, billing, live deployment, tenant membership setup, or offline reconciliation. Do not place service-role keys or database credentials in either mobile app. Issue #70 tracks cross-platform Supabase Auth and tenant sign-in. Device-local JSON remains an offline cache/draft only until the server integration is complete.
