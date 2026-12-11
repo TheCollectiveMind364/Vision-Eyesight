@@ -16,9 +16,9 @@
 
 The manager identifier entered during local PIN enrollment is a locally supplied label. A successful PIN proves knowledge of the PIN enrolled on that device; it does not independently prove an employee's company role. Initial enrollment must be performed by an authorized manager on a trusted device. Do not expose a self-service reset path. Lost-PIN recovery must use an authenticated administrator process.
 
-## Required online account approval service
+## Approved online account identity and approval architecture
 
-Online account approval is intentionally not implemented until the organization chooses an identity provider and approves a backend deployment. The client must never collect or store an organization's account password or long-lived provider token.
+The approved identity provider is Supabase Auth, with Supabase Postgres as the inventory system of record. The project is provisioned; mobile authentication and live database integration remain implementation work. The client must never collect or store an organization's account password or long-lived provider token.
 
 Proposed server contract:
 
@@ -29,12 +29,12 @@ Proposed server contract:
 - Every decision is append-only and server-timestamped. Clients display server decision status and never infer approval from a client-side name.
 - Offline PIN decisions remain explicitly marked offlinePIN; when synchronization is added, conflicts must be reviewed rather than silently overwritten.
 
-## Decisions required before online account authentication
+## Remaining implementation gates before online account authentication
 
-1. Identity provider (for example, Microsoft Entra ID, Google Workspace, or an existing company identity system).
-2. Backend hosting and ownership.
-3. Organization/tenant and manager-role administration model.
-4. Whether offline PIN approvals may later synchronize, and what reconciliation policy applies.
+1. Verify the `inventory` schema, both migrations, functions, grants, and FORCE RLS policies are applied to the provisioned Supabase project.
+2. Configure the project URL and public anon/publishable key in each app's secure build/runtime configuration. The URL is public; the anon key is intended for client use only with correctly enforced RLS. Never ship a service-role key or database password.
+3. Implement tenant membership onboarding and server-side manager-role administration; clients must not be able to grant themselves roles.
+4. Decide whether offline PIN approvals may later synchronize, and what reconciliation policy applies.
 
 No credentials, secrets, or production service endpoints belong in this repository.
 
