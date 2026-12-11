@@ -2,6 +2,10 @@ package com.collective.vision
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -16,6 +20,7 @@ import android.widget.ArrayAdapter
 import android.widget.TextView
 import android.widget.Toast
 import com.collective.vision.inventory.AndroidInventoryStore
+import com.collective.vision.inventory.ProductLabelTextRecognizer
 import com.collective.vision.inventory.VendorScheduleStore
 import com.collective.vision.inventory.InventoryChangeRequest
 import com.collective.vision.inventory.InventoryOperation
@@ -111,6 +116,7 @@ class InventoryActivity : Activity() {
             })
         }
         val scanButton = actionButton("SCAN BARCODE") { startBarcodeScan() }.apply { isEnabled = loadError == null }
+        val labelButton = actionButton("READ PRODUCT LABEL") { pickLabelImage() }.apply { isEnabled = loadError == null }
         val addButton = actionButton("＋  ADD PRODUCT") { showProductEditor(null) }.apply { isEnabled = loadError == null }
         val historyButton = actionButton("VIEW STOCK HISTORY") { showHistory() }.apply { isEnabled = loadError == null }
         val approvalsButton = actionButton("MANAGEMENT APPROVALS (${state.pendingApprovals.size})") { showPendingApprovals() }.apply { isEnabled = loadError == null }
@@ -126,6 +132,7 @@ class InventoryActivity : Activity() {
         root.addView(countLabel)
         root.addView(searchInput, matchWidth())
         root.addView(scanButton, matchWidth())
+        root.addView(labelButton, matchWidth())
         root.addView(addButton, matchWidth())
         root.addView(historyButton, matchWidth())
         root.addView(approvalsButton, matchWidth())
@@ -387,6 +394,50 @@ class InventoryActivity : Activity() {
             }
     }
 
+
+    private fun pickLabelImage() {
+        val intent = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
+        startActivityForResult(Intent.createChooser(intent, "Choose product label photo"), REQUEST_LABEL_IMAGE)
+    }
+
+    @Deprecated("Uses the platform image chooser for broad Android compatibility.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_LABEL_IMAGE && resultCode == RESULT_OK) {
+            data?.data?.let(::recognizeLabelPhoto)
+        }
+    }
+
+    private fun recognizeLabelPhoto(uri: Uri) {
+        val bitmap = try {
+            contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)
+        } catch (_: Exception) {
+            null
+        }
+        if (bitmap == null) {
+            toast("That photo could not be opened. Choose another image.")
+            return
+        }
+
+        val recognizer = ProductLabelTextRecognizer()
+        recognizer.recognize(bitmap)
+            .addOnSuccessListener { lines ->
+                val message = lines.joinToString("\\n") { it.text }
+                    .ifBlank { "No readable label text found. Try a clearer still photo." }
+                AlertDialog.Builder(this)
+                    .setTitle("Label text — review")
+                    .setMessage(message)
+                    .setPositiveButton("Close", null)
+                    .show()
+                recognizer.close()
+                bitmap.recycle()
+            }
+            .addOnFailureListener {
+                recognizer.close()
+                bitmap.recycle()
+                toast("Label reading failed. You can still search or enter the product manually.")
+            }
+    }
 
     /**
      * Google Code Scanner delegates camera access to Google Play services.
@@ -739,5 +790,9 @@ class InventoryActivity : Activity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        const val REQUEST_LABEL_IMAGE = 4107
+    }
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 }
