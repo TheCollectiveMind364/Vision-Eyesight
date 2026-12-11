@@ -19,9 +19,9 @@ Use the same logical values in both clients:
 | `SUPABASE_URL` | Project API URL above | Non-secret |
 | `SUPABASE_ANON_KEY` | Public anon/publishable client key | Client-visible; inject via build/runtime configuration, not source control |
  
-For Android, supply values through an untracked local properties file for local builds and protected CI variables/secrets for automated builds. Map them to generated BuildConfig fields only after confirming the Android SDK dependency and configuration convention in the implementation PR.
+For Android, the app module now exposes `BuildConfig.SUPABASE_URL` and `BuildConfig.SUPABASE_ANON_KEY`. Supply `SUPABASE_ANON_KEY` in untracked `local.properties` (or the CI environment / protected GitHub Actions secret). The project URL is already set in the app configuration. Do not commit `local.properties` or a real key.
 
-For iOS, supply values through an untracked xcconfig file for local builds and protected CI variables/secrets for automated builds. Do not put real values in the committed project file or Info.plist.
+For iOS, the app Info.plist reads `SUPABASE_URL` and `SUPABASE_ANON_KEY` from Xcode build settings. The project URL is configured in the target settings; supply the key through an untracked local `.xcconfig` or the `xcodebuild`/CI environment override. The committed default for the key is intentionally empty.
 
 The implementation must fail closed when either value is missing: show a clear configuration error and do not silently switch to a different project or an unauthenticated inventory mode.
 
