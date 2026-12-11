@@ -11,6 +11,7 @@ struct AccountAccessView<Content: View>: View {
     @State private var isWorking = false
     @State private var errorMessage: String?
     @State private var hasCheckedSavedSession = false
+    @State private var offlineMode = false
 
     private let client = try? SupabaseAuthClient()
     private let vault = SupabaseSessionVault()
@@ -29,6 +30,12 @@ struct AccountAccessView<Content: View>: View {
                         Button("Sign out", action: signOut).font(.caption.weight(.semibold))
                     }
                     .padding(.horizontal).padding(.vertical, 8)
+                    content()
+                }
+            } else if offlineMode {
+                VStack(spacing: 0) {
+                    Label("OFFLINE MODE · SHARED BUSINESS DATA UNAVAILABLE", systemImage: "wifi.slash")
+                        .font(.caption2.weight(.bold)).foregroundStyle(.orange).padding(.vertical, 8)
                     content()
                 }
             } else {
@@ -67,6 +74,10 @@ struct AccountAccessView<Content: View>: View {
                 }
                 if let errorMessage {
                     Section { Text(errorMessage).foregroundStyle(.orange) }
+                }
+                Section {
+                    Button("Continue in offline mode") { offlineMode = true }
+                        .frame(maxWidth: .infinity)
                 }
                 Section {
                     Label("Business access is verified by the server. This device's offline PIN does not grant online manager permissions.",
