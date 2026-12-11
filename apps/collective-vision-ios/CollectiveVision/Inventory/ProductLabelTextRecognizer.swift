@@ -1,6 +1,5 @@
 import Foundation
 import Vision
-import ImageIO
 
 /// Text evidence extracted on-device. This is not a verified product identity.
 struct RecognizedProductLabelLine: Equatable {
@@ -10,10 +9,15 @@ struct RecognizedProductLabelLine: Equatable {
     let y: Double
     let width: Double
     let height: Double
-}
 
-enum ProductLabelRecognitionError: Error {
-    case noImage
+    /// Vision uses a normalized bottom-left origin; app results use top-left.
+    init(text: String, visionBoundingBox box: CGRect) {
+        self.text = text
+        x = Double(box.minX)
+        y = Double(1.0 - box.maxY)
+        width = Double(box.width)
+        height = Double(box.height)
+    }
 }
 
 /// Uses Apple's on-device Vision text recognizer. The caller owns the image and
@@ -29,13 +33,9 @@ struct ProductLabelTextRecognizer {
 
         return (request.results ?? []).compactMap { observation in
             guard let candidate = observation.topCandidates(1).first else { return nil }
-            let box = observation.boundingBox
             return RecognizedProductLabelLine(
                 text: candidate.string,
-                x: Double(box.minX),
-                y: Double(1.0 - box.maxY),
-                width: Double(box.width),
-                height: Double(box.height)
+                visionBoundingBox: observation.boundingBox
             )
         }
     }
