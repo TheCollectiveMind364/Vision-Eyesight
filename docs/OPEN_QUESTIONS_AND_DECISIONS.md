@@ -193,10 +193,8 @@ The December 7, 2026 proposal text and earlier open-state records are preserved 
 
 ## Inventory platform decision — December 11, 2026 (D-INV-01A)
 
-**Status:** Architecture approved; operational provisioning remains open.
+**Status:** Architecture approved; Supabase project provisioning and initial setup confirmed complete by the project owner on December 11, 2026.
 
-Supabase Auth is approved for online inventory identity, Supabase Postgres for authoritative inventory data, and Render remains the Hive gateway. The decision record is `docs/decisions/2026-12-11-inventory-platform-architecture.md`.
+Supabase Auth is approved for online inventory identity, Supabase Postgres for authoritative inventory data, and Render remains the Hive gateway. The project dashboard and reference are recorded in `docs/supabase_project.md` (PR #72).
 
-Resolved by this decision: database/identity-provider selection for Collective Vision inventory.
-
-Still open: Supabase project/account owner, plan and billing confirmation, secure project configuration, initial tenant and manager-role administration, and offline reconciliation. No account has been created, no paid resource has been enabled, and no production deployment is claimed. Issue #70 tracks mobile sign-in and tenant integration.
+Resolved: provider selection and Supabase project provisioning/configuration. Remaining implementation work: verify that the required inventory migrations and exposed `inventory` schema are applied, configure the public mobile client settings through secure build configuration, establish tenant memberships/manager roles, and implement/test cross-platform sign-in and tenant-scoped access. Offline reconciliation remains a separate decision. Issue #70 tracks mobile sign-in and tenant integration.
