@@ -31,6 +31,14 @@ struct SupabaseSession: Codable, Equatable {
     }
 
     var needsRefresh: Bool { expiresAt <= Date().timeIntervalSince1970 + 30 }
+
+    func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(accessToken, forKey: .accessToken)
+        try values.encode(refreshToken, forKey: .refreshToken)
+        try values.encode(expiresAt, forKey: .expiresAt)
+        try values.encode(user, forKey: .user)
+    }
 }
 
 struct TenantMembership: Decodable, Identifiable, Equatable {
