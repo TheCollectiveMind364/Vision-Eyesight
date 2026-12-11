@@ -3,7 +3,6 @@ package com.collective.vision
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
@@ -422,7 +421,7 @@ class InventoryActivity : Activity() {
         val recognizer = ProductLabelTextRecognizer()
         recognizer.recognize(bitmap)
             .addOnSuccessListener { lines ->
-                val message = lines.joinToString("\\n") { it.text }
+                val message = lines.joinToString("\n") { it.text }
                     .ifBlank { "No readable label text found. Try a clearer still photo." }
                 AlertDialog.Builder(this)
                     .setTitle("Label text — review")
