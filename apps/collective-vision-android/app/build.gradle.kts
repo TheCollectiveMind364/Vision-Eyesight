@@ -23,6 +23,11 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "SUPABASE_URL", "\"https://jrdsvofrfvivlimaruru.supabase.co\"")
+        val supabaseAnonKey = localProperties.getProperty("SUPABASE_ANON_KEY")
+            ?: System.getenv("SUPABASE_ANON_KEY")
+            ?: ""
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey}\"")
         // Meta Developer Mode requires both DAT manifest placeholders to be "0".
         // Registered-app credentials override these defaults through local.properties.
         manifestPlaceholders["mwdat_application_id"] =
@@ -30,6 +35,8 @@ android {
         manifestPlaceholders["mwdat_client_token"] =
             localProperties.getProperty("mwdat_client_token")?.takeIf { it.isNotBlank() } ?: "0"
     }
+
+    buildFeatures { buildConfig = true }
 
     buildTypes {
         debug {
