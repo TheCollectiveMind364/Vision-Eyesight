@@ -42,6 +42,7 @@ These are related initiatives, but they are not yet one implemented software pro
 | `docs/PLATFORM_AND_CONNECTION_ARCHITECTURE.md` | Proposed modular architecture and glasses-to-business connection flow |
 | `docs/INVENTORY_GLASS_WORKFLOW.md` | First practical end-to-end inventory workflow |
 | `docs/OPEN_QUESTIONS_AND_DECISIONS.md` | Conflicts, assumptions, and decisions requiring human approval |
+| `docs/supabase_project.md` | Supabase dashboard link, project ref, and team-access notes |
 
 ## 4. Suggested future project areas
 
