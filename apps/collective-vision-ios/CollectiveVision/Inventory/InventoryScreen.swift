@@ -2,7 +2,7 @@ import SwiftUI
 import Observation
 import VisionKit
 import PhotosUI
-import UIKit
+import ImageIO
 
 @MainActor
 @Observable
@@ -643,9 +643,19 @@ struct InventoryScreen: View {
         labelOCRMessage = "Reading label on this device…"
         do {
             guard let data = try await item.loadTransferable(type: Data.self),
-                  let image = UIImage(data: data),
-                  let cgImage = image.cgImage else {
+                  let source = CGImageSourceCreateWithData(data as CFData, nil) else {
                 labelOCRMessage = "That photo could not be opened. Choose another image."
+                return
+            }
+            let thumbnailOptions: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 2048,
+            ]
+            guard let cgImage = CGImageSourceCreateThumbnailAtIndex(
+                source, 0, thumbnailOptions as CFDictionary
+            ) else {
+                labelOCRMessage = "That photo could not be prepared for reading. Choose another image."
                 return
             }
             let lines = try ProductLabelTextRecognizer().recognize(cgImage: cgImage)
