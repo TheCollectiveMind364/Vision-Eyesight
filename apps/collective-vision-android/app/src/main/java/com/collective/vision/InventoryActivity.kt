@@ -3,7 +3,7 @@ package com.collective.vision
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
-import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
@@ -409,7 +409,19 @@ class InventoryActivity : Activity() {
 
     private fun recognizeLabelPhoto(uri: Uri) {
         val bitmap = try {
-            contentResolver.openInputStream(uri)?.use { stream -> BitmapFactory.decodeStream(stream) }
+            val source = ImageDecoder.createSource(contentResolver, uri)
+            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                // Bound memory use for large phone photos before on-device OCR.
+                val maxDimension = 2048
+                val scale = minOf(
+                    1f,
+                    maxDimension.toFloat() / maxOf(info.size.width, info.size.height),
+                )
+                decoder.setTargetSize(
+                    (info.size.width * scale).toInt().coerceAtLeast(1),
+                    (info.size.height * scale).toInt().coerceAtLeast(1),
+                )
+            }
         } catch (_: Exception) {
             null
         }
