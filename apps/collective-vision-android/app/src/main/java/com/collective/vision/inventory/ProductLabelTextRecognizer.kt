@@ -27,12 +27,16 @@ internal fun normalizedProductLabelLine(
     imageHeight: Int,
 ): RecognizedProductLabelLine? {
     if (imageWidth <= 0 || imageHeight <= 0 || text.isBlank() || width <= 0 || height <= 0) return null
+    val x = (left.toFloat() / imageWidth).coerceIn(0f, 1f)
+    val y = (top.toFloat() / imageHeight).coerceIn(0f, 1f)
+    val right = ((left.toLong() + width.toLong()).toFloat() / imageWidth).coerceIn(x, 1f)
+    val bottom = ((top.toLong() + height.toLong()).toFloat() / imageHeight).coerceIn(y, 1f)
     return RecognizedProductLabelLine(
         text = text,
-        x = (left.toFloat() / imageWidth).coerceIn(0f, 1f),
-        y = (top.toFloat() / imageHeight).coerceIn(0f, 1f),
-        width = (width.toFloat() / imageWidth).coerceIn(0f, 1f),
-        height = (height.toFloat() / imageHeight).coerceIn(0f, 1f),
+        x = x,
+        y = y,
+        width = right - x,
+        height = bottom - y,
     )
 }
 
