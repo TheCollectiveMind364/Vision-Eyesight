@@ -1,11 +1,13 @@
 # Ordering and waste
 
-> **v0.1 DRAFT — a proposal from Robbie, for James to shape. Not a decision.**
+> **v0.2 DRAFT — a proposal from Robbie, for James to shape. Not a decision.**
 > Nothing here is an approved product promise, a price, or a build commitment. James and Robbie decide. No AI is assigned this work. Humans assign; any AI may claim a task later.
+>
+> **Changelog (v0.2, December 11, 2026).** Follows James's review note on PR #66. The daily rate is `average_daily_depletion` (replenishment demand: everything that left the shelf, including logged and unlogged waste), not usage. Waste stays a separate report. The worked example equals the v0 reorder formula. No implementation and no vendor-order automation is authorized by this proposal.
 
 | | |
 |---|---|
-| **Version** | v0.1, December 10, 2026 |
+| **Version** | v0.2, December 11, 2026. v0.1 was December 10, 2026. |
 | **Status** | Proposal. Not a decision. |
 | **From** | Robbie, from food-service practice. James shapes it. |
 | **Decision owners** | James Robert Berry and Robbie |
@@ -20,7 +22,7 @@ This file is one new proposal. It does not change [`FOUNDATION.md`](../../FOUNDA
 
 **This draft starts after a stock movement is known.** A person has confirmed a count, a delivery has been received, or waste has been logged. From those facts, the product suggests what to order more of and what to order less of. Counting is how we learn. Ordering less waste is the point.
 
-The AI never places an order and never contacts a vendor. That matches an existing line in the vision notes (VERIFIED, [`docs/vision_and_problems.md`](../vision_and_problems.md): the system suggests and flags, and it does not place orders).
+The AI never places an order and never contacts a vendor. That matches an existing line in the vision notes (VERIFIED, [`docs/vision_and_problems.md`](../vision_and_problems.md): the system suggests and flags, and it does not place orders). No implementation and no vendor-order automation is authorized by this proposal.
 
 ---
 
@@ -79,21 +81,23 @@ If it helps his plan, these are the signals this draft would like to consume aft
 
 ---
 
-## 3. Usage estimation
+## 3. Depletion (replenishment demand)
 
 **OPINION.** Per item, per day, from confirmed counts and receiving. No POS required.
 
 For one item, between two confirmed counts:
 
-`disappearance = on_hand_at_start + received_in_between − on_hand_at_end`
+`depletion = on_hand_at_start + received_in_between − on_hand_at_end`
 
-`average_daily_usage = disappearance / days_between_counts`
+`average_daily_depletion = depletion / days_between_counts`
 
-Days are at least one. A negative disappearance (the count went up with no delivery) is not usage. It is a data problem to show the manager, not a negative order.
+`depletion` is replenishment demand: everything that left the shelf. It includes logged waste and unlogged waste, and anything else that is gone (a sale, a tray for a party, an unrecorded loss). It is not pure product usage. Days are at least one. A negative depletion (the count went up with no delivery) is not a rate. It is a data problem to show the manager, not a negative order.
 
-**Logged waste is already inside disappearance.** The cases that were tossed are part of "what left." Subtracting them again would under-order and cause the stockout this draft is also trying to prevent. Waste is kept as its own log so the suggestion can explain itself, and so a later report can price it. It is not a second deduction from usage.
+**Waste is a separate component (OPINION).** In v0 it is not subtracted from depletion. Logged waste is reported on its own, for the explanation on the order line and for the cost report in section 7. Subtracting it from `average_daily_depletion` would under-order, because those cases are already inside the count-to-count gap.
 
-What the average does *not* know (ASSUMPTION until we log it): theft, a catering tray that was not a normal day, a menu item that started or stopped, an unlogged waste. Those show up as a strange interval. The suggestion says the interval was strange instead of quietly trusting it.
+**A later version that wants true consumed usage (OPINION, not v0).** True consumed usage = depletion minus logged waste. Expected waste is then added as its own term in the reorder math. Do one or the other, never both: do not subtract logged waste from depletion and also leave it inside `average_daily_depletion`. v0 does not compute consumed usage.
+
+What the average does *not* separate (ASSUMPTION until we log it): theft, a catering tray that was not a normal day, a menu item that started or stopped, and unlogged waste. Those sit inside depletion. A strange interval is shown to the manager instead of quietly trusted.
 
 Transfers between locations are not in the service yet (VERIFIED, `inventory_service/README.md`: moving stock between locations is not in that work). Until they exist, a count at one location is that location only.
 
@@ -103,12 +107,15 @@ Transfers between locations are not in the service yet (VERIFIED, `inventory_ser
 
 ### v0 — rules, no forecast
 
-**OPINION.** Four rules, in this order. Every number the manager sees can be traced to a confirmed count, a receipt, a par they set, a shelf life they set, or a vendor case size they set.
+**OPINION.** These formulas, in this order. Every number the manager sees traces to a confirmed count, a receipt, or a manager-entered input: par, safety stock, shelf life, case size, vendor minimum, and days until delivery. Logged waste is not an input to these formulas in v0.
 
-1. **Days of supply.** `on_hand / average_daily_usage`. If usage is unknown, skip to the cold-start rule in section 9. Do not invent a daily rate.
-2. **Reorder test.** Project on-hand at the next delivery: `on_hand_now + already_on_order − average_daily_usage × days_until_delivery`. Order if that projected on-hand is below `par + safety_stock`. The gap is the raw suggestion. "Already on order" is zero until a purchase-order record exists.
-3. **Shelf-life cap.** Never suggest a quantity that would leave more on hand, after delivery, than `average_daily_usage × shelf_life_days`. If the par itself is above that cap, say so. The par is the thing to fix, not the thing to obey blindly. Frozen and long-dated dry goods use a long shelf life, so the cap rarely binds. Produce and dairy are where it binds.
-4. **Vendor case size and minimum.** Round to the case. If rounding up would break the shelf-life cap, round down and show both numbers. If the vendor minimum is larger than what can be used in the shelf life, do not hide that. Show the conflict and let the manager choose. Do not silently place the minimum.
+If `average_daily_depletion` is unknown, skip to the cold-start rule in section 9. Do not invent a daily rate.
+
+1. **Days of supply.** `on_hand_now / average_daily_depletion`. This is a label on the line, not the order quantity.
+2. **On-hand at delivery.** `projected_on_hand_at_delivery = on_hand_now + already_on_order − average_daily_depletion × days_until_delivery`. `already_on_order` is zero until a purchase-order record exists. A negative projection means the shelf runs out before the truck. Keep the negative number. Do not hide it.
+3. **Reorder gap.** `target = par + safety_stock`. `raw_reorder = max(0, target − projected_on_hand_at_delivery)`.
+4. **Spoilage cap.** `spoilage_cap = average_daily_depletion × shelf_life_days`. That is the most that should be on hand after delivery. `room_under_cap = max(0, spoilage_cap − projected_on_hand_at_delivery)`. `order_before_rounding = min(raw_reorder, room_under_cap)`. If `par + safety_stock` is itself above `spoilage_cap`, say so. The par is what to fix. Frozen and long-dated dry goods use a long shelf life, so the cap rarely binds. Produce and dairy are where it binds.
+5. **Case rounding.** Round `order_before_rounding` up to the next `case_size`. If that rounded quantity would put `projected_on_hand_at_delivery + rounded_up` over `spoilage_cap`, round down to the next `case_size` instead. Show both numbers. If the result is above zero and still below the vendor minimum, show the conflict and let the manager choose. Do not raise the suggestion to the minimum. The number after this step is `suggested_order`.
 
 Par, safety stock, shelf life, case size, vendor minimum, and the delivery calendar are manager inputs (ASSUMPTION: the shop can say these for the items they care about). The system does not look them up from a public catalog in v0.
 
@@ -135,38 +142,62 @@ Confidence in v0 is a label, not a percent we measured (OPINION):
 
 ### Worked example
 
-Every quantity below is an **EXAMPLE**. It is not a shop we measured, not a price, and not a recommended par.
+Every quantity below is an **EXAMPLE**. It is not a shop we measured, not a price, and not a recommended par. The suggestion at the end of each item is the v0 formula's output, not a rounded story beside it. Waste is printed on the line and is not used in the arithmetic.
 
-**Romaine hearts. Order 2 fewer cases: you logged 1.5 cases tossed over the last 2 weeks.**
+**Romaine hearts.** Manager-entered inputs for this EXAMPLE: par 4 cases, safety stock 1 case, shelf life 5 days, case size 2 cases, vendor minimum 2 cases, 2 days until delivery, nothing already on order.
 
-| | EXAMPLE |
-|---|---|
-| Confirmed on-hand 14 days ago | 4.0 cases |
-| Received in those 14 days | 8.0 cases |
-| Confirmed on-hand now | 3.5 cases |
-| Disappearance | 4.0 + 8.0 − 3.5 = **8.5 cases** |
-| Average daily usage | 8.5 / 14 = **0.61 cases/day** (ESTIMATE from these EXAMPLE inputs) |
-| Logged toss, same 2 weeks | **1.5 cases** (already inside the 8.5, not extra) |
-| Days until this delivery arrives | 2 |
-| On-hand when the truck arrives | 3.5 − (0.61 × 2) = **2.28 cases** |
-| Shelf life the manager entered | 5 days |
-| Most that should be on hand after delivery | 0.61 × 5 = **3.05 cases** |
-| Last week's order | 2 cases |
-| Suggested order | **0 cases** |
+| Step | Formula from section 4 | EXAMPLE result |
+|---|---|---|
+| Confirmed counts | on-hand 14 days ago, received since, on-hand now | 6, 12, and 4 cases |
+| Depletion | 6 + 12 − 4 | **14 cases** |
+| `average_daily_depletion` | 14 / 14 | **1 case/day** (ESTIMATE from these EXAMPLE inputs) |
+| Logged waste, same 14 days | reported only, not subtracted | **1.5 cases** |
+| Days of supply | 4 / 1 | **4 days** |
+| On-hand at delivery | 4 + 0 − (1 × 2) | **2 cases** |
+| Target | par + safety stock = 4 + 1 | **5 cases** |
+| Raw reorder | max(0, 5 − 2) | **3 cases** |
+| Spoilage cap | 1 × 5 | **5 cases** on hand after delivery |
+| Room under the cap | max(0, 5 − 2) | **3 cases** |
+| Before rounding | min(3, 3) | **3 cases** |
+| Round up to the case | next multiple of 2 above 3 | **4 cases** |
+| Cap check | 2 + 4 = 6, and 6 is over the cap of 5, so round down | **2 cases** |
+| Vendor minimum | 2 is not below the minimum of 2 | no conflict |
+| **Suggested order** | the number after rounding | **2 cases** |
 
 The line the manager reads:
 
-> Order 2 fewer cases of romaine: you logged 1.5 cases tossed over the last 2 weeks.
-> Reason: a 2-case reorder would leave about 7 days of romaine on hand (2.28 + 2, divided by 0.61). The shelf life on this item is 5 days. The 1.5 cases tossed are already part of the 8.5 that disappeared, so they are not subtracted a second time.
+> Order 2 cases of romaine. That is 2 fewer than last week's EXAMPLE order of 4. Last week's order is not an input.
+> Reason: replenishment demand is 1 case a day, and that rate already includes the 1.5 cases you logged as tossed. Those 1.5 cases are the waste report for this line. They are not subtracted. Par 4 plus safety stock 1 wants 5 on hand. At delivery you would have 2, a gap of 3. A 5-day shelf life caps on-hand after delivery at 5, and rounding the 3 up to a 2-case multiple would land at 6, over that cap. The formula rounds down to 2.
 > Confidence: **low** (one 14-day window).
 
-**Heavy cream, same EXAMPLE method, the other direction.** Average daily usage 0.4 cases. On-hand now 0.3 cases. Delivery in 2 days. Projected on-hand at delivery is below zero. Par plus safety, capped by a 10-day shelf life, still wants product.
+**Heavy cream, the other direction.** Same formulas. Manager-entered inputs for this EXAMPLE: par 3 cases, safety stock 1 case, shelf life 10 days, case size 1 case, vendor minimum 1 case, 2 days until delivery, nothing already on order. Logged waste in the window: 0 cases, reported as zero.
 
-> Order 1 case of heavy cream: the confirmed count will not last until the truck.
-> Reason: 0.3 cases on hand and about 0.4 a day does not survive 2 days. One case is the vendor minimum in this example. That case is inside the shelf-life cap.
+| Step | Formula from section 4 | EXAMPLE result |
+|---|---|---|
+| Confirmed counts | on-hand 7 days ago, received since, on-hand now | 5, 4, and 2 cases |
+| Depletion | 5 + 4 − 2 | **7 cases** |
+| `average_daily_depletion` | 7 / 7 | **1 case/day** |
+| Logged waste | reported only | **0 cases** |
+| Days of supply | 2 / 1 | **2 days** |
+| On-hand at delivery | 2 + 0 − (1 × 2) | **0 cases** |
+| Target | 3 + 1 | **4 cases** |
+| Raw reorder | max(0, 4 − 0) | **4 cases** |
+| Spoilage cap | 1 × 10 | **10 cases** |
+| Room under the cap | max(0, 10 − 0) | **10 cases** |
+| Before rounding | min(4, 10) | **4 cases** |
+| Round up to the case | 4 is already a multiple of 1 | **4 cases** |
+| Cap check | 0 + 4 = 4, which is not over 10 | **4 cases** |
+| Vendor minimum | 4 is not below 1 | no conflict |
+| **Suggested order** | | **4 cases** |
+
+> Order 4 cases of heavy cream. The confirmed on-hand will be gone when the truck arrives.
+> Reason: depletion is 1 case a day and waste logged this window is 0. Par 3 plus safety stock 1 wants 4 on hand at delivery, and the projection is 0. The shelf-life cap is 10, so it does not cut the 4. Case size is 1, so 4 stands.
 > Confidence: **low**.
 
-A third line can say "no change," with the reason "on-hand at delivery is inside par, and nothing was logged as waste." Empty advice is still a line they can accept, so the sheet matches the order they were going to send.
+**No change, same formulas.** On-hand now 6, `average_daily_depletion` 1, 1 day until delivery, nothing already on order. Projected on-hand at delivery = 6 − 1 = 5. Par 4 plus safety stock 1 = 5. Raw reorder = max(0, 5 − 5) = 0. Suggested order = **0 cases**. Logged waste for the line = 0.
+
+> Order nothing. On-hand at delivery equals par plus safety stock. No waste was logged on this item.
+> Confidence: **low**.
 
 ---
 
@@ -200,7 +231,7 @@ Who is allowed to accept a line that spends money is open (section 13). This dra
 **Feedback loop (OPINION).**
 
 - They followed the suggestion and still tossed product. The par or the shelf life is too high. Ask, do not auto-lower it.
-- They followed the suggestion and ran out. Usage was low, or safety stock was thin, or a one-off day happened. Ask.
+- They followed the suggestion and ran out. Depletion was higher than this rate, safety stock was thin, or a one-off day happened. Ask.
 - They rejected the same cut twice. Stop repeating it until a new confirmed interval or a new waste log exists.
 - They edited the quantity the same way three times. Offer a par change. They decide.
 
@@ -224,12 +255,12 @@ The build plan already has a per-business switch for count suggestions (VERIFIED
 
 ## 9. Cold start
 
-**OPINION.** Week 1 has no disappearance, because disappearance needs two confirmed counts.
+**OPINION.** Week 1 has no depletion, because depletion needs two confirmed counts.
 
 - **During the pilot baseline,** the list is empty on purpose. The screen says that suggestions are off while the shop builds a baseline. It still accepts counts, receipts, and waste logs.
-- **If a shop turns suggestions on with no history,** the only honest line is a par fill: `max(0, par − confirmed_on_hand)`, still capped by shelf life, still rounded to the case, confidence **none**. The reason says "no usage yet. This is your par, not a forecast."
+- **If a shop turns suggestions on with no history,** the reorder formula cannot run. The only honest line is a par fill: `max(0, par + safety_stock − confirmed_on_hand)`, still capped by the shelf life they entered, still rounded to the case, confidence **none**. The reason says "no depletion yet. This is your par plus safety stock, not a forecast." Waste is still not subtracted.
 - **No waste sentence** until waste has been logged. The romaine line in section 5 cannot appear in week 1.
-- **Do not copy another shop's usage** into this shop.
+- **Do not copy another shop's depletion** into this shop.
 
 ---
 
@@ -243,7 +274,7 @@ Possible additive tables, all per business, all isolated the same way tenant dat
 |---|---|
 | `par_levels` | Item, location, par, safety stock, shelf-life days, case size, vendor minimum, who set it, when |
 | `waste_logs` | Item, quantity, unit, reason (spoiled, dropped, over-prepped, other), who logged it, when. Append-only. |
-| `usage_estimates` | Item, window start, window end, disappearance, average daily usage, how many confirmed counts, a flag if the interval looked wrong |
+| `depletion_estimates` | Item, window start, window end, depletion, `average_daily_depletion`, logged waste in that window (reported, not subtracted), how many confirmed counts, a flag if the interval looked wrong |
 | `order_suggestions` | One list for one order day. Status: draft, reviewed. Created by the rules, never by a send-to-vendor action. |
 | `order_suggestion_lines` | Item, suggested quantity, reason, confidence, action (accept, edit, reject), final quantity, who, when |
 
@@ -262,7 +293,7 @@ Receiving can stay the receive operation that already exists, until a real invoi
 | Events and holidays | One busy weekend looks like a new normal | The baseline and the comparison window must name those weeks. v0 does not seasonally adjust (OPINION). |
 | Vendor minimums | The smallest legal order is more than the shelf life can use | Show the conflict. Do not auto-buy the minimum (OPINION). |
 | Trust | A wrong "order less" that causes an 86, once, and they stop looking | Every line has a reason and an edit. Repeated rejections stop the nag. Confidence stays low until there is history (OPINION). |
-| Double-counting waste | Subtracting tossed cases from a usage rate that already includes them | Section 3 forbids that. The romaine line explains waste. It does not subtract it twice. |
+| Double-counting waste | Subtracting tossed cases from `average_daily_depletion`, which already includes them, or doing that and also adding expected waste | Section 3 forbids both in v0. Waste is reported beside the line. A later consumed-usage version may subtract logged waste only if expected waste is then added on its own, never both. |
 | Photo privacy | People in frame, how long a photo is kept | Not decided here. The build plan already flags face blur, retention, and a worker notice as a human decision (VERIFIED, INV-04 in [`INVENTORY_BUILD_PLAN.md`](../research/inventory/INVENTORY_BUILD_PLAN.md)). James's observation plan and that decision own it. This draft does not store a photo on an order line. |
 
 ---
@@ -275,8 +306,8 @@ For James and Robbie to consider adding to the build plan later. These are not I
 |---|---|
 | A waste log a person can write, append-only, per business | Human-confirmed item list. Does not depend on photos. |
 | Par, shelf life, case size, vendor minimum, and delivery-day fields a manager can set | The same item list. |
-| Usage estimates from two or more confirmed counts plus receiving | Count drafts on `main` (PR #61) and a receive record. D-INV-03 merged if they want that policy in force first (PR #65, open). |
-| v0 order-suggestion list, rules only, with reason and confidence | Usage estimates, par fields, and the shelf-life cap. |
+| Depletion estimates from two or more confirmed counts plus receiving | Count drafts on `main` (PR #61) and a receive record. D-INV-03 merged if they want that policy in force first (PR #65, open). |
+| v0 order-suggestion list, rules only, with reason and confidence | Depletion estimates, par and safety stock, and the shelf-life cap. Waste stays a separate report. |
 | Review screen: accept, edit, reject, stored per line | The suggestion list. No vendor contact. |
 | A switch that keeps order suggestions off during the baseline | The review screen. Independent of the count-suggestion switch. |
 | Baseline report: waste, orders, marked stockouts, across two windows | Waste log, and the shop actually using it for 2 to 4 weeks. |
