@@ -272,7 +272,6 @@
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.collectivemind.vision;
 				SUPABASE_URL = "https://jrdsvofrfvivlimaruru.supabase.co";
-				SUPABASE_ANON_KEY = "";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
@@ -302,7 +301,6 @@
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.collectivemind.vision;
 				SUPABASE_URL = "https://jrdsvofrfvivlimaruru.supabase.co";
-				SUPABASE_ANON_KEY = "";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
