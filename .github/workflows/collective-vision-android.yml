@@ -70,6 +70,8 @@ jobs:
 
       - name: Run unit tests and assemble debug APK with the committed wrapper
         working-directory: apps/collective-vision-android
+        env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: ./gradlew testDebugUnitTest assembleDebug
 
       - name: Enable KVM
