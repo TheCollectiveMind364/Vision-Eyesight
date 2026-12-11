@@ -50,16 +50,26 @@ final class InventoryScreenModel {
 
     func acceptScannedBarcode(_ code: String) {
         isScannerPresented = false
-        if let existing = products.first(where: { $0.barcode == code || $0.sku == code }) {
+        let normalizedCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalizedCode.isEmpty else {
+            errorMessage = "The scanner did not return a usable barcode. Search for the product manually."
+            return
+        }
+        if let existing = products.first(where: {
+            $0.barcode == normalizedCode || $0.sku == normalizedCode
+        }) {
             selectedProductID = existing.id
-            lastConfirmation = "Found \(existing.name) (\(code))."
+            lastConfirmation = "Found \(existing.name) (\(normalizedCode))."
             errorMessage = nil
             return
         }
-        let product = InventoryProduct(name: "New scanned item", sku: code, location: "Unassigned", quantity: 0, barcode: code)
-        products.append(product)
-        selectedProductID = product.id
-        persist("Barcode \(code) added as a new item. Add its name and details.")
+
+        // A decoded barcode is identification evidence, not permission to create
+        // a catalog item. Keep the code in search so the operator can review it.
+        selectedProductID = nil
+        searchText = normalizedCode
+        lastConfirmation = "No matching product was found for barcode \(normalizedCode). Review the catalog or add a product manually."
+        errorMessage = nil
     }
 
     private func persist(_ successMessage: String) {
