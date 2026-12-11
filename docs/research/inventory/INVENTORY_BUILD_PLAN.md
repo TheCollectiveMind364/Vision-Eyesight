@@ -241,3 +241,10 @@ Forbidden in any payload: quantities, deltas, prices, product names or SKUs, pho
 - Inventory data is device-local JSON (`InventoryStore.swift`) with no sync; there is no tenant database yet.
 - Hive staging uses SQLite on a Render disk and bearer tokens from environment JSON (`docs/hive_authenticated_transport_2026-12-05.md`); production needs Postgres, mTLS, and key rotation (already listed as open in `docs/hive_protocol_reconciliation_addendum_2026-12-05.md`).
 - PR #57 is registration and discovery only; no device session or photo capture. The pilot must run on the phone camera.
+
+
+## Decision addendum — December 9, 2026 (D-INV-03)
+
+The initial inventory approval policy in `docs/decisions/2026-12-09-inventory-approval-policy.md` is approved. This resolves the policy question in INV-03: any authenticated staff member may submit routine changes; every AI-generated count requires named human confirmation; manager approval is required at **10 units OR 20% variance**; only managers/owners may reverse movements; and, when enabled, the two-person rule prevents a submitter from approving their own significant change.
+
+This addendum preserves the December 7 plan and its original conflict notes. INV-03 is approved as a policy decision, but implementation is not thereby complete. Online identity, tenant hosting, server-side role enforcement, and offline reconciliation remain separate dependencies. Do not start work that depends on unresolved INV-01 or other DECIDE items. The current mobile local-PIN identity is not an organization-verified role.
