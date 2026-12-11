@@ -68,11 +68,32 @@ jobs:
           python3 -m pip install Pillow
           python3 scripts/prepare_collective_vision_app_icons.py
 
-      - name: Run unit tests and assemble debug APK with the committed wrapper
+      - name: Run unit tests and assemble debug APK
+        id: configure-signing
         working-directory: apps/collective-vision-android
         env:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: ./gradlew testDebugUnitTest assembleDebug
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
+          ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
+          ANDROID_DEBUG_KEY_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${ANDROID_DEBUG_KEYSTORE_BASE64:-}" && -n "${ANDROID_DEBUG_KEYSTORE_PASSWORD:-}" && -n "${ANDROID_DEBUG_KEY_ALIAS:-}" && -n "${ANDROID_DEBUG_KEY_PASSWORD:-}" ]]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/collective-vision-debug.jks"
+            printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            chmod 600 "$KEYSTORE_PATH"
+            export ANDROID_DEBUG_KEYSTORE_PATH="$KEYSTORE_PATH"
+            echo "Stable CI debug signing configured."
+            echo "stable=true" >> "$GITHUB_OUTPUT"
+            echo "APK signing: stable CI debug identity" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Stable Android debug signing secrets are not configured. This APK cannot be relied on for in-place updates."
+            echo "stable=false" >> "$GITHUB_OUTPUT"
+            echo "APK signing: ephemeral runner debug key; clean install only; in-place update compatibility is not guaranteed." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          ./gradlew testDebugUnitTest assembleDebug
 
       - name: Enable KVM
         run: |
@@ -97,7 +118,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: collective-vision-debug-apk
+          name: ${{ steps.configure-signing.outputs.stable == 'true' && 'collective-vision-debug-apk' || 'collective-vision-debug-apk-clean-install-only' }}
           path: apps/collective-vision-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
