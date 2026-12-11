@@ -80,6 +80,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -z "${SUPABASE_ANON_KEY:-}" ]]; then
+            echo "::error::Required GitHub Actions secret SUPABASE_ANON_KEY is missing or empty."
+            exit 1
+          fi
           if [[ -n "${ANDROID_DEBUG_KEYSTORE_BASE64:-}" && -n "${ANDROID_DEBUG_KEYSTORE_PASSWORD:-}" && -n "${ANDROID_DEBUG_KEY_ALIAS:-}" && -n "${ANDROID_DEBUG_KEY_PASSWORD:-}" ]]; then
             KEYSTORE_PATH="$RUNNER_TEMP/collective-vision-debug.jks"
             printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
