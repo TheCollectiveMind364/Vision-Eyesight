@@ -1,6 +1,6 @@
 # inventory_service — tenant core (INV-10)
 
-**Status:** Architecture approved (D-INV-01A, December 11, 2026). Not deployed. The existing schema and tests are a validated foundation; Supabase project provisioning, mobile authentication, tenant onboarding, and live integration remain outstanding.
+**Status:** Architecture approved (D-INV-01A, December 11, 2026). Supabase project provisioning and initial setup are confirmed complete by the project owner. The migrations remain unverified against the live project; mobile authentication, tenant onboarding, and live integration are not yet complete.
 **Contributor:** claude
 **Date:** December 7, 2026
 **Plan:** `docs/research/inventory/INVENTORY_BUILD_PLAN.md` (PR #58), task INV-10, rules N1–N4.
@@ -97,7 +97,7 @@ The `inventory` schema also has to be added to Supabase's exposed schemas before
 
 The initial approval policy is now approved; see `docs/decisions/2026-12-09-inventory-approval-policy.md`. The previous INV-03 assumptions in this proposal are superseded only where they conflict with that decision: every AI-assisted count requires named human confirmation; manager approval triggers at 10 units OR 20% variance; reversals are manager/owner-only; and an enabled two-person rule requires a different approver.
 
-This README still describes a proposal, not a deployed service. The policy decision does not resolve hosting, identity-provider selection, tenant-role administration, or deployment. The code and tests must be updated under the appropriate BUILD task after the remaining DECIDE dependencies are resolved. In particular, do not treat the mobile apps' device-local PIN label as an authenticated company role.
+This README describes the approved database design and local test foundation, not proof of live deployment. The Supabase project is provisioned; an authorized maintainer must verify the migrations, exposed `inventory` schema, grants, functions, and FORCE RLS policies in the live project before app integration. The approved identity provider is Supabase Auth. Tenant-role administration and membership onboarding still need implementation. In particular, do not treat the mobile apps' device-local PIN label as an authenticated company role.
 
 
 ## Platform architecture decision — December 11, 2026 (D-INV-01A)
