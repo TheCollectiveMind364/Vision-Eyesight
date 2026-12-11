@@ -43,3 +43,10 @@ No credentials, secrets, or production service endpoints belong in this reposito
 The initial inventory approval policy is approved and recorded in `docs/decisions/2026-12-09-inventory-approval-policy.md`. In summary: routine changes may be submitted by authenticated staff; every AI-generated count requires named human confirmation; manager approval is required at 10 units OR 20% variance; only managers/owners may reverse movements; and the two-person rule, when enabled, requires a different manager to approve a submitter's significant change.
 
 This policy approval does not deploy the proposed online service or authenticate company roles in the current device-local PIN flow. A local PIN label remains device-local and must not be represented as a server-verified manager identity. Offline PIN decisions remain explicitly marked `offlinePIN` and require online review/reconciliation before becoming authoritative server records. Hosting and identity-provider decisions remain open.
+
+
+## Platform decision addendum — December 11, 2026 (D-INV-01A)
+
+Supabase Auth is selected for online identity and Supabase Postgres for authoritative inventory storage. Render remains the Hive gateway. This resolves the identity-provider and database architecture choice; it does not mean online authentication is implemented or deployed.
+
+The remaining steps are tracked in Issue #70: configure a Supabase project, implement native sign-in/session refresh and secure persistence on both platforms, resolve memberships/roles from the database, and call the existing tenant-scoped database functions. No service-role key or database password may be included in a mobile app. Offline PIN remains a local fallback marked `offlinePIN`, not a verified organization role. The offline reconciliation policy remains open.
