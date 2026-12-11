@@ -59,6 +59,11 @@ jobs:
         env:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          # Fail closed if the protected client key is not configured; never print its value.
+          if [[ -z "${SUPABASE_ANON_KEY:-}" ]]; then
+            echo "::error::Required GitHub Actions secret SUPABASE_ANON_KEY is missing or empty."
+            exit 1
+          fi
           # Keep the publishable key out of source control and command-line build logs.
           printf 'SUPABASE_ANON_KEY = %s\n' "$SUPABASE_ANON_KEY" > "$RUNNER_TEMP/supabase-secrets.xcconfig"
           xcodebuild test \
