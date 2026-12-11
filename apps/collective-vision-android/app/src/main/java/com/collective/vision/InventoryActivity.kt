@@ -414,11 +414,11 @@ class InventoryActivity : Activity() {
                     return@addOnSuccessListener
                 }
                 val existing = state.products.firstOrNull { it.barcode.equals(value, ignoreCase = true) }
+                searchInput.setText(value)
                 if (existing != null) {
-                    searchInput.setText(value)
-                    toast("Found ${existing.name}. Select it to update stock or details.")
+                    toast("Found ${existing.name}. Select it to review stock or details.")
                 } else {
-                    showProductEditor(null, value)
+                    toast("No catalog match for barcode $value. Review the search result or add a product manually.")
                 }
             }
             .addOnCanceledListener {
