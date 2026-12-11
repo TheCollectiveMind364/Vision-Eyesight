@@ -1,6 +1,6 @@
 -- INV-10 — tenant core: isolated businesses, append-only stock records,
 -- human-only approval. Architecture approved by D-INV-01A and policy approved by D-INV-03.
--- This migration remains undeployed until Supabase project provisioning is authorized.
+-- The Supabase project is provisioned; verify this migration is applied to the live project before enabling mobile inventory access.
 --
 -- Target: Supabase Postgres (also runs on plain Postgres 15+ with the
 -- auth shim in inventory_service/tests/supabase_shim.sql).
