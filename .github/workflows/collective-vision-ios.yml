@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - "apps/collective-vision-ios/**"
+      - "scripts/prepare_collective_vision_app_icons.py"
       - ".github/workflows/collective-vision-ios.yml"
   workflow_dispatch:
 
