@@ -1,12 +1,12 @@
 import Foundation
 import Security
 
-struct SupabaseUser: Decodable, Equatable {
+struct SupabaseUser: Codable, Equatable {
     let id: UUID
     let email: String?
 }
 
-struct SupabaseSession: Decodable, Equatable {
+struct SupabaseSession: Codable, Equatable {
     let accessToken: String
     let refreshToken: String
     let expiresAt: TimeInterval
