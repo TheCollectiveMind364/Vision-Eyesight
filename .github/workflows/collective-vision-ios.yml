@@ -56,8 +56,13 @@ jobs:
           echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
 
       - name: Build and run iOS tests
+        env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          # Keep the publishable key out of source control and command-line build logs.
+          printf 'SUPABASE_ANON_KEY = %s\n' "$SUPABASE_ANON_KEY" > "$RUNNER_TEMP/supabase-secrets.xcconfig"
           xcodebuild test \
+            -xcconfig "$RUNNER_TEMP/supabase-secrets.xcconfig" \
             -project apps/collective-vision-ios/CollectiveVision.xcodeproj \
             -scheme CollectiveVision \
             -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \

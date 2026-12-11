@@ -20,6 +20,8 @@
       <array><string>collectivevision</string></array>
     </dict>
   </array>
+  <key>SUPABASE_URL</key><string>$(SUPABASE_URL)</string>
+  <key>SUPABASE_ANON_KEY</key><string>$(SUPABASE_ANON_KEY)</string>
   <key>MWDAT</key>
   <dict>
     <key>AppLinkURLScheme</key><string>collectivevision://</string>
