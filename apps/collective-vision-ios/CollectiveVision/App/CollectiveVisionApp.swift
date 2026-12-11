@@ -22,7 +22,7 @@ struct CollectiveVisionApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootTabs(vision: vision, hive: hive, wearables: wearables)
+            AccountAccessView { RootTabs(vision: vision, hive: hive, wearables: wearables) }
                 .onOpenURL { url in
                     guard
                         wearables != nil,
