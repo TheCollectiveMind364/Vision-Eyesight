@@ -248,3 +248,10 @@ Forbidden in any payload: quantities, deltas, prices, product names or SKUs, pho
 The initial inventory approval policy in `docs/decisions/2026-12-09-inventory-approval-policy.md` is approved. This resolves the policy question in INV-03: any authenticated staff member may submit routine changes; every AI-generated count requires named human confirmation; manager approval is required at **10 units OR 20% variance**; only managers/owners may reverse movements; and, when enabled, the two-person rule prevents a submitter from approving their own significant change.
 
 This addendum preserves the December 7 plan and its original conflict notes. INV-03 is approved as a policy decision, but implementation is not thereby complete. Online identity, tenant hosting, server-side role enforcement, and offline reconciliation remain separate dependencies. Do not start work that depends on unresolved INV-01 or other DECIDE items. The current mobile local-PIN identity is not an organization-verified role.
+
+
+## Platform architecture decision addendum — December 11, 2026 (D-INV-01A)
+
+Supabase Auth + Supabase Postgres are approved for the Collective Vision inventory platform; Render remains the Hive gateway. See `docs/decisions/2026-12-11-inventory-platform-architecture.md` and Issue #70 (INV-12).
+
+This resolves the provider/architecture selection portion of INV-01. Account ownership, plan/billing, project provisioning, tenant/role administration, and offline reconciliation remain open operational decisions. The existing `inventory_service/` migrations and synthetic Postgres tests are the database foundation; they are not a deployed service. Do not mark INV-10 or INV-12 complete until the corresponding live configuration, integration, and security tests are verified.
