@@ -71,11 +71,10 @@ enum SupabaseAuthError: LocalizedError {
 }
 
 /// Minimal native Auth + PostgREST client. Tenant authorization remains enforced by database RLS.
-final class SupabaseAuthClient {
+final class SupabaseAuthClient: Sendable {
     private let baseURL: URL
     private let anonKey: String
     private let session: URLSession
-    private let decoder = JSONDecoder()
 
     init(info: [String: Any] = Bundle.main.infoDictionary ?? [:], session: URLSession = .shared) throws {
         guard
@@ -119,7 +118,7 @@ final class SupabaseAuthClient {
         request.setValue("inventory", forHTTPHeaderField: "Accept-Profile")
         let (data, response) = try await session.data(for: request)
         try validate(response: response, data: data)
-        let rows = try decoder.decode([TenantMembership].self, from: data)
+        let rows = try JSONDecoder().decode([TenantMembership].self, from: data)
         guard rows.allSatisfy({ ["staff", "manager", "owner"].contains($0.role) }) else {
             throw SupabaseAuthError.invalidResponse
         }
@@ -132,7 +131,7 @@ final class SupabaseAuthClient {
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, response) = try await session.data(for: request)
         try validate(response: response, data: data)
-        return try decoder.decode(SupabaseSession.self, from: data)
+        return try JSONDecoder().decode(SupabaseSession.self, from: data)
     }
 
     private func makeRequest(path: String, method: String, accessToken: String? = nil) -> URLRequest {
