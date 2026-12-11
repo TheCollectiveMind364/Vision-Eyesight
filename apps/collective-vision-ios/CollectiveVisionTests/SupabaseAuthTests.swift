@@ -23,7 +23,7 @@ final class SupabaseAuthTests: XCTestCase {
         {
           "access_token": "access",
           "refresh_token": "refresh",
-          "expires_at": 2_000_000_000,
+          "expires_at": 2000000000,
           "user": { "id": "123e4567-e89b-12d3-a456-426614174000", "email": null }
         }
         """.data(using: .utf8)!
