@@ -3,7 +3,6 @@ package com.collective.vision.inventory
 import android.graphics.Bitmap
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 
@@ -17,6 +16,26 @@ data class RecognizedProductLabelLine(
     val height: Float,
 )
 
+/** Pure coordinate conversion, kept separate so bounds can be unit tested. */
+internal fun normalizedProductLabelLine(
+    text: String,
+    left: Int,
+    top: Int,
+    width: Int,
+    height: Int,
+    imageWidth: Int,
+    imageHeight: Int,
+): RecognizedProductLabelLine? {
+    if (imageWidth <= 0 || imageHeight <= 0 || text.isBlank() || width <= 0 || height <= 0) return null
+    return RecognizedProductLabelLine(
+        text = text,
+        x = (left.toFloat() / imageWidth).coerceIn(0f, 1f),
+        y = (top.toFloat() / imageHeight).coerceIn(0f, 1f),
+        width = (width.toFloat() / imageWidth).coerceIn(0f, 1f),
+        height = (height.toFloat() / imageHeight).coerceIn(0f, 1f),
+    )
+}
+
 class ProductLabelTextRecognizer {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
@@ -24,23 +43,22 @@ class ProductLabelTextRecognizer {
     fun recognize(bitmap: Bitmap): Task<List<RecognizedProductLabelLine>> {
         val image = InputImage.fromBitmap(bitmap, 0)
         return recognizer.process(image).continueWith { task ->
-            val result: Text = task.getResult(Exception::class.java)
+            val result = task.getResult(Exception::class.java)
             result.textBlocks.flatMap { block ->
-                block.lines.mapNotNull { line -> line.toNormalizedLine(bitmap.width, bitmap.height) }
+                block.lines.mapNotNull { line ->
+                    val box = line.boundingBox ?: return@mapNotNull null
+                    normalizedProductLabelLine(
+                        text = line.text,
+                        left = box.left,
+                        top = box.top,
+                        width = box.width(),
+                        height = box.height(),
+                        imageWidth = bitmap.width,
+                        imageHeight = bitmap.height,
+                    )
+                }
             }
         }
-    }
-
-    private fun Text.Line.toNormalizedLine(imageWidth: Int, imageHeight: Int): RecognizedProductLabelLine? {
-        val box = boundingBox ?: return null
-        if (imageWidth <= 0 || imageHeight <= 0 || text.isBlank()) return null
-        return RecognizedProductLabelLine(
-            text = text,
-            x = (box.left.toFloat() / imageWidth).coerceIn(0f, 1f),
-            y = (box.top.toFloat() / imageHeight).coerceIn(0f, 1f),
-            width = (box.width().toFloat() / imageWidth).coerceIn(0f, 1f),
-            height = (box.height().toFloat() / imageHeight).coerceIn(0f, 1f),
-        )
     }
 
     fun close() = recognizer.close()
