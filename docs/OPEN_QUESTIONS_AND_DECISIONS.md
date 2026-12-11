@@ -189,3 +189,14 @@ The initial policy is approved as follows:
 **Scope and implementation caveat:** This approves the policy, not a claim that the online identity service, tenant backend, or cross-device approval queue is deployed. The current mobile local-PIN flow is not proof of an organization-assigned role. Online approvals must use server-verified identity and tenant roles. Offline PIN decisions remain explicitly marked `offlinePIN` and require online review before becoming authoritative server records. Hosting/identity decisions and the deployment gate remain tracked separately.
 
 The December 7, 2026 proposal text and earlier open-state records are preserved as historical context; this dated entry records the human decision and does not imply that implementation or testing is complete.
+
+
+## Inventory platform decision — December 11, 2026 (D-INV-01A)
+
+**Status:** Architecture approved; operational provisioning remains open.
+
+Supabase Auth is approved for online inventory identity, Supabase Postgres for authoritative inventory data, and Render remains the Hive gateway. The decision record is `docs/decisions/2026-12-11-inventory-platform-architecture.md`.
+
+Resolved by this decision: database/identity-provider selection for Collective Vision inventory.
+
+Still open: Supabase project/account owner, plan and billing confirmation, secure project configuration, initial tenant and manager-role administration, and offline reconciliation. No account has been created, no paid resource has been enabled, and no production deployment is claimed. Issue #70 tracks mobile sign-in and tenant integration.
