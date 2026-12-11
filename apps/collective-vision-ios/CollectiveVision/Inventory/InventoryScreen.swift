@@ -1,6 +1,8 @@
 import SwiftUI
 import Observation
 import VisionKit
+import PhotosUI
+import UIKit
 
 @MainActor
 @Observable
@@ -315,6 +317,9 @@ struct InventoryScreen: View {
     @State private var showSquareSetup = false
     @State private var showManagerPINSetup = false
     @State private var selectedApproval: PendingInventoryApproval?
+    @State private var selectedLabelPhoto: PhotosPickerItem?
+    @State private var recognizedLabelLines: [RecognizedProductLabelLine] = []
+    @State private var labelOCRMessage: String?
     private let managerPINVault = ManagerPINVault()
 
     var body: some View {
@@ -339,6 +344,19 @@ struct InventoryScreen: View {
                     Button { model.isScannerPresented = true } label: {
                         Label("Scan product barcode", systemImage: "barcode.viewfinder")
                     }
+                }
+                Section("Read product label") {
+                    PhotosPicker(selection: $selectedLabelPhoto, matching: .images) {
+                        Label("Choose a product label photo", systemImage: "text.viewfinder")
+                    }
+                    if let labelOCRMessage {
+                        Text(labelOCRMessage).font(.caption).foregroundStyle(.secondary)
+                    }
+                    ForEach(Array(recognizedLabelLines.enumerated()), id: \.offset) { _, line in
+                        Text(line.text).font(.subheadline)
+                    }
+                    Text("Text is read on this device. Review it manually; it does not create or change products or stock.")
+                        .font(.caption2).foregroundStyle(.secondary)
                 }
                 Section("Stock list") {
                     ForEach(model.filteredProducts) { product in
@@ -593,6 +611,9 @@ struct InventoryScreen: View {
                     }
                 }
             }
+            .onChange(of: selectedLabelPhoto) { _, item in
+                Task { await recognizeLabel(from: item) }
+            }
             .confirmationDialog(
                 "Confirm inventory change?",
                 isPresented: Binding(
@@ -612,6 +633,28 @@ struct InventoryScreen: View {
                     Text("Current \(change.previousQuantity) → New \(change.newQuantity). Delta \(change.delta > 0 ? "+" : "")\(change.delta).")
                 }
             }
+        }
+    }
+
+    @MainActor
+    private func recognizeLabel(from item: PhotosPickerItem?) async {
+        recognizedLabelLines = []
+        guard let item else { return }
+        labelOCRMessage = "Reading label on this device…"
+        do {
+            guard let data = try await item.loadTransferable(type: Data.self),
+                  let image = UIImage(data: data),
+                  let cgImage = image.cgImage else {
+                labelOCRMessage = "That photo could not be opened. Choose another image."
+                return
+            }
+            let lines = try ProductLabelTextRecognizer().recognize(cgImage: cgImage)
+            recognizedLabelLines = lines
+            labelOCRMessage = lines.isEmpty
+                ? "No readable label text found. Try a clearer still photo."
+                : "Read \(lines.count) text lines on this device."
+        } catch {
+            labelOCRMessage = "Label reading failed. You can still search or enter the product manually."
         }
     }
 }
