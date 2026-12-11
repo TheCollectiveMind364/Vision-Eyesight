@@ -12,6 +12,17 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use(::load)
 }
 
+val ciDebugKeystorePath = System.getenv("ANDROID_DEBUG_KEYSTORE_PATH")
+val ciDebugKeystorePassword = System.getenv("ANDROID_DEBUG_KEYSTORE_PASSWORD")
+val ciDebugKeyAlias = System.getenv("ANDROID_DEBUG_KEY_ALIAS")
+val ciDebugKeyPassword = System.getenv("ANDROID_DEBUG_KEY_PASSWORD")
+val hasStableCiDebugSigning = listOf(
+    ciDebugKeystorePath,
+    ciDebugKeystorePassword,
+    ciDebugKeyAlias,
+    ciDebugKeyPassword,
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.collective.vision"
     compileSdk = 36
@@ -31,9 +42,26 @@ android {
             localProperties.getProperty("mwdat_client_token")?.takeIf { it.isNotBlank() } ?: "0"
     }
 
+    signingConfigs {
+        if (hasStableCiDebugSigning) {
+            create("stableCiDebug") {
+                storeFile = file(requireNotNull(ciDebugKeystorePath))
+                storePassword = ciDebugKeystorePassword
+                keyAlias = ciDebugKeyAlias
+                keyPassword = ciDebugKeyPassword
+                storeType = "JKS"
+            }
+        }
+    }
+
     buildTypes {
         debug {
             versionNameSuffix = "-debug"
+            // Without the repository secrets, AGP uses its ephemeral runner debug key.
+            // The workflow labels that APK clean-install-only rather than implying updates work.
+            if (hasStableCiDebugSigning) {
+                signingConfig = signingConfigs.getByName("stableCiDebug")
+            }
         }
         release { isMinifyEnabled = false }
     }
