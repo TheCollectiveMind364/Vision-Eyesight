@@ -83,7 +83,7 @@ struct AccountAccessView<Content: View>: View {
     @MainActor private func restoreSession() async {
         guard !hasCheckedSavedSession else { return }
         hasCheckedSavedSession = true
-        guard let client, let saved = try? vault.load(), let saved else { return }
+        guard let client, let saved = try? vault.load() else { return }
         isWorking = true
         defer { isWorking = false }
         do {
