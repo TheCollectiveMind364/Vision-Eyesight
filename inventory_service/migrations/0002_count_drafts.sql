@@ -1,4 +1,5 @@
--- Daily count drafts. PROPOSAL.
+-- Daily count drafts. Approved database design foundation; not deployed.
+-- Platform decision: docs/decisions/2026-12-11-inventory-platform-architecture.md.
 --
 -- The flow Robbie described on December 7, 2026: the AI walks the count and
 -- fills out a whole count sheet (a draft, like a pull request). A person opens

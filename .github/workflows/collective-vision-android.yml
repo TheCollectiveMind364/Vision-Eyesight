@@ -72,6 +72,7 @@ jobs:
         id: configure-signing
         working-directory: apps/collective-vision-android
         env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
           ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
           ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
@@ -102,6 +103,8 @@ jobs:
 
       - name: Run Meta DAT MockDevice integration test on an Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         with:
           api-level: 36
           target: google_apis
