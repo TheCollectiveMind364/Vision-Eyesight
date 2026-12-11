@@ -46,9 +46,9 @@ android {
         if (hasStableCiDebugSigning) {
             create("stableCiDebug") {
                 storeFile = file(requireNotNull(ciDebugKeystorePath))
-                storePassword = ciDebugKeystorePassword
-                keyAlias = ciDebugKeyAlias
-                keyPassword = ciDebugKeyPassword
+                storePassword = requireNotNull(ciDebugKeystorePassword)
+                keyAlias = requireNotNull(ciDebugKeyAlias)
+                keyPassword = requireNotNull(ciDebugKeyPassword)
                 storeType = "JKS"
             }
         }
