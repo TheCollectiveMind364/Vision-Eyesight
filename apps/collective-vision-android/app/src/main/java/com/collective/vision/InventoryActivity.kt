@@ -410,7 +410,7 @@ class InventoryActivity : Activity() {
 
     private fun recognizeLabelPhoto(uri: Uri) {
         val bitmap = try {
-            contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)
+            contentResolver.openInputStream(uri)?.use { stream -> BitmapFactory.decodeStream(stream) }
         } catch (_: Exception) {
             null
         }
