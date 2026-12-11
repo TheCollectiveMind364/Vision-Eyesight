@@ -56,3 +56,7 @@ Owner confirmed the ordered glasses from the Meta order page:
 - **Add-on:** Meta Warranty Plus
 
 This is the physical hardware target for DAT integration and glasses-assisted inventory work. Delivery, pairing, Developer Mode, and firmware checks remain pending. No developer credentials or tokens are included in this document.
+
+## Update — December 11, 2026 — Delivery expected today
+
+Owner reports the glasses are expected today (Friday, December 11, 2026), earlier than the prior December 22 estimate. Prepare for pairing, Developer Mode, firmware check, and first DAT session/camera preview tests on both platforms once received. Do not commit additional serials, tracking numbers, or account details.

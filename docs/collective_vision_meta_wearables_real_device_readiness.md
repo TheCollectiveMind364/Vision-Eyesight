@@ -108,7 +108,7 @@ For each available model, run the same test on iOS and Android where supported:
 
 ## First physical test booking — owner-confirmed
 
-The first planned physical test unit is **Ray-Ban Meta Wayfarer (Gen 2)**, with owner-reported estimated delivery **Tuesday, December 22, 2026**. Prepare one iOS and one Android test record for this exact model. Until the unit is received and paired, its status remains **Planned / not physically tested**. Record firmware, phone/OS, Meta AI app, DAT SDK, region, discovered capabilities, and redacted test evidence after setup. Do not store serial numbers, tracking identifiers, account details, or tokens in this repository.
+The first planned physical test unit is **Ray-Ban Meta Wayfarer (Gen 2)**, with owner-reported estimated delivery **expected today, Friday, December 11, 2026** (updated from prior December 22 estimate). Prepare one iOS and one Android test record for this exact model. Until the unit is received and paired, its status remains **Planned / not physically tested**. Record firmware, phone/OS, Meta AI app, DAT SDK, region, discovered capabilities, and redacted test evidence after setup. Do not store serial numbers, tracking identifiers, account details, or tokens in this repository.
 
 ## Real-device evidence template
 

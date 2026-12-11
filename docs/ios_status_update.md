@@ -24,7 +24,7 @@
 ## Next Immediate Steps
 
 1. Install app on physical iPhone.
-2. Enable Developer Mode in Meta AI app once glasses arrive (~Dec 22).
+2. Enable Developer Mode in Meta AI app once glasses arrive (expected today, Friday, December 11, 2026).
 3. Wire registration + handleUrl callback and test with Mock Device Kit, then physical glasses.
 4. Run first glasses connection test.
 

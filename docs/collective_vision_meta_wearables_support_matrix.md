@@ -70,9 +70,9 @@ Every shared capability has a platform-neutral contract and a native implementat
 ## First physical test device — owner-confirmed
 
 - Model: **Ray-Ban Meta Wayfarer (Gen 2)**.
-- Delivery estimate supplied by owner: **Tuesday, December 22, 2026**.
+- Delivery estimate supplied by owner: **Expected today, Friday, December 11, 2026** (updated from prior December 22 estimate).
 - Initial validation target: native Collective Vision apps on both iOS and Android.
-- Status: **Expected / not yet received**. Pairing, firmware, DAT discovery, capabilities, and physical tests remain unverified.
+- Status: **Expected today / not yet received**. Pairing, firmware, DAT discovery, capabilities, and physical tests remain unverified.
 - Privacy: device serial and shipment tracking identifiers are intentionally excluded from this public repository.
 
 ## Verification status at creation

@@ -25,7 +25,7 @@ Do **not** commit real values. Use local configuration or Xcode build settings.
 - Bundle ID suggestion: `com.collectivemind.vision`
 - Universal Link placeholder: `https://example.com/wearables` (replace later)
 - Team ID: placeholder until Apple Developer Program enrollment
-- Glasses arrival: ~December 22, 2026
+- Glasses arrival: Expected today, Friday, December 11, 2026 (updated from prior ~December 22 estimate)
 - Developer Mode: enabled on Meta AI app
 
 ## Next implementation steps
