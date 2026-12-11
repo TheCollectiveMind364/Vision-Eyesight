@@ -80,6 +80,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private var showAccountAccess by mutableStateOf(true)
     private var sdkReady by mutableStateOf(false)
     private var registered by mutableStateOf(false)
     private var deviceCount by mutableStateOf(0)
@@ -154,7 +155,12 @@ class MainActivity : ComponentActivity() {
                     onErrorContainer = Color(0xFFFFDAD6),
                 ),
             ) {
-                CollectiveVisionScreen(
+                if (showAccountAccess) {
+                    com.collective.vision.auth.AccountAccessScreen(
+                        onAuthenticated = { showAccountAccess = false },
+                        onContinueOffline = { showAccountAccess = false },
+                    )
+                } else CollectiveVisionScreen(
                     sdkReady = sdkReady,
                     registered = registered,
                     deviceCount = deviceCount,
