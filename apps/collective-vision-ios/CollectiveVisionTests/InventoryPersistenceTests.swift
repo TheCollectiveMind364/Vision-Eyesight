@@ -11,6 +11,20 @@ struct InventoryPersistenceTests {
         #expect(model.products.isEmpty)
     }
 
+    @MainActor
+    @Test func unknownBarcodeDoesNotCreateAProduct() {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathComponent("inventory.json")
+        let model = InventoryScreenModel(store: InventoryStore(fileURL: url))
+        model.acceptScannedBarcode("0123456789012")
+
+        #expect(model.products.isEmpty)
+        #expect(model.selectedProductID == nil)
+        #expect(model.searchText == "0123456789012")
+        #expect(model.lastConfirmation?.contains("No matching product") == true)
+    }
+
     @Test func productAndBarcodeSurviveCodableRoundTrip() throws {
         let product = InventoryProduct(
             name: "Sample item",
