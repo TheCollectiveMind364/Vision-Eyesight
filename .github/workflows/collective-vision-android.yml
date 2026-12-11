@@ -82,6 +82,8 @@ jobs:
 
       - name: Run Meta DAT MockDevice integration test on an Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         with:
           api-level: 36
           target: google_apis
