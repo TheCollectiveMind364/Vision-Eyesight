@@ -352,8 +352,8 @@ struct InventoryScreen: View {
                     if let labelOCRMessage {
                         Text(labelOCRMessage).font(.caption).foregroundStyle(.secondary)
                     }
-                    ForEach(Array(recognizedLabelLines.enumerated()), id: \.offset) { _, line in
-                        Text(line.text).font(.subheadline)
+                    ForEach(recognizedLabelLines.indices, id: \.self) { index in
+                        Text(recognizedLabelLines[index].text).font(.subheadline)
                     }
                     Text("Text is read on this device. Review it manually; it does not create or change products or stock.")
                         .font(.caption2).foregroundStyle(.secondary)
