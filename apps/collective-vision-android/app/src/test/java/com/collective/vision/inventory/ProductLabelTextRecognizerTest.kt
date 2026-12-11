@@ -47,7 +47,7 @@ class ProductLabelTextRecognizerTest {
         requireNotNull(line)
         assertEquals(0.9f, line.x, 0.0001f)
         assertEquals(0.9f, line.y, 0.0001f)
-        assertEquals(1f, line.width, 0.0001f)
-        assertEquals(1f, line.height, 0.0001f)
+        assertEquals(0.1f, line.width, 0.0001f)
+        assertEquals(0.1f, line.height, 0.0001f)
     }
 }
