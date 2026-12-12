@@ -336,16 +336,21 @@ class MainActivity : ComponentActivity() {
             streamStateJob = lifecycleScope.launch {
                 addedCamera.stream.state.collect { state ->
                     cameraStreamState = state
+                    if (state == StreamState.PAUSED) {
+                        clearLivePreview()
+                        cameraLabel = "Camera paused by glasses"
+                        statusMessage = "The glasses paused video. The connection remains active; waiting for the camera to resume."
+                    }
                     if (state == StreamState.STREAMING && !previewActive) {
                         cameraLabel = "Stream connected — waiting for first frame"
                         statusMessage = "Glasses stream connected. Waiting for camera frames."
                     }
                     if (state == StreamState.STOPPED || state == StreamState.CLOSED) {
-                        if (!isFinishing) {
-                            previewActive = false
-                            cameraLabel = "Camera inactive — stream stopped"
-                            statusMessage = "The glasses camera stream stopped."
-                        }
+                        camera = null
+                        activeSession.removeCamera()
+                        clearLivePreview()
+                        cameraLabel = "Camera inactive — stream stopped"
+                        statusMessage = "The glasses camera stream stopped. Start Vision to try again."
                         finishCameraStart(token)
                     }
                 }
