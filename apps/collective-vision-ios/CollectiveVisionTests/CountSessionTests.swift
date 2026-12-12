@@ -40,6 +40,21 @@ struct CountSessionTests {
         #expect(session.phase == .running) // still the worker's call to finish
     }
 
+    @Test func mockDetectorDoesNotScriptNewLiveStoreLocations() {
+        #expect(MockItemDetector.script(for: .aisle).isEmpty)
+        #expect(MockItemDetector.script(for: .dairy).isEmpty)
+        #expect(MockItemDetector.script(for: .wholeStore).isEmpty)
+    }
+
+    @Test func recognizedLabelDoesNotInventAUnitCount() {
+        let (session, _) = makeSession()
+        session.ingest(detection("milk", low: nil, high: nil, confidence: 0.98, evidence: .labelRecognized))
+        #expect(session.items.count == 1)
+        #expect(session.items[0].name == "milk")
+        #expect(session.items[0].countText == "Count needed")
+        #expect(session.visibleUnitsText == "0")
+    }
+
     @Test func secondLookWithBetterConfidenceRefinesTheCount() {
         let (session, _) = makeSession()
         session.ingest(detection("choc", low: 2, high: 3, confidence: 0.68, evidence: .partiallyObscured))
