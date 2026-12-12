@@ -22,6 +22,9 @@ final class MetaGlassesAdapter: GlassesAdapter {
     private var session: DeviceSession?
     private var camera: Camera?
     private var tokens: [any AnyListenerToken] = []
+    /// Last camera stream state and error the SDK reported, for timeout explanations.
+    private var lastStreamState: String?
+    private var lastStreamError: String?
 
     /// How long to wait for the glasses to confirm a step.
     var stepTimeout: Duration = .seconds(20)
@@ -60,8 +63,14 @@ final class MetaGlassesAdapter: GlassesAdapter {
     }
 
     func startSession() async throws {
+        let selector = AutoDeviceSelector(wearables: wearables)
+        // Glasses can take a few seconds to become eligible after the app opens or
+        // after they're put on. Wait for one instead of failing straight away.
+        guard await waitForEligibleDevice(selector) else {
+            throw fail(eligibilityProblem(), .deviceUnavailable)
+        }
         do {
-            let session = try wearables.createSession(deviceSelector: AutoDeviceSelector(wearables: wearables))
+            let session = try wearables.createSession(deviceSelector: selector)
             self.session = session
             try session.start()
             try await waitFor(session.statePublisher, current: session.state, label: "session") { state in
@@ -76,6 +85,9 @@ final class MetaGlassesAdapter: GlassesAdapter {
             throw error
         } catch {
             session?.stop(); session = nil
+            if let sessionError = error as? DeviceSessionError, sessionError == .noEligibleDevice {
+                throw fail(eligibilityProblem(), .deviceUnavailable)
+            }
             throw fail("Couldn't start a session with the glasses: \(describe(error))", .deviceUnavailable)
         }
     }
@@ -96,9 +108,15 @@ final class MetaGlassesAdapter: GlassesAdapter {
             })
             tokens.append(camera.stream.errorPublisher.listen { [weak self] error in
                 let text = error.description
-                Task { @MainActor [weak self] in self?.lastProblem = "Glasses camera: \(text)" }
+                Task { @MainActor [weak self] in self?.lastStreamError = text }
+            })
+            tokens.append(camera.stream.statePublisher.listen { [weak self] state in
+                let text = String(describing: state)
+                Task { @MainActor [weak self] in self?.lastStreamState = text }
             })
 
+            lastStreamState = nil
+            lastStreamError = nil
             camera.stream.start()
             try await waitFor(camera.stream.statePublisher, current: camera.stream.state, label: "camera stream") { state in
                 switch state {
@@ -128,6 +146,67 @@ final class MetaGlassesAdapter: GlassesAdapter {
 
     /// Nothing to release: the glasses stay paired with the Meta AI app.
     func disconnect() async throws {}
+
+    // MARK: - Eligibility
+
+    /// How long to wait for the SDK to pick an eligible pair before explaining why not.
+    var eligibilityTimeout: Duration = .seconds(10)
+
+    private func waitForEligibleDevice(_ selector: AutoDeviceSelector) async -> Bool {
+        if selector.activeDevice != nil { return true }
+        let timeout = eligibilityTimeout
+        return await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                for await device in selector.activeDeviceStream() where device != nil { return true }
+                return false
+            }
+            group.addTask {
+                try? await Task.sleep(for: timeout)
+                return false
+            }
+            let first = await group.next() ?? false
+            group.cancelAll()
+            return first
+        }
+    }
+
+    /// Explains, from what the SDK reports, why no pair of glasses is eligible.
+    private func eligibilityProblem() -> String {
+        let devices = wearables.devices.compactMap { wearables.deviceForIdentifier($0) }
+        guard !devices.isEmpty else {
+            return "No glasses found. Open the Meta AI app, make sure your glasses show as connected, then try again."
+        }
+        var reasons: [String] = []
+        for device in devices {
+            let name = device.nameOrId()
+            switch device.compatibility() {
+            case .deviceUpdateRequired:
+                reasons.append("\(name) needs a software update in the Meta AI app (glasses and the developer app on the glasses).")
+            case .sdkUpdateRequired:
+                reasons.append("\(name) needs a newer version of Collective Vision.")
+            case .undefined:
+                reasons.append("\(name) hasn't reported compatibility yet. Keep the Meta AI app open for a moment.")
+            case .compatible:
+                break
+            @unknown default:
+                reasons.append("\(name) reported an unrecognized compatibility state.")
+            }
+            switch device.linkState {
+            case .disconnected:
+                reasons.append("\(name) isn't connected to this app. Check Bluetooth is on and allowed for Collective Vision in iPhone Settings.")
+            case .connecting:
+                reasons.append("\(name) is still connecting.")
+            case .connected:
+                break
+            }
+            if device.hingeState == .closed { reasons.append("Unfold the arms of \(name).") }
+            if device.donState == .doffed { reasons.append("Put \(name) on.") }
+        }
+        if reasons.isEmpty {
+            reasons.append("Meta's toolkit didn't pick these glasses yet. Put them on with the arms open, wait a few seconds, and try again.")
+        }
+        return reasons.joined(separator: " ")
+    }
 
     // MARK: - Helpers
 
@@ -173,8 +252,14 @@ final class MetaGlassesAdapter: GlassesAdapter {
         await token.cancel()
 
         if outcome != .done {
-            throw fail("The glasses didn't confirm the \(label) in time. Make sure they're on your face, unfolded, and charged.",
-                       label == "session" ? .deviceUnavailable : .previewFailed)
+            var text = "The glasses didn't confirm the \(label) in time."
+            if label != "session" {
+                if let lastStreamError { text += " Glasses reported: \(lastStreamError)." }
+                text += " Last stream state: \(lastStreamState ?? "no update from glasses")."
+            } else {
+                text += " Make sure they're on your face, unfolded, and charged."
+            }
+            throw fail(text, label == "session" ? .deviceUnavailable : .previewFailed)
         }
     }
 

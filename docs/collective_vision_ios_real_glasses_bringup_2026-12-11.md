@@ -54,3 +54,25 @@ This record adds to earlier notes; it does not replace them. Where it differs fr
    - updating to DAT SDK 1.1.1, released December 8, 2026, which only fixes a 500 kbps bitrate cap.
 3. Replace `MockItemDetector` with real image analysis through an approved AI service. The provider is still an owner decision.
 4. Open a pull request from `ai/claude/ios-combined` to `main` for human review. The live count, the camera-indicator fixes and the real adapter are not on main yet.
+
+## Addendum: first live video from the real glasses (later on December 11, 2026)
+
+This addendum updates the "Not yet confirmed" item above. The original wording is kept for the record.
+
+**Verified (Robbie, on his iPhone):** live video from the Ray-Ban Meta Gen 2 glasses streams into Collective Vision's Vision tab through `MetaGlassesAdapter`.
+
+How it got there:
+1. **"No eligible device available."** `createSession` failed straight after Open Eyes. Fix: the adapter now waits up to 10 seconds for `AutoDeviceSelector` to pick an eligible pair. If none appears, it explains why from the SDK's per-device report: not connected, needs update, arms folded, or not worn.
+2. **"The glasses didn't confirm the camera stream in time."** The session started but the stream never reached `.streaming`. Root cause: the app's `Info.plist` was missing two entries that `MWDATCore` validates.
+   - `UIBackgroundModes` must contain `external-accessory`.
+   - `UISupportedExternalAccessoryProtocols` must contain `com.meta.ar.wearable`.
+   - Without them the SDK can't open its Bluetooth Classic link. The camera stream needs a "medium (BTC) or high (WiFi) bandwidth link" (SDK message), and Robbie's personal-team build has no Wi-Fi entitlements.
+   - After both entries were added, the stream started over Bluetooth, **without** the Wi-Fi Information or Hotspot entitlements.
+   - Both requirements come from strings in the SDK binary. They are not documented in the package README.
+3. **Full screen:** tap the preview, or the expand button, to watch the feed full screen. Double-tap switches between the whole frame and fill. The view closes on its own when the camera stops, and the LIVE badge stays visible.
+4. **Timeout errors** now include the last stream state and error the glasses reported.
+
+**Still open:**
+- Quality or bitrate over Bluetooth compared with Wi-Fi hasn't been measured.
+- Item detection in the live count is still simulated.
+- The personal-team install still expires around December 18, 2026.

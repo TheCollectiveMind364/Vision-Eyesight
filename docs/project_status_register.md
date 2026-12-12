@@ -253,3 +253,15 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Installed on Robbie's iPhone with a personal-team signing workaround (Wi-Fi entitlements omitted locally; 7-day expiry, about December 18).
 - Details: `docs/collective_vision_ios_real_glasses_bringup_2026-12-11.md`.
 - **Status:** Real-glasses streaming code is written and installed; the first live frame from the physical glasses is not yet confirmed. Awaiting test and PR review.
+
+
+## December 11, 2026 (later) — First live video from real glasses on iOS (Claude)
+
+- **Verified by Robbie:** live video from the Ray-Ban Meta Gen 2 glasses streams into the Collective Vision iOS app.
+- **Root cause of the stream timeout:** `CollectiveVision-Info.plist` was missing the `external-accessory` background mode and the `com.meta.ar.wearable` accessory protocol, which Meta's SDK needs for its Bluetooth Classic link. Both are added. No Wi-Fi entitlements or paid Apple team were needed for this.
+- **Also added:**
+  - The adapter waits for an eligible device and gives plain-language reasons when there isn't one.
+  - Timeout messages include the stream state the glasses last reported.
+  - Full-screen video view.
+- **Details:** addendum in `docs/collective_vision_ios_real_glasses_bringup_2026-12-11.md`.
+- **Status:** working on Robbie's iPhone; branch `ai/claude/ios-glasses-eligibility` awaiting PR review.
