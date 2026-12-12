@@ -207,21 +207,27 @@ class MainActivity : ComponentActivity() {
         frameJob = null
         streamStateJob?.cancel()
         streamStateJob = null
-        sessionStateJob?.cancel()
-        sessionStateJob = null
-        sessionErrorJob?.cancel()
-        sessionErrorJob = null
         camera?.stop()
         camera = null
         cameraStreamState = null
-        session?.stop()
-        session = null
-        sessionUiState = VisionSessionUiState.Disconnected
+        session?.removeCamera()
         clearLivePreview()
+        statusMessage = if (session != null) {
+            "Camera paused. Glasses remain connected."
+        } else {
+            "Camera inactive — no glasses session is connected."
+        }
     }
 
     private fun closeEyes() {
         pauseVision()
+        sessionStateJob?.cancel()
+        sessionStateJob = null
+        sessionErrorJob?.cancel()
+        sessionErrorJob = null
+        session?.stop()
+        session = null
+        sessionUiState = VisionSessionUiState.Disconnected
         statusMessage = "Glasses session closed. The preview has been stopped and cleared."
     }
 
@@ -230,12 +236,41 @@ class MainActivity : ComponentActivity() {
             statusMessage = "Wearables SDK is not ready. Grant Bluetooth access and try again."
             return
         }
-        if (registered) {
-            statusMessage = "Collective Vision is registered with Meta AI. Start Vision to connect to glasses."
+        if (!registered) {
+            statusMessage = "Opening Meta AI registration. Complete the registration flow to connect your glasses."
+            Wearables.startRegistration(this)
             return
         }
-        statusMessage = "Opening Meta AI registration. Complete the registration flow to connect your glasses."
-        Wearables.startRegistration(this)
+        if (session != null) {
+            statusMessage = "Glasses are already connected. Start Vision to open the camera."
+            return
+        }
+        statusMessage = "Connecting to Meta glasses..."
+        Wearables.createSession(AutoDeviceSelector())
+            .onSuccess { createdSession ->
+                session = createdSession
+                sessionStateJob = lifecycleScope.launch {
+                    createdSession.state.collect { state ->
+                        sessionUiState = state.toVisionSessionUiState()
+                        if (state == DeviceSessionState.STARTED) {
+                            statusMessage = "Glasses connected. Start Vision to open the camera."
+                        } else if (state == DeviceSessionState.STOPPED) {
+                            if (session === createdSession) session = null
+                            statusMessage = "Glasses session disconnected."
+                        }
+                    }
+                }
+                sessionErrorJob = lifecycleScope.launch {
+                    createdSession.errors.collect { error ->
+                        statusMessage = "Glasses session error: ${error.description}"
+                    }
+                }
+                createdSession.start()
+            }
+            .onFailure { error, _ ->
+                sessionUiState = VisionSessionUiState.Failed
+                statusMessage = "Could not connect to glasses: ${error.description}"
+            }
     }
 
     private fun startVision() {
@@ -248,6 +283,11 @@ class MainActivity : ComponentActivity() {
         }
         if (!registered) {
             statusMessage = "Register Collective Vision with Meta AI first using Open Eyes."
+            finishCameraStart(token)
+            return
+        }
+        if (session?.state?.value != DeviceSessionState.STARTED) {
+            statusMessage = "Open Eyes and connect to glasses before starting Vision."
             finishCameraStart(token)
             return
         }
@@ -271,40 +311,13 @@ class MainActivity : ComponentActivity() {
 
     private fun startCameraStream(token: Long) {
         if (!cameraStartGuard.isCurrent(token)) return
-        if (session != null) {
-            statusMessage = "A glasses session is already active."
+        val activeSession = session
+        if (activeSession == null || activeSession.state.value != DeviceSessionState.STARTED) {
+            statusMessage = "Glasses session is not ready. Open Eyes first."
             finishCameraStart(token)
             return
         }
-        statusMessage = "Connecting to Meta glasses..."
-        Wearables.createSession(AutoDeviceSelector())
-            .onSuccess { createdSession ->
-                session = createdSession
-                sessionStateJob = lifecycleScope.launch {
-                    createdSession.state.collect { state ->
-                        sessionUiState = state.toVisionSessionUiState()
-                        if (state == DeviceSessionState.STARTED && camera == null) {
-                            attachCameraAndStream(createdSession, token)
-                        }
-                        if (state == DeviceSessionState.STOPPED) {
-                            camera = null
-                            cameraStreamState = null
-                            if (!previewActive) finishCameraStart(token)
-                        }
-                    }
-                }
-                sessionErrorJob = lifecycleScope.launch {
-                    createdSession.errors.collect { error ->
-                        statusMessage = "Glasses session error: ${error.description}"
-                        finishCameraStart(token)
-                    }
-                }
-                createdSession.start()
-            }
-            .onFailure { error, _ ->
-                statusMessage = "Could not connect to glasses: ${error.description}"
-                finishCameraStart(token)
-            }
+        attachCameraAndStream(activeSession, token)
     }
 
     private fun attachCameraAndStream(activeSession: DeviceSession, token: Long) {
@@ -413,6 +426,7 @@ class MainActivity : ComponentActivity() {
         sessionErrorJob?.cancel()
         camera?.stop()
         camera = null
+        session?.removeCamera()
         session?.stop()
         session = null
         clearLivePreview()
