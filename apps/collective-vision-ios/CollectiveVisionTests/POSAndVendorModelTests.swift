@@ -2,6 +2,18 @@ import XCTest
 @testable import CollectiveVision
 
 final class POSAndVendorModelTests: XCTestCase {
+    func testVisionTextBoundsConvertBottomLeftToTopLeftCoordinates() {
+        let line = RecognizedProductLabelLine(
+            text: "Sparkling Water",
+            visionBoundingBox: CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.4)
+        )
+        XCTAssertEqual(line.text, "Sparkling Water")
+        XCTAssertEqual(line.x, 0.1, accuracy: 0.0001)
+        XCTAssertEqual(line.y, 0.4, accuracy: 0.0001)
+        XCTAssertEqual(line.width, 0.3, accuracy: 0.0001)
+        XCTAssertEqual(line.height, 0.4, accuracy: 0.0001)
+    }
+
     func testSquareConnectionStartsDisconnected() {
         let connection = POSConnection()
         XCTAssertEqual(connection.provider, .square)
