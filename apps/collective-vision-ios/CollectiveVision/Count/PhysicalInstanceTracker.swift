@@ -96,6 +96,7 @@ struct PhysicalInstanceTracker {
     /// Returns one event per newly confirmed physical instance.
     /// A likely reappearance after track loss is sent to manual review, not counted again.
     mutating func observe(_ observations: [ProductObjectObservation]) -> [PhysicalInstanceEvent] {
+        let validObservations = observations.filter(\.isValid)
         frameNumber += 1
         recentlyLost = recentlyLost.compactMap { lost in
             let age = lost.framesSinceLost + 1
