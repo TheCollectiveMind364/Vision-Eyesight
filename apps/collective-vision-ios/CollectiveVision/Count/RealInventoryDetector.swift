@@ -1,51 +1,48 @@
 // Real item detector for live count.
-// Samples the current glasses camera frame, runs on-device OCR, and matches
-// recognized text against the local inventory catalog. Frames are discarded
-// immediately. Nothing is uploaded or stored. This is a preliminary visual
-// estimate only; a human must still confirm.
+// Samples the current glasses camera frame, runs on-device OCR + barcode detection,
+// and matches against the local inventory catalog. Frames are discarded immediately.
+// Nothing is uploaded or stored. Preliminary visual estimate only.
 
 import Foundation
 import UIKit
+import Vision
 
 @MainActor
 final class RealInventoryDetector: ItemDetector {
     private let frameProvider: () -> UIImage?
     private let productsProvider: () -> [InventoryProduct]
-    private let recognizer = ProductLabelTextRecognizer()
+    private let textRecognizer = ProductLabelTextRecognizer()
 
-    /// Minimum confidence to surface a match. Tuned for label text.
-    private let matchThreshold: Double = 0.55
+    /// Lowered for the Kroger test so common grocery labels surface more easily.
+    private let matchThreshold: Double = 0.45
 
     init(frameProvider: @escaping () -> UIImage?, productsProvider: @escaping () -> [InventoryProduct]) {
         self.frameProvider = frameProvider
         self.productsProvider = productsProvider
     }
 
-    func reset(for location: StorageLocation) {
-        // No per-location state needed for label matching.
-    }
+    func reset(for location: StorageLocation) {}
 
     func nextDetection(in location: StorageLocation) async throws -> Detection? {
-        // Throttle so we do not burn battery or flood the list.
-        try await Task.sleep(for: .milliseconds(800))
+        try await Task.sleep(for: .milliseconds(700))
 
         guard let image = frameProvider(),
-              let cgImage = image.cgImage else {
-            return nil
-        }
-
-        let lines: [RecognizedProductLabelLine]
-        do {
-            lines = try recognizer.recognize(cgImage: cgImage)
-        } catch {
-            return nil
-        }
+              let cgImage = image.cgImage else { return nil }
 
         let products = productsProvider()
-        guard !products.isEmpty, !lines.isEmpty else { return nil }
+        guard !products.isEmpty else { return nil }
 
-        // Prefer the strongest single match in this frame.
-        var best: (product: InventoryProduct, confidence: Double, matchedText: String)?
+        // Prefer barcode matches (highest confidence).
+        if let barcodeMatch = try? detectBarcodeMatch(cgImage: cgImage, products: products) {
+            return barcodeMatch
+        }
+
+        // Fall back to OCR label text.
+        let lines: [RecognizedProductLabelLine]
+        do { lines = try textRecognizer.recognize(cgImage: cgImage) } catch { return nil }
+        guard !lines.isEmpty else { return nil }
+
+        var best: (product: InventoryProduct, confidence: Double)?
 
         for line in lines {
             let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -54,16 +51,13 @@ final class RealInventoryDetector: ItemDetector {
             for product in products {
                 let score = matchScore(text: text, product: product)
                 if score > (best?.confidence ?? 0) {
-                    best = (product, score, text)
+                    best = (product, score)
                 }
             }
         }
 
-        guard let match = best, match.confidence >= matchThreshold else {
-            return nil
-        }
+        guard let match = best, match.confidence >= matchThreshold else { return nil }
 
-        // One visible unit assumed when a label is recognized. Human refines the count.
         return Detection(
             key: match.product.id.uuidString,
             name: match.product.name,
@@ -75,7 +69,34 @@ final class RealInventoryDetector: ItemDetector {
         )
     }
 
-    /// Simple, transparent scoring. Higher when the recognized text appears in the product name or SKU.
+    private func detectBarcodeMatch(cgImage: CGImage, products: [InventoryProduct]) throws -> Detection? {
+        let request = VNDetectBarcodesRequest()
+        request.symbologies = [.ean13, .ean8, .upce, .code128, .qr]
+
+        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        try handler.perform([request])
+
+        guard let results = request.results else { return nil }
+
+        for observation in results {
+            guard let payload = observation.payloadStringValue, !payload.isEmpty else { continue }
+            let code = payload.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            if let product = products.first(where: { $0.barcode == code || $0.sku == code }) {
+                return Detection(
+                    key: product.id.uuidString,
+                    name: product.name,
+                    category: product.location,
+                    lowCount: 1,
+                    highCount: 1,
+                    confidence: 0.98,
+                    evidence: .labelRecognized
+                )
+            }
+        }
+        return nil
+    }
+
     private func matchScore(text: String, product: InventoryProduct) -> Double {
         let needle = text.lowercased()
         let name = product.name.lowercased()
@@ -83,18 +104,18 @@ final class RealInventoryDetector: ItemDetector {
         let barcode = product.barcode?.lowercased() ?? ""
 
         if !barcode.isEmpty && (needle == barcode || barcode.contains(needle) || needle.contains(barcode)) {
-            return 0.95
+            return 0.96
         }
         if name.contains(needle) || sku.contains(needle) {
             let ratio = Double(needle.count) / Double(max(name.count, 1))
-            return min(0.9, 0.6 + ratio * 0.3)
+            return min(0.92, 0.55 + ratio * 0.35)
         }
-        // Token overlap for multi-word labels.
-        let textTokens = Set(needle.split(separator: " ").map(String.init))
-        let nameTokens = Set(name.split(separator: " ").map(String.init))
+
+        let textTokens = Set(needle.split(separator: " ").map(String.init).filter { $0.count > 2 })
+        let nameTokens = Set(name.split(separator: " ").map(String.init).filter { $0.count > 2 })
         let overlap = textTokens.intersection(nameTokens).count
         if overlap > 0 {
-            return min(0.85, 0.4 + Double(overlap) * 0.15)
+            return min(0.88, 0.35 + Double(overlap) * 0.18)
         }
         return 0
     }

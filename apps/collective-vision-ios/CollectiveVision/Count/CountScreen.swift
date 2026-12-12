@@ -54,7 +54,7 @@ struct CountScreen: View {
             }
 
             Section("Where are you counting?") {
-                ForEach(StorageLocation.utahParlor) { location in
+                ForEach(StorageLocation.allForTest) { location in
                     Button {
                         selected = location
                     } label: {
@@ -108,6 +108,7 @@ struct CountScreen: View {
     private var live: some View {
         List {
             Section {
+                testBanner
                 liveHeader
                     .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
                 if let reason = session.pauseReason {
@@ -166,6 +167,20 @@ struct CountScreen: View {
         }
     }
 
+    private var testBanner: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Test mode").font(.caption.weight(.semibold))
+                Text("Matches appear automatically. Nothing is saved until you decide later.")
+                    .font(.caption2)
+            }
+        } icon: {
+            Image(systemName: "flask")
+        }
+        .foregroundStyle(.secondary)
+        .padding(.vertical, 4)
+    }
+
     private var liveHeader: some View {
         HStack(alignment: .top, spacing: 12) {
             ZStack(alignment: .topLeading) {
@@ -202,10 +217,6 @@ struct CountScreen: View {
                     Label("Nothing new in view", systemImage: "checkmark.circle")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Label("Simulated detections", systemImage: "flask")
-                    .font(.caption2.weight(.semibold))
-                    .padding(.horizontal, 6).padding(.vertical, 3)
-                    .background(Color.yellow.opacity(0.25), in: Capsule())
             }
             Spacer(minLength: 0)
         }
