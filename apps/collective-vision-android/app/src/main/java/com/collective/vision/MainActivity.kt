@@ -200,6 +200,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun pauseVision() {
+        cameraStartGuard.cancel()
+        pendingCameraPermissionToken = null
+        cameraStartInProgress = false
         frameJob?.cancel()
         frameJob = null
         streamStateJob?.cancel()
@@ -401,6 +404,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        cameraStartGuard.cancel()
+        pendingCameraPermissionToken = null
+        cameraStartInProgress = false
         frameJob?.cancel()
         streamStateJob?.cancel()
         sessionStateJob?.cancel()
