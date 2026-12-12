@@ -29,12 +29,12 @@ final class CountSessionViewModel {
     }
 
     var countedItems: [DetectedItem] { items.filter { !$0.isUnknown } }
-    var unknownItems: [DetectedItem] { items.filter(\\.isUnknown) }
+    var unknownItems: [DetectedItem] { items.filter(\.isUnknown) }
 
     var visibleUnitsText: String {
-        let low = countedItems.compactMap(\\.lowCount).reduce(0, +)
+        let low = countedItems.compactMap(\.lowCount).reduce(0, +)
         let high = countedItems.map { $0.highCount ?? $0.lowCount ?? 0 }.reduce(0, +)
-        return low == high ? "\\(low)" : "\\(low)–\\(high)"
+        return low == high ? "\(low)" : "\(low)–\(high)"
     }
 
     func activeDuration(at date: Date) -> TimeInterval {
