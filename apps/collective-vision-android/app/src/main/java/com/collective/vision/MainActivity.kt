@@ -273,6 +273,7 @@ fun CollectiveVisionScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -284,6 +285,26 @@ fun CollectiveVisionScreen(
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            // Inventory entry points must remain available in offline mode.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onOpenInventory,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC247))
+                ) {
+                    Text("Inventory", color = Color(0xFF241800), fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(
+                    onClick = onOpenInventorySync,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Inventory Sync", color = Color(0xFFFFD477))
+                }
+            }
 
             // Camera live header
             Row(
