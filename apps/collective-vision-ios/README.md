@@ -6,7 +6,7 @@
 
 ## Meta glasses integration status
 
-The iOS app now links the official Meta Wearables DAT 1.1.0 Swift package, exposes fail-closed runtime capabilities, and supports user-triggered registration plus device discovery/active-device readiness. **Update December 11, 2026:** `CollectiveVision/Device/MetaGlassesAdapter.swift` adds the first native `DeviceSession` and camera stream (raw, low resolution, 15 fps). The Vision tab has a **Simulated / Meta glasses** switch, which can only change while disconnected, and shows per-device link, compatibility, wear, hinge, and battery status from the SDK. The real glasses are paired, in Developer Mode, registered, and updated, but a live frame from them has **not yet been confirmed**. See `docs/collective_vision_ios_real_glasses_bringup_2026-12-11.md`. See the [supported-model matrix](../../docs/collective_vision_meta_wearables_support_matrix.md), [adapter contract](../../docs/collective_vision_meta_wearables_cross_platform_contract.md), and [real-device readiness plan](../../docs/collective_vision_meta_wearables_real_device_readiness.md).
+The iOS app now links the official Meta Wearables DAT 1.1.0 Swift package, exposes fail-closed runtime capabilities, and supports user-triggered registration plus device discovery/active-device readiness. **Update December 11, 2026:** `CollectiveVision/Device/MetaGlassesAdapter.swift` adds the first native `DeviceSession` and camera stream (raw, low resolution, 15 fps). The Vision tab has a **Simulated / Meta glasses** switch, which can only change while disconnected, and shows per-device link, compatibility, wear, hinge, and battery status from the SDK. The real glasses are paired, in Developer Mode, registered, and updated, and live video from them was **confirmed later that day** after the accessory keys were added to `Info.plist` (see the addendum in the bring-up record). See `docs/collective_vision_ios_real_glasses_bringup_2026-12-11.md`. See the [supported-model matrix](../../docs/collective_vision_meta_wearables_support_matrix.md), [adapter contract](../../docs/collective_vision_meta_wearables_cross_platform_contract.md), and [real-device readiness plan](../../docs/collective_vision_meta_wearables_real_device_readiness.md).
 
 ## Unified Collective Vision role and parity
 
@@ -58,7 +58,7 @@ Verified December 1, 2026: Xcode 27.2, iOS 27.2 simulator (iPhone 17), all 47 te
 
 ## Next steps (glasses and live count)
 
-1. **Confirm the real camera feed** with `MetaGlassesAdapter` on the physical glasses (Meta SDK added; adapter written December 11, 2026; physical test pending).
+1. **Real camera feed:** confirmed December 11, 2026. Next, measure stream quality and test with the Wi-Fi transport on a paid Apple team.
 2. **Add the MWDAT keys** from `docs/ios_dat_setup.md` through local configuration only. Never commit the app ID or client token.
 3. **Test with Meta's Mock Device Kit**, then on the real Ray-Ban Meta Gen 2 after it arrives (about December 22).
 4. **Replace the simulated detector with real image analysis.** Write a detector that sends selected frames to an approved AI vision service through a Collective backend and returns the same `Detection` results. The AI provider is still an open owner decision (`docs/collective_vision_android_mvp.md`, section 6).
@@ -79,7 +79,7 @@ Inventory starts empty on a new install and is stored locally on the iPhone. Exi
 
 ## Not done or not verified
 
-- Meta DAT 1.1.0 is linked and registration works with the real glasses. `MetaGlassesAdapter` streaming is written but not yet confirmed on the physical device.
+- Meta DAT 1.1.0 is linked. Live video from the real Ray-Ban Meta Gen 2 was confirmed on Robbie's iPhone on December 11, 2026, over Bluetooth Classic. That needs the `external-accessory` background mode and the `com.meta.ar.wearable` accessory protocol in `CollectiveVision-Info.plist`. Bitrate and quality haven't been measured.
 - Robbie's personal Apple team can't sign the Wi-Fi Information and Hotspot entitlements. His phone builds override `CODE_SIGN_ENTITLEMENTS` with an empty file, which isn't committed, and personal-team installs expire after 7 days.
 - Runs on Robbie's iPhone. Signing uses Robbie's personal Apple team, passed at build time; the project file still has no team set.
 - No real AI image analysis: Count's detections are scripted. No recording, photo capture, audio, or upload.

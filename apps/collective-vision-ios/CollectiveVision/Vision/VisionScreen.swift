@@ -6,6 +6,7 @@ import SwiftUI
 struct VisionScreen: View {
     @Bindable var model: VisionViewModel
     let wearables: MetaWearablesConnectionModel?
+    @State private var showsFullScreen = false
 
     var body: some View {
         NavigationStack {
@@ -222,6 +223,14 @@ struct VisionScreen: View {
                     HStack {
                         LiveBadge()
                         Spacer()
+                        Button { showsFullScreen = true } label: {
+                            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                .font(.headline)
+                                .padding(8)
+                                .background(.black.opacity(0.55), in: Circle())
+                                .foregroundStyle(.white)
+                        }
+                        .accessibilityLabel("Full screen video")
                     }
                     Spacer()
                 }
@@ -230,6 +239,15 @@ struct VisionScreen: View {
         }
         .aspectRatio(9.0 / 16.0, contentMode: .fit)
         .frame(maxHeight: 300)
+        .contentShape(Rectangle())
+        .onTapGesture { if model.isCameraLive { showsFullScreen = true } }
+        .fullScreenCover(isPresented: $showsFullScreen) {
+            FullScreenVideoView(model: model)
+        }
+        // Leave full screen by itself if the camera stops for any reason.
+        .onChange(of: model.isCameraLive) { _, isLive in
+            if !isLive { showsFullScreen = false }
+        }
     }
 
     private var controls: some View {
@@ -330,6 +348,55 @@ private struct ButtonStyleChoice: ViewModifier {
         } else {
             content.buttonStyle(.bordered)
         }
+    }
+}
+
+/// Full-screen glasses video. Double-tap switches between whole frame and fill.
+private struct FullScreenVideoView: View {
+    let model: VisionViewModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var fills = false
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            if let frame = model.latestFrame, model.isCameraLive {
+                Image(uiImage: frame)
+                    .resizable()
+                    .aspectRatio(contentMode: fills ? .fill : .fit)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+                    .ignoresSafeArea()
+                    .accessibilityLabel("Live video from glasses, full screen")
+            } else {
+                Text("Camera stopped").foregroundStyle(.white)
+            }
+            VStack {
+                HStack {
+                    LiveBadge()
+                    Spacer()
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.title3.weight(.semibold))
+                            .padding(12)
+                            .background(.black.opacity(0.55), in: Circle())
+                            .foregroundStyle(.white)
+                    }
+                    .accessibilityLabel("Exit full screen")
+                }
+                Spacer()
+                Text(fills ? "Double-tap to show the whole frame" : "Double-tap to fill the screen")
+                    .font(.caption)
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(.black.opacity(0.55), in: Capsule())
+                    .foregroundStyle(.white)
+            }
+            .padding()
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { withAnimation(.snappy) { fills.toggle() } }
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
     }
 }
 
