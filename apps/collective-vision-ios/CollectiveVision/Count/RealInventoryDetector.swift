@@ -84,20 +84,21 @@ final class RealInventoryDetector: ItemDetector {
                     key: product.id.uuidString,
                     name: product.name,
                     category: product.location,
-                    lowCount: nil,
-                    highCount: nil,
+                    lowCount: 1,
+                    highCount: 1,
                     confidence: 0.98,
                     evidence: .labelRecognized
                 )
             }
-            // Unrecognized barcode: surface it so the scan is visible. Evidence only;
-            // no inventory write occurs from this detection.
+            // Unrecognized barcode: surface it in the main count list so the scan is
+            // visible. Evidence only; no inventory write occurs from this detection.
+            // lowCount = 1 keeps isUnknown false so it appears under "Seen so far".
             return Detection(
                 key: "unknown-barcode-\(code)",
                 name: "Unknown barcode: \(code)",
                 category: "Unmatched",
-                lowCount: nil,
-                highCount: nil,
+                lowCount: 1,
+                highCount: 1,
                 confidence: 0.90,
                 evidence: .labelRecognized
             )
