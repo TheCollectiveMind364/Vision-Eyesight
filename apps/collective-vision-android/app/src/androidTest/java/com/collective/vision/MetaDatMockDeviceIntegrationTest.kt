@@ -82,7 +82,7 @@ class MetaDatMockDeviceIntegrationTest {
             assertEquals(DeviceSessionState.STARTED, started.await())
 
             val camera = activeSession.addCamera(
-                StreamConfiguration(videoQuality = VideoQuality.LOW, frameRate = 10),
+                StreamConfiguration(videoQuality = VideoQuality.LOW, frameRate = 15),
             ).getOrThrow()
             attachedCamera = camera
 
