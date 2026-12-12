@@ -7,6 +7,7 @@ struct VisionScreen: View {
     @Bindable var model: VisionViewModel
     let wearables: MetaWearablesConnectionModel?
     @State private var showsFullScreen = false
+    @AppStorage(GlassesStreamQuality.storageKey) private var streamQuality: GlassesStreamQuality = .medium
 
     var body: some View {
         NavigationStack {
@@ -154,6 +155,17 @@ struct VisionScreen: View {
             }
             .pickerStyle(.segmented)
             .disabled(!model.canSwitchAdapter)
+            if model.usesRealGlasses {
+                Picker("Video quality", selection: $streamQuality) {
+                    ForEach(GlassesStreamQuality.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .disabled(model.isCameraLive || model.activity != .idle)
+                Text(model.isCameraLive
+                     ? "Pause Vision to change video quality."
+                     : "Video quality. Medium is the most reliable over Bluetooth; High may need Wi-Fi.")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
             if !model.canSwitchAdapter {
                 Text("Close Eyes to switch camera source.").font(.caption2).foregroundStyle(.secondary)
             }
