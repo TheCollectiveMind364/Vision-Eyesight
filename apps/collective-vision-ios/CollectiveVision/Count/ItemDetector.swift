@@ -1,9 +1,12 @@
 // Where item detections come from during a live count.
 //
-// Today: MockItemDetector replays a scripted ice cream shop walkthrough so the
-// live screen can be built and tested. Later: a real detector analyzes camera
-// frames through the approved Collective backend. Nothing in this file looks
-// at real images or sends anything off the phone.
+// Production path: RealInventoryDetector (see RealInventoryDetector.swift) samples
+// live camera frames, runs on-device OCR and barcode recognition, and matches
+// against the local inventory catalog. Frames are discarded immediately.
+//
+// MockItemDetector is retained only for unit tests and SwiftUI previews.
+// It must not be used in any production initialization path.
+// Nothing in this file looks at real images or sends anything off the phone.
 
 import Foundation
 

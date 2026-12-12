@@ -1,6 +1,6 @@
 # Collective Vision — iOS app
 
-**Status:** The SwiftUI app includes the live count (simulated detections) and camera-indicator fixes, local inventory, management approvals, barcode scanning, POS preview models, vendor delivery planning, Hive node controls, business sign-in, and the initial Meta DAT 1.1.0 registration/discovery integration. Live DAT camera sessions and frame streaming remain gated until the native adapter and device acceptance tests pass. Runs on Robbie's iPhone and in the simulator.
+**Status:** The SwiftUI app includes the live count (production path uses `RealInventoryDetector` with on-device OCR and barcode matching against local inventory), camera-indicator fixes, local inventory, management approvals, barcode scanning, POS preview models, vendor delivery planning, Hive node controls, business sign-in, and the initial Meta DAT 1.1.0 registration/discovery integration. Live DAT camera sessions and frame streaming are active. Runs on Robbie's iPhone and in the simulator.
 **Added by:** Claude (Claude Code), December 1, 2026, branch `ai/claude/ios-collective-vision`
 **Platform decision:** iOS first, per `docs/ios_dat_setup.md` (Robert has the glasses and an iPhone). The Android track in `apps/collective-vision-android/` stays active.
 
@@ -26,7 +26,7 @@ See `docs/COLLECTIVE_VISION_PRIMARY_IPHONE_AND_PLATFORM_PARITY.md` for the role 
 - When the camera is on and you switch tabs, a red bar at the top says so and links back to Vision.
 - Close Eyes tears down in order (stop preview → end session → disconnect). If teardown fails it shows an error, never a false "Disconnected" or "camera off". If stopping the preview fails, it says the camera may still be on. A retry resumes where it stopped.
 - **Live count (Count tab):** pick a storage area from the Utah location register, turn on the camera, and watch the inventory list build itself as items are spotted. Each item shows a count or range, a confidence level, and how it was seen (visually counted, label recognized, partially obscured). A second, clearer look refines an item in place. Hidden stock goes under "Couldn't see" as unknown, never guessed. The count pauses by itself if the camera stops, from any tab. Finishing shows a summary labeled as a preliminary estimate, not an official count, and nothing is saved.
-- **Detections are simulated.** `MockItemDetector` replays a scripted ice cream shop walkthrough and the screen labels it "Simulated detections." No real image analysis happens yet.
+- **Production detections use `RealInventoryDetector`.** It samples live camera frames, runs on-device OCR and barcode recognition, and matches against the local inventory catalog. Frames are discarded immediately. `MockItemDetector` is retained only for unit tests and SwiftUI previews.
 - **Inventory tab:** local inventory with search, add and edit, Set / Receive / Deduct with confirmation, barcode scanning, manager PIN approval for large changes, and an append-only movement history.
 - **Deliveries tab:** local vendor delivery planner.
 - Seven tabs: **Vision**, **Hive** (node admin), **Count** (live count), **Inventory**, **Deliveries**, then **Purchases** and **Review** (planned) under **More** on iPhone.
@@ -39,7 +39,7 @@ See `docs/COLLECTIVE_VISION_PRIMARY_IPHONE_AND_PLATFORM_PARITY.md` for the role 
 | `CollectiveVision/Device/GlassesAdapter.swift` | The one boundary between the app and any glasses. |
 | `CollectiveVision/Device/MockGlassesAdapter.swift` | Simulated glasses with a moving test pattern labeled "SIMULATED GLASSES". |
 | `CollectiveVision/Vision/` | First screen and its view model. |
-| `CollectiveVision/Count/` | Live count: session logic, item models, the detector boundary (`ItemDetector`) and its simulated version, and the screen. |
+| `CollectiveVision/Count/` | Live count: session logic, item models, the detector boundary (`ItemDetector`), `RealInventoryDetector` (production), and `MockItemDetector` (tests/previews only). |
 | `CollectiveVision/Inventory/` | Local inventory, manager approvals, barcode scanner, POS preview, and vendor delivery planning. |
 | `CollectiveVision/App/` | App entry, tab layout, camera bar, placeholder screens. |
 | `CollectiveVisionTests/` | 63 tests covering the reducer, first-screen acceptance checks, live count, inventory, persistence, vendor models and the Hive node client. |
@@ -61,7 +61,7 @@ Verified December 1, 2026: Xcode 27.2, iOS 27.2 simulator (iPhone 17), all 47 te
 1. **Real camera feed:** confirmed December 11, 2026. Next, measure stream quality and test with the Wi-Fi transport on a paid Apple team.
 2. **Add the MWDAT keys** from `docs/ios_dat_setup.md` through local configuration only. Never commit the app ID or client token.
 3. **Test with Meta's Mock Device Kit**, then on the real Ray-Ban Meta Gen 2 after it arrives (about December 22).
-4. **Replace the simulated detector with real image analysis.** Write a detector that sends selected frames to an approved AI vision service through a Collective backend and returns the same `Detection` results. The AI provider is still an open owner decision (`docs/collective_vision_android_mvp.md`, section 6).
+4. **Production detector is `RealInventoryDetector`.** It performs on-device OCR and barcode matching against the local inventory catalog. Cloud vision services remain an open owner decision and are not used in the current path.
 5. **Build the Purchases tab** (receipt upload → purchase ledger), the first step of the two-week experiment.
 6. **Running on a real iPhone** needs an Apple Developer team selected under Signing & Capabilities.
 

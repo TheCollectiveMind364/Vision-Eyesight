@@ -45,14 +45,14 @@ This record adds to earlier notes; it does not replace them. Where it differs fr
 - **7-day expiry:** apps signed by a personal team expire after 7 days. The current install expires around **December 18, 2026**.
 - **Supabase:** the iPhone build has no `SUPABASE_ANON_KEY`, so business sign-in is unavailable and the app is used through **Continue in offline mode**.
 - **Meta credentials:** `META_APP_ID` and `CLIENT_TOKEN` are not set. Meta's docs say these are required only outside Developer Mode, and none are committed.
-- **Item detection is still simulated** (`MockItemDetector`). With the real adapter, the live count shows real frames but scripted items.
+- **Item detection production path is `RealInventoryDetector`.** It samples live frames, runs on-device OCR and barcode recognition, and matches against the local inventory catalog. `MockItemDetector` remains only for tests and previews.
 
 ## Unresolved / next steps
 1. Robbie runs the first real-glasses test: Meta glasses → Open Eyes → Start Vision. Then record the result here or in the status register.
 2. If the stream fails, capture the exact on-screen reason. Then decide between:
    - a paid Apple Developer team, to get the Wi-Fi entitlements, or
    - updating to DAT SDK 1.1.1, released December 8, 2026, which only fixes a 500 kbps bitrate cap.
-3. Replace `MockItemDetector` with real image analysis through an approved AI service. The provider is still an owner decision.
+3. Production detector is `RealInventoryDetector` (on-device OCR + barcode). Cloud vision services remain an open owner decision and are not used in the current path.
 4. Open a pull request from `ai/claude/ios-combined` to `main` for human review. The live count, the camera-indicator fixes and the real adapter are not on main yet.
 
 ## Addendum: first live video from the real glasses (later on December 11, 2026)
@@ -74,5 +74,5 @@ How it got there:
 
 **Still open:**
 - Quality or bitrate over Bluetooth compared with Wi-Fi hasn't been measured.
-- Item detection in the live count is still simulated.
+- Item detection production path uses `RealInventoryDetector` (on-device).
 - The personal-team install still expires around December 18, 2026.

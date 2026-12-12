@@ -58,6 +58,8 @@ final class RealInventoryDetector: ItemDetector {
 
         guard let match = best, match.confidence >= matchThreshold else { return nil }
 
+        // Label recognition identifies the product; it does not visually count multiple units.
+        // Quantity is reported as 1 until a separate visual counting step is added.
         return Detection(
             key: match.product.id.uuidString,
             name: match.product.name,
@@ -83,6 +85,7 @@ final class RealInventoryDetector: ItemDetector {
             let code = payload.trimmingCharacters(in: .whitespacesAndNewlines)
 
             if let product = products.first(where: { $0.barcode == code || $0.sku == code }) {
+                // Barcode match is high-confidence product identification, not a multi-unit visual count.
                 return Detection(
                     key: product.id.uuidString,
                     name: product.name,

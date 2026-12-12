@@ -18,8 +18,8 @@ struct CollectiveVisionApp: App {
         }
         _wearables = State(initialValue: configuredModel)
 
-        // Real detector samples live frames and matches against local inventory.
-        // Falls back to mock only if vision is not yet ready; production path is real.
+        // Production path: RealInventoryDetector samples live frames and matches
+        // against local inventory. MockItemDetector is used only in previews and tests.
         let visionRef = vision
         let detector = RealInventoryDetector(
             frameProvider: { visionRef.latestFrame },
@@ -140,6 +140,7 @@ struct RootTabs: View {
 }
 
 #Preview {
+    // Preview only — uses MockItemDetector. Production path uses RealInventoryDetector.
     RootTabs(
         vision: VisionViewModel(adapter: MockGlassesAdapter()),
         count: CountSessionViewModel(detector: MockItemDetector()),
