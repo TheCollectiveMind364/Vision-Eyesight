@@ -50,6 +50,25 @@ fun AccountAccessScreen(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var membershipCount by remember { mutableStateOf(0) }
+    val businessStore = remember { ActiveBusinessStore(context) }
+    var signedInUserId by remember { mutableStateOf<String?>(null) }
+    var businessChoices by remember { mutableStateOf<List<TenantMembership>>(emptyList()) }
+
+    // One business continues automatically; several require an explicit choice (issue #70).
+    fun proceed(userId: String, active: List<TenantMembership>, noneMessage: String) {
+        signedInUserId = userId
+        when (val resolution = ActiveBusinessResolution.resolve(active, businessStore.load(userId))) {
+            is ActiveBusinessResolution.Selected -> {
+                businessStore.save(userId, resolution.membership.tenantId)
+                onAuthenticated()
+            }
+            is ActiveBusinessResolution.NeedsChoice -> {
+                businessStore.clear(userId)
+                businessChoices = resolution.choices
+            }
+            ActiveBusinessResolution.None -> error = noneMessage
+        }
+    }
 
     LaunchedEffect(client) {
         val saved = runCatching { vault.load() }.getOrNull() ?: return@LaunchedEffect
@@ -60,8 +79,7 @@ fun AccountAccessScreen(
             val active = client.memberships(current)
             vault.save(current)
             membershipCount = active.size
-            if (active.isNotEmpty()) onAuthenticated()
-            else error = "Signed in, but this account has no active business membership. Ask an owner to add it."
+            proceed(current.user.id, active, "Signed in, but this account has no active business membership. Ask an owner to add it.")
         } catch (_: Exception) {
             runCatching { vault.clear() }
             error = "Your saved sign-in could not be verified. Please sign in again."
@@ -79,6 +97,28 @@ fun AccountAccessScreen(
             Text("COLLECTIVE VISION", color = Color(0xFFFFE2A3), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
             Text("BUSINESS ACCOUNT ACCESS", color = Color(0xFFB9985B), style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(22.dp))
+            if (businessChoices.isNotEmpty()) {
+                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF151A1F))) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Choose a business", color = Color(0xFFFFD477), fontWeight = FontWeight.Bold)
+                        Text(
+                            "Your account belongs to more than one business. Inventory you see and change will belong to the one you choose.",
+                            color = Color(0xFFB9AD95), style = MaterialTheme.typography.bodySmall,
+                        )
+                        businessChoices.forEach { choice ->
+                            OutlinedButton(
+                                onClick = {
+                                    signedInUserId?.let { businessStore.save(it, choice.tenantId) }
+                                    businessChoices = emptyList()
+                                    onAuthenticated()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("${choice.displayName} · ${choice.roleLabel}") }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF151A1F))) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Sign in to your business", color = Color(0xFFFFD477), fontWeight = FontWeight.Bold)
@@ -105,8 +145,7 @@ fun AccountAccessScreen(
                                     vault.save(signedIn)
                                     membershipCount = active.size
                                     password = ""
-                                    if (active.isNotEmpty()) onAuthenticated()
-                                    else error = "Sign-in succeeded, but no active business membership was found. Ask an owner to add this account."
+                                    proceed(signedIn.user.id, active, "Sign-in succeeded, but no active business membership was found. Ask an owner to add this account.")
                                 } catch (failure: Exception) {
                                     error = failure.localizedMessage ?: "Sign-in failed. Check your details and try again."
                                 } finally {
