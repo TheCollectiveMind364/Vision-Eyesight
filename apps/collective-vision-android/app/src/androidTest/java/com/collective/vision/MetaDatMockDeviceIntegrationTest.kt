@@ -85,16 +85,19 @@ class MetaDatMockDeviceIntegrationTest {
                 StreamConfiguration(videoQuality = VideoQuality.LOW, frameRate = 15),
             ).getOrThrow()
             attachedCamera = camera
+            // Capture the stream handle before teardown. The DAT Camera wrapper
+            // intentionally rejects stream access after Camera.stop().
+            val cameraStream = camera.stream
 
             val firstFrame = async {
-                withTimeout(15_000) { camera.stream.videoStream.first() }
+                withTimeout(15_000) { cameraStream.videoStream.first() }
             }
             val streaming = async {
                 withTimeout(15_000) {
-                    camera.stream.state.first { it == StreamState.STREAMING }
+                    cameraStream.state.first { it == StreamState.STREAMING }
                 }
             }
-            camera.stream.start().getOrThrow()
+            cameraStream.start().getOrThrow()
             assertEquals(StreamState.STREAMING, streaming.await())
 
             val frame = firstFrame.await()
@@ -108,7 +111,7 @@ class MetaDatMockDeviceIntegrationTest {
 
             val stopped = async {
                 withTimeout(15_000) {
-                    camera.stream.state.first {
+                    cameraStream.state.first {
                         it == StreamState.STOPPED || it == StreamState.CLOSED
                     }
                 }
