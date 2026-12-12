@@ -299,6 +299,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             Wearables.checkPermissionStatus(Permission.CAMERA)
                 .onSuccess { permission ->
+                    if (!cameraStartGuard.isCurrent(token)) return@onSuccess
                     if (permission == PermissionStatus.Granted) {
                         startCameraStream(token)
                     } else {
