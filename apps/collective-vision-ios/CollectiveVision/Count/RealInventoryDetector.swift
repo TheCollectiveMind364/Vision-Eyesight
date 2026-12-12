@@ -2,6 +2,8 @@
 // Samples the current glasses camera frame and matches barcode/OCR observations
 // against the local inventory catalog. A label identifies a product, not its quantity.
 // Frames are processed on-device and discarded; no image is uploaded or stored here.
+// Unknown barcodes are surfaced as evidence-only detections so a field scan is visible
+// even when the local catalog does not yet contain the product.
 
 import Foundation
 import UIKit
@@ -33,11 +35,13 @@ final class RealInventoryDetector: ItemDetector {
 
         guard let image = frameProvider(), let cgImage = image.cgImage else { return nil }
         let products = productsProvider()
-        guard !products.isEmpty else { return nil }
 
         if let barcodeMatch = try? detectBarcodeMatch(cgImage: cgImage, products: products) {
             return barcodeMatch
         }
+
+        // OCR matching still requires a catalog. Empty catalog skips text matching.
+        guard !products.isEmpty else { return nil }
 
         let lines: [RecognizedProductLabelLine]
         do { lines = try textRecognizer.recognize(cgImage: cgImage) } catch { return nil }
@@ -86,6 +90,17 @@ final class RealInventoryDetector: ItemDetector {
                     evidence: .labelRecognized
                 )
             }
+            // Unrecognized barcode: surface it so the scan is visible. Evidence only;
+            // no inventory write occurs from this detection.
+            return Detection(
+                key: "unknown-barcode-\(code)",
+                name: "Unknown barcode: \(code)",
+                category: "Unmatched",
+                lowCount: nil,
+                highCount: nil,
+                confidence: 0.90,
+                evidence: .labelRecognized
+            )
         }
         return nil
     }
