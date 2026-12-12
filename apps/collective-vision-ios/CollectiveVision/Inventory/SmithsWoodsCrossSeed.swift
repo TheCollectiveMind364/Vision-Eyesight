@@ -56,6 +56,10 @@ enum SmithsWoodsCrossSeed {
             InventoryProduct(name: "Quaker Rice Cakes", sku: "SMITHS-QUAKER-RICE", location: "Woods Cross – Aisle", quantity: 0, description: "Temporary public weekly-ad sample. Confirm on-site."),
             InventoryProduct(name: "Kroger 93% Lean Ground Beef", sku: "SMITHS-KROGER-BEEF", location: "Woods Cross – Meat", quantity: 0, description: "Temporary public weekly-ad sample. Confirm on-site."),
             InventoryProduct(name: "Simple Truth Chicken", sku: "SMITHS-SIMPLE-TRUTH-CHICKEN", location: "Woods Cross – Meat", quantity: 0, description: "Temporary public weekly-ad sample. Confirm on-site."),
+
+            // Added for today’s Kroger Meta recognition test (test catalog only)
+            InventoryProduct(name: "Pomelo", sku: "META-TEST-POMELO-001", location: "Woods Cross – Produce", quantity: 0, description: "Temporary Meta camera test item. Not production inventory."),
+            InventoryProduct(name: "Contact Solution — 1 bottle", sku: "META-TEST-CONTACT-SOLUTION-001", location: "Woods Cross – Personal Care", quantity: 0, description: "Temporary Meta camera test item. One bottle; not production inventory."),
             InventoryProduct(name: "Kroger Spiral Ham", sku: "SMITHS-KROGER-HAM", location: "Woods Cross – Meat", quantity: 0, description: "Temporary public weekly-ad sample. Confirm on-site.")
         ]
     }
