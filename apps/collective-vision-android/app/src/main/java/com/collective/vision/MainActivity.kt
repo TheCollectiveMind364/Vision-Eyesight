@@ -392,7 +392,6 @@ class MainActivity : ComponentActivity() {
         }.onFailure { error, _ ->
             statusMessage = "Could not attach glasses camera: ${error.description}"
             finishCameraStart(token)
-            activeSession.stop()
         }
     }
 
