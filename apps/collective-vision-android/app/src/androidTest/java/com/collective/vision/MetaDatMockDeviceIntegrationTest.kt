@@ -115,6 +115,7 @@ class MetaDatMockDeviceIntegrationTest {
             }
             camera.stop()
             activeSession.removeCamera()
+            attachedCamera = null
             assertTrue(stopped.await() == StreamState.STOPPED || camera.stream.state.value == StreamState.CLOSED)
 
             val sessionStopped = async {
