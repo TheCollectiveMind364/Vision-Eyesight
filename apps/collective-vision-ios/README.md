@@ -4,6 +4,16 @@
 **Added by:** Claude (Claude Code), December 1, 2026, branch `ai/claude/ios-collective-vision`
 **Platform decision:** iOS first, per `docs/ios_dat_setup.md` (Robert has the glasses and an iPhone). The Android track in `apps/collective-vision-android/` stays active.
 
+## Unified Collective Vision role and parity
+
+Robbie's iPhone app is designated the **Primary Node / Admin Client**. The Android app is the **Secondary Node**. Both applications belong to one Collective Vision system and repository; shared capabilities, protocol changes, security behavior, and tests must be delivered or explicitly tracked on both platforms.
+
+The iPhone is the primary operator interface for enrollment approval, policy/configuration, and node monitoring. Render remains the always-on backend gateway: an iOS app may be suspended in the background and must not be treated as an always-on server host. Admin authority is assigned and verified by the trusted backend, never by trusting a client-supplied role label.
+
+See `docs/COLLECTIVE_VISION_PRIMARY_IPHONE_AND_PLATFORM_PARITY.md` for the role model, security rules, integration sequence, and completion criteria.
+
+**Current status:** This is the approved target architecture. The iPhone is not yet enrolled as an admin node, and physical two-device Hive communication has not yet been verified.
+
 ## What works today
 
 - The approved first screen from `apps/collective-vision-android/FIRST_SCREEN_UI_SPEC.md`: **Collective Vision**, *Powered by The Hive*, with **Open Eyes**, **Start Vision**, **Pause Vision** and **Close Eyes**.
@@ -15,7 +25,7 @@
 - **Detections are simulated.** `MockItemDetector` replays a scripted ice cream shop walkthrough and the screen labels it "Simulated detections." No real image analysis happens yet.
 - **Inventory tab:** local inventory with search, add and edit, Set / Receive / Deduct with confirmation, barcode scanning, manager PIN approval for large changes, and an append-only movement history.
 - **Deliveries tab:** local vendor delivery planner.
-- Six tabs: **Vision**, **Count** (live count), **Inventory**, **Deliveries**, then **Purchases** and **Review** (planned) under **More** on iPhone.
+- Seven tabs: **Vision**, **Hive** (node admin), **Count** (live count), **Inventory**, **Deliveries**, then **Purchases** and **Review** (planned) under **More** on iPhone.
 
 ## How it's organized
 
@@ -28,7 +38,7 @@
 | `CollectiveVision/Count/` | Live count: session logic, item models, the detector boundary (`ItemDetector`) and its simulated version, and the screen. |
 | `CollectiveVision/Inventory/` | Local inventory, manager approvals, barcode scanner, POS preview, and vendor delivery planning. |
 | `CollectiveVision/App/` | App entry, tab layout, camera bar, placeholder screens. |
-| `CollectiveVisionTests/` | 47 tests covering the reducer, first-screen acceptance checks, live count, inventory and vendor models. |
+| `CollectiveVisionTests/` | 54 tests covering the reducer, first-screen acceptance checks, live count, inventory, persistence, vendor models and the Hive node client. |
 
 Files added inside these folders are picked up by Xcode automatically.
 
@@ -40,9 +50,9 @@ Open `CollectiveVision.xcodeproj` in Xcode, choose an iPhone simulator, and pres
 xcodebuild test -project CollectiveVision.xcodeproj -scheme CollectiveVision -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-Verified December 1, 2026: Xcode 27.2, iOS 27.2 simulator (iPhone 17), all 47 tests passed (December 5, combined build). Open Eyes → Start Vision → Close Eyes, the camera bar on other tabs, and a full live count of Freezer 1 checked by hand in the simulator.
+Verified December 1, 2026: Xcode 27.2, iOS 27.2 simulator (iPhone 17), all 47 tests passed (December 5, combined build); 54 tests passed December 6 after merging main (Hive admin, app icon, TestFlight pipeline). Open Eyes → Start Vision → Close Eyes, the camera bar on other tabs, and a full live count of Freezer 1 checked by hand in the simulator.
 
-## Next steps
+## Next steps (glasses and live count)
 
 1. **Add Meta's SDK** as a Swift package (`https://github.com/meta/meta-wearables-dat-ios`) and write a `MetaGlassesAdapter` that conforms to `GlassesAdapter`, following Meta's CameraAccess sample. No screen code should need to change.
 2. **Add the MWDAT keys** from `docs/ios_dat_setup.md` through local configuration only. Never commit the app ID or client token.
@@ -55,10 +65,19 @@ Verified December 1, 2026: Xcode 27.2, iOS 27.2 simulator (iPhone 17), all 47 te
 
 Inventory starts empty on a new install and is stored locally on the iPhone. Existing JSON inventory snapshots are retained and loaded through the versioned/legacy-compatible store. Significant adjustments can be held for manager approval; decisions and movements are audited. Square integration remains preview-only, with no OAuth, live catalog sync, or stock write-back.
 
+## Next steps (Hive)
+
+1. Add a thin authenticated Hive client adapter and backend-verified iPhone admin enrollment. Never trust a client-supplied role label.
+2. Implement the same node identity, heartbeat, messaging, acknowledgement, reconnect, and revocation behavior in iOS and Android.
+3. Add iOS admin screens for approving and monitoring nodes, with explicit confirmation and audit records.
+4. Keep Meta Wearables SDK integration and physical-glasses validation as separate acceptance gates.
+5. Build the Purchases and Review workflows to match Android behavior.
+
 ## Not done or not verified
 
 - Meta Wearables SDK not added. No real device connection exists.
-- Signing uses Robbie's personal Apple team, passed at build time; the project file still has no team set.
-- No real AI image analysis: Count's detections are scripted. No app icon, recording, photo capture, audio, or upload.
+- Runs on Robbie's iPhone. Signing uses Robbie's personal Apple team, passed at build time; the project file still has no team set.
+- No real AI image analysis: Count's detections are scripted. No recording, photo capture, audio, or upload.
 - Live count results are not saved anywhere.
+- No live Hive node enrollment or physical two-device communication is claimed.
 - Bundle ID `com.collectivemind.vision` is the suggestion from `docs/ios_dat_setup.md` and is not registered.

@@ -22,6 +22,7 @@ sealed interface VisionSessionEvent {
     data object SessionEnded : VisionSessionEvent
     data object PreviewStarted : VisionSessionEvent
     data object PreviewStopped : VisionSessionEvent
+    data object ResetAfterFailure : VisionSessionEvent
     data class OperationFailed(val message: String) : VisionSessionEvent
 }
 
@@ -53,6 +54,9 @@ fun reduceVisionSession(
 
     VisionSessionEvent.PreviewStopped ->
         if (current == VisionSessionState.PreviewActive) VisionSessionState.SessionActive else current
+
+    VisionSessionEvent.ResetAfterFailure ->
+        if (current is VisionSessionState.Failed) VisionSessionState.Disconnected else current
 
     is VisionSessionEvent.OperationFailed ->
         VisionSessionState.Failed(event.message)

@@ -1,0 +1,151 @@
+name: Collective Vision iOS TestFlight Upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_upload:
+        description: Type YES to archive and upload a beta build to App Store Connect
+        required: true
+        type: choice
+        options:
+          - NO
+          - YES
+
+permissions:
+  contents: read
+
+concurrency:
+  group: collective-vision-ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  archive-and-upload:
+    if: ${{ inputs.confirm_upload == 'YES' }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_IDENTIFIER: com.collectivemind.vision
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate release secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in APPLE_TEAM_ID APP_STORE_CONNECT_API_KEY_ID APP_STORE_CONNECT_ISSUER_ID; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Required GitHub Actions secret is missing: $name"
+              exit 1
+            fi
+          done
+
+      - name: Prepare private App Store Connect API key
+        id: auth
+        shell: bash
+        env:
+          APP_STORE_CONNECT_API_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_API_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [ -z "$APP_STORE_CONNECT_API_PRIVATE_KEY" ]; then
+            echo "::error::Required GitHub Actions secret is missing: APP_STORE_CONNECT_API_PRIVATE_KEY"
+            exit 1
+          fi
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          JSON_PATH="$RUNNER_TEMP/app-store-connect-api-key.json"
+          printf '%s' "$APP_STORE_CONNECT_API_PRIVATE_KEY" > "$KEY_PATH"
+          export KEY_PATH JSON_PATH
+          python3 - <<'PY'
+          import json
+          import os
+          with open(os.environ["KEY_PATH"], "r", encoding="utf-8") as key_file:
+              key = key_file.read()
+          with open(os.environ["JSON_PATH"], "w", encoding="utf-8") as output:
+              json.dump({
+                  "key_id": os.environ["APP_STORE_CONNECT_API_KEY_ID"],
+                  "issuer_id": os.environ["APP_STORE_CONNECT_ISSUER_ID"],
+                  "key": key,
+                  "duration": 1200,
+                  "in_house": False,
+              }, output)
+          PY
+          chmod 600 "$KEY_PATH" "$JSON_PATH"
+          echo "key_path=$KEY_PATH" >> "$GITHUB_OUTPUT"
+          echo "json_path=$JSON_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Archive signed iPhone app
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            -project apps/collective-vision-ios/CollectiveVision.xcodeproj \
+            -scheme CollectiveVision \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/CollectiveVision.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "${{ steps.auth.outputs.key_path }}" \
+            -authenticationKeyID "$APP_STORE_CONNECT_API_KEY_ID" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGN_STYLE=Automatic
+
+      - name: Export App Store Connect IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>$APPLE_TEAM_ID</string>
+            <key>uploadSymbols</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/CollectiveVision.xcarchive" \
+            -exportPath "$RUNNER_TEMP/CollectiveVision-export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "${{ steps.auth.outputs.key_path }}" \
+            -authenticationKeyID "$APP_STORE_CONNECT_API_KEY_ID" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+          IPA_PATH="$(find "$RUNNER_TEMP/CollectiveVision-export" -maxdepth 1 -name '*.ipa' -print -quit)"
+          if [ -z "$IPA_PATH" ]; then
+            echo "::error::Xcode export completed without producing an IPA."
+            exit 1
+          fi
+          echo "IPA_PATH=$IPA_PATH" >> "$GITHUB_ENV"
+
+      - name: Install Fastlane
+        run: gem install fastlane --no-document
+
+      - name: Upload beta build to TestFlight processing
+        shell: bash
+        run: |
+          set -euo pipefail
+          fastlane pilot upload \
+            --api_key_path "${{ steps.auth.outputs.json_path }}" \
+            --ipa "$IPA_PATH" \
+            --app_identifier "$APP_IDENTIFIER" \
+            --skip_waiting_for_build_processing true \
+            --skip_submission true \
+            --distribute_external false
+
+      - name: Remove temporary signing material
+        if: always()
+        shell: bash
+        run: |
+          rm -f "${{ steps.auth.outputs.key_path }}" "${{ steps.auth.outputs.json_path }}"

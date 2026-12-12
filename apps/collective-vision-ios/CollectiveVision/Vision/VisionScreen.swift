@@ -18,24 +18,34 @@ struct VisionScreen: View {
                 }
                 .padding()
             }
+            .background(HivePalette.background)
             // Keep the controls visible above the tab bar at all times.
             .safeAreaInset(edge: .bottom) {
                 controls
                     .padding(.horizontal)
                     .padding(.vertical, 10)
-                    .background(.bar)
+                    .background(HivePalette.background.opacity(0.98))
             }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(HivePalette.background, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
         }
     }
 
     private var header: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 6) {
+            Image("HiveMark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 64, height: 64)
+                .accessibilityHidden(true)
             Text("Collective Vision")
-                .font(.largeTitle.bold())
-            Text("Powered by The Hive")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.system(size: 28, weight: .semibold, design: .rounded))
+                .foregroundStyle(HivePalette.text)
+            Text("POWERED BY THE HIVE")
+                .font(.caption.weight(.semibold))
+                .tracking(1.4)
+                .foregroundStyle(HivePalette.copper)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -69,7 +79,7 @@ struct VisionScreen: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
+        .background(HivePalette.surface, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private var cameraSymbol: String {
@@ -82,7 +92,7 @@ struct VisionScreen: View {
 
     private var preview: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemBackground))
+            RoundedRectangle(cornerRadius: 14).fill(HivePalette.surface)
             if let frame = model.latestFrame, model.isCameraLive {
                 Image(uiImage: frame)
                     .resizable()
@@ -161,7 +171,7 @@ private struct LiveBadge: View {
             .font(.caption.bold())
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(.red, in: Capsule())
+            .background(HivePalette.crimson, in: Capsule())
             .foregroundStyle(.white)
             .accessibilityLabel("Camera live")
     }

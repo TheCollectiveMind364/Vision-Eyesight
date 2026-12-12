@@ -4,22 +4,27 @@ import SwiftUI
 struct CollectiveVisionApp: App {
     @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
     @State private var count = CountSessionViewModel(detector: MockItemDetector())
+    @State private var hive = HiveNodeViewModel()
 
     var body: some Scene {
         WindowGroup {
-            RootTabs(vision: vision, count: count)
+            RootTabs(vision: vision, count: count, hive: hive)
+                .tint(HivePalette.copper)
+                .preferredColorScheme(.dark)
         }
     }
 }
 
 /// App layout. Tabs follow the first experiment in docs/collective_food_operations_assistant.md:
 /// walk the shelves for a live count, keep the confirmed inventory, track deliveries and
-/// purchases, then review differences. Tabs past the fifth appear under "More" on iPhone.
+/// purchases, then review differences. Hive is the node admin screen from main.
+/// Tabs past the fifth appear under "More" on iPhone.
 struct RootTabs: View {
-    enum AppTab: Hashable { case vision, count, inventory, deliveries, purchases, review }
+    enum AppTab: Hashable { case vision, hive, count, inventory, deliveries, purchases, review }
 
     let vision: VisionViewModel
     let count: CountSessionViewModel
+    let hive: HiveNodeViewModel
     @State private var selection: AppTab = .vision
 
     var body: some View {
@@ -42,7 +47,7 @@ struct RootTabs: View {
         switch selection {
         case .vision: return true
         case .count: return (count.phase == .running || count.phase == .paused) && vision.isCameraLive
-        case .inventory, .deliveries, .purchases, .review: return false
+        case .hive, .inventory, .deliveries, .purchases, .review: return false
         }
     }
 
@@ -50,6 +55,9 @@ struct RootTabs: View {
         TabView(selection: $selection) {
             Tab("Vision", systemImage: "eyeglasses", value: AppTab.vision) {
                 VisionScreen(model: vision)
+            }
+            Tab("Hive", systemImage: "network", value: AppTab.hive) {
+                HiveAdminScreen(model: hive)
             }
             Tab("Count", systemImage: "dot.radiowaves.left.and.right", value: AppTab.count) {
                 CountScreen(session: count, vision: vision)
@@ -93,6 +101,7 @@ struct RootTabs: View {
 #Preview {
     RootTabs(
         vision: VisionViewModel(adapter: MockGlassesAdapter()),
-        count: CountSessionViewModel(detector: MockItemDetector())
+        count: CountSessionViewModel(detector: MockItemDetector()),
+        hive: HiveNodeViewModel()
     )
 }

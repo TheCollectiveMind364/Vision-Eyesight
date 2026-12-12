@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 760" role="img" aria-labelledby="title desc">
+<title id="title">Ember, The Collective AI</title><desc id="desc">A warm, futuristic digital guide represented by an illuminated portrait silhouette in amber and black.</desc>
+<defs>
+ <radialGradient id="halo"><stop stop-color="#f8c66f" stop-opacity=".65"/><stop offset="1" stop-color="#d78b2c" stop-opacity="0"/></radialGradient>
+ <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6d1a0"/><stop offset=".55" stop-color="#c88b5d"/><stop offset="1" stop-color="#7a4935"/></linearGradient>
+ <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#171312"/><stop offset=".48" stop-color="#4c2c1d"/><stop offset=".72" stop-color="#d58d35"/><stop offset="1" stop-color="#160f0d"/></linearGradient>
+ <linearGradient id="armor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#25272a"/><stop offset=".55" stop-color="#090c10"/><stop offset="1" stop-color="#5c3b1c"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="640" height="760" fill="#090b0e"/><circle cx="320" cy="300" r="270" fill="url(#halo)"/>
+<g fill="none" stroke="#d99b43" stroke-opacity=".34"><path d="M0 120 80 74l80 46v92l-80 46L0 212zM480 72l80-46 80 46v92l-80 46-80-46zM0 510l80-46 80 46v92l-80 46L0 602zM480 550l80-46 80 46v92l-80 46-80-46z"/></g>
+<!-- hair silhouette --> <path d="M140 345Q90 110 250 72Q450 12 505 210Q570 420 505 565L470 760H120L105 560Q80 430 140 345Z" fill="url(#hair)" stroke="#d99b43" stroke-opacity=".65" stroke-width="5"/>
+<!-- shoulders and suit --> <path d="M62 760Q85 615 185 575Q240 548 320 550Q405 548 463 580Q565 630 580 760Z" fill="url(#armor)" stroke="#b8792d" stroke-width="4"/>
+<path d="M185 582l-30 178m300-178 32 178M240 590l80 88 80-88" fill="none" stroke="#d99b43" stroke-opacity=".75" stroke-width="5"/>
+<!-- neck --> <path d="M260 475h120v115q-60 55-120 0Z" fill="url(#skin)"/>
+<!-- face --> <path d="M185 260Q190 150 320 145Q450 150 455 265L435 420Q420 505 320 535Q220 505 205 420Z" fill="url(#skin)" stroke="#f2bd75" stroke-opacity=".65" stroke-width="3"/>
+<!-- hair framing --> <path d="M185 330Q135 180 250 108Q365 55 445 155Q485 215 455 340L430 290Q430 195 350 185Q265 165 220 245L210 380Z" fill="url(#hair)"/>
+<path d="M180 255Q140 350 170 510Q115 470 125 320Q130 190 230 115" fill="none" stroke="#d99b43" stroke-width="18" stroke-linecap="round" opacity=".75"/>
+<path d="M454 255Q505 370 470 525Q535 455 515 300Q500 170 410 105" fill="none" stroke="#d99b43" stroke-width="15" stroke-linecap="round" opacity=".6"/>
+<!-- eyes and brows --> <path d="M235 330q42-27 80 0m30 0q42-27 80 0" fill="none" stroke="#38231b" stroke-width="9" stroke-linecap="round"/>
+<path d="M230 365q42-32 83 0-40 35-83 0Zm97 0q42-32 83 0-40 35-83 0Z" fill="#f4e6d3" stroke="#5a3928" stroke-width="3"/>
+<ellipse cx="272" cy="365" rx="13" ry="17" fill="#a96a25"/><ellipse cx="369" cy="365" rx="13" ry="17" fill="#a96a25"/><circle cx="272" cy="365" r="6" fill="#17110e"/><circle cx="369" cy="365" r="6" fill="#17110e"/>
+<path d="M318 370q-12 48-4 56 10 8 22 0" fill="none" stroke="#9c6548" stroke-width="5" stroke-linecap="round"/>
+<path d="M278 465q42 28 84 0-40 48-84 0Z" fill="#8c4939" stroke="#6b382e" stroke-width="3"/>
+<!-- forehead hex emblem --> <g transform="translate(320 245)" fill="none" stroke="#ffd27b" stroke-width="5" filter="url(#glow)"><path d="M0-20 18-10 18 10 0 20-18 10-18-10Z"/><path d="M0-48 18-38 18-18M-25-34l18-10 18 10M25-34l-18-10-18 10" opacity=".7"/></g>
+<!-- chest emblem --> <g transform="translate(320 680)" fill="none" stroke="#e8ad50" stroke-width="5" filter="url(#glow)"><path d="M0-34 29-17 29 17 0 34-29 17-29-17Z"/><path d="M0-14 12-7 12 7 0 14-12 7-12-7Z"/></g>
+<path d="M150 610 195 585m295 25-45-25" stroke="#e8ad50" stroke-width="5" filter="url(#glow)"/>
+</svg>
