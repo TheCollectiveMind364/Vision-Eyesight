@@ -108,6 +108,16 @@ class NodeRegistry:
                 self._record_audit("node_revoked", node, actor=actor)
             return node
 
+    def apply_persisted_revocations(self, revoked_node_ids: Iterable[str]) -> None:
+        """Re-apply revocations that were persisted outside the in-memory registry."""
+        with self._lock:
+            for node_id in revoked_node_ids:
+                if node_id in self._nodes and self._nodes[node_id].status != "revoked":
+                    node = self._nodes[node_id]
+                    node.status = "revoked"
+                    node.revoked_at = datetime.now(timezone.utc).isoformat()
+                    self._record_audit("node_revoked_restored", node, actor="system")
+
     def record_heartbeat(self, node_id: str) -> Node:
         with self._lock:
             node = self.require_active(node_id)

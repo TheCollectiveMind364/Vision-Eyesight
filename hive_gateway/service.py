@@ -54,6 +54,19 @@ def _build_runtime(nodes_config: list[dict[str, Any]], tokens: dict[str, str], d
         raise ValueError("each provisioned node must have exactly one bearer token")
     if any(not isinstance(token, str) or len(token) < 32 for token in tokens.values()):
         raise ValueError("node bearer tokens must be at least 32 characters")
+
+    # Persist and restore revocations so they survive process restarts.
+    import sqlite3
+    db = sqlite3.connect(str(database), check_same_thread=False)
+    db.execute("""CREATE TABLE IF NOT EXISTS hive_revoked_nodes (
+        node_id TEXT PRIMARY KEY,
+        revoked_at TEXT NOT NULL
+    )""")
+    db.commit()
+    revoked_ids = [row[0] for row in db.execute("SELECT node_id FROM hive_revoked_nodes")]
+    registry.apply_persisted_revocations(revoked_ids)
+    db.close()
+
     return registry, HiveProtocolV1Gateway(registry, database)
 
 
@@ -80,6 +93,7 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
     api = FastAPI(title="The Collective Hive Staging", docs_url=None, redoc_url=None, openapi_url=None)
     api.state.runtime_error = runtime_error  # Internal diagnostic for tests; never returned by API routes.
     api.state.registry = runtime[0] if runtime is not None else None
+    api.state.database = database
 
     @api.get("/healthz", include_in_schema=False)
     def healthz():
@@ -248,6 +262,20 @@ def create_app(*, nodes_config=None, node_tokens=None, database=None) -> FastAPI
         if target.role != "secondary":
             raise HTTPException(status_code=403, detail="primary admin node cannot be revoked through this endpoint")
         updated = active_runtime[0].revoke(node_id, actor=requester.node_id)
+        # Persist the revocation so it survives restarts.
+        import sqlite3
+        from datetime import datetime, timezone
+        db_path = getattr(api.state, "database", None) or os.getenv("HIVE_DATABASE_PATH", "/tmp/hive-staging.sqlite3")
+        try:
+            db = sqlite3.connect(str(db_path), check_same_thread=False)
+            db.execute(
+                "INSERT OR REPLACE INTO hive_revoked_nodes (node_id, revoked_at) VALUES (?, ?)",
+                (updated.node_id, updated.revoked_at or datetime.now(timezone.utc).isoformat()),
+            )
+            db.commit()
+            db.close()
+        except Exception:
+            pass  # In-memory revocation still applies; persistence is best-effort for now.
         return {"node_id": updated.node_id, "role": updated.role, "status": updated.status,
                 "revoked_at": updated.revoked_at}
 
