@@ -70,6 +70,25 @@ object SmithsWoodsCrossSeed {
             onHand = 0,
             lowStockThreshold = 4
         ),
+        // Added for today’s Kroger Meta recognition test (test catalog only)
+        InventoryProduct(
+            id = "meta-test-pomelo-001",
+            name = "Pomelo",
+            sku = "META-TEST-POMELO-001",
+            location = "Woods Cross – Produce",
+            description = "Temporary Meta camera test item. Not production inventory.",
+            onHand = 0,
+            lowStockThreshold = 1
+        ),
+        InventoryProduct(
+            id = "meta-test-contact-solution-001",
+            name = "Contact Solution — 1 bottle",
+            sku = "META-TEST-CONTACT-SOLUTION-001",
+            location = "Woods Cross – Personal Care",
+            description = "Temporary Meta camera test item. One bottle; not production inventory.",
+            onHand = 0,
+            lowStockThreshold = 1
+        ),
         InventoryProduct(
             id = "smiths-kroger-icecream",
             name = "Kroger Ice Cream 48 fl oz",
