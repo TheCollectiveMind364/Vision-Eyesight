@@ -71,7 +71,13 @@ struct DetectedItem: Identifiable, Equatable {
     var timesSeen: Int
     var lastUpdated: Date
 
-    var isUnknown: Bool { evidence == .notObservable || lowCount == nil }
+    /// Recognized by barcode or label, but not counted. Identity is not quantity
+    /// (docs/inventory/PHYSICAL_OBJECT_OBSERVATION_CONTRACT.md), so these are
+    /// listed for review with "Count needed" instead of a guessed number.
+    var isIdentifiedOnly: Bool { evidence == .labelRecognized && lowCount == nil }
+
+    /// Not seen well enough to identify or count (hidden or closed stock).
+    var isUnknown: Bool { evidence == .notObservable || (lowCount == nil && !isIdentifiedOnly) }
 
     var countText: String {
         guard let low = lowCount else { return evidence == .labelRecognized ? "Count needed" : "Unknown" }

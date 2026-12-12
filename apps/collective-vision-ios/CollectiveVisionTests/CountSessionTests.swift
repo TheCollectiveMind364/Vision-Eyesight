@@ -60,7 +60,12 @@ struct CountSessionTests {
         let detector = ContinuousTestDetector()
         let session = CountSessionViewModel(detector: detector)
         session.start(at: freezer, cameraLive: true)
-        try? await Task.sleep(for: .milliseconds(35))
+        // Wait for the second scan rather than a fixed 35 ms, so the test holds
+        // when other tests (e.g. on-device OCR) are loading the CPU.
+        let deadline = Date().addingTimeInterval(2)
+        while session.observations == 0 && Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
         session.pause()
         #expect(detector.calls > 1)
         #expect(session.observations > 0)

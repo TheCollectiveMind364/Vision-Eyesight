@@ -32,15 +32,18 @@ final class RealInventoryDetector: ItemDetector {
         try Task.checkCancellation()
 
         guard let image = frameProvider(), let cgImage = image.cgImage else { return nil }
+        let orientation = CGImagePropertyOrientation(image.imageOrientation)
         let products = productsProvider()
-        guard !products.isEmpty else { return nil }
 
-        if let barcodeMatch = try? detectBarcodeMatch(cgImage: cgImage, products: products) {
+        if let barcodeMatch = try? detectBarcodeMatch(cgImage: cgImage, orientation: orientation, products: products) {
             return barcodeMatch
         }
 
+        // OCR matching needs a catalog to match against.
+        guard !products.isEmpty else { return nil }
+
         let lines: [RecognizedProductLabelLine]
-        do { lines = try textRecognizer.recognize(cgImage: cgImage) } catch { return nil }
+        do { lines = try textRecognizer.recognize(cgImage: cgImage, orientation: orientation) } catch { return nil }
         guard !lines.isEmpty else { return nil }
 
         var best: (product: InventoryProduct, confidence: Double)?
@@ -55,7 +58,7 @@ final class RealInventoryDetector: ItemDetector {
         guard let match = best, match.confidence >= matchThreshold else { return nil }
 
         return Detection(
-            key: match.product.id.uuidString,
+            key: Self.key(for: match.product),
             name: match.product.name,
             category: match.product.location,
             lowCount: nil,
@@ -65,10 +68,14 @@ final class RealInventoryDetector: ItemDetector {
         )
     }
 
-    private func detectBarcodeMatch(cgImage: CGImage, products: [InventoryProduct]) throws -> Detection? {
+    /// Stable list key for a product. SKU-based, so a catalog rebuilt with new UUIDs
+    /// still refines the same row instead of adding a duplicate every frame.
+    static func key(for product: InventoryProduct) -> String { "sku:" + product.sku.lowercased() }
+
+    private func detectBarcodeMatch(cgImage: CGImage, orientation: CGImagePropertyOrientation, products: [InventoryProduct]) throws -> Detection? {
         let request = VNDetectBarcodesRequest()
         request.symbologies = [.ean13, .ean8, .upce, .code128, .qr]
-        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
         try handler.perform([request])
         guard let results = request.results else { return nil }
 
@@ -77,7 +84,7 @@ final class RealInventoryDetector: ItemDetector {
             let code = payload.trimmingCharacters(in: .whitespacesAndNewlines)
             if let product = products.first(where: { $0.barcode == code || $0.sku == code }) {
                 return Detection(
-                    key: product.id.uuidString,
+                    key: Self.key(for: product),
                     name: product.name,
                     category: product.location,
                     lowCount: nil,
@@ -86,6 +93,17 @@ final class RealInventoryDetector: ItemDetector {
                     evidence: .labelRecognized
                 )
             }
+            // Barcode not in the catalog: list it for review so the scan is visible.
+            // Identity evidence only; no quantity, and nothing is written to inventory.
+            return Detection(
+                key: "barcode:\(code)",
+                name: "Unknown barcode \(code)",
+                category: "Not in catalog · review",
+                lowCount: nil,
+                highCount: nil,
+                confidence: 0.90,
+                evidence: .labelRecognized
+            )
         }
         return nil
     }
@@ -108,5 +126,22 @@ final class RealInventoryDetector: ItemDetector {
         let overlap = textTokens.intersection(nameTokens).count
         if overlap > 0 { return min(0.88, 0.35 + Double(overlap) * 0.18) }
         return 0
+    }
+}
+
+extension CGImagePropertyOrientation {
+    /// Maps UIKit image orientation to the orientation Vision expects.
+    init(_ orientation: UIImage.Orientation) {
+        switch orientation {
+        case .up: self = .up
+        case .down: self = .down
+        case .left: self = .left
+        case .right: self = .right
+        case .upMirrored: self = .upMirrored
+        case .downMirrored: self = .downMirrored
+        case .leftMirrored: self = .leftMirrored
+        case .rightMirrored: self = .rightMirrored
+        @unknown default: self = .up
+        }
     }
 }

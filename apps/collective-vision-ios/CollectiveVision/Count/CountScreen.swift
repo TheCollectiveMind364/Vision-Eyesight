@@ -144,8 +144,10 @@ struct CountScreen: View {
             }
 
             Section {
-                if session.countedItems.isEmpty {
+                if session.countedItems.isEmpty && session.identifiedItems.isEmpty {
                     Text("Looking for items…").foregroundStyle(.secondary)
+                } else if session.countedItems.isEmpty {
+                    Text("No visual counts yet.").foregroundStyle(.secondary)
                 }
                 ForEach(session.countedItems) { item in
                     ItemRow(item: item, highlighted: item.id == session.lastChangedID)
@@ -153,6 +155,19 @@ struct CountScreen: View {
                 }
             } header: {
                 Text("Seen so far · \(session.countedItems.count) items · \(session.visibleUnitsText) units")
+            }
+
+            if !session.identifiedItems.isEmpty {
+                Section {
+                    ForEach(session.identifiedItems) { item in
+                        ItemRow(item: item, highlighted: item.id == session.lastChangedID)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                } header: {
+                    Text("Identified · \(session.identifiedItems.count) products")
+                } footer: {
+                    Text("Recognized by barcode or label. A label shows which product it is, not how many, so count these by hand.")
+                }
             }
 
             if !session.unknownItems.isEmpty {
@@ -266,12 +281,18 @@ struct CountScreen: View {
                 LabeledContent("Location", value: session.location.map { "\($0.name) (\($0.id))" } ?? "—")
                 LabeledContent("Items seen", value: "\(session.countedItems.count)")
                 LabeledContent("Visible units", value: session.visibleUnitsText)
+                LabeledContent("Identified (count needed)", value: "\(session.identifiedItems.count)")
                 LabeledContent("Couldn't see", value: session.unknownItems.count == 1 ? "1 spot" : "\(session.unknownItems.count) spots")
                 LabeledContent("Time", value: Duration.seconds(session.activeDuration(at: .now))
                     .formatted(.time(pattern: .minuteSecond)))
             }
             Section("Items") {
                 ForEach(session.countedItems) { ItemRow(item: $0, highlighted: false) }
+            }
+            if !session.identifiedItems.isEmpty {
+                Section("Identified · count needed") {
+                    ForEach(session.identifiedItems) { ItemRow(item: $0, highlighted: false) }
+                }
             }
             if !session.unknownItems.isEmpty {
                 Section("Couldn't see") {

@@ -29,7 +29,8 @@ struct CollectiveVisionApp: App {
         let detector = RealInventoryDetector(
             frameProvider: { visionRef.latestFrame },
             productsProvider: {
-                (try? InventoryStore().load()) ?? SmithsWoodsCrossSeed.sampleProducts()
+                let saved = ((try? InventoryStore().load()) ?? nil) ?? []
+                return SmithsWoodsCrossSeed.recognitionProducts(saved: saved)
             }
         )
         _count = State(initialValue: CountSessionViewModel(detector: detector))
