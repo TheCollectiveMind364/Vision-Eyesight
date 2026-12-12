@@ -291,6 +291,11 @@ class MainActivity : ComponentActivity() {
             finishCameraStart(token)
             return
         }
+        if (camera != null) {
+            statusMessage = "Camera stream is already running."
+            finishCameraStart(token)
+            return
+        }
         lifecycleScope.launch {
             Wearables.checkPermissionStatus(Permission.CAMERA)
                 .onSuccess { permission ->
