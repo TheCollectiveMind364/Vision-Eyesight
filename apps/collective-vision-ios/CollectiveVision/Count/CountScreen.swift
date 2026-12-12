@@ -5,7 +5,7 @@ import SwiftUI
 struct CountScreen: View {
     @Bindable var session: CountSessionViewModel
     let vision: VisionViewModel
-    @State private var selected: StorageLocation?
+    @State private var selected: StorageLocation? = StorageLocation.wholeStore
 
     var body: some View {
         NavigationStack {
@@ -53,7 +53,7 @@ struct CountScreen: View {
                 Text("Uses the glasses camera from the Vision tab.")
             }
 
-            Section("Where are you counting?") {
+            Section("Where are you counting? (optional)") {
                 ForEach(StorageLocation.allForTest) { location in
                     Button {
                         selected = location
@@ -78,13 +78,14 @@ struct CountScreen: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 6) {
                 Button {
-                    if let selected { session.start(at: selected, cameraLive: vision.isCameraLive) }
+                    let location = selected ?? StorageLocation.wholeStore
+                    session.start(at: location, cameraLive: vision.isCameraLive)
                 } label: {
                     Label("Start Live Count", systemImage: "dot.radiowaves.left.and.right")
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(selected == nil || !vision.isCameraLive)
+                .disabled(!vision.isCameraLive)
                 Text(startHint).font(.caption).foregroundStyle(.secondary)
             }
             .padding()
@@ -94,8 +95,7 @@ struct CountScreen: View {
 
     private var startHint: String {
         if !vision.isCameraLive { return "Turn on the camera to start." }
-        if selected == nil { return "Pick a storage area." }
-        return "Items appear as the camera spots them."
+        return "Whole Store is selected. Items appear with their catalog location."
     }
 
     private func turnOnCamera() async {

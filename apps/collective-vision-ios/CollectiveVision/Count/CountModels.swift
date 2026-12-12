@@ -5,7 +5,7 @@
 import Foundation
 
 struct StorageLocation: Identifiable, Hashable {
-    enum Kind: String { case freezer = "Freezer", counterFreezer = "Counter freezer", dryStorage = "Dry storage", closet = "Storage closet", aisle = "Aisle", dairy = "Dairy" }
+    enum Kind: String { case freezer = "Freezer", counterFreezer = "Counter freezer", dryStorage = "Dry storage", closet = "Storage closet", aisle = "Aisle", dairy = "Dairy", wholeStore = "Whole Store" }
 
     let id: String
     let name: String
@@ -33,7 +33,10 @@ struct StorageLocation: Identifiable, Hashable {
         .init(id: "DRY-GROC", name: "Dry Grocery", kind: .dryStorage),
     ]
 
-    static var allForTest: [StorageLocation] { grocery + utahParlor }
+    /// Default for the recognition test — no aisle selection required.
+    static let wholeStore = StorageLocation(id: "WHOLE-STORE", name: "Whole Store", kind: .wholeStore)
+
+    static var allForTest: [StorageLocation] { [wholeStore] + grocery + utahParlor }
 }
 
 /// How the estimate was reached. Wording matches the Utah spec's evidence labels.
