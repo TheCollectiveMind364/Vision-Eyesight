@@ -330,6 +330,12 @@ class MainActivity : ComponentActivity() {
         activeSession.addCamera(
             StreamConfiguration(videoQuality = VideoQuality.LOW, frameRate = 15),
         ).onSuccess { addedCamera ->
+            // A user may pause/close while DAT is still attaching the camera.
+            // Never allow a late callback to resurrect a cancelled preview.
+            if (!cameraStartGuard.isCurrent(token) || session !== activeSession) {
+                addedCamera.stop()
+                return@onSuccess
+            }
             camera = addedCamera
             cameraStreamState = addedCamera.stream.state.value
             streamStateJob = lifecycleScope.launch {
