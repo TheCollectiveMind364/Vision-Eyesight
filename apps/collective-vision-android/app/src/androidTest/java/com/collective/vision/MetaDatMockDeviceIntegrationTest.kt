@@ -114,7 +114,6 @@ class MetaDatMockDeviceIntegrationTest {
                 }
             }
             camera.stop()
-            activeSession.removeCamera()
             attachedCamera = null
             assertTrue(stopped.await() == StreamState.STOPPED || camera.stream.state.value == StreamState.CLOSED)
 
@@ -127,7 +126,6 @@ class MetaDatMockDeviceIntegrationTest {
             assertEquals(DeviceSessionState.STOPPED, sessionStopped.await())
         } finally {
             attachedCamera?.stop()
-            session?.removeCamera()
             session?.stop()
             mockKit.disable()
         }
