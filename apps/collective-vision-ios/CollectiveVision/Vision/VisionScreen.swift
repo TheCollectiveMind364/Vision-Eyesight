@@ -83,7 +83,7 @@ struct VisionScreen: View {
                             Button("Dismiss") { wearables.dismissError() }.font(.caption)
                         }
                     }
-                    Text("Registration and active-device monitoring only — live camera streaming is not enabled yet.")
+                    Text("Open Eyes, then Start Vision. Frames stream to this phone only. Nothing is recorded or uploaded.")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 .padding().frame(maxWidth: .infinity, alignment: .leading)
