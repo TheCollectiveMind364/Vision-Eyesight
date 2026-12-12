@@ -4,7 +4,7 @@ import SwiftUI
 @main
 struct CollectiveVisionApp: App {
     @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
-    @State private var count = CountSessionViewModel(detector: MockItemDetector())
+    @State private var count: CountSessionViewModel
     @State private var hive = HiveNodeViewModel()
     @State private var wearables: MetaWearablesConnectionModel?
 
@@ -12,13 +12,22 @@ struct CollectiveVisionApp: App {
         var configuredModel: MetaWearablesConnectionModel?
         do {
             try Wearables.configure()
-            // Wearables.shared is accessed only after successful SDK configuration.
             configuredModel = MetaWearablesConnectionModel(wearables: Wearables.shared)
         } catch {
-            // Keep all non-DAT app features usable when SDK configuration is unavailable.
             NSLog("[CollectiveVision] Meta DAT unavailable; using mock mode: %@", error.localizedDescription)
         }
         _wearables = State(initialValue: configuredModel)
+
+        // Real detector samples live frames and matches against local inventory.
+        // Falls back to mock only if vision is not yet ready; production path is real.
+        let visionRef = vision
+        let detector = RealInventoryDetector(
+            frameProvider: { visionRef.latestFrame },
+            productsProvider: {
+                (try? InventoryStore().load()) ?? SmithsWoodsCrossSeed.sampleProducts()
+            }
+        )
+        _count = State(initialValue: CountSessionViewModel(detector: detector))
     }
 
     var body: some Scene {
