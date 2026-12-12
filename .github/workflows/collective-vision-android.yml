@@ -103,6 +103,8 @@ jobs:
           fi
           export ANDROID_DEBUG_KEYSTORE_PATH="$KEYSTORE_PATH"
           keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_DEBUG_KEYSTORE_PASSWORD" -alias "$ANDROID_DEBUG_KEY_ALIAS" >/dev/null
+          echo "Signing certificate fingerprint (SHA-256):" >> "$GITHUB_STEP_SUMMARY"
+          keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_DEBUG_KEYSTORE_PASSWORD" -alias "$ANDROID_DEBUG_KEY_ALIAS" | grep -m1 "SHA256:" >> "$GITHUB_STEP_SUMMARY"
           echo "Stable CI debug signing configured and keystore alias verified."
           echo "stable=true" >> "$GITHUB_OUTPUT"
           echo "APK signing: required persistent CI debug identity" >> "$GITHUB_STEP_SUMMARY"
