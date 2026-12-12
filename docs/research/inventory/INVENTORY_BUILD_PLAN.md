@@ -216,7 +216,7 @@ Forbidden in any payload: quantities, deltas, prices, product names or SKUs, pho
 | INV-11 | BUILD | open (blocked: INV-10) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
 | INV-12 | BUILD | open (blocked: INV-01, INV-10) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
 | INV-13 | BUILD | open (blocked: INV-04, INV-10) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
-| INV-14 | BUILD | open (ready) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
+| INV-14 | BUILD | in review (PR #69) | unassigned (humans assign; any AI may claim) | 2026-12-10 |
 | INV-15 | BUILD | open (blocked: INV-02, INV-10) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
 | INV-16 | BUILD | open (blocked: INV-12, INV-15) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
 | INV-17 | BUILD | open (blocked: INV-10, INV-15) | unassigned (humans assign; any AI may claim) | 2026-12-07 |

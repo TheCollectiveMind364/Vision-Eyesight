@@ -1,6 +1,8 @@
 import SwiftUI
 import Observation
 import VisionKit
+import PhotosUI
+import ImageIO
 
 @MainActor
 @Observable
@@ -50,16 +52,26 @@ final class InventoryScreenModel {
 
     func acceptScannedBarcode(_ code: String) {
         isScannerPresented = false
-        if let existing = products.first(where: { $0.barcode == code || $0.sku == code }) {
+        let normalizedCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalizedCode.isEmpty else {
+            errorMessage = "The scanner did not return a usable barcode. Search for the product manually."
+            return
+        }
+        if let existing = products.first(where: {
+            $0.barcode == normalizedCode || $0.sku == normalizedCode
+        }) {
             selectedProductID = existing.id
-            lastConfirmation = "Found \(existing.name) (\(code))."
+            lastConfirmation = "Found \(existing.name) (\(normalizedCode))."
             errorMessage = nil
             return
         }
-        let product = InventoryProduct(name: "New scanned item", sku: code, location: "Unassigned", quantity: 0, barcode: code)
-        products.append(product)
-        selectedProductID = product.id
-        persist("Barcode \(code) added as a new item. Add its name and details.")
+
+        // A decoded barcode is identification evidence, not permission to create
+        // a catalog item. Keep the code in search so the operator can review it.
+        selectedProductID = nil
+        searchText = normalizedCode
+        lastConfirmation = "No matching product was found for barcode \(normalizedCode). Review the catalog or add a product manually."
+        errorMessage = nil
     }
 
     private func persist(_ successMessage: String) {
@@ -305,6 +317,9 @@ struct InventoryScreen: View {
     @State private var showSquareSetup = false
     @State private var showManagerPINSetup = false
     @State private var selectedApproval: PendingInventoryApproval?
+    @State private var selectedLabelPhoto: PhotosPickerItem?
+    @State private var recognizedLabelLines: [RecognizedProductLabelLine] = []
+    @State private var labelOCRMessage: String?
     private let managerPINVault = ManagerPINVault()
 
     var body: some View {
@@ -329,6 +344,19 @@ struct InventoryScreen: View {
                     Button { model.isScannerPresented = true } label: {
                         Label("Scan product barcode", systemImage: "barcode.viewfinder")
                     }
+                }
+                Section("Read product label") {
+                    PhotosPicker(selection: $selectedLabelPhoto, matching: .images) {
+                        Label("Choose a product label photo", systemImage: "text.viewfinder")
+                    }
+                    if let labelOCRMessage {
+                        Text(labelOCRMessage).font(.caption).foregroundStyle(.secondary)
+                    }
+                    ForEach(recognizedLabelLines.indices, id: \.self) { index in
+                        Text(recognizedLabelLines[index].text).font(.subheadline)
+                    }
+                    Text("Text is read on this device. Review it manually; it does not create or change products or stock.")
+                        .font(.caption2).foregroundStyle(.secondary)
                 }
                 Section("Stock list") {
                     ForEach(model.filteredProducts) { product in
@@ -583,6 +611,9 @@ struct InventoryScreen: View {
                     }
                 }
             }
+            .onChange(of: selectedLabelPhoto) { _, item in
+                Task { await recognizeLabel(from: item) }
+            }
             .confirmationDialog(
                 "Confirm inventory change?",
                 isPresented: Binding(
@@ -602,6 +633,38 @@ struct InventoryScreen: View {
                     Text("Current \(change.previousQuantity) → New \(change.newQuantity). Delta \(change.delta > 0 ? "+" : "")\(change.delta).")
                 }
             }
+        }
+    }
+
+    @MainActor
+    private func recognizeLabel(from item: PhotosPickerItem?) async {
+        recognizedLabelLines = []
+        guard let item else { return }
+        labelOCRMessage = "Reading label on this device…"
+        do {
+            guard let data = try await item.loadTransferable(type: Data.self),
+                  let source = CGImageSourceCreateWithData(data as CFData, nil) else {
+                labelOCRMessage = "That photo could not be opened. Choose another image."
+                return
+            }
+            let thumbnailOptions: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 2048,
+            ]
+            guard let cgImage = CGImageSourceCreateThumbnailAtIndex(
+                source, 0, thumbnailOptions as CFDictionary
+            ) else {
+                labelOCRMessage = "That photo could not be prepared for reading. Choose another image."
+                return
+            }
+            let lines = try ProductLabelTextRecognizer().recognize(cgImage: cgImage)
+            recognizedLabelLines = lines
+            labelOCRMessage = lines.isEmpty
+                ? "No readable label text found. Try a clearer still photo."
+                : "Read \(lines.count) text lines on this device."
+        } catch {
+            labelOCRMessage = "Label reading failed. You can still search or enter the product manually."
         }
     }
 }
