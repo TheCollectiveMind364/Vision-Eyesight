@@ -7,6 +7,12 @@ struct NormalizedBoundingBox: Equatable {
     let width: Double
     let height: Double
 
+    var isValid: Bool {
+        x.isFinite && y.isFinite && width.isFinite && height.isFinite &&
+        x >= 0 && y >= 0 && width > 0 && height > 0 &&
+        x + width <= 1 && y + height <= 1
+    }
+
     var centerX: Double { x + width / 2 }
     var centerY: Double { y + height / 2 }
 
@@ -26,6 +32,11 @@ struct ProductObjectObservation: Equatable {
     let productKey: String
     let bounds: NormalizedBoundingBox
     let confidence: Double
+
+    var isValid: Bool {
+        !productKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        bounds.isValid && confidence.isFinite && (0...1).contains(confidence)
+    }
 }
 
 struct PhysicalInstanceEvent: Equatable {
@@ -99,9 +110,9 @@ struct PhysicalInstanceTracker {
 
         // Greedy highest-IoU matching prevents two same-SKU objects from sharing one track.
         let candidates = tracks.indices.flatMap { trackIndex in
-            observations.indices.compactMap { observationIndex -> (Int, Int, Double)? in
+            validObservations.indices.compactMap { observationIndex -> (Int, Int, Double)? in
                 let track = tracks[trackIndex]
-                let observation = observations[observationIndex]
+                let observation = validObservations[observationIndex]
                 guard track.productKey == observation.productKey else { return nil }
                 let overlap = track.bounds.intersectionOverUnion(with: observation.bounds)
                 return overlap >= minimumIoU ? (trackIndex, observationIndex, overlap) : nil
@@ -113,12 +124,12 @@ struct PhysicalInstanceTracker {
                   !matchedObservationIndices.contains(observationIndex) else { continue }
             matchedTrackIndices.insert(trackIndex)
             matchedObservationIndices.insert(observationIndex)
-            tracks[trackIndex].bounds = observations[observationIndex].bounds
+            tracks[trackIndex].bounds = validObservations[observationIndex].bounds
             tracks[trackIndex].missedFrames = 0
             tracks[trackIndex].consecutiveHits += 1
             if !tracks[trackIndex].emitted,
                tracks[trackIndex].consecutiveHits >= minimumConsecutiveHits,
-               observations[observationIndex].confidence >= 0.5 {
+               validObservations[observationIndex].confidence >= 0.5 {
                 tracks[trackIndex].emitted = true
                 events.append(.init(instanceID: tracks[trackIndex].id,
                                     productKey: tracks[trackIndex].productKey,
@@ -131,8 +142,8 @@ struct PhysicalInstanceTracker {
             tracks[index].consecutiveHits = 0
         }
 
-        for observationIndex in observations.indices where !matchedObservationIndices.contains(observationIndex) {
-            let observation = observations[observationIndex]
+        for observationIndex in validObservations.indices where !matchedObservationIndices.contains(observationIndex) {
+            let observation = validObservations[observationIndex]
             let possibleReappearance = recentlyLost.first {
                 $0.productKey == observation.productKey &&
                 $0.bounds.intersectionOverUnion(with: observation.bounds) >= minimumIoU
