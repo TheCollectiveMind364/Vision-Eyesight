@@ -3,21 +3,28 @@ import SwiftUI
 
 @main
 struct CollectiveVisionApp: App {
-    @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
+    @State private var vision: VisionViewModel
     @State private var hive = HiveNodeViewModel()
     @State private var wearables: MetaWearablesConnectionModel?
 
     init() {
         var configuredModel: MetaWearablesConnectionModel?
+        var adapter: GlassesAdapter = MockGlassesAdapter()
+
         do {
             try Wearables.configure()
             // Wearables.shared is accessed only after successful SDK configuration.
             configuredModel = MetaWearablesConnectionModel(wearables: Wearables.shared)
+            // Prefer the real Meta adapter so Open Eyes / Start Vision can stream from the glasses.
+            // Frames stay on the phone. Nothing is recorded or uploaded.
+            adapter = MetaGlassesAdapter(wearables: Wearables.shared)
         } catch {
             // Keep all non-DAT app features usable when SDK configuration is unavailable.
             NSLog("[CollectiveVision] Meta DAT unavailable; using mock mode: %@", error.localizedDescription)
         }
+
         _wearables = State(initialValue: configuredModel)
+        _vision = State(initialValue: VisionViewModel(adapter: adapter))
     }
 
     var body: some Scene {
