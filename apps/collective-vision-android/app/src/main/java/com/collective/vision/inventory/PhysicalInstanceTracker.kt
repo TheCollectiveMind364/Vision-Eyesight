@@ -11,6 +11,11 @@ data class NormalizedObjectBounds(
     val width: Float,
     val height: Float,
 ) {
+    val isValid: Boolean
+        get() = x.isFinite() && y.isFinite() && width.isFinite() && height.isFinite() &&
+            x >= 0f && y >= 0f && width > 0f && height > 0f &&
+            x + width <= 1f && y + height <= 1f
+
     fun intersectionOverUnion(other: NormalizedObjectBounds): Float {
         val left = max(x, other.x)
         val top = max(y, other.y)
@@ -27,7 +32,11 @@ data class ProductObjectObservation(
     val productKey: String,
     val bounds: NormalizedObjectBounds,
     val confidence: Float,
-)
+) {
+    val isValid: Boolean
+        get() = productKey.isNotBlank() && bounds.isValid &&
+            confidence.isFinite() && confidence in 0f..1f
+}
 
 data class PhysicalInstanceEvent(
     val instanceId: String,
@@ -78,6 +87,7 @@ class PhysicalInstanceTracker(
 
     /** Emits a single COUNTED event for each confirmed new instance. */
     fun observe(observations: List<ProductObjectObservation>): List<PhysicalInstanceEvent> {
+        val validObservations = observations.filter { it.isValid }
         frameNumber += 1
         recentlyLost.forEach { it.framesSinceLost += 1 }
         recentlyLost.removeAll { it.framesSinceLost > reacquisitionReviewFrames }
@@ -86,9 +96,9 @@ class PhysicalInstanceTracker(
         val matchedTracks = mutableSetOf<Int>()
         val matchedObservations = mutableSetOf<Int>()
         val candidates = tracks.indices.flatMap { trackIndex ->
-            observations.indices.mapNotNull { observationIndex ->
+            validObservations.indices.mapNotNull { observationIndex ->
                 val track = tracks[trackIndex]
-                val observation = observations[observationIndex]
+                val observation = validObservations[observationIndex]
                 if (track.productKey != observation.productKey) null
                 else {
                     val overlap = track.bounds.intersectionOverUnion(observation.bounds)
@@ -104,7 +114,7 @@ class PhysicalInstanceTracker(
                 continue
             }
             val track = tracks[trackIndex]
-            val observation = observations[observationIndex]
+            val observation = validObservations[observationIndex]
             track.bounds = observation.bounds
             track.missedFrames = 0
             track.consecutiveHits += 1
@@ -119,8 +129,8 @@ class PhysicalInstanceTracker(
             tracks[it].consecutiveHits = 0
         }
 
-        observations.indices.filterNot { it in matchedObservations }.forEach { index ->
-            val observation = observations[index]
+        validObservations.indices.filterNot { it in matchedObservations }.forEach { index ->
+            val observation = validObservations[index]
             val lost = recentlyLost.firstOrNull {
                 it.productKey == observation.productKey &&
                     it.bounds.intersectionOverUnion(observation.bounds) >= minimumIou

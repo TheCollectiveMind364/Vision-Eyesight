@@ -51,6 +51,23 @@ struct PhysicalInstanceTrackerTests {
         #expect(tracker.observe([observation("sku-a", 0.1)]).isEmpty)
     }
 
+    @Test func invalidGeometryAndConfidenceAreRejected() {
+        var tracker = PhysicalInstanceTracker()
+        let invalid = [
+            ProductObjectObservation(productKey: "sku-a", bounds: box(-0.1, 0.2), confidence: 0.9),
+            ProductObjectObservation(productKey: "sku-a", bounds: box(0.1, 0.2, 0, 0.2), confidence: 0.9),
+            ProductObjectObservation(productKey: "sku-a", bounds: box(0.9, 0.2, 0.2, 0.2), confidence: 0.9),
+            ProductObjectObservation(productKey: "sku-a", bounds: box(0.1, 0.2), confidence: .nan),
+            ProductObjectObservation(productKey: "sku-a", bounds: box(0.1, 0.2), confidence: 1.1),
+            ProductObjectObservation(productKey: "  ", bounds: box(0.1, 0.2), confidence: 0.9),
+        ]
+        for item in invalid {
+            #expect(tracker.observe([item]).isEmpty)
+            #expect(tracker.observe([item]).isEmpty)
+        }
+        #expect(tracker.frameNumber == invalid.count * 2)
+    }
+
     @Test func lowConfidenceObjectDoesNotConfirmCount() {
         var tracker = PhysicalInstanceTracker()
         let low = ProductObjectObservation(productKey: "sku-a", bounds: box(0.1, 0.2), confidence: 0.3)
