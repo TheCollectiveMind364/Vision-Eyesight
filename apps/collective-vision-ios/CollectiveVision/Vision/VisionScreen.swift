@@ -7,6 +7,7 @@ struct VisionScreen: View {
     @Bindable var model: VisionViewModel
     let wearables: MetaWearablesConnectionModel?
     @State private var showsFullScreen = false
+    @AppStorage(GlassesStreamQuality.storageKey) private var streamQuality: GlassesStreamQuality = .medium
 
     var body: some View {
         NavigationStack {
@@ -79,6 +80,9 @@ struct VisionScreen: View {
                                 .frame(maxWidth: .infinity, minHeight: 42)
                         }.buttonStyle(.borderedProminent).disabled(wearables.isRegistering)
                     }
+                    if wearables.isRegistered && model.usesRealGlasses {
+                        qualityPicker
+                    }
                     if let error = wearables.errorMessage {
                         HStack(alignment: .top) {
                             Text(error).font(.footnote).foregroundStyle(.orange)
@@ -130,6 +134,21 @@ struct VisionScreen: View {
                 wearables.refreshDeviceDetails()
                 try? await Task.sleep(for: .seconds(2))
             }
+        }
+    }
+
+    /// Video quality for the real glasses. Only changeable while the camera is off.
+    private var qualityPicker: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Picker("Video quality", selection: $streamQuality) {
+                ForEach(GlassesStreamQuality.allCases) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .disabled(model.isCameraLive || model.activity != .idle)
+            Text(model.isCameraLive
+                 ? "Pause Vision to change video quality."
+                 : "Video quality. Medium is the most reliable over Bluetooth; High may need Wi-Fi.")
+                .font(.caption2).foregroundStyle(.secondary)
         }
     }
 
@@ -195,6 +214,7 @@ struct VisionScreen: View {
                 VStack {
                     HStack {
                         LiveBadge()
+                        if let stats = model.videoStatsText { StatsBadge(text: stats) }
                         Spacer()
                         Button { showsFullScreen = true } label: {
                             Image(systemName: "arrow.up.left.and.arrow.down.right")
@@ -261,6 +281,19 @@ private struct StatusRow: View {
             Text(value).font(.callout).multilineTextAlignment(.trailing)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Shows the resolution and frame rate actually arriving from the glasses.
+private struct StatsBadge: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.caption2.monospacedDigit().weight(.semibold))
+            .padding(.horizontal, 6).padding(.vertical, 3)
+            .background(.black.opacity(0.55), in: Capsule())
+            .foregroundStyle(.white)
+            .accessibilityLabel("Video \(text)")
     }
 }
 
@@ -347,6 +380,7 @@ private struct FullScreenVideoView: View {
             VStack {
                 HStack {
                     LiveBadge()
+                    if let stats = model.videoStatsText { StatsBadge(text: stats) }
                     Spacer()
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
