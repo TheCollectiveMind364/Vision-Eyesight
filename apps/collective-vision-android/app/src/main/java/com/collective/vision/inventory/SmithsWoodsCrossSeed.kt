@@ -1,0 +1,83 @@
+// Temporary pilot seed — Smith’s Woods Cross public weekly ad items
+// Remove after official Square/POS connection is live.
+package com.collective.vision.inventory
+
+object SmithsWoodsCrossSeed {
+    fun sampleProducts(): List<InventoryProduct> = listOf(
+        // Sodas
+        InventoryProduct(
+            id = "smiths-coke-12pk",
+            name = "Coca-Cola 12-pack 12 fl oz cans",
+            sku = "SMITHS-COKE-12PK",
+            location = "Woods Cross – Aisle",
+            description = "Temporary public weekly-ad sample. Confirm on-site. Mix & match.",
+            onHand = 0,
+            lowStockThreshold = 6
+        ),
+        InventoryProduct(
+            id = "smiths-pepsi-12pk",
+            name = "Pepsi 12-pack 12 fl oz cans",
+            sku = "SMITHS-PEPSI-12PK",
+            location = "Woods Cross – Aisle",
+            description = "Temporary public weekly-ad sample. Confirm on-site. Mix & match.",
+            onHand = 0,
+            lowStockThreshold = 6
+        ),
+        InventoryProduct(
+            id = "smiths-7up-12pk",
+            name = "7UP 12-pack 12 fl oz cans",
+            sku = "SMITHS-7UP-12PK",
+            location = "Woods Cross – Aisle",
+            description = "Temporary public weekly-ad sample. Confirm on-site. Mix & match.",
+            onHand = 0,
+            lowStockThreshold = 6
+        ),
+        InventoryProduct(
+            id = "smiths-soda-6pk-bottle",
+            name = "Coca-Cola / Pepsi / 7UP 6-pack 16.9 fl oz bottles",
+            sku = "SMITHS-SODA-6PK-BTL",
+            location = "Woods Cross – Aisle",
+            description = "Temporary public weekly-ad sample. $3.99 ea with digital coupon. Confirm on-site.",
+            onHand = 0,
+            lowStockThreshold = 4
+        ),
+        // Chips
+        InventoryProduct(
+            id = "smiths-lays-chips",
+            name = "Lay's Potato Chips 5–8 oz",
+            sku = "SMITHS-LAYS-5-8OZ",
+            location = "Woods Cross – Aisle",
+            description = "Temporary public weekly-ad sample. Mix & match with Cheetos/SunChips. Confirm on-site.",
+            onHand = 0,
+            lowStockThreshold = 8
+        ),
+        InventoryProduct(
+            id = "smiths-frito-multipack",
+            name = "Frito-Lay Multipack 18 ct",
+            sku = "SMITHS-FRITO-18CT",
+            location = "Woods Cross – Aisle",
+            description = "Temporary public weekly-ad sample. $8.99 ea with digital coupon. Confirm on-site.",
+            onHand = 0,
+            lowStockThreshold = 4
+        ),
+        // Ice Cream
+        InventoryProduct(
+            id = "smiths-haagen-dazs",
+            name = "Häagen-Dazs Ice Cream 12.62–14 fl oz or bars 3 ct",
+            sku = "SMITHS-HAAGEN-DAZS",
+            location = "Woods Cross – Freezer",
+            description = "Temporary public weekly-ad sample. $2.99 ea with digital coupon. Confirm on-site.",
+            onHand = 0,
+            lowStockThreshold = 4
+        ),
+        InventoryProduct(
+            id = "smiths-kroger-icecream",
+            name = "Kroger Ice Cream 48 fl oz",
+            sku = "SMITHS-KROGER-IC-48",
+            location = "Woods Cross – Freezer",
+            description = "Temporary public weekly-ad sample. 2/$5.00 with card. Confirm on-site.",
+            onHand = 0,
+            lowStockThreshold = 4
+        )
+    )
+}
