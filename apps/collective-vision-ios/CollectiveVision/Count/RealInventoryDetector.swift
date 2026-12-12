@@ -58,12 +58,15 @@ final class RealInventoryDetector: ItemDetector {
 
         guard let match = best, match.confidence >= matchThreshold else { return nil }
 
+        // Label recognition identifies the product for human review.
+        // It does not count units. Quantity remains unknown (nil) until a separate
+        // visual counting step exists. Do not treat identification as a verified count of 1.
         return Detection(
             key: match.product.id.uuidString,
             name: match.product.name,
             category: match.product.location,
-            lowCount: 1,
-            highCount: 1,
+            lowCount: nil,
+            highCount: nil,
             confidence: match.confidence,
             evidence: .labelRecognized
         )
@@ -83,12 +86,14 @@ final class RealInventoryDetector: ItemDetector {
             let code = payload.trimmingCharacters(in: .whitespacesAndNewlines)
 
             if let product = products.first(where: { $0.barcode == code || $0.sku == code }) {
+                // Barcode match identifies the product for human review.
+                // It does not count units. Quantity remains unknown.
                 return Detection(
                     key: product.id.uuidString,
                     name: product.name,
                     category: product.location,
-                    lowCount: 1,
-                    highCount: 1,
+                    lowCount: nil,
+                    highCount: nil,
                     confidence: 0.98,
                     evidence: .labelRecognized
                 )

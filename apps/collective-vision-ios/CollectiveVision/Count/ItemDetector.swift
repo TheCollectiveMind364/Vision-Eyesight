@@ -77,6 +77,10 @@ final class MockItemDetector: ItemDetector {
                 d("closet-bins", "Closed bins", "Unknown product", nil, nil, 0.30, .notObservable),
                 d("gloves", "Gloves, box", "Supplies", 5, 5, 0.86, .visuallyCounted),
             ]
+        case .aisle, .dairy, .wholeStore:
+            // Newer location kinds have no scripted mock observations.
+            // Production path uses RealInventoryDetector; mock returns nothing for these.
+            return []
         }
     }
 
