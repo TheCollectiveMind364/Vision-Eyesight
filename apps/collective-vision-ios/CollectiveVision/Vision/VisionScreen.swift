@@ -79,9 +79,6 @@ struct VisionScreen: View {
                                 .frame(maxWidth: .infinity, minHeight: 42)
                         }.buttonStyle(.borderedProminent).disabled(wearables.isRegistering)
                     }
-                    if wearables.isRegistered {
-                        sourcePicker
-                    }
                     if let error = wearables.errorMessage {
                         HStack(alignment: .top) {
                             Text(error).font(.footnote).foregroundStyle(.orange)
@@ -89,9 +86,7 @@ struct VisionScreen: View {
                             Button("Dismiss") { wearables.dismissError() }.font(.caption)
                         }
                     }
-                    Text(model.usesRealGlasses
-                         ? "Open Eyes, then Start Vision, streams the glasses camera to this phone. Nothing is recorded or uploaded."
-                         : "Using simulated glasses. Switch to Meta glasses to see through your real pair.")
+                    Text("Open Eyes, then Start Vision, streams the glasses camera to this phone. Nothing is recorded or uploaded.")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 .padding().frame(maxWidth: .infinity, alignment: .leading)
@@ -99,7 +94,7 @@ struct VisionScreen: View {
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Meta Wearables unavailable", systemImage: "eyeglasses").font(.headline)
-                    Text("Meta DAT could not initialize in this environment. The rest of Collective Vision remains available in mock mode.")
+                    Text("Meta DAT could not initialize in this environment. The rest of Collective Vision remains available.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding().frame(maxWidth: .infinity, alignment: .leading)
@@ -134,28 +129,6 @@ struct VisionScreen: View {
             while !Task.isCancelled {
                 wearables.refreshDeviceDetails()
                 try? await Task.sleep(for: .seconds(2))
-            }
-        }
-    }
-
-    /// Choose the real glasses or the simulator. Only changeable while disconnected.
-    private var sourcePicker: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Picker("Camera source", selection: Binding(
-                get: { model.usesRealGlasses },
-                set: { real in
-                    model.switchAdapter(to: real
-                        ? MetaGlassesAdapter(wearables: Wearables.shared)
-                        : MockGlassesAdapter())
-                }
-            )) {
-                Text("Simulated").tag(false)
-                Text("Meta glasses").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .disabled(!model.canSwitchAdapter)
-            if !model.canSwitchAdapter {
-                Text("Close Eyes to switch camera source.").font(.caption2).foregroundStyle(.secondary)
             }
         }
     }

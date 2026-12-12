@@ -9,17 +9,19 @@ struct CollectiveVisionApp: App {
     @State private var wearables: MetaWearablesConnectionModel?
 
     init() {
-        let visionModel = VisionViewModel(adapter: MockGlassesAdapter())
-        _vision = State(initialValue: visionModel)
-
+        var adapter: GlassesAdapter = MockGlassesAdapter()
         var configuredModel: MetaWearablesConnectionModel?
         do {
             try Wearables.configure()
             configuredModel = MetaWearablesConnectionModel(wearables: Wearables.shared)
+            adapter = MetaGlassesAdapter(wearables: Wearables.shared)
         } catch {
-            NSLog("[CollectiveVision] Meta DAT unavailable; using mock mode: %@", error.localizedDescription)
+            NSLog("[CollectiveVision] Meta DAT unavailable; using fallback adapter: %@", error.localizedDescription)
         }
         _wearables = State(initialValue: configuredModel)
+
+        let visionModel = VisionViewModel(adapter: adapter)
+        _vision = State(initialValue: visionModel)
 
         // Real detector samples live frames and matches against local inventory.
         // Falls back to mock only if vision is not yet ready; production path is real.
