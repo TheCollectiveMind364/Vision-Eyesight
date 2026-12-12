@@ -60,12 +60,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.meta.wearable.dat.camera.Camera
 import com.meta.wearable.dat.camera.addCamera
 import com.meta.wearable.dat.camera.types.StreamConfiguration
 import com.meta.wearable.dat.camera.types.StreamState
 import com.meta.wearable.dat.camera.types.VideoQuality
 import com.meta.wearable.dat.core.Wearables
 import com.meta.wearable.dat.core.selectors.AutoDeviceSelector
+import com.meta.wearable.dat.core.types.RegistrationState
 import com.meta.wearable.dat.core.session.DeviceSession
 import com.meta.wearable.dat.core.session.DeviceSessionState
 import com.collective.vision.camera.I420FrameConverter
@@ -91,6 +93,7 @@ class MainActivity : ComponentActivity() {
     private var pendingCameraPermissionToken: Long? = null
     private var wearablePermissionPromptOutstanding = false
     private var cameraStreamState: StreamState? = null
+    private var camera: Camera? = null
     private var cameraLabel by mutableStateOf("Camera inactive — no preview running")
     private var statusMessage by mutableStateOf("Grant Bluetooth access to initialize the Meta Wearables connection.")
     private var previewImage by mutableStateOf<ImageBitmap?>(null)
@@ -133,6 +136,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
+            initializeWearables()
+        } else {
+            androidPermissionLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT))
+        }
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
@@ -192,45 +200,205 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun pauseVision() {
+        cameraStartGuard.cancel()
+        pendingCameraPermissionToken = null
+        cameraStartInProgress = false
         frameJob?.cancel()
         frameJob = null
-        // Stop stream via session if available
-        session?.let { s ->
-            // Placeholder for actual DAT stream stop; real SDK call would go here
-        }
+        streamStateJob?.cancel()
+        streamStateJob = null
+        camera?.stop()
+        camera = null
+        cameraStreamState = null
         clearLivePreview()
+        statusMessage = if (session != null) {
+            "Camera paused. Glasses remain connected."
+        } else {
+            "Camera inactive — no glasses session is connected."
+        }
     }
 
     private fun closeEyes() {
         pauseVision()
-        session?.let { s ->
-            // Ordered teardown: stop preview, end session
-            closeAfterSessionStops = true
-        }
+        sessionStateJob?.cancel()
+        sessionStateJob = null
+        sessionErrorJob?.cancel()
+        sessionErrorJob = null
+        session?.stop()
         session = null
         sessionUiState = VisionSessionUiState.Disconnected
-        clearLivePreview()
+        statusMessage = "Glasses session closed. The preview has been stopped and cleared."
     }
 
     private fun openEyes() {
-        // Initiate authorized connection flow
-        statusMessage = "Opening eyes — connecting to glasses..."
-        // Real implementation would call Wearables registration / session start
+        if (!sdkReady) {
+            statusMessage = "Wearables SDK is not ready. Grant Bluetooth access and try again."
+            return
+        }
+        if (!registered) {
+            statusMessage = "Opening Meta AI registration. Complete the registration flow to connect your glasses."
+            Wearables.startRegistration(this)
+            return
+        }
+        if (session != null) {
+            statusMessage = "Glasses are already connected. Start Vision to open the camera."
+            return
+        }
+        statusMessage = "Connecting to Meta glasses..."
+        Wearables.createSession(AutoDeviceSelector())
+            .onSuccess { createdSession ->
+                session = createdSession
+                sessionStateJob = lifecycleScope.launch {
+                    createdSession.state.collect { state ->
+                        sessionUiState = state.toVisionSessionUiState()
+                        if (state == DeviceSessionState.STARTED) {
+                            statusMessage = "Glasses connected. Start Vision to open the camera."
+                        } else if (state == DeviceSessionState.STOPPED) {
+                            if (session === createdSession) session = null
+                            statusMessage = "Glasses session disconnected."
+                        }
+                    }
+                }
+                sessionErrorJob = lifecycleScope.launch {
+                    createdSession.errors.collect { error ->
+                        statusMessage = "Glasses session error: ${error.description}"
+                    }
+                }
+                createdSession.start()
+            }
+            .onFailure { error, _ ->
+                sessionUiState = VisionSessionUiState.Failed
+                statusMessage = "Could not connect to glasses: ${error.description}"
+            }
     }
 
     private fun startVision() {
         val token = cameraStartGuard.tryAcquire() ?: return
         cameraStartInProgress = true
-        // Permission and stream start path (existing launcher handles permission)
-        startCameraStream(token)
+        if (!sdkReady) {
+            statusMessage = "Wearables SDK is not ready."
+            finishCameraStart(token)
+            return
+        }
+        if (!registered) {
+            statusMessage = "Register Collective Vision with Meta AI first using Open Eyes."
+            finishCameraStart(token)
+            return
+        }
+        if (session?.state?.value != DeviceSessionState.STARTED) {
+            statusMessage = "Open Eyes and connect to glasses before starting Vision."
+            finishCameraStart(token)
+            return
+        }
+        if (camera != null) {
+            statusMessage = "Camera stream is already running."
+            finishCameraStart(token)
+            return
+        }
+        lifecycleScope.launch {
+            Wearables.checkPermissionStatus(Permission.CAMERA)
+                .onSuccess { permission ->
+                    if (!cameraStartGuard.isCurrent(token)) return@onSuccess
+                    if (permission == PermissionStatus.Granted) {
+                        startCameraStream(token)
+                    } else {
+                        pendingCameraPermissionToken = token
+                        wearablePermissionPromptOutstanding = true
+                        wearablePermissionLauncher.launch(Permission.CAMERA)
+                    }
+                }
+                .onFailure { error, _ ->
+                    statusMessage = "Could not check glasses camera permission: ${error.description}"
+                    finishCameraStart(token)
+                }
+        }
     }
 
     private fun startCameraStream(token: Long) {
-        // Real DAT stream start would be here; frames collected into previewImage
-        previewActive = true
-        cameraLabel = "Camera live — preview running"
-        statusMessage = "Live preview active."
-        finishCameraStart(token)
+        if (!cameraStartGuard.isCurrent(token)) return
+        val activeSession = session
+        if (activeSession == null || activeSession.state.value != DeviceSessionState.STARTED) {
+            statusMessage = "Glasses session is not ready. Open Eyes first."
+            finishCameraStart(token)
+            return
+        }
+        attachCameraAndStream(activeSession, token)
+    }
+
+    private fun attachCameraAndStream(activeSession: DeviceSession, token: Long) {
+        if (!cameraStartGuard.isCurrent(token) || camera != null) return
+        activeSession.addCamera(
+            StreamConfiguration(videoQuality = VideoQuality.LOW, frameRate = 15),
+        ).onSuccess { addedCamera ->
+            // A user may pause/close while DAT is still attaching the camera.
+            // Never allow a late callback to resurrect a cancelled preview.
+            if (!cameraStartGuard.isCurrent(token) || session !== activeSession) {
+                addedCamera.stop()
+                return@onSuccess
+            }
+            camera = addedCamera
+            cameraStreamState = addedCamera.stream.state.value
+            streamStateJob = lifecycleScope.launch {
+                addedCamera.stream.state.collect { state ->
+                    cameraStreamState = state
+                    if (state == StreamState.PAUSED) {
+                        clearLivePreview()
+                        cameraLabel = "Camera paused by glasses"
+                        statusMessage = "The glasses paused video. The connection remains active; waiting for the camera to resume."
+                    }
+                    if (state == StreamState.STREAMING && !previewActive) {
+                        cameraLabel = "Stream connected — waiting for first frame"
+                        statusMessage = "Glasses stream connected. Waiting for camera frames."
+                    }
+                    if (state == StreamState.STOPPED || state == StreamState.CLOSED) {
+                        camera = null
+                        clearLivePreview()
+                        cameraLabel = "Camera inactive — stream stopped"
+                        statusMessage = "The glasses camera stream stopped. Start Vision to try again."
+                        finishCameraStart(token)
+                    }
+                }
+            }
+            frameJob = lifecycleScope.launch(Dispatchers.Default) {
+                addedCamera.stream.videoStream.collect { frame ->
+                    if (frame.isCompressed) return@collect
+                    val pixels = frameConverter.toArgb(frame.width, frame.height, frame.buffer)
+                    if (pixels == null) {
+                        withContext(Dispatchers.Main) {
+                            cameraLabel = "Stream active — frame format unsupported"
+                            statusMessage = "The camera stream is active, but this frame layout could not be decoded."
+                            finishCameraStart(token)
+                        }
+                        return@collect
+                    }
+                    val bitmap = Bitmap.createBitmap(
+                        pixels, 0, frame.width, frame.width, frame.height, Bitmap.Config.ARGB_8888
+                    )
+                    withContext(Dispatchers.Main) {
+                        if (isFinishing || isDestroyed) {
+                            bitmap.recycle()
+                        } else {
+                            previewBuffer?.recycle()
+                            previewBuffer = bitmap
+                            previewImage = bitmap.asImageBitmap()
+                            previewActive = true
+                            cameraLabel = "Camera live — receiving real frames"
+                            statusMessage = "Live Meta glasses video is flowing. Frames stay on this device."
+                            finishCameraStart(token)
+                        }
+                    }
+                }
+            }
+            addedCamera.stream.start().onFailure { error, _ ->
+                statusMessage = "Could not start glasses camera stream: ${error.description}"
+                finishCameraStart(token)
+                addedCamera.stop()
+                camera = null
+            }
+        }.onFailure { error, _ ->
+            statusMessage = "Could not attach glasses camera: ${error.description}"
+            finishCameraStart(token)
+        }
     }
 
     private fun finishCameraStart(token: Long) {
@@ -239,11 +407,41 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun initializeWearables() {
-        sdkReady = true
-        statusMessage = "Wearables SDK ready."
+        if (sdkReady) return
+        Wearables.initialize(applicationContext)
+            .onSuccess {
+                sdkReady = true
+                statusMessage = "Wearables SDK ready. Register with Meta AI to connect glasses."
+                lifecycleScope.launch {
+                    Wearables.registrationState.collect { state ->
+                        registered = state == RegistrationState.REGISTERED
+                        if (registered) statusMessage = "Collective Vision is registered with Meta AI."
+                    }
+                }
+                lifecycleScope.launch {
+                    Wearables.devices.collect { devices ->
+                        deviceCount = devices.size
+                    }
+                }
+            }
+            .onFailure { error, _ ->
+                sdkReady = false
+                statusMessage = "Wearables SDK initialization failed: ${error.description}"
+            }
     }
 
     override fun onDestroy() {
+        cameraStartGuard.cancel()
+        pendingCameraPermissionToken = null
+        cameraStartInProgress = false
+        frameJob?.cancel()
+        streamStateJob?.cancel()
+        sessionStateJob?.cancel()
+        sessionErrorJob?.cancel()
+        camera?.stop()
+        camera = null
+        session?.stop()
+        session = null
         clearLivePreview()
         super.onDestroy()
     }
