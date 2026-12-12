@@ -87,6 +87,7 @@ class PhysicalInstanceTracker(
 
     /** Emits a single COUNTED event for each confirmed new instance. */
     fun observe(observations: List<ProductObjectObservation>): List<PhysicalInstanceEvent> {
+        val validObservations = observations.filter { it.isValid }
         frameNumber += 1
         recentlyLost.forEach { it.framesSinceLost += 1 }
         recentlyLost.removeAll { it.framesSinceLost > reacquisitionReviewFrames }
