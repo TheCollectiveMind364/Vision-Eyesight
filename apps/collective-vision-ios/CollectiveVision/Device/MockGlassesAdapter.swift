@@ -5,6 +5,12 @@ import UIKit
 
 @MainActor
 final class MockGlassesAdapter: GlassesAdapter {
+    /// The mock only advertises the camera stream it actually simulates.
+    /// It must not imply that audio, display, or physical capture are available.
+    let capabilities = GlassesCapabilitySnapshot(
+        availability: [.cameraStream: .available]
+    )
+
     var onFrame: (@MainActor (UIImage) -> Void)?
 
     /// Set before an action to make the next call fail, for testing error states.

@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - "scripts/prepare_collective_vision_app_icons.py"
       - "apps/collective-vision-android/app/**"
       - "apps/collective-vision-android/*.md"
       - "apps/collective-vision-android/**/*.md"
@@ -57,9 +58,46 @@ jobs:
       - name: Install Android API 36 platform and build tools
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "system-images;android-36;google_apis;x86_64"
 
-      - name: Run unit tests and assemble debug APK with the committed wrapper
+      - name: Set up Python for icon generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare official Android and iOS app icons
+        run: |
+          python3 -m pip install Pillow
+          python3 scripts/prepare_collective_vision_app_icons.py
+
+      - name: Run unit tests and assemble debug APK
+        id: configure-signing
         working-directory: apps/collective-vision-android
-        run: ./gradlew testDebugUnitTest assembleDebug
+        env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
+          ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
+          ANDROID_DEBUG_KEY_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_ANON_KEY:-}" ]]; then
+            echo "::error::Required GitHub Actions secret SUPABASE_ANON_KEY is missing or empty."
+            exit 1
+          fi
+          if [[ -n "${ANDROID_DEBUG_KEYSTORE_BASE64:-}" && -n "${ANDROID_DEBUG_KEYSTORE_PASSWORD:-}" && -n "${ANDROID_DEBUG_KEY_ALIAS:-}" && -n "${ANDROID_DEBUG_KEY_PASSWORD:-}" ]]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/collective-vision-debug.jks"
+            printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            chmod 600 "$KEYSTORE_PATH"
+            export ANDROID_DEBUG_KEYSTORE_PATH="$KEYSTORE_PATH"
+            echo "Stable CI debug signing configured."
+            echo "stable=true" >> "$GITHUB_OUTPUT"
+            echo "APK signing: stable CI debug identity" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Stable Android debug signing secrets are not configured. This APK cannot be relied on for in-place updates."
+            echo "stable=false" >> "$GITHUB_OUTPUT"
+            echo "APK signing: ephemeral runner debug key; clean install only; in-place update compatibility is not guaranteed." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          ./gradlew testDebugUnitTest assembleDebug
 
       - name: Enable KVM
         run: |
@@ -69,6 +107,8 @@ jobs:
 
       - name: Run Meta DAT MockDevice integration test on an Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         with:
           api-level: 36
           target: google_apis
@@ -82,7 +122,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: collective-vision-debug-apk
+          name: ${{ steps.configure-signing.outputs.stable == 'true' && 'collective-vision-debug-apk' || 'collective-vision-debug-apk-clean-install-only' }}
           path: apps/collective-vision-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7

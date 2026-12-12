@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		DADA00000000000000000001 /* MWDATCore in Frameworks */ = {isa = PBXBuildFile; productRef = DADA00000000000000000004 /* MWDATCore */; };
+		DADA00000000000000000002 /* MWDATCamera in Frameworks */ = {isa = PBXBuildFile; productRef = DADA00000000000000000005 /* MWDATCamera */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		C0A000000000000000000301 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -39,6 +44,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DADA00000000000000000001 /* MWDATCore in Frameworks */,
+				DADA00000000000000000002 /* MWDATCamera in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -84,6 +91,10 @@
 			buildRules = (
 			);
 			dependencies = (
+			);
+			packageProductDependencies = (
+				DADA00000000000000000004 /* MWDATCore */,
+				DADA00000000000000000005 /* MWDATCamera */,
 			);
 			fileSystemSynchronizedGroups = (
 				C0A000000000000000000021 /* CollectiveVision */,
@@ -146,6 +157,9 @@
 			productRefGroup = C0A000000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
+			packageReferences = (
+				DADA00000000000000000003 /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */,
+			);
 			targets = (
 				C0A000000000000000000101 /* CollectiveVision */,
 				C0A000000000000000000102 /* CollectiveVisionTests */,
@@ -243,7 +257,9 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = CollectiveVision.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CollectiveVision-Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Collective Vision";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -255,6 +271,7 @@
 				);
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.collectivemind.vision;
+				SUPABASE_URL = "https://jrdsvofrfvivlimaruru.supabase.co";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
@@ -269,7 +286,9 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = CollectiveVision.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CollectiveVision-Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Collective Vision";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -281,6 +300,7 @@
 				);
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.collectivemind.vision;
+				SUPABASE_URL = "https://jrdsvofrfvivlimaruru.supabase.co";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
@@ -353,6 +373,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		DADA00000000000000000003 /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/meta/meta-wearables-dat-ios";
+			requirement = {
+				kind = exactVersion;
+				version = 1.1.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		DADA00000000000000000004 /* MWDATCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DADA00000000000000000003 /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
+			productName = MWDATCore;
+		};
+		DADA00000000000000000005 /* MWDATCamera */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DADA00000000000000000003 /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
+			productName = MWDATCamera;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = C0A000000000000000000001 /* Project object */;
 }

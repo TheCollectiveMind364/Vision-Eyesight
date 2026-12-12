@@ -1,0 +1,37 @@
+name: Inventory service database tests
+
+on:
+  pull_request:
+    paths:
+      - "inventory_service/**"
+      - ".github/workflows/inventory-service.yml"
+  push:
+    branches: [main]
+    paths:
+      - "inventory_service/**"
+      - ".github/workflows/inventory-service.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tenant-core:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-throwaway
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install psql client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Migrate and run isolation tests
+        env:
+          DATABASE_URL: postgresql://postgres:ci-only-throwaway@localhost:5432/postgres
+        run: inventory_service/tests/run_tests.sh

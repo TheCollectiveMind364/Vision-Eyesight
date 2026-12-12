@@ -2,6 +2,12 @@
 
 **Status:** The Android app and Meta Wearables Device Access Toolkit (DAT) 1.1.0 integration are implemented on `feature/collective-vision-android-foundation`. The committed Gradle 8.13 wrapper is used by CI. Workflow run #60 passed on exact PR head `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff297` and uploaded the matching debug APK. The owner reports that this APK downloaded, installed, and is working on the Android phone. This is the current known-good phone-install baseline. MockDevice and physical-glasses validation remain outstanding.
 
+**Current main verification (December 7, 2026):** The unified Android DAT implementation is present on `main`. GitHub Actions run [#47882716609](https://github.com/TheCollectiveMind364/Vision-Eyesight/actions/runs/47882716609) passed unit tests, debug APK assembly, the API 36 Meta DAT MockDevice instrumentation test, and APK artifact upload. The older PR #13 branch was closed as superseded; its stale app foundation was not merged over current code. Physical-glasses testing remains outstanding.
+
+## Meta glasses model coverage
+
+The app is being prepared for the full current Meta DAT portfolio, not just Ray-Ban Meta Gen 2. Device support and each capability (camera, photo, speech/audio, display, inputs, and motion) must be discovered from the active DAT device/session. See the [supported-model matrix](../../docs/collective_vision_meta_wearables_support_matrix.md), [adapter contract](../../docs/collective_vision_meta_wearables_cross_platform_contract.md), and [real-device readiness plan](../../docs/collective_vision_meta_wearables_real_device_readiness.md). Current Android DAT camera/session integration is present; Mock Device Kit and physical model-family validation remain separate acceptance gates.
+
 ## First milestone
 
 Connect compatible Ray-Ban Meta glasses through Meta's supported DAT flow and show an explicitly started live camera preview on the Android phone.

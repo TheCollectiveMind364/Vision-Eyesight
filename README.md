@@ -1,5 +1,7 @@
 # Collective Vision
 
+**Start here:** [FOUNDATION.md](FOUNDATION.md) is the draft foundation and playbook.
+
 **One unified, human-governed platform for the Collective ecosystem.**
 
 Collective Vision brings the Collective's mobile applications, smart-glasses experiences, inventory workflows, Hive node network, web presence, and future connected services under one product identity and coordinated architecture.
@@ -21,6 +23,10 @@ Collective Vision is one product with modular components—not one giant source 
 - **Website:** `website/` — responsive Collective Vision web presence and project entry point.
 - **Shared platform services:** `collective/` — AI bridges, shared protocols, and supporting capabilities.
 - **Research and specifications:** `docs/` and `AI_Intergation_Meta_Sight/` — architecture, product requirements, hardware research, and operating guidance.
+
+## Meta glasses support
+
+Collective Vision targets every Meta glasses family currently listed for the Wearables Device Access Toolkit on both native iOS and Android. See the [supported-model matrix](docs/collective_vision_meta_wearables_support_matrix.md), [cross-platform adapter contract](docs/collective_vision_meta_wearables_cross_platform_contract.md), and [real-device readiness plan](docs/collective_vision_meta_wearables_real_device_readiness.md). Model support is capability-negotiated at runtime; physical compatibility is not claimed until each model is tested.
 
 See [the Collective Vision unification plan](docs/collective_vision_unification.md) for the integration map, migration order, and verification gates.
 

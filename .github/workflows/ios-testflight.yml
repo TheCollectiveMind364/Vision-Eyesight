@@ -21,7 +21,8 @@ concurrency:
 jobs:
   archive-and-upload:
     if: ${{ inputs.confirm_upload == 'YES' }}
-    runs-on: macos-15
+    # Must match collective-vision-ios.yml: Meta DAT needs Xcode 26.4+ / Swift 6.3+.
+    runs-on: macos-26
     timeout-minutes: 45
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -31,6 +32,16 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Set up Python for icon generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare official Collective Vision app icons
+        run: |
+          python3 -m pip install Pillow
+          python3 scripts/prepare_collective_vision_app_icons.py
 
       - name: Validate release secrets
         shell: bash

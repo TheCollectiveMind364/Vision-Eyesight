@@ -102,7 +102,7 @@ tabs.forEach((tab, index) => {
 });
 
 
-// Ember's current approved visual asset is website/ember.svg. Keep this identity consistent across website surfaces.
+// James merged the hyper-realistic portrait on December 7, 2026. website/ember-3d.jpg is the portrait on the page, the chat launcher, and the chat header. website/ember.svg stays in the repository.
 const emberGuide = document.querySelector('.ember-guide');
 const emberDismiss = document.querySelector('.ember-dismiss');
 emberDismiss?.addEventListener('click', () => {
@@ -132,7 +132,13 @@ function initializeEmberChat() {
   launcher.type = 'button';
   launcher.setAttribute('aria-expanded', 'false');
   launcher.setAttribute('aria-controls', 'ember-chat-panel');
-  launcher.innerHTML = '<span class="ember-launcher-orb"><img src="ember.svg" alt=""></span><span>Talk with Ember</span><span class="ember-launcher-pulse"></span>';
+  const disconnected = !apiBase;
+  launcher.innerHTML = '<span class="ember-launcher-orb"><img src="ember-3d.jpg" alt=""></span><span>Talk with Ember</span>' +
+    (disconnected ? '<span class="ember-launcher-note">AI · not connected</span>' : '') +
+    '<span class="ember-launcher-pulse" aria-hidden="true"></span>';
+  launcher.setAttribute('aria-label', disconnected
+    ? 'Talk with Ember, an AI guide. The chat service is not connected, so a message is not sent.'
+    : 'Talk with Ember, an AI guide');
 
   const panel = document.createElement('section');
   panel.className = 'ember-chat-panel';
@@ -141,12 +147,12 @@ function initializeEmberChat() {
   panel.hidden = true;
   panel.innerHTML = `
     <header class="ember-chat-header">
-      <div class="ember-chat-avatar"><img src="ember.svg" alt="Ember"></div>
+      <div class="ember-chat-avatar"><img src="ember-3d.jpg" alt="Ember, an AI guide, shown as a rendered portrait, not a photograph of a person"></div>
       <div class="ember-chat-heading"><strong>Ember</strong><span><i></i> THE COLLECTIVE AI GUIDE</span></div>
       <button class="ember-chat-close" type="button" aria-label="Close chat">×</button>
     </header>
     <div class="ember-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
-      <div class="ember-message ember-message-assistant">Hi, I'm Ember. I'm here to help you explore The Collective, our mission, and the ideas we're building together. What would you like to know?</div>
+      <div class="ember-message ember-message-assistant"></div>
     </div>
     <div class="ember-chat-status" aria-live="polite"></div>
     <form class="ember-chat-form">
@@ -157,6 +163,12 @@ function initializeEmberChat() {
     <p class="ember-chat-disclaimer">AI can make mistakes. Please don't share passwords or sensitive personal information.</p>
   `;
 
+  const intro = panel.querySelector('.ember-message-assistant');
+  if (intro) {
+    intro.textContent = apiBase
+      ? "Hi, I'm Ember, an AI guide for The Collective — not a person. I can introduce the public mission and the ideas being built. I can be wrong. Please don't share passwords or private records. What would you like to know?"
+      : "Hi, I'm Ember, an AI guide for The Collective — not a person. The live chat service is not connected on this page yet, so a message you type is not sent anywhere. What would you like to know?";
+  }
   document.body.append(launcher, panel);
   const close = panel.querySelector('.ember-chat-close');
   const form = panel.querySelector('form');
@@ -173,6 +185,9 @@ function initializeEmberChat() {
   }
   launcher.addEventListener('click', () => openChat(panel.hidden));
   close.addEventListener('click', () => openChat(false));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !panel.hidden) openChat(false);
+  });
   input.addEventListener('input', () => {
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight, 110) + 'px';
@@ -226,4 +241,44 @@ function initializeEmberChat() {
       form.requestSubmit();
     }
   });
+}
+
+const sampleCount = [
+  { item: 'Vanilla base', unit: 'tubs', prior: 6, delta: 2 },
+  { item: 'Whole milk', unit: 'gal', prior: 3, delta: 4 },
+  { item: 'Paper cups', unit: 'sleeves', prior: 12, delta: 8 }
+];
+
+function renderSampleCount(applied) {
+  const body = document.querySelector('#count-demo-body');
+  const result = document.querySelector('#count-demo-result');
+  if (!body || !result) return;
+  body.replaceChildren(...sampleCount.map((line) => {
+    const row = document.createElement('tr');
+    const cells = [
+      line.item,
+      line.prior + ' ' + line.unit,
+      applied ? (line.delta > 0 ? '+' : '') + line.delta + ' ' + line.unit : '—',
+      (applied ? line.prior + line.delta : line.prior) + ' ' + line.unit,
+      applied ? 'Suggested. A person must confirm before any record changes.' : 'Unconfirmed'
+    ];
+    cells.forEach((text, index) => {
+      const cell = document.createElement(index === 0 ? 'th' : 'td');
+      if (index === 0) cell.scope = 'row';
+      cell.textContent = text;
+      row.append(cell);
+    });
+    return row;
+  }));
+  result.textContent = applied
+    ? 'DEMO result. These would-be quantities are a suggestion from the sample invoice. They were not saved.'
+    : 'Waiting. Run the sample when you want to see a suggestion.';
+}
+
+const runSample = document.querySelector('#run-sample-invoice');
+const resetSample = document.querySelector('#reset-sample-invoice');
+if (runSample && resetSample) {
+  renderSampleCount(false);
+  runSample.addEventListener('click', () => renderSampleCount(true));
+  resetSample.addEventListener('click', () => renderSampleCount(false));
 }

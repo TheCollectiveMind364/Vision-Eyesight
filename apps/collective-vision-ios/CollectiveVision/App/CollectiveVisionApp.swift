@@ -1,3 +1,4 @@
+import MWDATCore
 import SwiftUI
 
 @main
@@ -5,10 +6,40 @@ struct CollectiveVisionApp: App {
     @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
     @State private var count = CountSessionViewModel(detector: MockItemDetector())
     @State private var hive = HiveNodeViewModel()
+    @State private var wearables: MetaWearablesConnectionModel?
+
+    init() {
+        var configuredModel: MetaWearablesConnectionModel?
+        do {
+            try Wearables.configure()
+            // Wearables.shared is accessed only after successful SDK configuration.
+            configuredModel = MetaWearablesConnectionModel(wearables: Wearables.shared)
+        } catch {
+            // Keep all non-DAT app features usable when SDK configuration is unavailable.
+            NSLog("[CollectiveVision] Meta DAT unavailable; using mock mode: %@", error.localizedDescription)
+        }
+        _wearables = State(initialValue: configuredModel)
+    }
 
     var body: some Scene {
         WindowGroup {
-            RootTabs(vision: vision, count: count, hive: hive)
+            AccountAccessView { RootTabs(vision: vision, count: count, hive: hive, wearables: wearables) }
+                .onOpenURL { url in
+                    guard
+                        wearables != nil,
+                        let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                        components.queryItems?.contains(where: { $0.name == "metaWearablesAction" }) == true
+                    else {
+                        return
+                    }
+                    Task {
+                        do {
+                            _ = try await Wearables.shared.handleUrl(url)
+                        } catch {
+                            NSLog("[CollectiveVision] Meta DAT callback failed: %@", error.localizedDescription)
+                        }
+                    }
+                }
                 .tint(HivePalette.copper)
                 .preferredColorScheme(.dark)
         }
@@ -17,7 +48,7 @@ struct CollectiveVisionApp: App {
 
 /// App layout. Tabs follow the first experiment in docs/collective_food_operations_assistant.md:
 /// walk the shelves for a live count, keep the confirmed inventory, track deliveries and
-/// purchases, then review differences. Hive is the node admin screen from main.
+/// purchases, then review differences. Hive is the node admin screen.
 /// Tabs past the fifth appear under "More" on iPhone.
 struct RootTabs: View {
     enum AppTab: Hashable { case vision, hive, count, inventory, deliveries, purchases, review }
@@ -25,6 +56,7 @@ struct RootTabs: View {
     let vision: VisionViewModel
     let count: CountSessionViewModel
     let hive: HiveNodeViewModel
+    let wearables: MetaWearablesConnectionModel?
     @State private var selection: AppTab = .vision
 
     var body: some View {
@@ -54,7 +86,7 @@ struct RootTabs: View {
     private var tabs: some View {
         TabView(selection: $selection) {
             Tab("Vision", systemImage: "eyeglasses", value: AppTab.vision) {
-                VisionScreen(model: vision)
+                VisionScreen(model: vision, wearables: wearables)
             }
             Tab("Hive", systemImage: "network", value: AppTab.hive) {
                 HiveAdminScreen(model: hive)
@@ -102,6 +134,7 @@ struct RootTabs: View {
     RootTabs(
         vision: VisionViewModel(adapter: MockGlassesAdapter()),
         count: CountSessionViewModel(detector: MockItemDetector()),
-        hive: HiveNodeViewModel()
+        hive: HiveNodeViewModel(),
+        wearables: nil
     )
 }

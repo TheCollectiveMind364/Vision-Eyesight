@@ -30,10 +30,31 @@ final class VisionViewModel {
     /// Where teardown stopped if Close Eyes failed partway, so a retry resumes safely.
     private var cleanupFrom: VisionSessionState?
 
-    private let adapter: GlassesAdapter
+    private(set) var adapter: GlassesAdapter
 
     init(adapter: GlassesAdapter) {
         self.adapter = adapter
+        attach(adapter)
+    }
+
+    /// Switching glasses is only allowed while fully disconnected, so a live
+    /// camera can never be orphaned by a swap.
+    var usesRealGlasses: Bool { adapter is MetaGlassesAdapter }
+
+    var canSwitchAdapter: Bool { activity == .idle && state == .disconnected }
+
+    @discardableResult
+    func switchAdapter(to newAdapter: GlassesAdapter) -> Bool {
+        guard canSwitchAdapter else { return false }
+        adapter.onFrame = nil
+        adapter = newAdapter
+        attach(newAdapter)
+        notice = nil
+        latestFrame = nil
+        return true
+    }
+
+    private func attach(_ adapter: GlassesAdapter) {
         adapter.onFrame = { [weak self] frame in
             guard let self, self.state == .previewActive else { return }
             self.latestFrame = frame
@@ -190,6 +211,8 @@ final class VisionViewModel {
     }
 
     private func message(for error: Error, fallback: GlassesAdapterError) -> String {
-        (error as? GlassesAdapterError)?.userMessage ?? fallback.userMessage
+        let base = (error as? GlassesAdapterError)?.userMessage ?? fallback.userMessage
+        guard let detail = adapter.problemDetail, !detail.isEmpty else { return base }
+        return "\(base) \(detail)"
     }
 }

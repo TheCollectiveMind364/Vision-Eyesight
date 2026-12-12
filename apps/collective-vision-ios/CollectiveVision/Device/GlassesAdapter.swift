@@ -1,8 +1,9 @@
 // The boundary between the app and a pair of glasses.
 //
-// The real implementation will wrap Meta's Wearables Device Access Toolkit
+// The production implementation wraps Meta's Wearables Device Access Toolkit
 // (https://github.com/meta/meta-wearables-dat-ios), following Meta's official
-// CameraAccess sample. Until that SDK is added, MockGlassesAdapter stands in.
+// CameraAccess sample. MetaGlassesAdapter is the real implementation; the Vision
+// screen lets the wearer choose it or MockGlassesAdapter while disconnected.
 // The UI only talks to this protocol, so swapping adapters changes no screens.
 
 import UIKit
@@ -24,6 +25,9 @@ enum GlassesAdapterError: Error, Equatable {
 
 @MainActor
 protocol GlassesAdapter: AnyObject {
+    /// Runtime capabilities discovered from the active device. Unknown is fail-closed.
+    var capabilities: GlassesCapabilitySnapshot { get }
+
     /// Called with each preview frame while the preview is running.
     var onFrame: (@MainActor (UIImage) -> Void)? { get set }
 
@@ -34,4 +38,11 @@ protocol GlassesAdapter: AnyObject {
     func stopPreview() async throws
     func endSession() async throws
     func disconnect() async throws
+
+    /// A plain-language detail about the last failure, when the adapter has one.
+    var problemDetail: String? { get }
+}
+
+extension GlassesAdapter {
+    var problemDetail: String? { nil }
 }

@@ -1,7 +1,7 @@
 # Hive Node Identity v1
 
 **Status:** Local Ed25519 identity proof-of-concept. Not a production identity service.
-**Scope:** The Collective Hive only. Robbie's application remains separate and is not an integration target.
+**Scope:** The Collective Hive identity foundation, shared by approved Collective Vision applications.
 
 ## Identity model
 

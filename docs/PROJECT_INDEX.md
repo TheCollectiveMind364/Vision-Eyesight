@@ -42,6 +42,7 @@ These are related initiatives, but they are not yet one implemented software pro
 | `docs/PLATFORM_AND_CONNECTION_ARCHITECTURE.md` | Proposed modular architecture and glasses-to-business connection flow |
 | `docs/INVENTORY_GLASS_WORKFLOW.md` | First practical end-to-end inventory workflow |
 | `docs/OPEN_QUESTIONS_AND_DECISIONS.md` | Conflicts, assumptions, and decisions requiring human approval |
+| `docs/supabase_project.md` | Supabase dashboard link, project ref, and team-access notes |
 
 ## 4. Suggested future project areas
 
@@ -84,3 +85,40 @@ Based on the repository reviewed on 2026-11-29:
 - Automated test suite and deployment pipeline: not identified.
 
 This snapshot should be updated after future repository reviews.
+
+## 7. Addendum — December 7, 2026 — pricing research
+
+This addendum does not replace the snapshot above. A separate branch, `ai/grok/omni1-pricing`, holds a partial Track 2 and Track 7 pricing study. It is research, not an approved price, and it is not on the website.
+
+| Path | Purpose |
+|---|---|
+| `docs/research/omni1/grok/PRICING_RECOMMENDATION.md` | Recommended Shop Rate and Operator Rate, pilot, and draft pricing-page copy. |
+| `docs/research/omni1/grok/pricing_model.csv` | Inputs and scenarios for contribution, margin, and the path to $1M and $10M ARR. |
+| `docs/research/omni1/grok/02_market_and_money.md` | Partial Track 2: prices, time, waste, location counts. |
+| `docs/research/omni1/grok/07_business_model_and_gtm.md` | Partial Track 7: offer, pilot, objections. |
+
+Pull request #53, on `ai/grok/omni1-research`, is the Track 9 website study. It is a different branch. This addendum does not merge the two.
+
+## 7b. Addendum — December 7, 2026 (Track 9 website research)
+
+This addendum does not replace the November 29, 2026 snapshot above. Later work added `website/`, `apps/`, Ember materials, and GitHub Actions workflows. Those paths are indexed by their own documents.
+
+| Path | Purpose |
+|---|---|
+| `docs/research/omni1/grok/` | Grok omni1 Track 9 research: website teardown, Ember portrait evaluation, and the site spec. Research status. Not a decision. |
+| `docs/collective_si_website_plan.md` | Website requirements, including the required homepage sentence. |
+| `website/` | Public static site. As of the merge of pull request #52, the two homepage portraits use `website/ember-3d.jpg`. `website/ember.svg` remains in the repository. |
+| Pull request #52 | Merged by James on December 7, 2026 (`f81d1f7`). The evaluation in `docs/research/omni1/grok/09_website_teardown_and_spec.md` is kept. The "open, not merged" sentence above in this same addendum is the state when that row was first written. |
+
+## 7. Addendum — 2026-12-07, Grok, omni1 Track 3
+
+Added, not a replacement for any section above:
+
+| Path | What it is |
+|---|---|
+| `docs/research/omni1/grok/03_competitive_teardown.md` | Pricing-focused competitive teardown. Research, not an approved price. |
+| `docs/research/omni1/grok/competitors.csv` | Matrix of 81 competitors and adjacent products. |
+| `docs/research/omni1/grok/SOURCES_competitors.md` | Source log for that matrix. |
+| `docs/research/omni1/grok/00_README.md` | How to read the Grok omni1 folder. |
+
+The 2026-11-29 maturity snapshot in section 6 is unchanged. Later documents in `docs/` describe Collective Vision app work. This addendum does not rewrite that snapshot.

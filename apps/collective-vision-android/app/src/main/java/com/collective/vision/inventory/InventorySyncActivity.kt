@@ -1,4 +1,4 @@
-package com.collective.vision.hive
+package com.collective.vision.inventory
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -32,18 +32,18 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
-class HiveNodeActivity : ComponentActivity() {
+class InventorySyncActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val store = remember { HiveNodeCredentialStore(applicationContext) }
-            val client = remember { HiveNodeClient() }
+            val store = remember { InventorySyncCredentialStore(applicationContext) }
+            val client = remember { InventorySyncClient() }
             val scope = rememberCoroutineScope()
             var nodeId by remember {
                 mutableStateOf(runCatching { store.load()?.nodeId.orEmpty() }.getOrDefault(""))
             }
             var token by remember { mutableStateOf("") }
-            var status by remember { mutableStateOf("This Android device has not checked in with Hive.") }
+            var status by remember { mutableStateOf("This Android device has not checked in for inventory sync.") }
             var role by remember { mutableStateOf("Not connected") }
             var busy by remember { mutableStateOf(false) }
             var hasSavedCredentials by remember {
@@ -72,7 +72,7 @@ class HiveNodeActivity : ComponentActivity() {
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.ExtraBold,
                         )
-                        Text("HIVE NODE • ANDROID SECONDARY", style = MaterialTheme.typography.labelMedium)
+                        Text("INVENTORY SYNC • ANDROID", style = MaterialTheme.typography.labelMedium)
                         OutlinedTextField(
                             value = nodeId,
                             onValueChange = { nodeId = it },
@@ -98,14 +98,14 @@ class HiveNodeActivity : ComponentActivity() {
                                     status = "Enter the assigned node ID and its bearer token (at least 32 characters)."
                                 } else {
                                     try {
-                                        store.save(HiveNodeCredentials(cleanNodeId, cleanToken))
+                                        store.save(InventorySyncCredentials(cleanNodeId, cleanToken))
                                         nodeId = cleanNodeId
                                         token = ""
                                         hasSavedCredentials = true
                                         status = "Credentials saved in Android Keystore. Checking in…"
                                         checkIn(store, client, scope, { busy = it }, { role = it }, { status = it })
                                     } catch (error: Exception) {
-                                        status = error.message ?: "Could not securely save Hive credentials."
+                                        status = error.message ?: "Could not securely save inventory sync credentials."
                                     }
                                 }
                             },
@@ -131,7 +131,7 @@ class HiveNodeActivity : ComponentActivity() {
                                     token = ""
                                     hasSavedCredentials = false
                                     role = "Not connected"
-                                    status = "This Android device's saved Hive credentials were cleared."
+                                    status = "This Android device's saved inventory sync credentials were cleared."
                                 },
                                 enabled = !busy,
                                 modifier = Modifier.fillMaxWidth(),
@@ -144,10 +144,10 @@ class HiveNodeActivity : ComponentActivity() {
                         Text(role, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                         Text(status, style = MaterialTheme.typography.bodyMedium)
                         if (busy) {
-                            Text("Contacting Hive…", color = MaterialTheme.colorScheme.primary)
+                            Text("Contacting inventory sync…", color = MaterialTheme.colorScheme.primary)
                         }
                         Text(
-                            "The backend assigns this device's role. This Android app cannot grant itself admin access. Its bearer token is encrypted with Android Keystore and is not shared with the iPhone.",
+                            "The backend assigns this device's role. This Android app cannot grant itself admin access. Its bearer token is encrypted with Android Keystore and is not shared with the iPhone. Only inventory-related data is exchanged.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
                         )
@@ -158,8 +158,8 @@ class HiveNodeActivity : ComponentActivity() {
     }
 
     private fun checkIn(
-        store: HiveNodeCredentialStore,
-        client: HiveNodeClient,
+        store: InventorySyncCredentialStore,
+        client: InventorySyncClient,
         scope: kotlinx.coroutines.CoroutineScope,
         setBusy: (Boolean) -> Unit,
         setRole: (String) -> Unit,
@@ -169,12 +169,12 @@ class HiveNodeActivity : ComponentActivity() {
             setBusy(true)
             try {
                 val credentials = store.load()
-                    ?: throw IllegalStateException("No saved Hive credentials. Save the provisioned credentials first.")
+                    ?: throw IllegalStateException("No saved inventory sync credentials. Save the provisioned credentials first.")
                 val response = client.heartbeat(credentials)
                 setRole(if (response.role == "primary_admin") "PRIMARY / ADMIN" else "SECONDARY")
                 setStatus("Heartbeat accepted • ${response.status} • ${response.lastSeenAt}")
             } catch (error: Exception) {
-                setStatus(error.message ?: "Hive heartbeat failed.")
+                setStatus(error.message ?: "Inventory sync heartbeat failed.")
             } finally {
                 setBusy(false)
             }

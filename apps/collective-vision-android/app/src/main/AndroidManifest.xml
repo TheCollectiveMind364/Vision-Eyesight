@@ -3,7 +3,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Required by Meta DAT for Wearables connectivity; this app does not upload preview frames. -->
+    <!-- INTERNET is required only for Meta DAT wearables connectivity and Square inventory sync.
+         Preview frames and face-blurred imagery never leave the device. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -34,6 +35,6 @@
             </intent-filter>
         </activity>
         <activity android:name=".InventoryActivity" android:exported="false" />
-        <activity android:name=".hive.HiveNodeActivity" android:exported="false" />
+        <activity android:name=".inventory.InventorySyncActivity" android:exported="false" />
     </application>
 </manifest>

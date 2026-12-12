@@ -1,7 +1,7 @@
 # Hive Node Protocol v1 — Independent Integration Contract
 
 **Status:** Versioned integration contract and schema foundation. Not a deployed service.
-**Workstream:** The Collective Hive network, maintained independently from Robbie's separate application work.
+**Workstream:** The Collective Hive network, shared across Collective Vision applications.
 **Base:** Existing Hive Brain and offline-sync architecture documents.
 
 ## 1. Purpose
@@ -10,9 +10,9 @@ Define one vendor-neutral envelope that independently developed Collective appli
 
 The protocol is an integration boundary, not a shared app codebase. Each application remains independently buildable and releasable.
 
-## 2. Explicit workstream boundary
+## 2. Shared application integration
 
-This workstream may define and implement the shared Hive protocol, gateway, test harness, and adapters in its own directories. It must not edit, import, build against, or require Robbie's separate application project. In particular, `apps/collective-vision-ios/` is outside this workstream and remains untouched. The independent iOS prototype and Android application may adopt this contract through optional adapters after review.
+The Hive protocol, gateway, test harness, and adapters are shared capabilities for the Collective Vision applications. iOS and Android may implement platform-specific adapters while using the same versioned contract, identity rules, message schemas, and security requirements.
 
 No contributor should infer consent to transfer source code, credentials, customer data, or app-private data between workstreams from the existence of this protocol.
 
@@ -81,7 +81,7 @@ The Hive may route observations and proposals. It must not bypass app-level auth
 4. Add authenticated gateway ingress, authorization, idempotency, and audit.
 5. Add a durable queue and explicit acknowledgements.
 6. Test replay, expired messages, cross-tenant access, revoked keys, duplicate delivery, outage, and recovery.
-7. Add optional Android and independent iOS adapters without changing Robbie's project.
+7. Add and validate the iOS and Android adapters as parts of the shared Collective Vision system.
 8. Only after security review and human approval, select hosting and conduct a limited pilot.
 
 ## 10. Not yet implemented or claimed

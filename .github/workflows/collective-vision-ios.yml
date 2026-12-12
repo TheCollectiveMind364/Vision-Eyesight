@@ -6,10 +6,12 @@ on:
       - main
     paths:
       - "apps/collective-vision-ios/**"
+      - "scripts/prepare_collective_vision_app_icons.py"
       - ".github/workflows/collective-vision-ios.yml"
   pull_request:
     paths:
       - "apps/collective-vision-ios/**"
+      - "scripts/prepare_collective_vision_app_icons.py"
       - ".github/workflows/collective-vision-ios.yml"
   workflow_dispatch:
 
@@ -18,11 +20,29 @@ permissions:
 
 jobs:
   build-and-test:
-    runs-on: macos-15
+    # Meta's current DAT iOS sample requires Xcode 26.4+ / Swift 6.3+.
+    # macos-26 is a supported arm64 hosted runner with Xcode 26.4.1+ installed.
+    runs-on: macos-26
     timeout-minutes: 25
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Set up Python for icon generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare official Collective Vision app icons
+        run: |
+          python3 -m pip install Pillow
+          python3 scripts/prepare_collective_vision_app_icons.py
+
+      - name: Verify Apple toolchain
+        shell: bash
+        run: |
+          xcodebuild -version
+          swift --version
 
       - name: Select an available iPhone simulator
         id: simulator
@@ -36,8 +56,18 @@ jobs:
           echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
 
       - name: Build and run iOS tests
+        env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          # Fail closed if the protected client key is not configured; never print its value.
+          if [[ -z "${SUPABASE_ANON_KEY:-}" ]]; then
+            echo "::error::Required GitHub Actions secret SUPABASE_ANON_KEY is missing or empty."
+            exit 1
+          fi
+          # Keep the publishable key out of source control and command-line build logs.
+          printf 'SUPABASE_ANON_KEY = %s\n' "$SUPABASE_ANON_KEY" > "$RUNNER_TEMP/supabase-secrets.xcconfig"
           xcodebuild test \
+            -xcconfig "$RUNNER_TEMP/supabase-secrets.xcconfig" \
             -project apps/collective-vision-ios/CollectiveVision.xcodeproj \
             -scheme CollectiveVision \
             -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \

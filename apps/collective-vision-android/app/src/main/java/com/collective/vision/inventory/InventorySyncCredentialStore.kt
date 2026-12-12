@@ -1,4 +1,4 @@
-package com.collective.vision.hive
+package com.collective.vision.inventory
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
@@ -11,21 +11,21 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-data class HiveNodeCredentials(
+data class InventorySyncCredentials(
     val nodeId: String,
     val bearerToken: String,
 )
 
 /** Encrypts the node token with an Android Keystore AES-GCM key. */
-class HiveNodeCredentialStore(context: Context) {
+class InventorySyncCredentialStore(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences(
-        "collective_vision_hive_credentials",
+        "collective_vision_inventory_sync_credentials",
         Context.MODE_PRIVATE,
     )
 
-    fun save(credentials: HiveNodeCredentials) {
+    fun save(credentials: InventorySyncCredentials) {
         require(credentials.nodeId.isNotBlank()) { "Node ID is required." }
-        require(credentials.bearerToken.length >= 32) { "Hive bearer token must be at least 32 characters." }
+        require(credentials.bearerToken.length >= 32) { "Inventory sync bearer token must be at least 32 characters." }
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val payload = JSONObject()
@@ -40,7 +40,7 @@ class HiveNodeCredentialStore(context: Context) {
             .apply()
     }
 
-    fun load(): HiveNodeCredentials? {
+    fun load(): InventorySyncCredentials? {
         val ivText = preferences.getString(KEY_IV, null) ?: return null
         val dataText = preferences.getString(KEY_DATA, null) ?: return null
         return try {
@@ -52,12 +52,12 @@ class HiveNodeCredentialStore(context: Context) {
             )
             val clear = cipher.doFinal(Base64.decode(dataText, Base64.NO_WRAP))
             val json = JSONObject(String(clear, Charsets.UTF_8))
-            HiveNodeCredentials(
+            InventorySyncCredentials(
                 nodeId = json.getString("node_id"),
                 bearerToken = json.getString("bearer_token"),
             )
         } catch (error: Exception) {
-            throw IllegalStateException("Saved Hive credentials could not be decrypted safely.", error)
+            throw IllegalStateException("Saved inventory sync credentials could not be decrypted safely.", error)
         }
     }
 
@@ -88,7 +88,7 @@ class HiveNodeCredentialStore(context: Context) {
 
     private companion object {
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
-        const val KEY_ALIAS = "collective_vision_hive_credentials"
+        const val KEY_ALIAS = "collective_vision_inventory_sync_credentials"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val KEY_IV = "iv"
         const val KEY_DATA = "ciphertext"

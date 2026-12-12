@@ -1,7 +1,7 @@
 # Hive Gateway Simulator v1
 
 **Status:** Local protocol simulator; not production-ready and not network-accessible.
-**Workstream:** The Collective Hive only. Robbie's separate application is not an integration target.
+**Workstream:** The Collective Hive gateway foundation for the shared Collective Vision system.
 
 ## Implemented
 

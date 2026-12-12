@@ -12,6 +12,17 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use(::load)
 }
 
+val ciDebugKeystorePath = System.getenv("ANDROID_DEBUG_KEYSTORE_PATH")
+val ciDebugKeystorePassword = System.getenv("ANDROID_DEBUG_KEYSTORE_PASSWORD")
+val ciDebugKeyAlias = System.getenv("ANDROID_DEBUG_KEY_ALIAS")
+val ciDebugKeyPassword = System.getenv("ANDROID_DEBUG_KEY_PASSWORD")
+val hasStableCiDebugSigning = listOf(
+    ciDebugKeystorePath,
+    ciDebugKeystorePassword,
+    ciDebugKeyAlias,
+    ciDebugKeyPassword,
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.collective.vision"
     compileSdk = 36
@@ -23,6 +34,11 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "SUPABASE_URL", "\"https://jrdsvofrfvivlimaruru.supabase.co\"")
+        val supabaseAnonKey = localProperties.getProperty("SUPABASE_ANON_KEY")
+            ?: System.getenv("SUPABASE_ANON_KEY")
+            ?: ""
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey}\"")
         // Meta Developer Mode requires both DAT manifest placeholders to be "0".
         // Registered-app credentials override these defaults through local.properties.
         manifestPlaceholders["mwdat_application_id"] =
@@ -31,9 +47,27 @@ android {
             localProperties.getProperty("mwdat_client_token")?.takeIf { it.isNotBlank() } ?: "0"
     }
 
+    buildFeatures { buildConfig = true }
+
+    signingConfigs {
+        if (hasStableCiDebugSigning) {
+            create("stableCiDebug") {
+                storeFile = file(requireNotNull(ciDebugKeystorePath))
+                storePassword = requireNotNull(ciDebugKeystorePassword)
+                keyAlias = requireNotNull(ciDebugKeyAlias)
+                keyPassword = requireNotNull(ciDebugKeyPassword)
+                storeType = "JKS"
+            }
+        }
+    }
+
     buildTypes {
         debug {
             versionNameSuffix = "-debug"
+            // Without repository secrets, use the runner debug key and label APK clean-install-only.
+            if (hasStableCiDebugSigning) {
+                signingConfig = signingConfigs.getByName("stableCiDebug")
+            }
         }
         release { isMinifyEnabled = false }
     }
