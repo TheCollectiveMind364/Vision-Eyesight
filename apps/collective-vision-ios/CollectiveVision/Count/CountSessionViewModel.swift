@@ -11,19 +11,15 @@ final class CountSessionViewModel {
 
     private(set) var phase: Phase = .choosingLocation
     var location: StorageLocation?
-    /// Items in the order they were first seen.
     private(set) var items: [DetectedItem] = []
-    /// The item most recently added or refined, for a brief highlight.
     private(set) var lastChangedID: String?
     private(set) var observations = 0
     private(set) var pauseReason: String?
-    /// True once the detector reports nothing more to find in this area.
     private(set) var areaComplete = false
 
     private var accumulated: TimeInterval = 0
     private var resumedAt: Date?
     private var loop: Task<Void, Never>?
-
     private let detector: ItemDetector
     private let now: () -> Date
 
@@ -32,30 +28,22 @@ final class CountSessionViewModel {
         self.now = now
     }
 
-    // MARK: - Derived
-
     var countedItems: [DetectedItem] { items.filter { !$0.isUnknown } }
-    var unknownItems: [DetectedItem] { items.filter(\.isUnknown) }
+    var unknownItems: [DetectedItem] { items.filter(\\.isUnknown) }
 
     var visibleUnitsText: String {
-        let low = countedItems.compactMap(\.lowCount).reduce(0, +)
+        let low = countedItems.compactMap(\\.lowCount).reduce(0, +)
         let high = countedItems.map { $0.highCount ?? $0.lowCount ?? 0 }.reduce(0, +)
-        return low == high ? "\(low)" : "\(low)–\(high)"
+        return low == high ? "\\(low)" : "\\(low)–\\(high)"
     }
 
     func activeDuration(at date: Date) -> TimeInterval {
         accumulated + (resumedAt.map { date.timeIntervalSince($0) } ?? 0)
     }
 
-    // MARK: - Actions
-
-    /// Starts a live count. The caller must already have the camera live.
     func start(at location: StorageLocation, cameraLive: Bool) {
         guard phase == .choosingLocation || phase == .finished else { return }
-        guard cameraLive else {
-            pauseReason = "Start the camera first."
-            return
-        }
+        guard cameraLive else { pauseReason = "Start the camera first."; return }
         self.location = location
         items = []
         observations = 0
@@ -86,10 +74,7 @@ final class CountSessionViewModel {
         pauseReason = reason
     }
 
-    /// Called whenever the camera stops, from any screen. A count never continues blind.
-    func cameraStopped() {
-        pause(reason: "Camera stopped, so the count paused. Nothing was lost.")
-    }
+    func cameraStopped() { pause(reason: "Camera stopped, so the count paused. Nothing was lost.") }
 
     func finish() {
         guard phase == .running || phase == .paused else { return }
@@ -98,7 +83,6 @@ final class CountSessionViewModel {
         pauseReason = nil
     }
 
-    /// Discards this estimate and returns to choosing a location.
     func startOver() {
         stopLoop()
         phase = .choosingLocation
@@ -110,9 +94,6 @@ final class CountSessionViewModel {
         pauseReason = nil
     }
 
-    // MARK: - Merging detections
-
-    /// Adds a new item or refines one already on the list.
     func ingest(_ detection: Detection) {
         observations += 1
         let timestamp = now()
@@ -120,9 +101,9 @@ final class CountSessionViewModel {
             var item = items[index]
             item.timesSeen += 1
             item.lastUpdated = timestamp
-            // A better look (higher confidence) replaces the earlier estimate.
             if detection.confidence >= item.confidence {
                 item.name = detection.name
+                item.category = detection.category
                 item.lowCount = detection.lowCount
                 item.highCount = detection.highCount
                 item.confidence = detection.confidence
@@ -131,21 +112,14 @@ final class CountSessionViewModel {
             items[index] = item
         } else {
             items.append(DetectedItem(
-                id: detection.key,
-                name: detection.name,
-                category: detection.category,
-                lowCount: detection.lowCount,
-                highCount: detection.highCount,
-                confidence: detection.confidence,
-                evidence: detection.evidence,
-                timesSeen: 1,
-                lastUpdated: timestamp
+                id: detection.key, name: detection.name, category: detection.category,
+                lowCount: detection.lowCount, highCount: detection.highCount,
+                confidence: detection.confidence, evidence: detection.evidence,
+                timesSeen: 1, lastUpdated: timestamp
             ))
         }
         lastChangedID = detection.key
     }
-
-    // MARK: - Loop
 
     private func startLoop() {
         loop = Task { [weak self] in
@@ -155,6 +129,7 @@ final class CountSessionViewModel {
                 do { next = try await self.detector.nextDetection(in: location) } catch { return }
                 guard !Task.isCancelled, self.phase == .running else { return }
                 guard let detection = next else {
+                    if self.detector.continuesUntilStopped { continue }
                     self.areaComplete = true
                     return
                 }
@@ -172,6 +147,5 @@ final class CountSessionViewModel {
         }
     }
 
-    /// For tests: wait until the detection loop ends on its own.
     func waitForLoop() async { await loop?.value }
 }
