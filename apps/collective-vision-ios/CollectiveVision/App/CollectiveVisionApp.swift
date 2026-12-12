@@ -3,12 +3,15 @@ import SwiftUI
 
 @main
 struct CollectiveVisionApp: App {
-    @State private var vision = VisionViewModel(adapter: MockGlassesAdapter())
+    @State private var vision: VisionViewModel
     @State private var count: CountSessionViewModel
     @State private var hive = HiveNodeViewModel()
     @State private var wearables: MetaWearablesConnectionModel?
 
     init() {
+        let visionModel = VisionViewModel(adapter: MockGlassesAdapter())
+        _vision = State(initialValue: visionModel)
+
         var configuredModel: MetaWearablesConnectionModel?
         do {
             try Wearables.configure()
@@ -20,7 +23,7 @@ struct CollectiveVisionApp: App {
 
         // Real detector samples live frames and matches against local inventory.
         // Falls back to mock only if vision is not yet ready; production path is real.
-        let visionRef = vision
+        let visionRef = visionModel
         let detector = RealInventoryDetector(
             frameProvider: { visionRef.latestFrame },
             productsProvider: {
