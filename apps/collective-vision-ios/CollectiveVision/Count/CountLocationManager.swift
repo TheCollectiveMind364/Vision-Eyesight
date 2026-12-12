@@ -6,7 +6,7 @@ import Observation
 /// only while a count session is active and are stopped on pause/finish.
 @MainActor
 @Observable
-final class CountLocationManager: NSObject, CLLocationManagerDelegate {
+final class CountLocationManager: NSObject {
     private let manager = CLLocationManager()
     private(set) var permissionGranted = false
     private(set) var statusText = "Off. Location is optional; camera recognition remains primary."
@@ -101,3 +101,6 @@ final class CountLocationManager: NSObject, CLLocationManagerDelegate {
         statusText = "Location unavailable. Counting continues with camera-only context."
     }
 }
+
+
+extension CountLocationManager: @preconcurrency CLLocationManagerDelegate {}
