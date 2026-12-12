@@ -2,9 +2,8 @@
 //
 // The production implementation wraps Meta's Wearables Device Access Toolkit
 // (https://github.com/meta/meta-wearables-dat-ios), following Meta's official
-// CameraAccess sample. The SDK package is linked and bootstrapped, but the Vision
-// screen intentionally remains on MockGlassesAdapter until the native session and
-// compressed-frame decoding lifecycle is implemented and verified.
+// CameraAccess sample. MetaGlassesAdapter is the real implementation; the Vision
+// screen lets the wearer choose it or MockGlassesAdapter while disconnected.
 // The UI only talks to this protocol, so swapping adapters changes no screens.
 
 import UIKit
@@ -39,4 +38,11 @@ protocol GlassesAdapter: AnyObject {
     func stopPreview() async throws
     func endSession() async throws
     func disconnect() async throws
+
+    /// A plain-language detail about the last failure, when the adapter has one.
+    var problemDetail: String? { get }
+}
+
+extension GlassesAdapter {
+    var problemDetail: String? { nil }
 }

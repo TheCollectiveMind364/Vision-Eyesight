@@ -1,0 +1,303 @@
+// Live count: watch the inventory list build itself while you walk a storage area.
+
+import SwiftUI
+
+struct CountScreen: View {
+    @Bindable var session: CountSessionViewModel
+    let vision: VisionViewModel
+    @State private var selected: StorageLocation?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch session.phase {
+                case .choosingLocation: setup
+                case .running, .paused: live
+                case .finished: summary
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(session.phase == .choosingLocation ? .large : .inline)
+        }
+    }
+
+    private var title: String {
+        switch session.phase {
+        case .choosingLocation: return "Count"
+        case .running, .paused: return session.location?.name ?? "Live count"
+        case .finished: return "Estimate ready"
+        }
+    }
+
+    // MARK: - Setup
+
+    private var setup: some View {
+        List {
+            Section {
+                HStack(spacing: 12) {
+                    Image(systemName: vision.isCameraLive ? "record.circle.fill" : "camera")
+                        .foregroundStyle(vision.isCameraLive ? .red : .secondary)
+                    VStack(alignment: .leading) {
+                        Text("Camera").font(.headline)
+                        Text(vision.cameraText).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if !vision.isCameraLive {
+                        Button("Turn On") { Task { await turnOnCamera() } }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(vision.activity != .idle)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            } footer: {
+                Text("Uses the glasses camera from the Vision tab.")
+            }
+
+            Section("Where are you counting?") {
+                ForEach(StorageLocation.utahParlor) { location in
+                    Button {
+                        selected = location
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading) {
+                                Text(location.name).foregroundStyle(.primary)
+                                Text("\(location.id) · \(location.kind.rawValue)")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if selected == location {
+                                Image(systemName: "checkmark").foregroundStyle(.tint)
+                            }
+                        }
+                    }
+                    .tint(.primary)
+                    .accessibilityAddTraits(selected == location ? .isSelected : [])
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 6) {
+                Button {
+                    if let selected { session.start(at: selected, cameraLive: vision.isCameraLive) }
+                } label: {
+                    Label("Start Live Count", systemImage: "dot.radiowaves.left.and.right")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(selected == nil || !vision.isCameraLive)
+                Text(startHint).font(.caption).foregroundStyle(.secondary)
+            }
+            .padding()
+            .background(.bar)
+        }
+    }
+
+    private var startHint: String {
+        if !vision.isCameraLive { return "Turn on the camera to start." }
+        if selected == nil { return "Pick a storage area." }
+        return "Items appear as the camera spots them."
+    }
+
+    private func turnOnCamera() async {
+        if vision.state == .disconnected { await vision.openEyes() }
+        await vision.startVision()
+    }
+
+    // MARK: - Live
+
+    private var live: some View {
+        List {
+            Section {
+                liveHeader
+                    .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                if let reason = session.pauseReason {
+                    Label(reason, systemImage: "pause.circle.fill")
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                }
+            }
+
+            Section {
+                if session.countedItems.isEmpty {
+                    Text("Looking for items…").foregroundStyle(.secondary)
+                }
+                ForEach(session.countedItems) { item in
+                    ItemRow(item: item, highlighted: item.id == session.lastChangedID)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            } header: {
+                Text("Seen so far · \(session.countedItems.count) items · \(session.visibleUnitsText) units")
+            }
+
+            if !session.unknownItems.isEmpty {
+                Section {
+                    ForEach(session.unknownItems) { item in
+                        ItemRow(item: item, highlighted: item.id == session.lastChangedID)
+                            .transition(.opacity)
+                    }
+                } header: {
+                    Text("Couldn't see")
+                } footer: {
+                    Text("Hidden or closed stock is marked unknown, not guessed. Count it by hand later.")
+                }
+            }
+        }
+        .animation(.snappy, value: session.items)
+        .safeAreaInset(edge: .bottom) {
+            HStack(spacing: 10) {
+                if session.phase == .running {
+                    Button { session.pause() } label: {
+                        Label("Pause", systemImage: "pause.fill").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                } else {
+                    Button { session.resume(cameraLive: vision.isCameraLive) } label: {
+                        Label("Resume", systemImage: "play.fill").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                Button { session.finish() } label: {
+                    Label("Finish", systemImage: "checkmark").frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .padding()
+            .background(.bar)
+        }
+    }
+
+    private var liveHeader: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: 10).fill(Color(.secondarySystemBackground))
+                if let frame = vision.latestFrame, vision.isCameraLive {
+                    Image(uiImage: frame).resizable().scaledToFill()
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                } else {
+                    Image(systemName: "eye.slash").font(.title2).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                if vision.isCameraLive {
+                    Text("LIVE").font(.caption2.bold())
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(.red, in: Capsule()).foregroundStyle(.white)
+                        .padding(6)
+                }
+            }
+            .frame(width: 96, height: 150)
+            .accessibilityLabel(vision.isCameraLive ? "Live camera view" : "Camera off")
+
+            VStack(alignment: .leading, spacing: 6) {
+                Label(session.phase == .running ? "Counting" : "Paused",
+                      systemImage: session.phase == .running ? "dot.radiowaves.left.and.right" : "pause.fill")
+                    .font(.headline)
+                    .foregroundStyle(session.phase == .running ? .green : .orange)
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    Text(Duration.seconds(session.activeDuration(at: context.date))
+                        .formatted(.time(pattern: .minuteSecond)))
+                        .font(.title2.monospacedDigit())
+                }
+                Text("\(session.observations) observations").font(.caption).foregroundStyle(.secondary)
+                if session.areaComplete {
+                    Label("Nothing new in view", systemImage: "checkmark.circle")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Label("Simulated detections", systemImage: "flask")
+                    .font(.caption2.weight(.semibold))
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .background(Color.yellow.opacity(0.25), in: Capsule())
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    // MARK: - Summary
+
+    private var summary: some View {
+        List {
+            Section {
+                Label {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Preliminary estimate").font(.headline)
+                        Text("Not an official count. Confirm quantities by hand before using them for orders or records. This estimate isn't saved yet.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
+                }
+            }
+            Section("Totals") {
+                LabeledContent("Location", value: session.location.map { "\($0.name) (\($0.id))" } ?? "—")
+                LabeledContent("Items seen", value: "\(session.countedItems.count)")
+                LabeledContent("Visible units", value: session.visibleUnitsText)
+                LabeledContent("Couldn't see", value: session.unknownItems.count == 1 ? "1 spot" : "\(session.unknownItems.count) spots")
+                LabeledContent("Time", value: Duration.seconds(session.activeDuration(at: .now))
+                    .formatted(.time(pattern: .minuteSecond)))
+            }
+            Section("Items") {
+                ForEach(session.countedItems) { ItemRow(item: $0, highlighted: false) }
+            }
+            if !session.unknownItems.isEmpty {
+                Section("Couldn't see") {
+                    ForEach(session.unknownItems) { ItemRow(item: $0, highlighted: false) }
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button { session.startOver() } label: {
+                Label("Count Another Area", systemImage: "arrow.counterclockwise")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .padding()
+            .background(.bar)
+        }
+    }
+}
+
+// MARK: - Item row
+
+private struct ItemRow: View {
+    let item: DetectedItem
+    let highlighted: Bool
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(item.name).font(.body.weight(.medium))
+                HStack(spacing: 6) {
+                    Text(item.category)
+                    Text("·")
+                    Label(item.evidence.rawValue, systemImage: evidenceSymbol)
+                        .labelStyle(.titleAndIcon)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                if item.timesSeen > 1 {
+                    Text("Refined after \(item.timesSeen) looks").font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(item.countText)
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .contentTransition(.numericText())
+                if !item.isUnknown {
+                    Text(item.confidenceText).font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .listRowBackground(highlighted ? Color.accentColor.opacity(0.12) : nil)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var evidenceSymbol: String {
+        switch item.evidence {
+        case .visuallyCounted: return "eye"
+        case .labelRecognized: return "textformat"
+        case .partiallyObscured: return "eye.trianglebadge.exclamationmark"
+        case .notObservable: return "questionmark.circle"
+        }
+    }
+}

@@ -1,5 +1,6 @@
 // The approved first screen: Collective Vision, Powered by The Hive.
 
+import MWDATCore
 import SwiftUI
 
 struct VisionScreen: View {
@@ -69,12 +70,16 @@ struct VisionScreen: View {
                             Circle().fill(wearables.hasActiveDevice ? Color.green : Color.secondary).frame(width: 8, height: 8)
                             Text(wearables.activeDeviceName.map { "Ready: \($0)" } ?? "Waiting for an active pair of glasses").font(.callout)
                         }
+                        deviceDiagnostics(wearables)
                     } else {
                         Text("Register through the Meta AI app to discover your glasses.").font(.footnote).foregroundStyle(.secondary)
                         Button { Task { await wearables.register() } } label: {
                             Label(wearables.isRegistering ? "Waiting for Meta AI…" : "Connect Meta Glasses", systemImage: "link")
                                 .frame(maxWidth: .infinity, minHeight: 42)
                         }.buttonStyle(.borderedProminent).disabled(wearables.isRegistering)
+                    }
+                    if wearables.isRegistered {
+                        sourcePicker
                     }
                     if let error = wearables.errorMessage {
                         HStack(alignment: .top) {
@@ -83,7 +88,9 @@ struct VisionScreen: View {
                             Button("Dismiss") { wearables.dismissError() }.font(.caption)
                         }
                     }
-                    Text("Registration and active-device monitoring only — live camera streaming is not enabled yet.")
+                    Text(model.usesRealGlasses
+                         ? "Open Eyes, then Start Vision, streams the glasses camera to this phone. Nothing is recorded or uploaded."
+                         : "Using simulated glasses. Switch to Meta glasses to see through your real pair.")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 .padding().frame(maxWidth: .infinity, alignment: .leading)
@@ -100,6 +107,58 @@ struct VisionScreen: View {
         }
     }
 
+    /// Per-device status from Meta's SDK, so "waiting" always has a visible reason.
+    private func deviceDiagnostics(_ wearables: MetaWearablesConnectionModel) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(wearables.deviceDetails) { device in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(device.name).font(.callout.weight(.semibold))
+                    Text("\(device.link) · \(device.compatibility)").font(.caption)
+                        .foregroundStyle(device.compatibility == "Compatible" && device.link == "Connected" ? Color.secondary : Color.orange)
+                    Text("\(device.worn) · \(device.arms) · \(device.battery)").font(.caption).foregroundStyle(.secondary)
+                    if device.needsGlassesUpdate {
+                        Button("Update glasses in Meta AI") { Task { await wearables.openGlassesUpdate() } }
+                            .font(.caption.weight(.semibold))
+                        Button("Update developer app on glasses") { Task { await wearables.openDATAppUpdate() } }
+                            .font(.caption.weight(.semibold))
+                    }
+                    if device.needsAppUpdate {
+                        Text("Collective Vision needs a newer Meta SDK for these glasses.").font(.caption).foregroundStyle(.orange)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                wearables.refreshDeviceDetails()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    /// Choose the real glasses or the simulator. Only changeable while disconnected.
+    private var sourcePicker: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Picker("Camera source", selection: Binding(
+                get: { model.usesRealGlasses },
+                set: { real in
+                    model.switchAdapter(to: real
+                        ? MetaGlassesAdapter(wearables: Wearables.shared)
+                        : MockGlassesAdapter())
+                }
+            )) {
+                Text("Simulated").tag(false)
+                Text("Meta glasses").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .disabled(!model.canSwitchAdapter)
+            if !model.canSwitchAdapter {
+                Text("Close Eyes to switch camera source.").font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+    }
+
     private var statusCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             StatusRow(
@@ -108,10 +167,10 @@ struct VisionScreen: View {
                 value: model.connectionText
             )
             StatusRow(
-                symbol: model.isCameraLive ? "record.circle.fill" : "camera",
+                symbol: cameraSymbol,
                 title: "Camera",
                 value: model.cameraText,
-                highlight: model.isCameraLive
+                highlight: model.cameraNeedsIndicator
             )
             if let progress = model.activity.progressText {
                 HStack(spacing: 8) {
@@ -129,6 +188,14 @@ struct VisionScreen: View {
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(HivePalette.surface, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var cameraSymbol: String {
+        switch model.cameraStatus {
+        case .live: return "record.circle.fill"
+        case .unconfirmed: return "exclamationmark.triangle.fill"
+        case .inactive: return "camera"
+        }
     }
 
     private var preview: some View {

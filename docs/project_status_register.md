@@ -243,3 +243,13 @@ A final branch-head read is performed after this inventory commit; consult the l
 - Verified against Meta's current public Wearables FAQ and DAT overview. Meta lists the five current device families above; capability availability varies by model. Meta's current Mock Device Kit does not support display glasses, so display workflows require physical hardware testing.
 - Current implementation facts are unchanged: Android has DAT 1.1.0 camera/session integration, but Mock Device Kit and physical model-family tests remain outstanding. iOS still uses a simulated glasses adapter and needs the official iOS DAT package and native adapter.
 - **Status:** Documentation and integration plan added on branch `ai/chatgpt/meta-wearables-all-model-readiness`; no app source adapter implementation or physical-glasses test is claimed in this change. Awaiting review and merge.
+
+
+## December 11, 2026 — iOS real glasses bring-up (Claude)
+
+- Merged current `main` into `ai/claude/ios-combined` (Meta DAT registration, Supabase sign-in, honeycomb icon, Hive admin, TestFlight pipeline). The live count and camera-indicator fixes are kept; they are not on main yet.
+- Added `MetaGlassesAdapter` (real Meta DAT session and camera stream), a Simulated / Meta glasses switch, per-device SDK diagnostics, and update shortcuts on the Vision tab. 63 tests pass in the simulator.
+- Robbie reports the Ray-Ban Meta Gen 2 glasses are paired via Meta AI on iPhone, in Developer Mode (after the December 9 Meta verification requirement), registered with Collective Vision, and updated. Robbie also reports the Android phone has been repaired.
+- Installed on Robbie's iPhone with a personal-team signing workaround (Wi-Fi entitlements omitted locally; 7-day expiry, about December 18).
+- Details: `docs/collective_vision_ios_real_glasses_bringup_2026-12-11.md`.
+- **Status:** Real-glasses streaming code is written and installed; the first live frame from the physical glasses is not yet confirmed. Awaiting test and PR review.

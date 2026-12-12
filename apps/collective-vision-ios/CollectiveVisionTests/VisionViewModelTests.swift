@@ -105,4 +105,41 @@ struct VisionViewModelTests {
         await model.closeEyes()
         #expect(model.state == .disconnected)
     }
+
+    // Codex review finding: a failure at stopPreview() must not report the camera off.
+    @Test func failedStopPreviewNeverClaimsCameraOff() async {
+        let (model, adapter) = makeModel()
+        await model.openEyes()
+        await model.startVision()
+        adapter.failNextStopPreview = true
+        await model.closeEyes()
+
+        #expect(adapter.isDeliveringFrames) // the mock really is still running
+        #expect(model.cameraStatus == .unconfirmed)
+        #expect(model.cameraNeedsIndicator)
+        #expect(model.cameraText == "Camera may still be on — shutdown not confirmed")
+        #expect(model.cameraText != "Camera inactive — no preview running")
+        #expect(model.canCloseEyes)
+
+        // Retrying stops the preview first, then finishes teardown.
+        await model.closeEyes()
+        #expect(model.state == .disconnected)
+        #expect(model.cameraStatus == .inactive)
+        #expect(!adapter.isDeliveringFrames)
+    }
+
+    // Codex review finding: the app-wide indicator follows camera status, not the tab.
+    @Test func indicatorTracksLiveAndClearsAfterClose() async {
+        let (model, _) = makeModel()
+        #expect(!model.cameraNeedsIndicator)
+        await model.openEyes()
+        #expect(!model.cameraNeedsIndicator)
+        await model.startVision()
+        #expect(model.cameraNeedsIndicator)
+        await model.pauseVision()
+        #expect(!model.cameraNeedsIndicator)
+        await model.startVision()
+        await model.closeEyes()
+        #expect(!model.cameraNeedsIndicator)
+    }
 }
