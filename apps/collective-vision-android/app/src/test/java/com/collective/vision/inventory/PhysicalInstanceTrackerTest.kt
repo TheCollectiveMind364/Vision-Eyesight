@@ -47,6 +47,23 @@ class PhysicalInstanceTrackerTest {
         assertEquals(PhysicalInstanceEvent.Kind.MANUAL_REVIEW, review.single().kind)
     }
 
+    @Test fun invalidGeometryAndConfidenceAreRejected() {
+        val tracker = PhysicalInstanceTracker()
+        val invalid = listOf(
+            ProductObjectObservation("sku-a", NormalizedObjectBounds(-0.1f, 0.2f, 0.2f, 0.2f), 0.9f),
+            ProductObjectObservation("sku-a", NormalizedObjectBounds(0.1f, 0.2f, 0f, 0.2f), 0.9f),
+            ProductObjectObservation("sku-a", NormalizedObjectBounds(0.9f, 0.2f, 0.2f, 0.2f), 0.9f),
+            ProductObjectObservation("sku-a", box(0.1f), Float.NaN),
+            ProductObjectObservation("sku-a", box(0.1f), 1.1f),
+            ProductObjectObservation("  ", box(0.1f), 0.9f),
+        )
+        invalid.forEach { item ->
+            assertTrue(tracker.observe(listOf(item)).isEmpty())
+            assertTrue(tracker.observe(listOf(item)).isEmpty())
+        }
+        assertEquals(invalid.size * 2, tracker.frameNumber)
+    }
+
     @Test fun lowConfidenceObjectDoesNotConfirmCount() {
         val tracker = PhysicalInstanceTracker()
         val low = ProductObjectObservation("sku-a", box(0.1f), 0.3f)
