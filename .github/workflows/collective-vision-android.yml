@@ -84,19 +84,30 @@ jobs:
             echo "::error::Required GitHub Actions secret SUPABASE_ANON_KEY is missing or empty."
             exit 1
           fi
-          if [[ -n "${ANDROID_DEBUG_KEYSTORE_BASE64:-}" && -n "${ANDROID_DEBUG_KEYSTORE_PASSWORD:-}" && -n "${ANDROID_DEBUG_KEY_ALIAS:-}" && -n "${ANDROID_DEBUG_KEY_PASSWORD:-}" ]]; then
-            KEYSTORE_PATH="$RUNNER_TEMP/collective-vision-debug.jks"
-            printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-            chmod 600 "$KEYSTORE_PATH"
-            export ANDROID_DEBUG_KEYSTORE_PATH="$KEYSTORE_PATH"
-            echo "Stable CI debug signing configured."
-            echo "stable=true" >> "$GITHUB_OUTPUT"
-            echo "APK signing: stable CI debug identity" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::warning::Stable Android debug signing secrets are not configured. This APK cannot be relied on for in-place updates."
-            echo "stable=false" >> "$GITHUB_OUTPUT"
-            echo "APK signing: ephemeral runner debug key; clean install only; in-place update compatibility is not guaranteed." >> "$GITHUB_STEP_SUMMARY"
+          for secret_name in ANDROID_DEBUG_KEYSTORE_BASE64 ANDROID_DEBUG_KEYSTORE_PASSWORD ANDROID_DEBUG_KEY_ALIAS ANDROID_DEBUG_KEY_PASSWORD; do
+            if [[ -z "${!secret_name:-}" ]]; then
+              echo "::error::Required GitHub Actions secret ${secret_name} is missing or empty. Refusing to publish an APK signed with an ephemeral runner key."
+              exit 1
+            fi
+          done
+
+          KEYSTORE_PATH="$RUNNER_TEMP/collective-vision-debug.jks"
+          if ! printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"; then
+            echo "::error::ANDROID_DEBUG_KEYSTORE_BASE64 is not valid base64."
+            exit 1
           fi
+          chmod 600 "$KEYSTORE_PATH"
+          if [[ ! -s "$KEYSTORE_PATH" ]]; then
+            echo "::error::Decoded Android signing keystore is empty."
+            exit 1
+          fi
+          export ANDROID_DEBUG_KEYSTORE_PATH="$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_DEBUG_KEYSTORE_PASSWORD" -alias "$ANDROID_DEBUG_KEY_ALIAS" >/dev/null
+          echo "Signing certificate fingerprint (SHA-256):" >> "$GITHUB_STEP_SUMMARY"
+          keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_DEBUG_KEYSTORE_PASSWORD" -alias "$ANDROID_DEBUG_KEY_ALIAS" | grep -m1 "SHA256:" >> "$GITHUB_STEP_SUMMARY"
+          echo "Stable CI debug signing configured and keystore alias verified."
+          echo "stable=true" >> "$GITHUB_OUTPUT"
+          echo "APK signing: required persistent CI debug identity" >> "$GITHUB_STEP_SUMMARY"
           ./gradlew testDebugUnitTest assembleDebug
 
       - name: Enable KVM
@@ -122,7 +133,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: ${{ steps.configure-signing.outputs.stable == 'true' && 'collective-vision-debug-apk' || 'collective-vision-debug-apk-clean-install-only' }}
+          name: collective-vision-debug-apk
           path: apps/collective-vision-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
