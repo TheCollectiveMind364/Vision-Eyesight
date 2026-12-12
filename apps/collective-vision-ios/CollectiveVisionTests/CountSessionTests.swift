@@ -3,6 +3,22 @@ import Testing
 @testable import CollectiveVision
 
 @MainActor
+private final class ContinuousTestDetector: ItemDetector {
+    let continuesUntilStopped = true
+    private(set) var calls = 0
+
+    func reset(for location: StorageLocation) { calls = 0 }
+
+    func nextDetection(in location: StorageLocation) async throws -> Detection? {
+        calls += 1
+        try await Task.sleep(for: .milliseconds(10))
+        guard calls > 1 else { return nil }
+        return Detection(key: "seen", name: "Seen item", category: "Test", lowCount: nil,
+                         highCount: nil, confidence: 0.9, evidence: .labelRecognized)
+    }
+}
+
+@MainActor
 @Suite("Live count session")
 struct CountSessionTests {
     private let freezer = StorageLocation.utahParlor[0]
@@ -38,6 +54,17 @@ struct CountSessionTests {
         // Repeat sightings refine items instead of duplicating them.
         #expect(session.items.count == Set(script.map(\.key)).count)
         #expect(session.phase == .running) // still the worker's call to finish
+    }
+
+    @Test func continuousDetectorKeepsScanningAfterAnEmptyFrame() async {
+        let detector = ContinuousTestDetector()
+        let session = CountSessionViewModel(detector: detector)
+        session.start(at: freezer, cameraLive: true)
+        try? await Task.sleep(for: .milliseconds(35))
+        session.pause()
+        #expect(detector.calls > 1)
+        #expect(session.observations > 0)
+        #expect(!session.areaComplete)
     }
 
     @Test func mockDetectorDoesNotScriptNewLiveStoreLocations() {
