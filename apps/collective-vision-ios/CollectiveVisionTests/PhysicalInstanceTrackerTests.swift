@@ -45,10 +45,10 @@ struct PhysicalInstanceTrackerTests {
         #expect(counted.count == 1)
         _ = tracker.observe([])
         _ = tracker.observe([])
-        #expect(tracker.observe([observation("sku-a", 0.1)]).isEmpty)
         let review = tracker.observe([observation("sku-a", 0.1)])
         #expect(review.count == 1)
         #expect(review[0].kind == .manualReview)
+        #expect(tracker.observe([observation("sku-a", 0.1)]).isEmpty)
     }
 
     @Test func lowConfidenceObjectDoesNotConfirmCount() {
