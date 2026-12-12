@@ -74,7 +74,7 @@ struct DetectedItem: Identifiable, Equatable {
     var isUnknown: Bool { evidence == .notObservable || lowCount == nil }
 
     var countText: String {
-        guard let low = lowCount else { return "Unknown" }
+        guard let low = lowCount else { return evidence == .labelRecognized ? "Count needed" : "Unknown" }
         if let high = highCount, high != low { return "\(low)–\(high)" }
         return "\(low)"
     }

@@ -1,18 +1,22 @@
-// Where item detections come from during a live count.
-//
-// Today: MockItemDetector replays a scripted ice cream shop walkthrough so the
-// live screen can be built and tested. Later: a real detector analyzes camera
-// frames through the approved Collective backend. Nothing in this file looks
-// at real images or sends anything off the phone.
+// Inventory observation sources used by a count session.
+// MockItemDetector is retained only for deterministic previews and tests.
+// Production counting uses RealInventoryDetector with the active camera frame.
 
 import Foundation
 
 @MainActor
 protocol ItemDetector: AnyObject {
+    /// True when the detector is a continuous live scanner. Empty frames are not completion.
+    var continuesUntilStopped: Bool { get }
     /// Prepares a fresh pass of this location.
     func reset(for location: StorageLocation)
-    /// Waits for the next observation. Nil means nothing more is visible in this area.
+    /// Waits for the next observation. Nil completes finite/test detectors only.
     func nextDetection(in location: StorageLocation) async throws -> Detection?
+}
+
+@MainActor
+extension ItemDetector {
+    var continuesUntilStopped: Bool { false }
 }
 
 @MainActor
@@ -77,6 +81,8 @@ final class MockItemDetector: ItemDetector {
                 d("closet-bins", "Closed bins", "Unknown product", nil, nil, 0.30, .notObservable),
                 d("gloves", "Gloves, box", "Supplies", 5, 5, 0.86, .visuallyCounted),
             ]
+        case .aisle, .dairy, .wholeStore:
+            return []
         }
     }
 
