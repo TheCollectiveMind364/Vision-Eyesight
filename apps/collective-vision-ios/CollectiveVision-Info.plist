@@ -44,6 +44,8 @@
   <string>Collective Vision uses Bluetooth to discover and manage your Meta glasses connection.</string>
   <key>NSBluetoothPeripheralUsageDescription</key>
   <string>Collective Vision uses Bluetooth to communicate with supported Meta glasses.</string>
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>Collective Vision can use coarse phone location while a count is running to help distinguish revisited areas. Location is optional and is not used in the background.</string>
   <key>NSLocalNetworkUsageDescription</key>
   <string>Collective Vision uses your local network to receive the camera stream from your glasses.</string>
   <key>NSBonjourServices</key>
