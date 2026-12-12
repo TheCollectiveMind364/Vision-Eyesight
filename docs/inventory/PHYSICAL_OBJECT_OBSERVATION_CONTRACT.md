@@ -124,3 +124,38 @@ A generic pretrained detector may provide object boxes but does not identify the
 - The iOS live DAT camera path has been exercised on Robbie's iPhone, but the count screen still needs a real detector wired to actual frames.
 - The Android tracker must be fed from the real DAT frame path only after the camera-stream PR is integrated and the frame format/rotation are validated on hardware.
 - This contract is not a claim that either app currently performs production object detection.
+
+## 10. Initial on-device detector research (December 12, 2026)
+
+The following are implementation candidates, not an approved model choice:
+
+### Google ML Kit object detection and tracking
+
+Google documents native Android and iOS APIs for on-device object detection and stream tracking. The built-in detector can return up to five objects per frame, object bounding boxes, and tracking IDs in stream mode. It can optionally assign broad categories (such as food), but those categories are not shop SKU identities. Google also documents custom LiteRT image-classification models for classifying detected regions; this is distinct from supplying a custom object-detection model.
+
+Implications:
+- It is a useful low-friction baseline for proving the cross-platform frame-to-box adapter and tracking behavior.
+- The five-object limit and the documented optimization for one prominent live object make it a questionable sole detector for dense shelves/freezers where many same-SKU units may appear together.
+- Built-in broad labels cannot be treated as catalog SKU evidence.
+- Bundled custom classification models can work offline, but still do not replace a detector capable of producing all required physical-object boxes.
+
+Official documentation:
+- Android custom-model object detection: https://developers.google.com/ml-kit/vision/object-detection/custom-models/android
+- iOS custom-model object detection: https://developers.google.com/ml-kit/vision/object-detection/custom-models/ios
+- ML Kit object detection overview: https://developers.google.com/ml-kit/vision/object-detection
+
+### Separate custom detector runtime
+
+Google's LiteRT/TensorFlow Lite object-detection codelab demonstrates an EfficientDet-Lite model trained on COCO and deployed on Android. It detects general COCO categories, not the Collective's product SKUs. A custom trained detector would require a representative labeled dataset for the actual product/package classes and an explicit license review for both the model weights and training data.
+
+Official implementation reference: https://developers.google.com/codelabs/tflite-object-detection-android
+
+### Recommendation for the next engineering spike
+
+Build a detector adapter behind the observation contract and benchmark:
+1. ML Kit built-in object detection as a baseline for the iOS and Android frame streams.
+2. A separately trained/bundled detector candidate if the baseline misses dense or small packages, subject to license and packaging review.
+
+Use the same recorded, consented test frames on both phones. Measure per-frame recall for distinct physical units, duplicate boxes, false positives, box stability across motion/occlusion, latency, memory, and thermal behavior. Include dense same-SKU stacks and partially occluded packages. Do not enable official counting based on a generic COCO label or the ML Kit five-object result ceiling.
+
+**No model vendor or model weights are approved by this research note.**
