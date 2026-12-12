@@ -115,7 +115,11 @@ class MetaDatMockDeviceIntegrationTest {
             }
             camera.stop()
             attachedCamera = null
-            assertTrue(stopped.await() == StreamState.STOPPED || camera.stream.state.value == StreamState.CLOSED)
+            val cameraTerminalState = stopped.await()
+            assertTrue(
+                "Camera must report a terminal state after stop",
+                cameraTerminalState == StreamState.STOPPED || cameraTerminalState == StreamState.CLOSED,
+            )
 
             val sessionStopped = async {
                 withTimeout(15_000) {
