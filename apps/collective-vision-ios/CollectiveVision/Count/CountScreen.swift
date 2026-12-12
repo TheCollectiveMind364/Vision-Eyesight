@@ -6,6 +6,7 @@ struct CountScreen: View {
     @Bindable var session: CountSessionViewModel
     let vision: VisionViewModel
     @State private var selected: StorageLocation? = StorageLocation.wholeStore
+    @State private var locationAssistant = CountLocationManager()
 
     var body: some View {
         NavigationStack {
@@ -18,6 +19,13 @@ struct CountScreen: View {
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(session.phase == .choosingLocation ? .large : .inline)
+            .onChange(of: session.phase) { _, phase in
+                if phase == .running {
+                    locationAssistant.startForActiveSession()
+                } else {
+                    locationAssistant.stop()
+                }
+            }
         }
     }
 
@@ -53,6 +61,22 @@ struct CountScreen: View {
                 Text("Uses the glasses camera from the Vision tab.")
             }
 
+            Section("Optional location assistance") {
+                Button {
+                    locationAssistant.requestPermission()
+                } label: {
+                    Label(locationAssistant.permissionGranted ? "Location permission allowed" : "Allow while using app",
+                          systemImage: "location")
+                }
+                .disabled(locationAssistant.permissionGranted)
+                Text(locationAssistant.statusText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text("Uses coarse phone location only while a count is running. No background tracking or raw-coordinate upload. Camera recognition remains primary.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Where are you counting? (optional)") {
                 ForEach(StorageLocation.allForTest) { location in
                     Button {
@@ -80,6 +104,7 @@ struct CountScreen: View {
                 Button {
                     let location = selected ?? StorageLocation.wholeStore
                     session.start(at: location, cameraLive: vision.isCameraLive)
+                    if session.phase == .running { locationAssistant.startForActiveSession() }
                 } label: {
                     Label("Start Live Count", systemImage: "dot.radiowaves.left.and.right")
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -147,17 +172,17 @@ struct CountScreen: View {
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: 10) {
                 if session.phase == .running {
-                    Button { session.pause() } label: {
+                    Button { session.pause(); locationAssistant.stop() } label: {
                         Label("Pause", systemImage: "pause.fill").frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.bordered)
                 } else {
-                    Button { session.resume(cameraLive: vision.isCameraLive) } label: {
+                    Button { session.resume(cameraLive: vision.isCameraLive); if session.phase == .running { locationAssistant.startForActiveSession() } } label: {
                         Label("Resume", systemImage: "play.fill").frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.bordered)
                 }
-                Button { session.finish() } label: {
+                Button { session.finish(); locationAssistant.stop() } label: {
                     Label("Finish", systemImage: "checkmark").frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
@@ -255,7 +280,7 @@ struct CountScreen: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            Button { session.startOver() } label: {
+            Button { session.startOver(); locationAssistant.stop() } label: {
                 Label("Count Another Area", systemImage: "arrow.counterclockwise")
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
