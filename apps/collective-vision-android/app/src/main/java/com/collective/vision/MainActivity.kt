@@ -210,7 +210,6 @@ class MainActivity : ComponentActivity() {
         camera?.stop()
         camera = null
         cameraStreamState = null
-        session?.removeCamera()
         clearLivePreview()
         statusMessage = if (session != null) {
             "Camera paused. Glasses remain connected."
@@ -347,7 +346,6 @@ class MainActivity : ComponentActivity() {
                     }
                     if (state == StreamState.STOPPED || state == StreamState.CLOSED) {
                         camera = null
-                        activeSession.removeCamera()
                         clearLivePreview()
                         cameraLabel = "Camera inactive — stream stopped"
                         statusMessage = "The glasses camera stream stopped. Start Vision to try again."
@@ -437,7 +435,6 @@ class MainActivity : ComponentActivity() {
         sessionErrorJob?.cancel()
         camera?.stop()
         camera = null
-        session?.removeCamera()
         session?.stop()
         session = null
         clearLivePreview()
