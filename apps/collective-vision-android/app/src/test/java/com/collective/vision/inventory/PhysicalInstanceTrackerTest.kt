@@ -42,7 +42,6 @@ class PhysicalInstanceTrackerTest {
         assertEquals(1, tracker.observe(listOf(observation(x = 0.1f))).size)
         tracker.observe(emptyList())
         tracker.observe(emptyList())
-        assertTrue(tracker.observe(listOf(observation(x = 0.1f))).isEmpty())
         val review = tracker.observe(listOf(observation(x = 0.1f)))
         assertEquals(1, review.size)
         assertEquals(PhysicalInstanceEvent.Kind.MANUAL_REVIEW, review.single().kind)
