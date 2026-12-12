@@ -234,6 +234,7 @@ struct VisionScreen: View {
                 VStack {
                     HStack {
                         LiveBadge()
+                        if let stats = model.videoStatsText { StatsBadge(text: stats) }
                         Spacer()
                         Button { showsFullScreen = true } label: {
                             Image(systemName: "arrow.up.left.and.arrow.down.right")
@@ -300,6 +301,19 @@ private struct StatusRow: View {
             Text(value).font(.callout).multilineTextAlignment(.trailing)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Shows the resolution and frame rate actually arriving from the glasses.
+private struct StatsBadge: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.caption2.monospacedDigit().weight(.semibold))
+            .padding(.horizontal, 6).padding(.vertical, 3)
+            .background(.black.opacity(0.55), in: Capsule())
+            .foregroundStyle(.white)
+            .accessibilityLabel("Video \(text)")
     }
 }
 
@@ -386,6 +400,7 @@ private struct FullScreenVideoView: View {
             VStack {
                 HStack {
                     LiveBadge()
+                    if let stats = model.videoStatsText { StatsBadge(text: stats) }
                     Spacer()
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
