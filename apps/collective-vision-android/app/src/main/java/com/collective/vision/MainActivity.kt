@@ -341,7 +341,7 @@ class MainActivity : ComponentActivity() {
                         return@collect
                     }
                     val bitmap = Bitmap.createBitmap(
-                        pixels, 0, frame.width, frame.height, Bitmap.Config.ARGB_8888
+                        pixels, 0, frame.width, frame.width, frame.height, Bitmap.Config.ARGB_8888
                     )
                     withContext(Dispatchers.Main) {
                         if (isFinishing || isDestroyed) {
@@ -401,6 +401,14 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        frameJob?.cancel()
+        streamStateJob?.cancel()
+        sessionStateJob?.cancel()
+        sessionErrorJob?.cancel()
+        camera?.stop()
+        camera = null
+        session?.stop()
+        session = null
         clearLivePreview()
         super.onDestroy()
     }
