@@ -70,7 +70,7 @@ final class RealInventoryDetector: ItemDetector {
 
     /// Stable list key for a product. SKU-based, so a catalog rebuilt with new UUIDs
     /// still refines the same row instead of adding a duplicate every frame.
-    static func key(for product: InventoryProduct) -> String { "sku:" + product.sku.lowercased() }
+    nonisolated static func key(for product: InventoryProduct) -> String { "sku:" + product.sku.lowercased() }
 
     private func detectBarcodeMatch(cgImage: CGImage, orientation: CGImagePropertyOrientation, products: [InventoryProduct]) throws -> Detection? {
         let request = VNDetectBarcodesRequest()

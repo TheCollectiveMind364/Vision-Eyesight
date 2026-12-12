@@ -64,7 +64,11 @@ final class MetaWearablesConnectionModel {
     var registrationText: String {
         if isRegistered { return "Registered with Meta" }
         if isRegistering { return "Waiting for Meta AI…" }
-        return String(describing: registrationState)
+        switch registrationState {
+        case .unavailable: return "Meta AI not available"
+        case .available: return "Not registered"
+        default: return "Not registered"
+        }
     }
 
     func register() async {
