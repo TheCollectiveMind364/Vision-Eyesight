@@ -371,6 +371,7 @@ struct CountScreen: View {
             packaging
             Section("Totals") {
                 LabeledContent("Location", value: session.location.map { "\($0.name) (\($0.id))" } ?? "—")
+                LabeledContent("Coverage", value: session.areaComplete ? "Scan source completed" : "Stopped early · review remaining area")
                 LabeledContent("Products counted", value: "\(productCount)")
                 LabeledContent("Visible units", value: session.visibleUnitsText)
                 LabeledContent("Identified (count needed)", value: "\(identified.count)")
