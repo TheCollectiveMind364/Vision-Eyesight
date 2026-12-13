@@ -16,13 +16,50 @@ enum EfficientDetLiteDetectorError: Error {
     case imageHasNoPixelBuffer
 }
 
+/// Small synchronized state box captured by MediaPipe's @Sendable callback.
+private final class EfficientDetFrameResultState: @unchecked Sendable {
+    private let lock = NSLock()
+    private var frameSizes: [Int: CGSize] = [:]
+    private let resultHandler: ([GeneralObjectObservation]) -> Void
+
+    init(resultHandler: @escaping ([GeneralObjectObservation]) -> Void) {
+        self.resultHandler = resultHandler
+    }
+
+    func remember(_ size: CGSize, for timestamp: Int) {
+        lock.lock()
+        frameSizes[timestamp] = size
+        if frameSizes.count > 8 {
+            for staleTimestamp in frameSizes.keys.sorted().prefix(frameSizes.count - 8) {
+                frameSizes.removeValue(forKey: staleTimestamp)
+            }
+        }
+        lock.unlock()
+    }
+
+    func takeSize(for timestamp: Int) -> CGSize? {
+        lock.lock()
+        defer { lock.unlock() }
+        return frameSizes.removeValue(forKey: timestamp)
+    }
+
+    func removeSize(for timestamp: Int) {
+        lock.lock()
+        frameSizes.removeValue(forKey: timestamp)
+        lock.unlock()
+    }
+
+    func deliver(_ observations: [GeneralObjectObservation]) {
+        resultHandler(observations)
+    }
+}
+
 /// On-device MediaPipe EfficientDet-Lite0 live-stream adapter.
 /// The bundled model is required; this adapter never downloads models or uploads frames.
 final class EfficientDetLiteObjectDetector {
     private var detector: ObjectDetector?
-    private let resultHandler: ([GeneralObjectObservation]) -> Void
-    private let frameSizeLock = NSLock()
-    private var frameSizes: [Int: CGSize] = [:]
+    private let frameResultState: EfficientDetFrameResultState
+    private let detectorLock = NSLock()
 
     init(
         modelName: String = "efficientdet_lite0_float16",
@@ -32,22 +69,20 @@ final class EfficientDetLiteObjectDetector {
         guard let modelPath = Bundle.main.path(forResource: modelName, ofType: "tflite") else {
             throw EfficientDetLiteDetectorError.modelAssetMissing(modelName + ".tflite")
         }
-        self.resultHandler = resultHandler
+        self.frameResultState = EfficientDetFrameResultState(resultHandler: resultHandler)
 
         var options = ObjectDetectorOptions()
         options.baseOptions.modelAssetPath = modelPath
         options.runningMode = .liveStream
         options.scoreThreshold = minimumConfidence
         options.maxResults = 20
-        options.liveStreamResultHandler = { [weak self] result, timestampMilliseconds in
-            guard let self else { return }
+        let frameResultState = self.frameResultState
+        options.liveStreamResultHandler = { result, timestampMilliseconds in
             guard case .success(let output) = result else {
-                self.resultHandler([])
+                frameResultState.deliver([])
                 return
             }
-            self.frameSizeLock.lock()
-            let frameSize = self.frameSizes.removeValue(forKey: timestampMilliseconds)
-            self.frameSizeLock.unlock()
+            guard let frameSize = frameResultState.takeSize(for: timestampMilliseconds) else { return }
             guard let frameSize, frameSize.width > 0, frameSize.height > 0 else { return }
             let observations = output.detections.compactMap { detection -> GeneralObjectObservation? in
                 guard let category = detection.categories.max(by: { $0.score < $1.score }) else { return nil }
@@ -71,7 +106,7 @@ final class EfficientDetLiteObjectDetector {
                     frameTimestampMilliseconds: timestampMilliseconds
                 )
             }
-            self.resultHandler(observations)
+            frameResultState.deliver(observations)
         }
         detector = try ObjectDetector(options: options)
     }
@@ -79,27 +114,21 @@ final class EfficientDetLiteObjectDetector {
     /// Feed decoded camera frames from a background queue with strictly increasing timestamps.
     func detect(image: UIImage, timestampMilliseconds: Int) throws {
         guard let cgImage = image.cgImage else { throw EfficientDetLiteDetectorError.imageHasNoPixelBuffer }
-        frameSizeLock.lock()
-        frameSizes[timestampMilliseconds] = CGSize(width: cgImage.width, height: cgImage.height)
-        // MediaPipe may drop frames while busy; cap pending dimensions to avoid stale growth.
-        if frameSizes.count > 8 {
-            for staleTimestamp in frameSizes.keys.sorted().prefix(frameSizes.count - 8) {
-                frameSizes.removeValue(forKey: staleTimestamp)
-            }
-        }
-        frameSizeLock.unlock()
+        frameResultState.remember(CGSize(width: cgImage.width, height: cgImage.height), for: timestampMilliseconds)
         do {
             let mpImage = try MPImage(uiImage: image)
+            detectorLock.lock()
+            defer { detectorLock.unlock() }
             try detector?.detectAsync(image: mpImage, timestampInMilliseconds: timestampMilliseconds)
         } catch {
-            frameSizeLock.lock()
-            frameSizes.removeValue(forKey: timestampMilliseconds)
-            frameSizeLock.unlock()
+            frameResultState.removeSize(for: timestampMilliseconds)
             throw error
         }
     }
 
     func close() {
+        detectorLock.lock()
         detector = nil
+        detectorLock.unlock()
     }
 }
