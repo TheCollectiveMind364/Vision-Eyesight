@@ -1,0 +1,33 @@
+import Testing
+@testable import CollectiveVision
+
+@MainActor
+struct CountSessionLifecycleTests {
+    @Test func finiteDetectorCompletesSessionAndStopsActiveTimer() async {
+        let detector = MockItemDetector()
+        detector.interval = .zero
+        let session = CountSessionViewModel(detector: detector)
+
+        session.start(at: .freezer, cameraLive: true)
+        await session.waitForLoop()
+
+        #expect(session.phase == .finished)
+        #expect(session.areaComplete)
+        #expect(session.items.count == 6)
+        #expect(session.activeDuration(at: .now) >= 0)
+        #expect(session.pauseReason == nil)
+    }
+
+    @Test func emptyFiniteAreaAlsoCompletesInsteadOfSpinning() async {
+        let detector = MockItemDetector()
+        detector.interval = .zero
+        let session = CountSessionViewModel(detector: detector)
+
+        session.start(at: .wholeStore, cameraLive: true)
+        await session.waitForLoop()
+
+        #expect(session.phase == .finished)
+        #expect(session.areaComplete)
+        #expect(session.items.isEmpty)
+    }
+}
