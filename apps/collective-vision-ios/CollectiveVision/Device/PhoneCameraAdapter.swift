@@ -2,6 +2,7 @@
 // so inventory barcode/OCR recognition does not depend on which camera is selected.
 
 @preconcurrency import AVFoundation
+import CoreImage
 import UIKit
 
 @MainActor
