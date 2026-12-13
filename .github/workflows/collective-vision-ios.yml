@@ -59,6 +59,9 @@ jobs:
           fi
           echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
 
+      - name: Fetch and checksum-verify bundled EfficientDet-Lite0 model
+        run: python3 scripts/fetch_efficientdet_lite0.py ios
+
       - name: Build and run iOS tests
         env:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
