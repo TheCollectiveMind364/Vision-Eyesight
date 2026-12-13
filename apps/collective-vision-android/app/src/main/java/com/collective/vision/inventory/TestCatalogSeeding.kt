@@ -40,7 +40,7 @@ fun decideTestCatalogSeed(
         return TestCatalogSeedDecision(state = loaded, persist = false)
     }
     return TestCatalogSeedDecision(
-        state = loaded.copy(products = sampleProducts),
+        state = loaded.copy(products = sampleProducts.map { it.copy(isSampleCatalog = true) }),
         persist = true,
     )
 }

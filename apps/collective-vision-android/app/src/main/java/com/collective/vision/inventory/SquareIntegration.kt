@@ -44,7 +44,9 @@ data class SquareImportDecision(
 fun previewSquareCatalogImport(
     localProducts: List<InventoryProduct>,
     squareVariations: List<SquareCatalogVariation>,
-): List<SquareImportDecision> = squareVariations.map { variation ->
+): List<SquareImportDecision> {
+    val officialLocalProducts = productsEligibleForOfficialInventory(localProducts)
+    return squareVariations.map { variation ->
     val sku = variation.sku?.trim().orEmpty().ifEmpty { variation.variationId }
     val candidate = SquareCatalogImportCandidate(
         squareVariationId = variation.variationId,
@@ -56,9 +58,9 @@ fun previewSquareCatalogImport(
         description = variation.description,
         quantity = variation.quantity,
     )
-    val skuMatches = localProducts.filter { it.sku.trim().equals(sku, ignoreCase = true) }
+    val skuMatches = officialLocalProducts.filter { it.sku.trim().equals(sku, ignoreCase = true) }
     val barcodeMatches = candidate.barcode?.let { code ->
-        localProducts.filter { it.barcode?.trim()?.equals(code, ignoreCase = true) == true }
+        officialLocalProducts.filter { it.barcode?.trim()?.equals(code, ignoreCase = true) == true }
     }.orEmpty()
     val allMatches = (skuMatches + barcodeMatches).distinctBy { it.id }
     when {
@@ -84,6 +86,7 @@ fun previewSquareCatalogImport(
             }
         }
         else -> SquareImportDecision(candidate, SquareImportAction.CREATE, reason = "No local SKU or barcode match. Review before creating.")
+    }
     }
 }
 

@@ -31,6 +31,7 @@ import com.collective.vision.inventory.InventorySubmissionResult
 import com.collective.vision.inventory.ManagerApprovalMethod
 import com.collective.vision.inventory.ManagerPinVault
 import com.collective.vision.inventory.InventoryTestModeStore
+import com.collective.vision.inventory.SAMPLE_CATALOG_EXCLUDED_REASON
 import com.collective.vision.inventory.decideTestCatalogSeed
 import com.collective.vision.inventory.submitInventoryChange
 import com.collective.vision.inventory.decideInventoryApproval
@@ -218,6 +219,15 @@ class InventoryActivity : Activity() {
                 textSize = 17f
                 setTextColor(0xFFFFFFFF.toInt())
             }
+            val sampleLabel = if (product.isSampleCatalog) {
+                TextView(this).apply {
+                    text = "SAMPLE CATALOG — on this device only"
+                    textSize = 12f
+                    setTextColor(0xFFFFC857.toInt())
+                }
+            } else {
+                null
+            }
             val detail = TextView(this).apply {
                 text = "SKU ${product.sku}  •  ${product.location}" +
                     (product.barcode?.let { "  •  $it" } ?: "")
@@ -240,6 +250,7 @@ class InventoryActivity : Activity() {
                 actions.addView(actionButton("ARCHIVE") { confirmArchiveChange(product, true) }, LinearLayout.LayoutParams(0, dp(44), 1f))
             }
             card.addView(name)
+            sampleLabel?.let(card::addView)
             card.addView(detail)
             if (!product.description.isNullOrBlank()) {
                 card.addView(TextView(this).apply {
@@ -308,6 +319,7 @@ class InventoryActivity : Activity() {
                                 description = description.text.toString().trim().ifEmpty { null },
                                 onHand = existing?.onHand ?: 0,
                                 lowStockThreshold = threshold.text.toString().trim().ifEmpty { null }?.toInt(),
+                                isSampleCatalog = existing?.isSampleCatalog ?: false,
                             )
                         } catch (error: Exception) {
                             toast(error.message ?: "Check the product details.")
@@ -331,6 +343,10 @@ class InventoryActivity : Activity() {
     }
 
     private fun showStockEditor(product: InventoryProduct) {
+        if (product.isSampleCatalog) {
+            toast(SAMPLE_CATALOG_EXCLUDED_REASON)
+            return
+        }
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), 0)

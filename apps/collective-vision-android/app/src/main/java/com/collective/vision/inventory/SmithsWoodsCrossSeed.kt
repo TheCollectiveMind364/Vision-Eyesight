@@ -4,6 +4,8 @@
 // Callers write this list into saved inventory only through decideTestCatalogSeed,
 // and only when test mode is explicitly on and the saved product list is empty.
 // Test mode defaults to off. Existing saved products are left in place.
+// Every product returned here is marked isSampleCatalog so official counts,
+// export, and Square catalog matching can tell sample rows from shop stock.
 package com.collective.vision.inventory
 
 object SmithsWoodsCrossSeed {
@@ -101,6 +103,6 @@ object SmithsWoodsCrossSeed {
             description = "Temporary public weekly-ad sample. 2/$5.00 with card. Confirm on-site.",
             onHand = 0,
             lowStockThreshold = 4
-        )
-    )
+        ),
+    ).map { product -> product.copy(isSampleCatalog = true) }
 }

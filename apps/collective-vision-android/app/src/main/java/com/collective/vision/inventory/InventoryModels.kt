@@ -14,6 +14,8 @@ data class InventoryProduct(
     val onHand: Int = 0,
     val lowStockThreshold: Int? = null,
     val isArchived: Boolean = false,
+    /** Device-local sample catalog. Absent on older snapshots, which means a real product. */
+    val isSampleCatalog: Boolean = false,
 ) {
     init {
         require(id.isNotBlank()) { "Product ID is required." }
@@ -40,7 +42,17 @@ fun setProductArchived(
 }
 
 enum class InventoryOperation { SET_ON_HAND, RECEIVE, DEDUCT }
-enum class InventorySource { MANUAL, BARCODE, IMPORT, GLASSES, INTEGRATION }
+enum class InventorySource { MANUAL, BARCODE, IMPORT, GLASSES, INTEGRATION, TEST_SEED }
+
+/**
+ * Sample-catalog rows stay on the device. Official counts, export, and Square
+ * catalog matching use the list this returns.
+ */
+fun productsEligibleForOfficialInventory(products: List<InventoryProduct>): List<InventoryProduct> =
+    products.filterNot { it.isSampleCatalog }
+
+const val SAMPLE_CATALOG_EXCLUDED_REASON =
+    "Sample catalog items stay on this device. They are excluded from official counts, export, and Square catalog matching."
 
 data class InventoryChangeRequest(
     val productId: String,
@@ -133,6 +145,7 @@ fun previewInventoryChange(
 ): Result<InventoryChangePreview> = runCatching {
     val product = state.products.firstOrNull { it.id == request.productId }
         ?: error("Product was not found.")
+    check(!product.isSampleCatalog) { SAMPLE_CATALOG_EXCLUDED_REASON }
     check(product.location == request.location) { "The selected location does not match the product location." }
     check(product.onHand == request.expectedCurrentQuantity) {
         "Stock changed since this review was prepared. Refresh and try again."
@@ -170,6 +183,9 @@ fun confirmInventoryChange(
     occurredAtEpochMillis: Long,
 ): InventoryResult {
     if (!confirmed) return InventoryResult.Rejected("Stock change was not confirmed.")
+    if (state.products.any { it.id == request.productId && it.isSampleCatalog }) {
+        return InventoryResult.Rejected(SAMPLE_CATALOG_EXCLUDED_REASON)
+    }
     if (movementId.isBlank()) return InventoryResult.Rejected("Movement ID is required.")
     if (actorId.isBlank()) return InventoryResult.Rejected("Actor ID is required.")
     if (state.movements.any { it.id == movementId }) {
@@ -314,6 +330,9 @@ fun submitInventoryChange(
     occurredAtEpochMillis: Long, policy: InventoryApprovalPolicy = state.approvalPolicy,
 ): InventorySubmissionResult {
     if (!confirmed) return InventorySubmissionResult.Rejected("Stock change was not confirmed.")
+    if (state.products.any { it.id == request.productId && it.isSampleCatalog }) {
+        return InventorySubmissionResult.Rejected(SAMPLE_CATALOG_EXCLUDED_REASON)
+    }
     val preview = previewInventoryChange(state, request).getOrElse {
         return InventorySubmissionResult.Rejected(it.message ?: "Could not validate stock change.")
     }
@@ -337,6 +356,9 @@ fun decideInventoryApproval(
     if (reason.isBlank()) return InventorySubmissionResult.Rejected("A decision reason is required.")
     val pending = state.pendingApprovals.firstOrNull { it.id == requestId }
         ?: return InventorySubmissionResult.Rejected("Pending approval was not found.")
+    if (state.products.any { it.id == pending.request.productId && it.isSampleCatalog }) {
+        return InventorySubmissionResult.Rejected(SAMPLE_CATALOG_EXCLUDED_REASON)
+    }
     val record = InventoryApprovalRecord(
         id = java.util.UUID.randomUUID().toString(), requestId = requestId,
         productId = pending.preview.productId, submittedBy = pending.submittedBy,

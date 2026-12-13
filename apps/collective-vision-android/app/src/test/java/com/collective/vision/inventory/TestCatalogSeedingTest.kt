@@ -3,6 +3,7 @@ package com.collective.vision.inventory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -44,6 +45,8 @@ class TestCatalogSeedingTest {
         assertEquals(loaded.approvalPolicy, decision.state.approvalPolicy)
         assertTrue(decision.state.products.any { it.sku == "META-TEST-POMELO-001" })
         assertTrue(decision.state.products.any { it.sku == "META-TEST-CONTACT-SOLUTION-001" })
+        assertTrue(decision.state.products.all { it.isSampleCatalog })
+        assertTrue(decision.state.products.any { it.sku == "SMITHS-COKE-12PK" && it.isSampleCatalog })
     }
 
     @Test
@@ -80,9 +83,12 @@ class TestCatalogSeedingTest {
             products = SmithsWoodsCrossSeed.sampleProducts().take(2),
             movements = listOf(sampleMovement(id = "partial-history")),
         )
+        val previouslySeededUntagged = InventoryState(
+            products = SmithsWoodsCrossSeed.sampleProducts().map { it.copy(isSampleCatalog = false) },
+        )
 
         listOf(false, true).forEach { testMode ->
-            listOf(alreadySeeded, realInventory, partialSeed).forEach { loaded ->
+            listOf(alreadySeeded, realInventory, partialSeed, previouslySeededUntagged).forEach { loaded ->
                 val decision = decideTestCatalogSeed(loaded, testCatalogSeedingEnabled = testMode)
                 assertFalse(decision.persist)
                 assertSame(loaded, decision.state)
@@ -95,6 +101,54 @@ class TestCatalogSeedingTest {
         assertTrue(alreadySeeded.products.any { it.sku == "META-TEST-POMELO-001" })
         assertEquals(listOf("PT-001"), realInventory.products.map { it.sku })
         assertEquals(2, partialSeed.products.size)
+        assertTrue(previouslySeededUntagged.products.none { it.isSampleCatalog })
+        assertTrue(previouslySeededUntagged.products.any { it.sku == "SMITHS-COKE-12PK" })
+    }
+
+    @Test
+    fun sampleCatalogProductsAreExcludedFromCountsExportAndSquarePreview() {
+        val sample = SmithsWoodsCrossSeed.sampleProducts()
+        val coke = sample.first { it.sku == "SMITHS-COKE-12PK" }
+        val pomelo = sample.first { it.sku == "META-TEST-POMELO-001" }
+        val real = InventoryProduct(
+            id = "shop-item",
+            name = "Paper towels",
+            sku = "PT-001",
+            location = "Aisle 4",
+            onHand = 7,
+        )
+        val products = sample + real
+
+        assertTrue(sample.all { it.isSampleCatalog })
+        assertEquals(listOf(real), productsEligibleForOfficialInventory(products))
+
+        val seededState = InventoryState(products = listOf(coke, pomelo, real))
+        val request = InventoryChangeRequest(
+            coke.id, InventoryOperation.SET_ON_HAND, 4, coke.onHand, coke.location, "Physical count",
+        )
+        assertIs<InventorySubmissionResult.Rejected>(
+            submitInventoryChange(seededState, request, true, "approval", "move", "staff", InventorySource.MANUAL, 10L),
+        )
+        assertIs<InventoryResult.Rejected>(
+            confirmInventoryChange(seededState, request, true, "move", "staff", InventorySource.MANUAL, 10L),
+        )
+        assertTrue(previewInventoryChange(seededState, request).isFailure)
+        assertEquals(coke.onHand, seededState.products.first { it.id == coke.id }.onHand)
+        assertTrue(seededState.movements.isEmpty())
+
+        val squareCoke = SquareCatalogVariation(
+            "sq-coke", "sq-item-coke", "Coca-Cola 12-pack", null, "SMITHS-COKE-12PK",
+            null, "sq-loc", "Aisle", null, 6,
+        )
+        val squareReal = SquareCatalogVariation(
+            "sq-pt", "sq-item-pt", "Paper towels", null, "PT-001",
+            null, "sq-loc", "Aisle 4", null, 3,
+        )
+        val decisions = previewSquareCatalogImport(products, listOf(squareCoke, squareReal))
+        assertEquals(SquareImportAction.CREATE, decisions.first { it.candidate.sku == "SMITHS-COKE-12PK" }.action)
+        assertEquals(null, decisions.first { it.candidate.sku == "SMITHS-COKE-12PK" }.matchedLocalProductId)
+        assertEquals(SquareImportAction.UPDATE_MATCHED, decisions.first { it.candidate.sku == "PT-001" }.action)
+        assertEquals(real.id, decisions.first { it.candidate.sku == "PT-001" }.matchedLocalProductId)
     }
 
     @Test
