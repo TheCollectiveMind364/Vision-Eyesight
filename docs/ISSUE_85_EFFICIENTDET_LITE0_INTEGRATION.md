@@ -73,3 +73,9 @@ Unknown or ambiguous product identity must remain review-only and must not be si
 - Android setup: https://developers.google.com/edge/mediapipe/solutions/setup_android
 - MediaPipe source and license: https://github.com/google-ai-edge/mediapipe
 - EfficientDet-Lite0 model distribution: https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite0
+
+### CI compile follow-up
+
+- Android CameraX frames are converted from `YUV_420_888` to an NV21-backed bitmap without relying on an unavailable `ImageProxy.toBitmap()` extension.
+- iOS MediaPipe category names are optional; missing names are represented as `unknown` for diagnostics only and never treated as SKU identity.
+- Both fixes are committed; fresh Android and iOS CI runs are required before device testing or APK distribution.
