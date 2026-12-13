@@ -39,7 +39,9 @@ class TestCatalogSeedingTest {
 
         assertTrue(decision.persist)
         assertEquals(sample, decision.state.products)
-        assertEquals(loaded.movements, decision.state.movements)
+        assertEquals(loaded.movements, decision.state.movements.take(loaded.movements.size))
+        assertEquals(sample.size, decision.state.movements.size - loaded.movements.size)
+        assertTrue(decision.state.movements.drop(loaded.movements.size).all { it.source == InventorySource.TEST_SEED })
         assertEquals(loaded.pendingApprovals, decision.state.pendingApprovals)
         assertEquals(loaded.approvalHistory, decision.state.approvalHistory)
         assertEquals(loaded.approvalPolicy, decision.state.approvalPolicy)
@@ -50,14 +52,53 @@ class TestCatalogSeedingTest {
     }
 
     @Test
-    fun seedingAnEmptyStoreDoesNotInventMovements() {
-        val decision = decideTestCatalogSeed(InventoryState(), testCatalogSeedingEnabled = true)
+    fun seedingRecordsOneTestSeedAuditMovementPerSampleProduct() {
+        val occurredAt = 1_735_000_000_000L
+        val decision = decideTestCatalogSeed(
+            InventoryState(),
+            testCatalogSeedingEnabled = true,
+            seedOccurredAtEpochMillis = occurredAt,
+            seedActorId = "  ",
+        )
+        val sample = SmithsWoodsCrossSeed.sampleProducts()
 
         assertTrue(decision.persist)
-        assertEquals(SmithsWoodsCrossSeed.sampleProducts(), decision.state.products)
-        assertTrue(decision.state.movements.isEmpty())
+        assertEquals(sample, decision.state.products)
+        assertEquals(sample.map { it.id }, decision.state.movements.map { it.productId })
+        assertTrue(decision.state.movements.all { movement ->
+            movement.source == InventorySource.TEST_SEED &&
+                movement.actorId == TEST_SEED_ACTOR_ID &&
+                movement.reason == TEST_SEED_MOVEMENT_REASON &&
+                movement.occurredAtEpochMillis == occurredAt &&
+                movement.previousQuantity == 0 &&
+                movement.newQuantity == movement.quantity &&
+                movement.delta == movement.newQuantity
+        })
+        assertTrue(decision.state.products.all { product -> product.onHand == 0 })
+        assertTrue(decision.state.movements.all { it.delta == 0 })
+        assertTrue(sample.any { it.sku == "SMITHS-COKE-12PK" })
+        assertEquals(sample.size, decision.state.movements.map { it.productId }.distinct().size)
         assertTrue(decision.state.pendingApprovals.isEmpty())
         assertTrue(decision.state.approvalHistory.isEmpty())
+
+        val named = decideTestCatalogSeed(
+            InventoryState(),
+            testCatalogSeedingEnabled = true,
+            seedOccurredAtEpochMillis = occurredAt,
+            seedActorId = "manager-local",
+        )
+        assertTrue(named.state.movements.all { it.actorId == "manager-local" && it.source == InventorySource.TEST_SEED })
+
+        val collision = decideTestCatalogSeed(
+            InventoryState(movements = listOf(sampleMovement(id = "test-seed-smiths-coke-12pk", productId = "other"))),
+            testCatalogSeedingEnabled = true,
+            seedOccurredAtEpochMillis = occurredAt,
+        )
+        assertEquals(
+            "test-seed-smiths-coke-12pk-2",
+            collision.state.movements.first { it.productId == "smiths-coke-12pk" }.id,
+        )
+        assertEquals(1, collision.state.movements.count { it.id == "test-seed-smiths-coke-12pk" })
     }
 
     @Test

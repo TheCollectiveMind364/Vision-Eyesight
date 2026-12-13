@@ -15,6 +15,16 @@ const val TEST_CATALOG_SEEDING_PREFERENCE_NAME = "collective_inventory_test_mode
 const val TEST_CATALOG_SEEDING_PREFERENCE_KEY = "test_catalog_seeding_enabled"
 const val DEFAULT_TEST_CATALOG_SEEDING_ENABLED = false
 
+/**
+ * The inventory screen has no signed-in person. Stock edits use the literal
+ * "local-device-user", and the manager PIN is only a local label after a
+ * separate verification. Seed audit rows use this explicit actor unless the
+ * caller passes the verified local manager label.
+ */
+const val TEST_SEED_ACTOR_ID = "local-device/test-mode"
+const val TEST_SEED_MOVEMENT_REASON =
+    "Sample catalog loaded by test mode. This is not an official stock count."
+
 /** Missing preference means off. An explicit stored value is used as stored. */
 fun readTestCatalogSeedingEnabled(storedValue: Boolean?): Boolean =
     storedValue ?: DEFAULT_TEST_CATALOG_SEEDING_ENABLED
@@ -35,12 +45,45 @@ fun decideTestCatalogSeed(
     loaded: InventoryState,
     testCatalogSeedingEnabled: Boolean,
     sampleProducts: List<InventoryProduct> = SmithsWoodsCrossSeed.sampleProducts(),
+    seedOccurredAtEpochMillis: Long = 0L,
+    seedActorId: String = TEST_SEED_ACTOR_ID,
+    seedMovementId: (InventoryProduct) -> String = { product -> "test-seed-${product.id}" },
 ): TestCatalogSeedDecision {
     if (!testCatalogSeedingEnabled || loaded.products.isNotEmpty()) {
         return TestCatalogSeedDecision(state = loaded, persist = false)
     }
+    require(seedOccurredAtEpochMillis >= 0) { "Seed timestamp cannot be negative." }
+    val actor = seedActorId.trim().ifEmpty { TEST_SEED_ACTOR_ID }
+    val tagged = sampleProducts.map { it.copy(isSampleCatalog = true) }
+    val usedIds = loaded.movements.map { it.id }.toMutableSet()
+    val seedMovements = tagged.map { product ->
+        val preferred = seedMovementId(product).trim().ifEmpty { "test-seed-${product.id}" }
+        var id = preferred
+        var suffix = 2
+        while (!usedIds.add(id)) {
+            id = "$preferred-$suffix"
+            suffix += 1
+        }
+        InventoryMovement(
+            id = id,
+            productId = product.id,
+            operation = InventoryOperation.SET_ON_HAND,
+            quantity = product.onHand,
+            previousQuantity = 0,
+            newQuantity = product.onHand,
+            delta = product.onHand,
+            location = product.location,
+            reason = TEST_SEED_MOVEMENT_REASON,
+            actorId = actor,
+            source = InventorySource.TEST_SEED,
+            occurredAtEpochMillis = seedOccurredAtEpochMillis,
+        )
+    }
     return TestCatalogSeedDecision(
-        state = loaded.copy(products = sampleProducts.map { it.copy(isSampleCatalog = true) }),
+        state = loaded.copy(
+            products = tagged,
+            movements = loaded.movements + seedMovements,
+        ),
         persist = true,
     )
 }

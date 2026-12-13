@@ -80,7 +80,11 @@ class InventoryActivity : Activity() {
             state = store.load()
             // Sample catalog is written only when test mode is explicitly on and
             // the saved product list is empty. Existing products stay in place.
-            val decision = decideTestCatalogSeed(state, testModeStore.isEnabled())
+            val decision = decideTestCatalogSeed(
+                state,
+                testModeStore.isEnabled(),
+                seedOccurredAtEpochMillis = System.currentTimeMillis(),
+            )
             if (decision.persist) {
                 store.save(decision.state)
             }
@@ -837,7 +841,11 @@ class InventoryActivity : Activity() {
             toast(error.message ?: "Could not update test mode.")
             return
         }
-        val decision = decideTestCatalogSeed(state, turningOn)
+            val decision = decideTestCatalogSeed(
+                state,
+                turningOn,
+                seedOccurredAtEpochMillis = System.currentTimeMillis(),
+            )
         if (decision.persist) {
             try {
                 store.save(decision.state)
