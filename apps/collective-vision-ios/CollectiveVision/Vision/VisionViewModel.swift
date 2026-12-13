@@ -40,6 +40,8 @@ final class VisionViewModel {
     /// Switching glasses is only allowed while fully disconnected, so a live
     /// camera can never be orphaned by a swap.
     var usesRealGlasses: Bool { adapter is MetaGlassesAdapter }
+    var usesPhoneCamera: Bool { adapter is PhoneCameraAdapter }
+    var cameraSourceName: String { usesRealGlasses ? "Meta glasses" : "iPhone camera" }
 
     var canSwitchAdapter: Bool { activity == .idle && state == .disconnected }
 
@@ -93,10 +95,10 @@ final class VisionViewModel {
 
     var connectionText: String {
         switch state {
-        case .disconnected: return "Disconnected"
-        case .connected: return "Connected"
-        case .sessionActive: return "Connected · session active"
-        case .previewActive: return "Connected · live preview active"
+        case .disconnected: return "\(cameraSourceName) disconnected"
+        case .connected: return "\(cameraSourceName) ready"
+        case .sessionActive: return "\(cameraSourceName) session active"
+        case .previewActive: return "\(cameraSourceName) live preview active"
         case .failed: return "Needs attention"
         }
     }
