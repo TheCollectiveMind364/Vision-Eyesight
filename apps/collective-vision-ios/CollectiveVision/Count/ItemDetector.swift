@@ -15,6 +15,8 @@ protocol ItemDetector: AnyObject {
     func reset(for location: StorageLocation)
     /// Waits for the next observation. Nil completes finite/test detectors only.
     func nextDetection(in location: StorageLocation) async throws -> Detection?
+    /// Session-local instance totals. Empty unless the detector keeps a ledger.
+    func sessionTotals() -> [String: Int]
 }
 
 @MainActor
@@ -23,6 +25,7 @@ extension ItemDetector {
     var suggestions: [String: Int] { [:] }
     var drafts: [String: ScanDraft] { [:] }
     func catalogChanged() {}
+    func sessionTotals() -> [String: Int] { [:] }
 }
 
 @MainActor

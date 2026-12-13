@@ -11,6 +11,7 @@ struct CountScreen: View {
     @State private var resumeAfterLearning = false
     @State private var savedName: String?
     @State private var selected: StorageLocation? = StorageLocation.wholeStore
+    @State private var confirmerName = ""
     @State private var locationAssistant = CountLocationManager()
     private var unmatched: [DetectedItem] {
         session.identifiedItems.filter { $0.id.hasPrefix("barcode:") }
@@ -374,6 +375,22 @@ struct CountScreen: View {
                 }
             }
             packaging
+            Section("Session confirmation") {
+                if let confirmation = session.sessionConfirmation {
+                    Text("Confirmed by \(confirmation.confirmerName). This session count is not an official inventory record.")
+                        .font(.subheadline)
+                } else {
+                    TextField("Your name", text: $confirmerName)
+                        .textInputAutocapitalization(.words)
+                    Button("Confirm this session count") {
+                        _ = session.confirmSession(named: confirmerName)
+                    }
+                    .disabled(confirmerName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Text("A name records who checked this session. It does not change stock.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
             Section("Totals") {
                 LabeledContent("Location", value: session.location.map { "\($0.name) (\($0.id))" } ?? "—")
                 LabeledContent("Coverage", value: session.areaComplete ? "Scan source completed" : "Stopped early · review remaining area")

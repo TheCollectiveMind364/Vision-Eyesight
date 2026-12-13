@@ -18,6 +18,8 @@ final class CountSessionViewModel {
     private(set) var areaComplete = false
 
     private(set) var suggestions: [String: Int] = [:]
+    /// Set only after a person types their name. Never an official inventory write.
+    private(set) var sessionConfirmation: SessionCountConfirmation?
 
     private(set) var drafts: [String: ScanDraft] = [:]
 
@@ -88,6 +90,7 @@ final class CountSessionViewModel {
         guard cameraLive else { pauseReason = "Start the camera first."; return }
         packageCounts = [:]
         drafts = [:]
+        sessionConfirmation = nil
         self.location = location
         items = []
         observations = 0
@@ -127,10 +130,21 @@ final class CountSessionViewModel {
         pauseReason = nil
     }
 
+    /// Records who accepted this session's totals. Does not save inventory.
+    func confirmSession(named name: String) -> SessionCountConfirmation? {
+        guard phase == .running || phase == .paused || phase == .finished else { return nil }
+        guard let confirmation = SessionCountConfirmation.confirm(named: name, totals: detector.sessionTotals()) else {
+            return nil
+        }
+        sessionConfirmation = confirmation
+        return confirmation
+    }
+
     func startOver() {
         stopLoop()
         packageCounts = [:]
         drafts = [:]
+        sessionConfirmation = nil
         phase = .choosingLocation
         items = []
         observations = 0

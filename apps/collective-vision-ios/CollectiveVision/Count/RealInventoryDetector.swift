@@ -34,6 +34,9 @@ final class RealInventoryDetector: ItemDetector {
 
     private var counter = LiveShelfCounter()
     private var associator = DetectionTrackAssociator()
+    private var sessionLedger = SessionInstanceLedger()
+
+    func sessionTotals() -> [String: Int] { sessionLedger.totals }
     private var pending: [Detection] = []
     #if DEBUG
     private var lastSummary = ""
@@ -45,6 +48,7 @@ final class RealInventoryDetector: ItemDetector {
         drafts = [:]
         counter = LiveShelfCounter()
         associator.reset()
+        sessionLedger.reset()
         catalogChanged()
         lastFrame = -1
         #if DEBUG
@@ -118,7 +122,11 @@ final class RealInventoryDetector: ItemDetector {
             evidence: labels.map { .init(bounds: $0.bounds, key: $0.identity.key, name: $0.identity.name, confidence: $0.identity.confidence) }
         )
         let reviews = associations.compactMap(\.reviewDetection)
-        pending = reviews + counter.process(frame: frameNumber, objects: shelfObjects, labels: labels)
+        let sessionRows = sessionLedger.note(associations)
+        // Shelf objects stay out of LiveShelfCounter here so a stable instance is counted once,
+        // in the session ledger, and not again as an official movement.
+        let identities = counter.process(frame: frameNumber, objects: [], labels: labels)
+        pending = reviews + identities + sessionRows
         #if DEBUG
         let unmatched = pending.filter { $0.key.hasPrefix("barcode:") }.count
         let units = pending.compactMap(\.lowCount).reduce(0, +)
