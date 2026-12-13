@@ -31,3 +31,12 @@ struct CountSessionLifecycleTests {
         #expect(session.items.isEmpty)
     }
 }
+
+@MainActor
+private final class FailingItemDetector: ItemDetector {
+    func reset(for location: StorageLocation) {}
+    func nextDetection(in location: StorageLocation) async throws -> Detection? {
+        throw TestFailure.recognitionUnavailable
+    }
+    private enum TestFailure: Error { case recognitionUnavailable }
+}
