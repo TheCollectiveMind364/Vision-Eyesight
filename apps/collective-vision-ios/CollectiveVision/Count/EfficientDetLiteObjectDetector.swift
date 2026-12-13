@@ -83,7 +83,7 @@ final class EfficientDetLiteObjectDetector {
                 return
             }
             guard let frameSize = frameResultState.takeSize(for: timestampMilliseconds) else { return }
-            guard let frameSize, frameSize.width > 0, frameSize.height > 0 else { return }
+            guard frameSize.width > 0, frameSize.height > 0 else { return }
             let observations = output.detections.compactMap { detection -> GeneralObjectObservation? in
                 guard let category = detection.categories.max(by: { $0.score < $1.score }) else { return nil }
                 let cgImageWidth = frameSize.width
