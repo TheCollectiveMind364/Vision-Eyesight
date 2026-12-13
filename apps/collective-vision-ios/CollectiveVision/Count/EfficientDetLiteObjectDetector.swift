@@ -60,7 +60,7 @@ final class EfficientDetLiteObjectDetector {
                 let bottom = max(top, min(CGFloat(cgImageHeight), box.maxY))
                 guard right > left, bottom > top else { return nil }
                 return GeneralObjectObservation(
-                    category: category.categoryName,
+                    category: category.categoryName ?? "unknown",
                     confidence: category.score,
                     normalizedBounds: CGRect(
                         x: left / CGFloat(cgImageWidth),
