@@ -79,3 +79,7 @@ Unknown or ambiguous product identity must remain review-only and must not be si
 - Android CameraX frames are converted from `YUV_420_888` to an NV21-backed bitmap without relying on an unavailable `ImageProxy.toBitmap()` extension.
 - iOS MediaPipe category names are optional; missing names are represented as `unknown` for diagnostics only and never treated as SKU identity.
 - Both fixes are committed; fresh Android and iOS CI runs are required before device testing or APK distribution.
+
+
+### Latest iOS compile follow-up
+The AVFoundation phone-camera adapter explicitly conforms to `AVCaptureVideoDataOutputSampleBufferDelegate`; a fresh iOS CI run is required to verify the Swift 6 build after this correction. No physical-device camera test has been performed.
