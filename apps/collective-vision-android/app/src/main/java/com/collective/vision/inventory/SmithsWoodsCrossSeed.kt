@@ -1,5 +1,9 @@
 // Temporary pilot seed — Smith’s Woods Cross public weekly ad items
 // Remove after official Square/POS connection is live.
+//
+// Callers write this list into saved inventory only through decideTestCatalogSeed,
+// and only when test mode is explicitly on and the saved product list is empty.
+// Test mode defaults to off. Existing saved products are left in place.
 package com.collective.vision.inventory
 
 object SmithsWoodsCrossSeed {

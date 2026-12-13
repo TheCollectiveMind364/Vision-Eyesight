@@ -30,7 +30,8 @@ import com.collective.vision.inventory.InventoryState
 import com.collective.vision.inventory.InventorySubmissionResult
 import com.collective.vision.inventory.ManagerApprovalMethod
 import com.collective.vision.inventory.ManagerPinVault
-import com.collective.vision.inventory.SmithsWoodsCrossSeed
+import com.collective.vision.inventory.InventoryTestModeStore
+import com.collective.vision.inventory.decideTestCatalogSeed
 import com.collective.vision.inventory.submitInventoryChange
 import com.collective.vision.inventory.decideInventoryApproval
 import com.collective.vision.inventory.confirmInventoryChange
@@ -50,6 +51,7 @@ class InventoryActivity : Activity() {
     private lateinit var store: AndroidInventoryStore
     private lateinit var vendorStore: VendorScheduleStore
     private lateinit var managerPinVault: ManagerPinVault
+    private lateinit var testModeStore: InventoryTestModeStore
     private val vendorSchedules = mutableListOf<com.collective.vision.inventory.VendorDeliverySchedule>()
     private var state = InventoryState()
     private lateinit var root: LinearLayout
@@ -59,12 +61,15 @@ class InventoryActivity : Activity() {
     private var loadError: String? = null
     private var showingArchived = false
     private lateinit var archiveToggle: Button
+    private lateinit var testModeButton: Button
+    private lateinit var testModeBanner: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = AndroidInventoryStore(this)
         managerPinVault = ManagerPinVault(this)
         vendorStore = VendorScheduleStore(this)
+        testModeStore = InventoryTestModeStore(this)
         try {
             vendorSchedules.addAll(vendorStore.load())
         } catch (error: Exception) {
@@ -72,12 +77,13 @@ class InventoryActivity : Activity() {
         }
         try {
             state = store.load()
-            // Temporary pilot seed for Smith’s Woods Cross — load only if inventory is empty
-            if (state.products.isEmpty()) {
-                val seeded = state.copy(products = SmithsWoodsCrossSeed.sampleProducts())
-                store.save(seeded)
-                state = seeded
+            // Sample catalog is written only when test mode is explicitly on and
+            // the saved product list is empty. Existing products stay in place.
+            val decision = decideTestCatalogSeed(state, testModeStore.isEnabled())
+            if (decision.persist) {
+                store.save(decision.state)
             }
+            state = decision.state
         } catch (error: Exception) {
             loadError = error.message ?: "Saved inventory could not be opened."
         }
@@ -108,6 +114,13 @@ class InventoryActivity : Activity() {
             setTextColor(0xFFF2F0E9.toInt())
             setPadding(0, 0, 0, dp(10))
         }
+        testModeBanner = TextView(this).apply {
+            text = "TEST MODE — sample catalog can fill an empty inventory, including META-TEST items. Products already saved stay on this device."
+            textSize = 12f
+            setTextColor(0xFFFFC857.toInt())
+            setPadding(0, 0, 0, dp(10))
+            visibility = View.GONE
+        }
         searchInput = EditText(this).apply {
             hint = "Search name, SKU, barcode, location"
             setSingleLine(true)
@@ -131,10 +144,14 @@ class InventoryActivity : Activity() {
         val squareButton = actionButton("SQUARE POS  •  CONNECTION SETUP") { showSquareSetup() }.apply { isEnabled = loadError == null }
         val vendorButton = actionButton("VENDOR DELIVERY SCHEDULE") { showVendorSchedule() }.apply { isEnabled = loadError == null }
         archiveToggle = actionButton("SHOW ARCHIVED PRODUCTS") { showingArchived = !showingArchived; renderProducts() }
+        testModeButton = actionButton("TEST MODE OFF — SAMPLE CATALOG") { showTestCatalogMode() }.apply {
+            isEnabled = loadError == null
+        }
         productList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         root.addView(title)
         root.addView(subtitle)
+        root.addView(testModeBanner)
         root.addView(countLabel)
         root.addView(searchInput, matchWidth())
         root.addView(scanButton, matchWidth())
@@ -146,6 +163,7 @@ class InventoryActivity : Activity() {
         root.addView(approvalPolicyButton, matchWidth())
         root.addView(squareButton, matchWidth())
         root.addView(vendorButton, matchWidth())
+        root.addView(testModeButton, matchWidth())
         root.addView(archiveToggle, matchWidth())
         root.addView(sectionHeading("PRODUCTS"))
         root.addView(productList, LinearLayout.LayoutParams(-1, -2))
@@ -156,6 +174,15 @@ class InventoryActivity : Activity() {
 
     private fun renderProducts() {
         if (!::productList.isInitialized) return
+        if (::testModeButton.isInitialized) {
+            val testModeOn = testModeStore.isEnabled()
+            testModeButton.text = if (testModeOn) {
+                "TEST MODE ON — SAMPLE CATALOG"
+            } else {
+                "TEST MODE OFF — SAMPLE CATALOG"
+            }
+            testModeBanner.visibility = if (testModeOn) View.VISIBLE else View.GONE
+        }
         productList.removeAllViews()
         val query = searchInput.text.toString().trim().lowercase()
         val visible = state.products.filter { product ->
@@ -764,6 +791,51 @@ class InventoryActivity : Activity() {
                     }
                 }
             }.show()
+    }
+
+    private fun showTestCatalogMode() {
+        if (loadError != null) {
+            toast("Inventory could not be loaded safely, so test mode was left unchanged.")
+            return
+        }
+        val enabled = testModeStore.isEnabled()
+        val message = if (enabled) {
+            "Test mode is on. An empty saved inventory is filled with the Smith's Woods Cross sample catalog, including META-TEST items, and that list is written on this device.\n\nProducts already saved stay on this device. Turning test mode off leaves them in place."
+        } else {
+            "Test mode is off. An empty saved inventory stays empty, and the sample catalog is not written.\n\nTurn test mode on only for an explicit catalog test. Products already saved stay on this device either way."
+        }
+        AlertDialog.Builder(this)
+            .setTitle(if (enabled) "Test mode is on" else "Test mode is off")
+            .setMessage(message)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton(if (enabled) "Turn test mode off" else "Turn test mode on") { _, _ ->
+                applyTestCatalogMode(turningOn = !enabled)
+            }
+            .show()
+    }
+
+    private fun applyTestCatalogMode(turningOn: Boolean) {
+        try {
+            testModeStore.setEnabled(turningOn)
+        } catch (error: Exception) {
+            toast(error.message ?: "Could not update test mode.")
+            return
+        }
+        val decision = decideTestCatalogSeed(state, turningOn)
+        if (decision.persist) {
+            try {
+                store.save(decision.state)
+                state = decision.state
+                toast("Test mode is on. The sample catalog was saved because inventory was empty.")
+            } catch (error: Exception) {
+                toast(error.message ?: "Test mode is on, but the sample catalog could not be saved.")
+            }
+        } else if (turningOn) {
+            toast("Test mode is on. Products already saved were left unchanged.")
+        } else {
+            toast("Test mode is off. Products already saved were left unchanged.")
+        }
+        renderProducts()
     }
 
     private fun persist(next: InventoryState) {
