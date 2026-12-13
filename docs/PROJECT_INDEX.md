@@ -122,3 +122,11 @@ Added, not a replacement for any section above:
 | `docs/research/omni1/grok/00_README.md` | How to read the Grok omni1 folder. |
 
 The 2026-11-29 maturity snapshot in section 6 is unchanged. Later documents in `docs/` describe Collective Vision app work. This addendum does not rewrite that snapshot.
+
+## 8. Addendum — 2026-12-13, local tenant binding plan
+
+Added, not a replacement for any section above. The plan is a proposal for a later implementation. It does not change the apps' stores.
+
+| Path | What it is |
+|---|---|
+| `docs/privacy/LOCAL_TENANT_BINDING_PLAN.md` | Proposed plan for binding iOS and Android local inventory reads and writes to the signed-in user's verified business, and the matching interface for issue #68. |
