@@ -40,19 +40,22 @@ Unknown or ambiguous product identity must remain review-only and must not be si
 - Android pins `com.google.mediapipe:tasks-vision:1.2.3` and includes a VIDEO-mode EfficientDet adapter that emits category, normalized bounds, confidence, and the exact source-frame timestamp. The adapter is background-thread-only and fails closed if its model asset is missing.
 - Android unit tests cover normalized bounds, out-of-frame rejection, confidence, and missing categories.
 - iOS adds the `MediaPipeTasksVision` Swift package (minimum 1.3.0) and a live-stream adapter that pairs returned detections with source-frame dimensions/timestamps. Pending frame metadata is bounded because MediaPipe may drop busy frames.
-- The model binary is not yet bundled, and neither adapter is connected to the production Meta frame collector or SKU-resolution/tracker pipeline. No live object detection is enabled or claimed.
+- Android now has a CameraX phone-camera source using lifecycle-bound ImageAnalysis, runtime CAMERA permission, latest-frame backpressure, and background-thread bitmap conversion/inference. It is independent of Bluetooth, Meta registration, and glasses.
+- Android's phone-camera path displays live preview frames and reports general-object detections for diagnostics only. These categories are not SKU identities and do not write inventory.
+- The float16 model is fetched by CI through a checksum-pinned script; it is not committed as a binary. If the model asset is unavailable, the phone-camera preview can still run but detector initialization fails closed.
+- The CameraX source and UI wiring are committed but have not yet passed Android CI or physical-device testing. The iOS adapters remain not connected to the iPhone camera or Meta glasses frame sources.
 - Platform dependency resolution and CI are running against the latest branch commit.
 
 ## Integration sequence
 
-1. [In progress] Add and pin MediaPipe Tasks Vision on Android and iOS; verify dependency resolution and platform deployment compatibility.
-2. Bundle the same verified float16 model asset on both platforms, with license notices and checksum.
-3. Implement platform adapters using the SDK live-stream APIs. Bound in-flight work and reject stale/out-of-order results.
-4. Convert model boxes into normalized image coordinates and map category/SKU evidence without confusing category with SKU.
-5. Feed observations to the existing physical-instance trackers.
-6. Add deterministic adapter tests for coordinates, confidence filtering, timestamps, frame drops, multiple same-SKU objects, and unknown identity.
-7. Benchmark float16 and int8 on Robbie's iPhone and the Android secondary phone; select release precision from measured latency, memory, thermal behavior, and detection quality.
-8. Physical-device acceptance with Meta camera streams on both phones.
+1. [Complete in source] Pin MediaPipe Tasks Vision on Android and add the iOS Swift package; confirm CI dependency resolution.
+2. [In progress] Verify the model download checksum and packaging in Android/iOS CI builds.
+3. [In progress] Complete Android CameraX phone-camera capture and on-device inference; verify lifecycle, permission denial, stop/restart, and camera errors.
+4. Connect verified barcode/OCR SKU evidence to the physical-instance tracker; never use a COCO category as a SKU.
+5. Add deterministic tests for camera lifecycle, frame timestamps, confidence filtering, frame drops, multiple same-SKU objects, and unknown identity.
+6. Implement the iPhone camera source and connect it to the same on-device detector and tracker.
+7. Add Meta glasses as an additional iOS camera source when supported hardware and permissions are available.
+8. Benchmark and physically accept Android phone camera and iPhone camera first; test glasses when hardware is available.
 
 ## Safety gates
 
