@@ -71,6 +71,7 @@ import com.meta.wearable.dat.core.types.RegistrationState
 import com.meta.wearable.dat.core.session.DeviceSession
 import com.meta.wearable.dat.core.session.DeviceSessionState
 import com.collective.vision.camera.I420FrameConverter
+import com.collective.vision.camera.AndroidPhoneCameraSource
 import com.collective.vision.session.VisionSessionUiState
 import com.collective.vision.session.toVisionSessionUiState
 import com.meta.wearable.dat.core.types.Permission
@@ -98,6 +99,8 @@ class MainActivity : ComponentActivity() {
     private var statusMessage by mutableStateOf("Grant Bluetooth access to initialize the Meta Wearables connection.")
     private var previewImage by mutableStateOf<ImageBitmap?>(null)
     private var previewBuffer: Bitmap? = null
+    private var phoneCameraSource: AndroidPhoneCameraSource? = null
+    private var detectionSummary by mutableStateOf("No object detections yet.")
     private val frameConverter = I420FrameConverter()
 
     private var session: DeviceSession? = null
@@ -114,6 +117,15 @@ class MainActivity : ComponentActivity() {
                 initializeWearables()
             } else {
                 statusMessage = "Bluetooth permission is required to discover and connect to glasses."
+            }
+        }
+
+    private val phoneCameraPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) startPhoneCamera() else {
+                cameraStartInProgress = false
+                cameraLabel = "Phone camera permission denied"
+                statusMessage = "Allow camera access in Android Settings to use the built-in phone camera."
             }
         }
 
@@ -136,11 +148,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
-            initializeWearables()
-        } else {
-            androidPermissionLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT))
-        }
+        // Phone-camera mode is the default and does not request Bluetooth or Meta permissions.
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
@@ -178,6 +186,7 @@ class MainActivity : ComponentActivity() {
                     cameraLabel = cameraLabel,
                     statusMessage = statusMessage,
                     previewImage = previewImage,
+                    detectionSummary = detectionSummary,
                     onOpenEyes = ::openEyes,
                     onStartVision = ::startVision,
                     onPauseVision = ::pauseVision,
@@ -196,6 +205,7 @@ class MainActivity : ComponentActivity() {
         previewBuffer = null
         previewActive = false
         cameraLabel = "Camera inactive — preview cleared"
+        detectionSummary = "No object detections yet."
         statusMessage = "Live view cleared. No residual frame remains."
     }
 
@@ -231,6 +241,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openEyes() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            androidPermissionLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT))
+            statusMessage = "Bluetooth permission is only needed when connecting Meta glasses."
+            return
+        }
         if (!sdkReady) {
             statusMessage = "Wearables SDK is not ready. Grant Bluetooth access and try again."
             return
@@ -272,46 +287,55 @@ class MainActivity : ComponentActivity() {
             }
     }
 
+    /** Start the Android handset camera. This path never checks Meta registration or Bluetooth. */
     private fun startVision() {
-        val token = cameraStartGuard.tryAcquire() ?: return
+        if (phoneCameraSource != null || cameraStartInProgress) return
         cameraStartInProgress = true
-        if (!sdkReady) {
-            statusMessage = "Wearables SDK is not ready."
-            finishCameraStart(token)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            phoneCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
             return
         }
-        if (!registered) {
-            statusMessage = "Register Collective Vision with Meta AI first using Open Eyes."
-            finishCameraStart(token)
-            return
-        }
-        if (session?.state?.value != DeviceSessionState.STARTED) {
-            statusMessage = "Open Eyes and connect to glasses before starting Vision."
-            finishCameraStart(token)
-            return
-        }
-        if (camera != null) {
-            statusMessage = "Camera stream is already running."
-            finishCameraStart(token)
-            return
-        }
-        lifecycleScope.launch {
-            Wearables.checkPermissionStatus(Permission.CAMERA)
-                .onSuccess { permission ->
-                    if (!cameraStartGuard.isCurrent(token)) return@onSuccess
-                    if (permission == PermissionStatus.Granted) {
-                        startCameraStream(token)
+        startPhoneCamera()
+    }
+
+    private fun startPhoneCamera() {
+        if (isFinishing || isDestroyed) return
+        phoneCameraSource?.close()
+        cameraStartInProgress = true
+        cameraLabel = "Starting Android phone camera…"
+        statusMessage = "Starting the built-in camera. No Meta connection is required."
+        val source = AndroidPhoneCameraSource(
+            context = this,
+            lifecycleOwner = this,
+            onFrame = { bitmap, boxes ->
+                runOnUiThread {
+                    if (isFinishing || isDestroyed || phoneCameraSource == null) {
+                        bitmap.recycle()
                     } else {
-                        pendingCameraPermissionToken = token
-                        wearablePermissionPromptOutstanding = true
-                        wearablePermissionLauncher.launch(Permission.CAMERA)
+                        previewBuffer?.recycle()
+                        previewBuffer = bitmap
+                        previewImage = bitmap.asImageBitmap()
+                        previewActive = true
+                        cameraStartInProgress = false
+                        cameraLabel = "Android phone camera live"
+                        detectionSummary = if (boxes.isEmpty()) {
+                            "No general objects detected in the latest frame."
+                        } else {
+                            boxes.take(4).joinToString(" · ") { "${it.category} ${(it.confidence * 100).toInt()}%" }
+                        }
+                        statusMessage = "On-device camera frames are flowing. Object categories are not product identities and do not change inventory."
                     }
                 }
-                .onFailure { error, _ ->
-                    statusMessage = "Could not check glasses camera permission: ${error.description}"
-                    finishCameraStart(token)
+            },
+            onError = { message ->
+                runOnUiThread {
+                    statusMessage = message
+                    if (phoneCameraSource == null) cameraStartInProgress = false
                 }
-        }
+            },
+        )
+        phoneCameraSource = source
+        source.start()
     }
 
     private fun startCameraStream(token: Long) {
@@ -438,6 +462,8 @@ class MainActivity : ComponentActivity() {
         streamStateJob?.cancel()
         sessionStateJob?.cancel()
         sessionErrorJob?.cancel()
+        phoneCameraSource?.close()
+        phoneCameraSource = null
         camera?.stop()
         camera = null
         session?.stop()
@@ -458,6 +484,7 @@ fun CollectiveVisionScreen(
     cameraLabel: String,
     statusMessage: String,
     previewImage: ImageBitmap?,
+    detectionSummary: String,
     onOpenEyes: () -> Unit,
     onStartVision: () -> Unit,
     onPauseVision: () -> Unit,
@@ -561,6 +588,9 @@ fun CollectiveVisionScreen(
                 }
             }
 
+            // General object categories are diagnostics only, never inventory SKU evidence.
+            Text(detectionSummary, color = Color(0xFFFFD477), fontSize = 12.sp)
+
             // Status
             Text(statusMessage, color = Color(0xFFE0CFA8), fontSize = 13.sp)
 
@@ -570,7 +600,7 @@ fun CollectiveVisionScreen(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF20252A))
             ) {
-                Text("Open Eyes", color = Color(0xFFE0CFA8))
+                Text("Open Eyes · Meta Glasses", color = Color(0xFFE0CFA8))
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -580,14 +610,14 @@ fun CollectiveVisionScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF20252A)),
                     enabled = !cameraStartInProgress
                 ) {
-                    Text("Start Vision", color = Color(0xFFE0CFA8))
+                    Text("Start Phone Camera", color = Color(0xFFE0CFA8))
                 }
                 Button(
                     onClick = onPauseVision,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38290B))
                 ) {
-                    Text("Pause Vision", color = Color(0xFFFFE2A3))
+                    Text("Stop Camera", color = Color(0xFFFFE2A3))
                 }
             }
 
