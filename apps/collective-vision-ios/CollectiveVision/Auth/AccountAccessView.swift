@@ -3,7 +3,7 @@ import SwiftUI
 /// Account entry point. Offline app functions remain available, but tenant-scoped
 /// online features must wait for an authenticated, active business membership.
 struct AccountAccessView<Content: View>: View {
-    @ViewBuilder let content: () -> Content
+    @ViewBuilder let content: (ShopScope) -> Content
     @State private var email = ""
     @State private var password = ""
     @State private var session: SupabaseSession?
@@ -21,7 +21,7 @@ struct AccountAccessView<Content: View>: View {
 
     var body: some View {
         Group {
-            if session != nil, let business = activeBusiness {
+            if session != nil, let business = activeBusiness, business.active, memberships.contains(business) {
                 VStack(spacing: 0) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -36,17 +36,13 @@ struct AccountAccessView<Content: View>: View {
                         Button("Sign out", action: signOut).font(.caption.weight(.semibold))
                     }
                     .padding(.horizontal).padding(.vertical, 8)
-                    content()
+                    content(.business(business.tenantId))
                         .environment(\.activeBusiness, business)
                 }
             } else if session != nil && !memberships.isEmpty {
                 businessPicker
             } else if offlineMode {
-                VStack(spacing: 0) {
-                    Label("OFFLINE MODE · SHARED BUSINESS DATA UNAVAILABLE", systemImage: "wifi.slash")
-                        .font(.caption2.weight(.bold)).foregroundStyle(.orange).padding(.vertical, 8)
-                    content()
-                }
+                LocalShopChooser(content: content, exit: { offlineMode = false })
             } else {
                 signInPanel
             }

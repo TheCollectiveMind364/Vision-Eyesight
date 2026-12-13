@@ -25,6 +25,8 @@ final class VisionViewModel {
     private(set) var activity: Activity = .idle
     /// A non-blocking notice, e.g. a failed connect. The state above stays truthful.
     private(set) var notice: String?
+    /// Increments only when FramePrivacyGate publishes a frame. A withheld frame does not advance it.
+    private(set) var frameSequence = 0
     /// Published only after FramePrivacyGate. Nil means the preview shows nothing.
     private(set) var latestFrame: ReleasedFrame?
     private(set) var previewHoldText: String?
@@ -115,6 +117,10 @@ final class VisionViewModel {
                 preview: { [weak self] released in
                     guard let self, self.state == .previewActive, self.transitionHold == 0, self.sessionStable else { return }
                     if let released {
+                        if self.frameSequence == 0 && self.usesPhoneCamera {
+                            NSLog("[CollectiveVision] Rear preview %d x %d", released.width, released.height)
+                        }
+                        self.frameSequence += 1
                         self.latestFrame = released
                         self.previewHoldText = nil
                         self.recordFrameStats(width: released.width, height: released.height)

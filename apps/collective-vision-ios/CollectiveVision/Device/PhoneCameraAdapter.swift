@@ -3,6 +3,7 @@
 
 @preconcurrency import AVFoundation
 import CoreImage
+import os
 import UIKit
 
 @MainActor
@@ -14,6 +15,13 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
     var onFrame: (@MainActor (UIImage) -> Void)?
     private(set) var problemDetail: String?
 
+    private nonisolated let extraTurns = OSAllocatedUnfairLock(initialState: 0)
+
+    func rotateClockwise() {
+        extraTurns.withLock { $0 = ($0 + 1) % 4 }
+    }
+
+    private nonisolated let context = CIContext()
     private let captureSession = AVCaptureSession()
     private let videoOutput = AVCaptureVideoDataOutput()
     private let captureQueue = DispatchQueue(label: "com.collectivemind.vision.iphone-camera")
@@ -87,12 +95,17 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
     func startPreview() async throws {
         guard isConfigured else { throw GlassesAdapterError.previewFailed }
         let session = captureSession
-        await withCheckedContinuation { continuation in
+        let running = await withCheckedContinuation { continuation in
             captureQueue.async {
                 if !session.isRunning { session.startRunning() }
-                continuation.resume()
+                continuation.resume(returning: session.isRunning)
             }
         }
+        guard running else {
+            problemDetail = "Rear camera could not start. Close Camera, then try again."
+            throw GlassesAdapterError.previewFailed
+        }
+        NSLog("[CollectiveVision] Rear camera session started")
     }
 
     func stopPreview() async throws {
@@ -133,8 +146,14 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
         let epoch = frameEpoch.withLock { $0 }
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         guard frameEpoch.withLock({ $0 }) == epoch else { return }
-        let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
-        let context = CIContext()
+        // #93 keeps a portrait-only interface and a fixed rear camera. The connection
+        // angle comes from AVCaptureDevice.RotationCoordinator. This does not unlock
+        // landscape. Rotate 90° applies one extra quarter-turn when that angle is wrong
+        // on a folding phone. The buffer is still raw ingress for FramePrivacyGate.
+        let raw = CIImage(cvPixelBuffer: pixelBuffer)
+        let turns = extraTurns.withLock { $0 }
+        let orientations: [CGImagePropertyOrientation] = [.up, .right, .down, .left]
+        let ciImage = turns == 0 ? raw : raw.oriented(orientations[turns])
         guard let cgImage = context.createCGImage(ciImage, from: ciImage.extent) else { return }
         let image = UIImage(cgImage: cgImage)
         let seen = epoch
@@ -170,8 +189,9 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
         onSessionStabilityChanged?(false)
     }
 
-    /// Portrait interface stays locked. The coordinator still supplies the angle
-    /// that makes pixels upright on the outer and inner displays of a folding phone.
+    /// Portrait interface stays locked (#93). The coordinator supplies the angle
+    /// for the outer and inner displays of a folding phone. Landscape is not implemented.
+    /// A missing or unsupported angle withholds the preview. No device test is claimed.
     private func applyHorizonRotation() {
         guard let angle = rotationCoordinator?.videoRotationAngleForHorizonLevelPreview else {
             suspendCapture()

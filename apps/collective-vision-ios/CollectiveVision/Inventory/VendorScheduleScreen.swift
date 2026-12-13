@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct VendorScheduleScreen: View {
-    private let store = VendorScheduleStore()
+    let store: VendorScheduleStore
     @State private var deliveries: [VendorDeliverySchedule] = []
     @State private var showingAdd = false
     @State private var errorMessage: String?

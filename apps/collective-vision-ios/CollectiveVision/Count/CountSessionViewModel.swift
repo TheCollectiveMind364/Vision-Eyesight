@@ -17,6 +17,45 @@ final class CountSessionViewModel {
     private(set) var pauseReason: String?
     private(set) var areaComplete = false
 
+    private(set) var suggestions: [String: Int] = [:]
+
+    private(set) var drafts: [String: ScanDraft] = [:]
+
+    func refreshCatalog() { detector.catalogChanged() }
+
+    func learned(_ key: String) {
+        drafts.removeValue(forKey: key)
+        items.removeAll { $0.id == key && key.hasPrefix("barcode:") }
+        detector.catalogChanged()
+        suggestions = [:]
+    }
+
+    private(set) var packageCounts: [String: PackageCount] = [:]
+
+    func observePackage(_ scan: PackageScan) {
+        let key = scan.productKey
+        var current = packageCounts[key] ?? PackageCount(scan: scan)
+        guard !current.seen.contains(scan.pack.id) else { return }
+        current.observe(scan.pack)
+        packageCounts[key] = current
+        // Once packaging is present, a bottle seen earlier may have been inside
+        // the wrapper. Replace this SKU's automatic estimate with one breakdown.
+        items.removeAll { $0.id == key }
+        suggestions.removeValue(forKey: scan.name)
+    }
+
+    func confirmPackage(_ count: PackageCount) {
+        guard let existing = packageCounts[count.id], existing.seen == count.seen,
+              count.units != nil else { return }
+        var confirmed = count
+        confirmed.confirmed = true
+        packageCounts[count.id] = confirmed
+    }
+
+    var packagedUnits: Int {
+        packageCounts.values.reduce(0) { $0 + ($1.confirmed ? $1.units ?? 0 : 0) }
+    }
+
     private var accumulated: TimeInterval = 0
     private var resumedAt: Date?
     private var loop: Task<Void, Never>?
@@ -35,8 +74,8 @@ final class CountSessionViewModel {
     var unknownItems: [DetectedItem] { items.filter(\.isUnknown) }
 
     var visibleUnitsText: String {
-        let low = countedItems.compactMap(\.lowCount).reduce(0, +)
-        let high = countedItems.map { $0.highCount ?? $0.lowCount ?? 0 }.reduce(0, +)
+        let low = packagedUnits + countedItems.compactMap(\.lowCount).reduce(0, +)
+        let high = packagedUnits + countedItems.map { $0.highCount ?? $0.lowCount ?? 0 }.reduce(0, +)
         return low == high ? "\(low)" : "\(low)–\(high)"
     }
 
@@ -47,6 +86,8 @@ final class CountSessionViewModel {
     func start(at location: StorageLocation, cameraLive: Bool) {
         guard phase == .choosingLocation || phase == .finished else { return }
         guard cameraLive else { pauseReason = "Start the camera first."; return }
+        packageCounts = [:]
+        drafts = [:]
         self.location = location
         items = []
         observations = 0
@@ -88,6 +129,8 @@ final class CountSessionViewModel {
 
     func startOver() {
         stopLoop()
+        packageCounts = [:]
+        drafts = [:]
         phase = .choosingLocation
         items = []
         observations = 0
@@ -98,13 +141,16 @@ final class CountSessionViewModel {
     }
 
     func ingest(_ detection: Detection) {
+        if let scan = detection.package { observePackage(scan); return }
+        guard packageCounts[detection.key] == nil else { return }
         observations += 1
         let timestamp = now()
         if let index = items.firstIndex(where: { $0.id == detection.key }) {
             var item = items[index]
             item.timesSeen += 1
             item.lastUpdated = timestamp
-            if detection.confidence >= item.confidence {
+            if detection.requiresRecount || detection.evidence == .visuallyCounted ||
+                (item.evidence != .visuallyCounted && detection.confidence >= item.confidence) {
                 item.name = detection.name
                 item.category = detection.category
                 item.lowCount = detection.lowCount
@@ -129,11 +175,26 @@ final class CountSessionViewModel {
             while !Task.isCancelled {
                 guard let self, let location = self.location else { return }
                 let next: Detection?
-                do { next = try await self.detector.nextDetection(in: location) } catch { return }
+                do {
+                    next = try await self.detector.nextDetection(in: location)
+                } catch {
+                    guard !Task.isCancelled, self.phase == .running else { return }
+                    // A recognition failure must never leave the UI/timer claiming
+                    // that a count is live after its worker has exited.
+                    self.pause(reason: "Recognition stopped unexpectedly. The count is paused; resume when the camera is ready.")
+                    return
+                }
                 guard !Task.isCancelled, self.phase == .running else { return }
+                self.drafts = self.detector.drafts
+                let excluded = Set(self.packageCounts.values.map(\.name))
+                self.suggestions = self.detector.suggestions.filter { !excluded.contains($0.key) }
                 guard let detection = next else {
                     if self.detector.continuesUntilStopped { continue }
                     self.areaComplete = true
+                    // Finite detectors (including previews and test sources) signal
+                    // completion with nil. End the timer and move to the summary
+                    // instead of leaving the screen in a permanently "running" state.
+                    self.finish()
                     return
                 }
                 withAnimation(.snappy) { self.ingest(detection) }
@@ -142,6 +203,7 @@ final class CountSessionViewModel {
     }
 
     private func stopLoop() {
+        suggestions = [:]
         loop?.cancel()
         loop = nil
         if let resumedAt {

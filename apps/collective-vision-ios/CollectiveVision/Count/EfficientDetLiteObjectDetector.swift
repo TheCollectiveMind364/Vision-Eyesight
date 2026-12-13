@@ -20,9 +20,9 @@ enum EfficientDetLiteDetectorError: Error {
 private final class EfficientDetFrameResultState: @unchecked Sendable {
     private let lock = NSLock()
     private var frameSizes: [Int: CGSize] = [:]
-    private let resultHandler: ([GeneralObjectObservation]) -> Void
+    private let resultHandler: @Sendable (Int, [GeneralObjectObservation]) -> Void
 
-    init(resultHandler: @escaping ([GeneralObjectObservation]) -> Void) {
+    init(resultHandler: @escaping @Sendable (Int, [GeneralObjectObservation]) -> Void) {
         self.resultHandler = resultHandler
     }
 
@@ -49,8 +49,8 @@ private final class EfficientDetFrameResultState: @unchecked Sendable {
         lock.unlock()
     }
 
-    func deliver(_ observations: [GeneralObjectObservation]) {
-        resultHandler(observations)
+    func deliver(_ timestamp: Int, _ observations: [GeneralObjectObservation]) {
+        resultHandler(timestamp, observations)
     }
 }
 
@@ -64,7 +64,7 @@ final class EfficientDetLiteObjectDetector {
     init(
         modelName: String = "efficientdet_lite0_float16",
         minimumConfidence: Float = 0.5,
-        resultHandler: @escaping ([GeneralObjectObservation]) -> Void
+        resultHandler: @escaping @Sendable (Int, [GeneralObjectObservation]) -> Void
     ) throws {
         guard let modelPath = Bundle.main.path(forResource: modelName, ofType: "tflite") else {
             throw EfficientDetLiteDetectorError.modelAssetMissing(modelName + ".tflite")
@@ -80,7 +80,7 @@ final class EfficientDetLiteObjectDetector {
         options.liveStreamResultHandler = { result, timestampMilliseconds in
             guard case .success(let output) = result else {
                 frameResultState.removeSize(for: timestampMilliseconds)
-                frameResultState.deliver([])
+                frameResultState.deliver(timestampMilliseconds, [])
                 return
             }
             guard let frameSize = frameResultState.takeSize(for: timestampMilliseconds) else { return }
@@ -107,7 +107,7 @@ final class EfficientDetLiteObjectDetector {
                     frameTimestampMilliseconds: timestampMilliseconds
                 )
             }
-            frameResultState.deliver(observations)
+            frameResultState.deliver(timestampMilliseconds, observations)
         }
         detector = try ObjectDetector(options: options)
     }

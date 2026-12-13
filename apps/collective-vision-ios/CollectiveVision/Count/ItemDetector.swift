@@ -8,6 +8,9 @@ import Foundation
 protocol ItemDetector: AnyObject {
     /// True when the detector is a continuous live scanner. Empty frames are not completion.
     var continuesUntilStopped: Bool { get }
+    var suggestions: [String: Int] { get }
+    var drafts: [String: ScanDraft] { get }
+    func catalogChanged()
     /// Prepares a fresh pass of this location.
     func reset(for location: StorageLocation)
     /// Waits for the next observation. Nil completes finite/test detectors only.
@@ -17,6 +20,9 @@ protocol ItemDetector: AnyObject {
 @MainActor
 extension ItemDetector {
     var continuesUntilStopped: Bool { false }
+    var suggestions: [String: Int] { [:] }
+    var drafts: [String: ScanDraft] { [:] }
+    func catalogChanged() {}
 }
 
 @MainActor

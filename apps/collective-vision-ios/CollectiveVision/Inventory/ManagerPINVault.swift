@@ -6,7 +6,8 @@ import CommonCrypto
 /// accessibility. This is not online organization account authentication.
 struct ManagerPINVault {
     private let service = "com.collectivevision.manager-pin"
-    private let account = "offline-manager"
+    private let account: String
+    init(account: String) { self.account = account }
 
     private struct Credential: Codable {
         var managerID: String

@@ -3,13 +3,9 @@ import SwiftUI
 
 @main
 struct CollectiveVisionApp: App {
-    @State private var vision: VisionViewModel
-    @State private var count: CountSessionViewModel
-    @State private var hive = HiveNodeViewModel()
     @State private var wearables: MetaWearablesConnectionModel?
 
     init() {
-        var adapter: GlassesAdapter = PhoneCameraAdapter()
         var configuredModel: MetaWearablesConnectionModel?
         do {
             try Wearables.configure()
@@ -18,27 +14,13 @@ struct CollectiveVisionApp: App {
             NSLog("[CollectiveVision] Meta DAT unavailable; iPhone camera remains available: %@", error.localizedDescription)
         }
         _wearables = State(initialValue: configuredModel)
-
-        let visionModel = VisionViewModel(adapter: adapter)
-        _vision = State(initialValue: visionModel)
-
-        // Real detector samples live frames and matches against local inventory.
-        // Falls back to mock only if vision is not yet ready; production path is real.
-        let visionRef = visionModel
-        // latestFrame is a ReleasedFrame from FramePrivacyGate, never a raw camera image.
-        let detector = RealInventoryDetector(
-            frameProvider: { visionRef.latestFrame },
-            productsProvider: {
-                let saved = ((try? InventoryStore().load()) ?? nil) ?? []
-                return SmithsWoodsCrossSeed.recognitionProducts(saved: saved)
-            }
-        )
-        _count = State(initialValue: CountSessionViewModel(detector: detector))
+        // ShopWorkspace owns the camera and the count detector. It reads
+        // VisionViewModel.latestFrame, which is a ReleasedFrame from FramePrivacyGate.
     }
 
     var body: some Scene {
         WindowGroup {
-            AccountAccessView { RootTabs(vision: vision, count: count, hive: hive, wearables: wearables) }
+            AccountAccessView { scope in ShopWorkspace(scope: scope, wearables: wearables).id(scope) }
                 .onOpenURL { url in
                     guard
                         wearables != nil,
@@ -72,6 +54,8 @@ struct RootTabs: View {
     let count: CountSessionViewModel
     let hive: HiveNodeViewModel
     let wearables: MetaWearablesConnectionModel?
+    let inventory: InventoryScreenModel
+    let scope: ShopScope
     @State private var selection: AppTab = .vision
 
     var body: some View {
@@ -84,6 +68,7 @@ struct RootTabs: View {
                 }
             }
             // A live count never keeps going after the camera stops, whatever tab is open.
+            .onChange(of: inventory.products) { _, _ in count.refreshCatalog() }
             .onChange(of: vision.isCameraLive) { _, isLive in
                 if !isLive { count.cameraStopped() }
             }
@@ -119,13 +104,13 @@ struct RootTabs: View {
                 HiveAdminScreen(model: hive)
             }
             Tab("Count", systemImage: "dot.radiowaves.left.and.right", value: AppTab.count) {
-                CountScreen(session: count, vision: vision)
+                CountScreen(session: count, vision: vision, inventory: inventory)
             }
             Tab("Inventory", systemImage: "square.grid.3x3", value: AppTab.inventory) {
-                InventoryScreen()
+                InventoryScreen(vision: vision, model: inventory, managerPINVault: ManagerPINVault(account: scope.managerAccount))
             }
             Tab("Deliveries", systemImage: "truck.box", value: AppTab.deliveries) {
-                VendorScheduleScreen()
+                VendorScheduleScreen(store: VendorScheduleStore(directory: scope.directory()))
             }
             Tab("Purchases", systemImage: "doc.text.viewfinder", value: AppTab.purchases) {
                 PlannedScreen(
@@ -162,6 +147,6 @@ struct RootTabs: View {
         vision: VisionViewModel(adapter: MockGlassesAdapter()),
         count: CountSessionViewModel(detector: MockItemDetector()),
         hive: HiveNodeViewModel(),
-        wearables: nil
+        wearables: nil, inventory: InventoryScreenModel(store: ShopScope.practice.inventory()), scope: .practice
     )
 }

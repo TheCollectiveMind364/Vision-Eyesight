@@ -4,8 +4,7 @@ import Foundation
 struct VendorScheduleStore {
     private let fileURL: URL
 
-    init(fileManager: FileManager = .default) {
-        let directory = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    init(directory: URL) {
         self.fileURL = directory.appendingPathComponent("collective-vendor-deliveries.json")
     }
 

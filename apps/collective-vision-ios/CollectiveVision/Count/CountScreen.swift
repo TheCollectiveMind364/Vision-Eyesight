@@ -5,12 +5,60 @@ import SwiftUI
 struct CountScreen: View {
     @Bindable var session: CountSessionViewModel
     let vision: VisionViewModel
+    let inventory: InventoryScreenModel
+    @State private var linkingPack = false
+    @State private var learning: DetectedItem?
+    @State private var resumeAfterLearning = false
+    @State private var savedName: String?
     @State private var selected: StorageLocation? = StorageLocation.wholeStore
     @State private var locationAssistant = CountLocationManager()
-    @AppStorage(GlassesStreamQuality.storageKey) private var streamQuality: GlassesStreamQuality = .medium
+    private var unmatched: [DetectedItem] {
+        session.identifiedItems.filter { $0.id.hasPrefix("barcode:") }
+    }
 
-    private var testReport: RecognitionTestReport {
-        RecognitionTestReport(catalog: SmithsWoodsCrossSeed.recognitionCatalog, items: session.items)
+    private var identified: [DetectedItem] {
+        session.identifiedItems.filter { !$0.id.hasPrefix("barcode:") }
+    }
+
+    @ViewBuilder private var barcodeReview: some View {
+        if !unmatched.isEmpty {
+            Section {
+                ForEach(unmatched) { item in
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label(String(item.id.dropFirst("barcode:".count)), systemImage: "barcode")
+                            .font(.body.monospacedDigit())
+                        if let draft = session.drafts[item.id], !draft.title.isEmpty {
+                            Text(draft.title).font(.headline)
+                        }
+                        HStack {
+                            Button("Verify product") { selectCode(item, pack: false) }
+                            Button("Link pack") { selectCode(item, pack: true) }
+                        }.buttonStyle(.bordered)
+                    }
+                }
+            } header: {
+                Text("Unmatched barcodes · \(unmatched.count)")
+            } footer: {
+                Text("Each row is a different code. These codes don’t match a unique saved product and add zero units to your count.")
+            }
+        }
+    }
+
+    private func selectCode(_ item: DetectedItem, pack: Bool) {
+        linkingPack = pack
+        resumeAfterLearning = session.phase == .running
+        if resumeAfterLearning { session.pause() }
+        learning = item
+    }
+
+    @ViewBuilder private var packaging: some View {
+        ForEach(session.packageCounts.values.sorted { $0.id < $1.id }) { count in
+            PackageReview(count: count) { session.confirmPackage($0) }
+        }
+    }
+
+    private var productCount: Int {
+        session.countedItems.count + session.packageCounts.values.filter { $0.confirmed && ($0.units ?? 0) > 0 }.count
     }
 
     var body: some View {
@@ -20,6 +68,28 @@ struct CountScreen: View {
                 case .choosingLocation: setup
                 case .running, .paused: live
                 case .finished: summary
+                }
+            }
+            .sheet(item: $learning, onDismiss: {
+                if resumeAfterLearning && vision.isCameraLive { session.resume(cameraLive: true) }
+                resumeAfterLearning = false
+            }) { item in
+                if linkingPack {
+                    LinkPackageSheet(code: String(item.id.dropFirst("barcode:".count)), inventory: inventory, vision: vision, draft: session.drafts[item.id] ?? .empty) { scan in
+                        session.learned(item.id)
+                        session.observePackage(scan)
+                        savedName = nil
+                    }
+                } else {
+                    ProductLearningSheet(code: String(item.id.dropFirst("barcode:".count)),
+                                         vision: vision, location: session.location?.name ?? "Local",
+                                         inventory: inventory, saved: { product in
+                        session.learned(item.id)
+                        savedName = product.name
+                        if let pack = product.package(for: String(item.id.dropFirst("barcode:".count))) {
+                            session.observePackage(.init(product: product, pack: pack))
+                        }
+                    }, draft: session.drafts[item.id] ?? .empty)
                 }
             }
             .navigationTitle(title)
@@ -46,7 +116,6 @@ struct CountScreen: View {
 
     private var setup: some View {
         List {
-            testChecklist
             Section {
                 HStack(spacing: 12) {
                     Image(systemName: vision.isCameraLive ? "record.circle.fill" : "camera")
@@ -64,7 +133,7 @@ struct CountScreen: View {
                 }
                 .accessibilityElement(children: .combine)
             } footer: {
-                Text("Uses the selected camera source from the Vision tab.")
+                Text("Scan a barcode, tap Verify product and show the front label. Review the draft before locking. Use Link pack for an outer barcode.")
             }
 
             Section("Optional location assistance") {
@@ -109,6 +178,7 @@ struct CountScreen: View {
             VStack(spacing: 6) {
                 Button {
                     let location = selected ?? StorageLocation.wholeStore
+                    savedName = nil
                     session.start(at: location, cameraLive: vision.isCameraLive)
                     if session.phase == .running { locationAssistant.startForActiveSession() }
                 } label: {
@@ -149,12 +219,12 @@ struct CountScreen: View {
                 }
             }
 
-            testChecklist
 
+            packaging
             Section {
-                if session.countedItems.isEmpty && session.identifiedItems.isEmpty {
+                if session.countedItems.isEmpty && session.identifiedItems.isEmpty && session.packageCounts.isEmpty {
                     Text("Looking for items…").foregroundStyle(.secondary)
-                } else if session.countedItems.isEmpty {
+                } else if session.countedItems.isEmpty && session.packageCounts.isEmpty {
                     Text("No visual counts yet.").foregroundStyle(.secondary)
                 }
                 ForEach(session.countedItems) { item in
@@ -162,17 +232,30 @@ struct CountScreen: View {
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
             } header: {
-                Text("Seen so far · \(session.countedItems.count) items · \(session.visibleUnitsText) units")
+                Text("Seen so far · \(productCount) products · \(session.visibleUnitsText) units")
             }
 
-            if !session.identifiedItems.isEmpty {
+            if let savedName {
+                Label("Saved \(savedName). Show the front or scan the barcode again.", systemImage: "checkmark.circle")
+                    .font(.subheadline).foregroundStyle(.green)
+            }
+            if !session.suggestions.isEmpty && session.phase == .running {
                 Section {
-                    ForEach(session.identifiedItems) { item in
+                    ForEach(session.suggestions.keys.sorted(), id: \.self) { key in
+                        Text("Looks like \(key) · \(session.suggestions[key] ?? 0) possible")
+                    }
+                } header: { Text("In view now") }
+                footer: { Text("Visual estimates only. Show each barcode to verify. These numbers do not add to the total.") }
+            }
+            barcodeReview
+            if !identified.isEmpty {
+                Section {
+                    ForEach(identified) { item in
                         ItemRow(item: item, highlighted: item.id == session.lastChangedID)
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
                 } header: {
-                    Text("Identified · \(session.identifiedItems.count) products")
+                    Text("Identified · \(identified.count) products")
                 } footer: {
                     Text("Recognized by barcode or label. A label shows which product it is, not how many, so count these by hand.")
                 }
@@ -218,8 +301,8 @@ struct CountScreen: View {
     private var testBanner: some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Test mode").font(.caption.weight(.semibold))
-                Text("Matches appear automatically. Nothing is saved until you decide later.")
+                Text("Saved inventory only").font(.caption.weight(.semibold))
+                Text("Only verified products can add units. This scan does not change inventory.")
                     .font(.caption2)
             }
         } icon: {
@@ -237,8 +320,13 @@ struct CountScreen: View {
                     Image(uiImage: image).resizable().scaledToFill()
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                 } else {
-                    Image(systemName: "eye.slash").font(.title2).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    VStack(spacing: 4) {
+                        Image(systemName: "eye.slash").font(.title2).foregroundStyle(.secondary)
+                        if let hold = vision.previewHoldText {
+                            Text(hold).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 if vision.isCameraLive {
                     Text("LIVE").font(.caption2.bold())
@@ -285,26 +373,13 @@ struct CountScreen: View {
                     Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
                 }
             }
-            Section {
-                LabeledContent("Test products found", value: "\(testReport.foundCount) of \(testReport.total)")
-                if !testReport.unknownBarcodes.isEmpty {
-                    LabeledContent("Barcodes not in catalog", value: "\(testReport.unknownBarcodes.count)")
-                }
-                ShareLink(item: testReport.shareText(date: .now,
-                                                     duration: session.activeDuration(at: .now),
-                                                     quality: vision.usesRealGlasses ? streamQuality.label : (vision.usesPhoneCamera ? "iPhone camera" : "Simulated"))) {
-                    Label("Share Test Results", systemImage: "square.and.arrow.up")
-                }
-            } header: {
-                Text("Recognition test")
-            } footer: {
-                Text("Plain text: product names, how each was recognized, and barcodes. No images, location, or account details.")
-            }
+            packaging
             Section("Totals") {
                 LabeledContent("Location", value: session.location.map { "\($0.name) (\($0.id))" } ?? "—")
-                LabeledContent("Items seen", value: "\(session.countedItems.count)")
+                LabeledContent("Coverage", value: session.areaComplete ? "Scan source completed" : "Stopped early · review remaining area")
+                LabeledContent("Products counted", value: "\(productCount)")
                 LabeledContent("Visible units", value: session.visibleUnitsText)
-                LabeledContent("Identified (count needed)", value: "\(session.identifiedItems.count)")
+                LabeledContent("Identified (count needed)", value: "\(identified.count)")
                 LabeledContent("Couldn't see", value: session.unknownItems.count == 1 ? "1 spot" : "\(session.unknownItems.count) spots")
                 LabeledContent("Time", value: Duration.seconds(session.activeDuration(at: .now))
                     .formatted(.time(pattern: .minuteSecond)))
@@ -312,9 +387,10 @@ struct CountScreen: View {
             Section("Items") {
                 ForEach(session.countedItems) { ItemRow(item: $0, highlighted: false) }
             }
-            if !session.identifiedItems.isEmpty {
+            barcodeReview
+            if !identified.isEmpty {
                 Section("Identified · count needed") {
-                    ForEach(session.identifiedItems) { ItemRow(item: $0, highlighted: false) }
+                    ForEach(identified) { ItemRow(item: $0, highlighted: false) }
                 }
             }
             if !session.unknownItems.isEmpty {
@@ -331,40 +407,6 @@ struct CountScreen: View {
             .buttonStyle(.borderedProminent)
             .padding()
             .background(.bar)
-        }
-    }
-}
-
-// MARK: - Test checklist
-
-extension CountScreen {
-    /// Live checklist of the test catalog, ticked as products are identified.
-    @ViewBuilder fileprivate var testChecklist: some View {
-        let report = testReport
-        Section {
-            DisclosureGroup {
-                ForEach(report.entries) { entry in
-                    HStack {
-                        Image(systemName: entry.found ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(entry.found ? .green : .secondary)
-                        Text(entry.product.name).font(.subheadline)
-                            .foregroundStyle(entry.found ? .primary : .secondary)
-                        Spacer()
-                        if let seen = entry.sighting?.timesSeen { Text("\(seen)×").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            } label: {
-                HStack {
-                    Label("Test checklist", systemImage: "checklist")
-                    Spacer()
-                    Text("\(report.foundCount) of \(report.total) found")
-                        .font(.subheadline.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(report.foundCount > 0 ? .green : .secondary)
-                }
-            }
-        } footer: {
-            Text("Products the camera is looking for. Point the selected camera at a label or barcode for a few seconds, about a foot away.")
         }
     }
 }

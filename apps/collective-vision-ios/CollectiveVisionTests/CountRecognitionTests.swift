@@ -49,7 +49,12 @@ struct CountRecognitionTests {
             }
             return nil
         }
-        return RealInventoryDetector(frameProvider: { released }, productsProvider: { products })
+        var sequence = 0
+        return RealInventoryDetector(frameProvider: {
+            sequence += 1
+            guard let released else { return nil }
+            return (sequence, released)
+        }, productsProvider: { products }, store: ShopScope.local(UUID()).inventory())
     }
 
     // MARK: Identified vs counted
@@ -142,5 +147,15 @@ struct CountRecognitionTests {
         let tagged = UIImage(cgImage: rotated.cgImage!, scale: 1, orientation: .left)
         let found = try await detector(frame: tagged, products: SmithsWoodsCrossSeed.recognitionCatalog).nextDetection(in: .wholeStore)
         #expect(found?.name == contact?.name)
+    }
+
+    @Test func missingReleasedFrameFailsClosed() async throws {
+        let detector = RealInventoryDetector(
+            frameProvider: { nil },
+            productsProvider: { SmithsWoodsCrossSeed.recognitionCatalog },
+            store: ShopScope.local(UUID()).inventory()
+        )
+        let found = try await detector.nextDetection(in: .wholeStore)
+        #expect(found == nil)
     }
 }

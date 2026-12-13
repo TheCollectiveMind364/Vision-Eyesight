@@ -53,7 +53,7 @@ struct CountSessionTests {
         #expect(session.areaComplete)
         // Repeat sightings refine items instead of duplicating them.
         #expect(session.items.count == Set(script.map(\.key)).count)
-        #expect(session.phase == .running) // still the worker's call to finish
+        #expect(session.phase == .finished) // finite sources finish when their script is exhausted
     }
 
     @Test func continuousDetectorKeepsScanningAfterAnEmptyFrame() async {
