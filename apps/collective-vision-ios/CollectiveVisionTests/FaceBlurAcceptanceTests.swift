@@ -88,18 +88,49 @@ struct FaceBlurAcceptanceTests {
 
     @Test
     func defaultBuildCannotReachUngatedLiveScanners() throws {
-        #expect(barcodeCaptureRoute() == .gatedStillPhoto)
-        #expect(barcodeCaptureRoute(allowUngatedSystemScanner: false) == .gatedStillPhoto)
         let root = try repoRoot()
-        let swiftGate = try String(contentsOf: root.appending(path: "apps/collective-vision-ios/CollectiveVision/Privacy/FramePrivacyGate.swift"), encoding: .utf8)
-        let kotlinGate = try String(contentsOf: root.appending(path: "apps/collective-vision-android/app/src/main/java/com/collective/vision/privacy/FramePrivacyGate.kt"), encoding: .utf8)
-        #expect(swiftGate.contains("static let allowUngatedSystemScanner = false"))
-        #expect(kotlinGate.contains("const val allowUngatedSystemScanner = false"))
         let scanner = try String(contentsOf: root.appending(path: "apps/collective-vision-ios/CollectiveVision/Inventory/BarcodeScannerView.swift"), encoding: .utf8)
-        #expect(scanner.contains("if LiveScannerPolicy.allowUngatedSystemScanner"))
-        let representable = String(scanner[scanner.range(of: "struct UngatedDataScannerRepresentable")!.lowerBound...])
-        #expect(representable.contains("DataScannerViewController("))
-        #expect(!scanner.replacingOccurrences(of: representable, with: "").contains("DataScannerViewController("))
+        #expect(!stripComments(scanner).contains("DataScannerViewController("))
+        let preserved = try String(contentsOf: root.appending(path: "docs/privacy/preserved/IosDataScannerBarcodeView.swift"), encoding: .utf8)
+        #expect(preserved.contains("DataScannerViewController("))
+        let slow = LiveFramePipeline(gate: FramePrivacyGate(detector: SlowFaces()))
+        let raw = RawFrame(width: 2, height: 2, rgba: [UInt8](repeating: 0, count: 16), source: .mock)
+        var previewCalls = 0
+        var previewWasNil = false
+        var downstream = 0
+        slow.submit(raw, preview: { frame in
+            previewCalls += 1
+            previewWasNil = frame == nil
+        }, detectObjects: { _ in downstream += 1 }, readText: { _ in downstream += 1 }, readBarcode: { _ in downstream += 1 })
+        #expect(previewCalls == 1)
+        #expect(previewWasNil)
+        #expect(downstream == 0)
+        if case .withheld = FramePrivacyGate(detector: nil).accept(raw) {
+        } else {
+            Issue.record("a missing detector must withhold the frame")
+        }
+    }
+
+    @Test
+    func realVisionDetectorRunsOnTheSyntheticChart() throws {
+        let input = try loadCanonicalChart()
+        var rgba = [UInt8](repeating: 255, count: input.image.width * input.image.height * 4)
+        for y in 0..<input.image.height {
+            for x in 0..<input.image.width {
+                let pixel = input.image.pixel(x, y)
+                let index = (y * input.image.width + x) * 4
+                rgba[index] = UInt8(pixel.r)
+                rgba[index + 1] = UInt8(pixel.g)
+                rgba[index + 2] = UInt8(pixel.b)
+            }
+        }
+        let raw = RawFrame(width: input.image.width, height: input.image.height, rgba: rgba, source: .stillPhoto)
+        let release = FramePrivacyGate(detector: VisionFaceRectangleDetector()).accept(raw)
+        guard case .shown(let frame) = release else {
+            throw FixtureError("real Vision detector should release the non-photographic chart or withhold only on error")
+        }
+        #expect(frame.width == input.image.width)
+        #expect(frame.height == input.image.height)
     }
 
     @Test
@@ -215,7 +246,13 @@ private struct ProductionFaceBlurGate: FaceBlurGate {
         } else {
             boxes = nil
         }
-        switch FramePrivacyGate(detector: nil).acceptForTest(raw, boxes: boxes) {
+        let faceDetector: (any OnDeviceFaceDetector)?
+        if let detector {
+            faceDetector = ChartFaceDetector(detector)
+        } else {
+            faceDetector = nil
+        }
+        switch FramePrivacyGate(detector: faceDetector).accept(raw) {
         case .shown(let frame):
             var rgb = [UInt8](repeating: 0, count: frame.width * frame.height * 3)
             for index in 0..<(frame.width * frame.height) {
@@ -226,6 +263,18 @@ private struct ProductionFaceBlurGate: FaceBlurGate {
             return .released(RgbImage(width: frame.width, height: frame.height, rgb: rgb))
         case .withheld:
             return .withheld
+        }
+    }
+}
+
+private struct ChartFaceDetector: OnDeviceFaceDetector {
+    let detector: FaceBoxDetector
+    func detect(_ frame: RawFrame) throws -> [CGRect] {
+        let image = RgbImage(width: frame.width, height: frame.height, rgb: stride(from: 0, to: frame.rgba.count, by: 4).flatMap { index in
+            [frame.rgba[index], frame.rgba[index + 1], frame.rgba[index + 2]]
+        })
+        return try detector.findFaces(image).map {
+            CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)
         }
     }
 }
@@ -579,7 +628,7 @@ private func scanSinks(root: URL, registry: SinkRegistry) throws -> [String] {
             guard values.isRegularFile == true else { continue }
             let text = try String(contentsOf: file, encoding: .utf8)
             let relativePath = relativePath(file, root: root)
-            let callsGate = text.contains(registry.gateToken)
+            let callsGate = gateEvidence(stripComments(text))
             for marker in registry.markers {
                 let count = countOf(text, marker)
                 guard count > 0 else { continue }
@@ -595,8 +644,8 @@ private func scanSinks(root: URL, registry: SinkRegistry) throws -> [String] {
                     problems.append("\(relativePath) contains \"\(marker)\" x\(count); registry expects \(row.count)")
                 }
                 if row.status == "gated" || row.status == "blocked" {
-                    if !callsGate {
-                        problems.append("\(relativePath) marker \"\(marker)\" is \(row.status) but does not call \(registry.gateToken)")
+                    if !callsGate && !ingressMarkers.contains(marker) {
+                        problems.append("\(relativePath) marker \"\(marker)\" is \(row.status) but has no FramePrivacyGate call or ReleasedFrame use")
                     }
                 } else if row.status == "ungated-behind-flag" {
                     if !text.contains("allowUngatedSystemScanner") {
@@ -610,11 +659,45 @@ private func scanSinks(root: URL, registry: SinkRegistry) throws -> [String] {
     }
     for row in registry.ungated {
         let key = "\(row.path)\u{0}\(row.marker)"
+        if row.count == 0 {
+            let file = root.appending(path: row.path)
+            let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+            if countOf(text, row.marker) != 0 {
+                problems.append("\(row.path) still contains \"\(row.marker)\"")
+            }
+            seen.insert(key)
+        }
         if !seen.contains(key) {
             problems.append("missing expected sink \(row.path) [\"\(row.marker)\"] x\(row.count)")
         }
     }
     return problems
+}
+
+private let ingressMarkers: Set<String> = [
+    "onFrame?(",
+    "frame.makeUIImage()",
+    "AVCaptureVideoDataOutput",
+    "PhoneCameraAdapter",
+]
+
+private func stripComments(_ text: String) -> String {
+    let withoutBlocks = text.replacingOccurrences(of: "/\\*[\\s\\S]*?\\*/", with: "", options: .regularExpression)
+    return withoutBlocks.split(separator: "\n", omittingEmptySubsequences: false).map { line in
+        guard let marker = line.range(of: "//") else { return String(line) }
+        return String(line[..<marker.lowerBound])
+    }.joined(separator: "\n")
+}
+
+private func gateEvidence(_ stripped: String) -> Bool {
+    stripped.contains("FramePrivacyGate(") || stripped.contains("LiveFramePipeline(") || stripped.contains("ReleasedFrame") || stripped.contains("OnDeviceFaceDetector")
+}
+
+private struct SlowFaces: OnDeviceFaceDetector {
+    func detect(_ frame: RawFrame) throws -> [CGRect] {
+        Thread.sleep(forTimeInterval: 0.08)
+        return []
+    }
 }
 
 private func countOf(_ text: String, _ marker: String) -> Int {

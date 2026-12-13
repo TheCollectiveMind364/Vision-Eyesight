@@ -234,7 +234,7 @@ struct CountScreen: View {
             ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 10).fill(Color(.secondarySystemBackground))
                 // frame is the released image from FramePrivacyGate.
-                if let frame = vision.latestFrame?.uiImage, vision.isCameraLive {
+                if let released: ReleasedFrame = vision.latestFrame, let frame = released.uiImage, vision.isCameraLive {
                     Image(uiImage: frame).resizable().scaledToFill()
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                 } else {

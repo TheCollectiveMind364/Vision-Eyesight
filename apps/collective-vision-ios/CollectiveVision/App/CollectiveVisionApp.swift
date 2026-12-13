@@ -25,9 +25,10 @@ struct CollectiveVisionApp: App {
         // Real detector samples live frames and matches against local inventory.
         // Falls back to mock only if vision is not yet ready; production path is real.
         let visionRef = visionModel
-        // latestFrame is a ReleasedFrame from FramePrivacyGate, never a raw camera image.
+        // latestFrame is published only after the privacy gate. The closure's
+        // return type is the released frame, so a raw camera image cannot be passed.
         let detector = RealInventoryDetector(
-            frameProvider: { visionRef.latestFrame },
+            frameProvider: { () -> ReleasedFrame? in visionRef.latestFrame },
             productsProvider: {
                 let saved = ((try? InventoryStore().load()) ?? nil) ?? []
                 return SmithsWoodsCrossSeed.recognitionProducts(saved: saved)

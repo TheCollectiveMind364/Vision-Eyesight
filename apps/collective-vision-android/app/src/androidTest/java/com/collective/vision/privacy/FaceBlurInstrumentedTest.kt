@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 /**
  * Instrumented face-blur acceptance for docs/privacy/FACE_BLUR_SPEC.md.
  *
- * The chart decode runs on the emulator. Gate tests call FramePrivacyGate.
+ * The chart decode and the real ML Kit detector run on the emulator.
  * This file repeats the pixel rules because the instrumented source set
  * cannot see the JVM unit-test helpers.
  */
@@ -79,6 +79,34 @@ class FaceBlurInstrumentedTest {
         fanOut(decision, sinks)
         assertFailClosedFanOut(decision, sinks)
         assertNoRawFaceLeak(sinks, input.chart)
+    }
+
+    @Test
+    fun realMlKitDetectorRunsOnTheSyntheticChart() {
+        val input = loadChartImage()
+        val argb = IntArray(input.image.width * input.image.height)
+        for (y in 0 until input.image.height) {
+            for (x in 0 until input.image.width) {
+                val pixel = input.image.pixel(x, y)
+                argb[y * input.image.width + x] = (0xff shl 24) or (pixel.r shl 16) or (pixel.g shl 8) or pixel.b
+            }
+        }
+        val raw = com.collective.vision.privacy.RawFrame(
+            input.image.width,
+            input.image.height,
+            argb,
+            com.collective.vision.privacy.FrameSource.STILL_PHOTO,
+        )
+        val detector = com.collective.vision.privacy.MlKitFaceRegionDetector()
+        try {
+            val release = com.collective.vision.privacy.FramePrivacyGate(detector).accept(raw)
+            val shown = release as? com.collective.vision.privacy.FrameRelease.Shown
+                ?: error("the real detector should release this non-photographic chart or only withhold on an error")
+            assertEquals(input.image.width, shown.frame.width)
+            assertEquals(input.image.height, shown.frame.height)
+        } finally {
+            detector.close()
+        }
     }
 
     private fun loadChartImage(): ChartImage {
@@ -168,18 +196,16 @@ private fun productionFaceBlurGate(): FaceBlurGate = FaceBlurGate { image, detec
         argb,
         com.collective.vision.privacy.FrameSource.MOCK,
     )
-    val boxes: List<com.collective.vision.camera.PixelRect>? = if (detector == null) {
+    val faceDetector = if (detector == null) {
         null
     } else {
-        try {
-            detector.findFaces(image).map {
-                com.collective.vision.camera.PixelRect(it.x, it.y, it.x + it.width, it.y + it.height)
+        com.collective.vision.privacy.OnDeviceFaceDetector {
+            detector.findFaces(image).map { box ->
+                android.graphics.Rect(box.x, box.y, box.x + box.width, box.y + box.height)
             }
-        } catch (error: Exception) {
-            null
         }
     }
-    when (val release = com.collective.vision.privacy.FramePrivacyGate(detector = null).acceptForTest(raw, boxes)) {
+    when (val release = com.collective.vision.privacy.FramePrivacyGate(faceDetector).accept(raw)) {
         is com.collective.vision.privacy.FrameRelease.Shown -> {
             val rgb = ByteArray(release.frame.width * release.frame.height * 3)
             for (index in release.frame.argb.indices) {

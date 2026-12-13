@@ -403,7 +403,3 @@ Enable the skipped tests in the same change that adds the gate:
 ## 9. Preservation
 
 This spec and its tests are additive. They do not replace `PHYSICAL_OBJECT_OBSERVATION_CONTRACT.md`, `I420FrameConverter.blurRegions`, or the draft pull requests. Rollback is reverting this branch. No migration runs, and no service is deployed.
-
-## 10. Copy note (2026-12-13)
-
-Sections 1–9 above are the contract copied from draft pull request #100 (`ai/privacy-guardian/face-blur-spec`). They were not rewritten. This branch implements that contract. The sentence in the header that says the gate is not implemented describes the audited tree, not this branch. No device has been claimed to pass the checklist.

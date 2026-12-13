@@ -43,23 +43,7 @@ enum FrameRelease {
 enum FaceBlurBudget {
     static let milliseconds: Int = 50
     static let withheldText = "Preview withheld until on-device face blur succeeds."
-}
-
-/// The privacy gate owns this switch. Default builds leave it false, so the
-/// system live barcode camera cannot run. Turning it on is a source change.
-enum LiveScannerPolicy {
-    static let allowUngatedSystemScanner = false
-}
-
-enum BarcodeCaptureRoute {
-    case gatedStillPhoto
-    case ungatedSystemScanner
-}
-
-func barcodeCaptureRoute(
-    allowUngatedSystemScanner: Bool = LiveScannerPolicy.allowUngatedSystemScanner
-) -> BarcodeCaptureRoute {
-    allowUngatedSystemScanner ? .ungatedSystemScanner : .gatedStillPhoto
+    static let detectLongSide = 640
 }
 
 struct FramePrivacyGate: Sendable {
@@ -72,13 +56,34 @@ struct FramePrivacyGate: Sendable {
     func accept(_ raw: RawFrame) -> FrameRelease {
         guard let detector else { return .withheld }
         let boxes: [CGRect]
-        do { boxes = try detector.detect(raw) } catch { return .withheld }
+        do { boxes = try detectMapped(raw, detector: detector) } catch { return .withheld }
         return obscure(raw, boxes: boxes)
     }
 
-    func acceptForTest(_ raw: RawFrame, boxes: [CGRect]?) -> FrameRelease {
-        guard let boxes else { return .withheld }
-        return obscure(raw, boxes: boxes)
+    /// Still photos can be up to 2048 px. Detect on a copy whose long side is at
+    /// most 640, then map boxes back onto the full frame before blurring it.
+    private func detectMapped(_ raw: RawFrame, detector: any OnDeviceFaceDetector) throws -> [CGRect] {
+        let longSide = max(raw.width, raw.height)
+        guard longSide > FaceBlurBudget.detectLongSide else { return try detector.detect(raw) }
+        let scale = Double(FaceBlurBudget.detectLongSide) / Double(longSide)
+        let scaledWidth = max(1, Int((Double(raw.width) * scale).rounded(.down)))
+        let scaledHeight = max(1, Int((Double(raw.height) * scale).rounded(.down)))
+        let scaled = RawFrame(
+            width: scaledWidth,
+            height: scaledHeight,
+            rgba: FramePixels.downscale(raw.rgba, sourceWidth: raw.width, sourceHeight: raw.height, destWidth: scaledWidth, destHeight: scaledHeight),
+            source: raw.source
+        )
+        let scaleX = CGFloat(raw.width) / CGFloat(scaledWidth)
+        let scaleY = CGFloat(raw.height) / CGFloat(scaledHeight)
+        return try detector.detect(scaled).map { box in
+            CGRect(
+                x: box.minX * scaleX,
+                y: box.minY * scaleY,
+                width: box.width * scaleX,
+                height: box.height * scaleY
+            )
+        }
     }
 
     private func obscure(_ raw: RawFrame, boxes: [CGRect]) -> FrameRelease {
@@ -122,7 +127,6 @@ struct VisionFaceRectangleDetector: OnDeviceFaceDetector {
         let pixelWidth = CGFloat(cgImage.width)
         let pixelHeight = CGFloat(cgImage.height)
         return (request.results ?? []).compactMap { observation in
-            guard observation.confidence >= 0.1 else { return nil }
             let box = observation.boundingBox
             let rectWidth = box.width * pixelWidth
             let rectHeight = box.height * pixelHeight
@@ -170,8 +174,11 @@ final class LiveFramePipeline: @unchecked Sendable {
             busy = false
             lock.unlock()
         }
+        var scratch = raw.rgba
+        defer { scratch = [UInt8](repeating: 0, count: scratch.count) }
+        let owned = RawFrame(width: raw.width, height: raw.height, rgba: scratch, source: raw.source)
         let started = ContinuousClock.now
-        let release = gate.accept(raw)
+        let release = gate.accept(owned)
         if ContinuousClock.now - started > .milliseconds(FaceBlurBudget.milliseconds) {
             preview(nil)
             return
@@ -184,6 +191,34 @@ final class LiveFramePipeline: @unchecked Sendable {
             readBarcode(frame)
         case .withheld:
             preview(nil)
+        }
+    }
+}
+
+enum FramePrivacyDispatch {
+    static func submitOffMain(
+        _ raw: RawFrame,
+        pipeline: LiveFramePipeline,
+        preview: @escaping @MainActor (ReleasedFrame?) -> Void,
+        detectObjects: @escaping @MainActor (ReleasedFrame) -> Void = { _ in },
+        readText: @escaping @MainActor (ReleasedFrame) -> Void = { _ in },
+        readBarcode: @escaping @MainActor (ReleasedFrame) -> Void = { _ in }
+    ) {
+        let pipeline = pipeline
+        let width = raw.width
+        let height = raw.height
+        let source = raw.source
+        let rgba = raw.rgba
+        Task.detached {
+            var local = RawFrame(width: width, height: height, rgba: rgba, source: source)
+            pipeline.submit(
+                local,
+                preview: { frame in Task { @MainActor in preview(frame) } },
+                detectObjects: { frame in Task { @MainActor in detectObjects(frame) } },
+                readText: { frame in Task { @MainActor in readText(frame) } },
+                readBarcode: { frame in Task { @MainActor in readBarcode(frame) } }
+            )
+            local.rgba = [UInt8](repeating: 0, count: local.rgba.count)
         }
     }
 }
@@ -216,6 +251,23 @@ enum FramePixels {
     static func rawFrame(from image: UIImage, source: FrameSource) -> RawFrame? {
         guard let buffer = uprightRGBA(image) else { return nil }
         return RawFrame(width: buffer.width, height: buffer.height, rgba: buffer.bytes, source: source)
+    }
+
+    static func downscale(_ source: [UInt8], sourceWidth: Int, sourceHeight: Int, destWidth: Int, destHeight: Int) -> [UInt8] {
+        var dest = [UInt8](repeating: 0, count: destWidth * destHeight * 4)
+        for y in 0..<destHeight {
+            let sourceY = y * sourceHeight / destHeight
+            for x in 0..<destWidth {
+                let sourceX = x * sourceWidth / destWidth
+                let from = (sourceY * sourceWidth + sourceX) * 4
+                let to = (y * destWidth + x) * 4
+                dest[to] = source[from]
+                dest[to + 1] = source[from + 1]
+                dest[to + 2] = source[from + 2]
+                dest[to + 3] = source[from + 3]
+            }
+        }
+        return dest
     }
 
     static func averageRect(_ bytes: inout [UInt8], width: Int, height: Int, rect: CGRect) {

@@ -30,6 +30,7 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
     )
 
     var onFrame: (@MainActor (UIImage) -> Void)?
+    var onSessionStabilityChanged: (@MainActor (Bool) -> Void)?
     private(set) var problemDetail: String?
 
     private let captureSession = AVCaptureSession()

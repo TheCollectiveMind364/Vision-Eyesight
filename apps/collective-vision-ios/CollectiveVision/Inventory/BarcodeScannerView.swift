@@ -1,25 +1,12 @@
+import ImageIO
 import PhotosUI
 import SwiftUI
+import UIKit
 import Vision
-import VisionKit
 
-/// Default builds read a barcode from a still photo that has passed through
-/// FramePrivacyGate. The system live scanner remains in this file and is built
-/// only when LiveScannerPolicy.allowUngatedSystemScanner is on.
+/// Barcodes are read from a still photo after FramePrivacyGate.
+/// The system live scanner is preserved, not compiled, under docs/privacy/preserved/.
 struct BarcodeScannerView: View {
-    let onScan: (String) -> Void
-    let onCancel: () -> Void
-
-    var body: some View {
-        if LiveScannerPolicy.allowUngatedSystemScanner {
-            UngatedSystemBarcodeScanner(onScan: onScan, onCancel: onCancel)
-        } else {
-            GatedStillBarcodeScanner(onScan: onScan, onCancel: onCancel)
-        }
-    }
-}
-
-private struct GatedStillBarcodeScanner: View {
     let onScan: (String) -> Void
     let onCancel: () -> Void
     @State private var photo: PhotosPickerItem?
@@ -65,18 +52,27 @@ private struct GatedStillBarcodeScanner: View {
                 message = FaceBlurBudget.withheldText
                 return
             }
-            var payload: String?
-            LiveFramePipeline(gate: FramePrivacyGate()).submit(
-                raw,
-                preview: { released in
-                    if released == nil { message = FaceBlurBudget.withheldText }
-                },
-                detectObjects: { _ in },
-                readText: { _ in },
-                readBarcode: { frame in
-                    payload = Self.barcode(in: frame)
+            let payload: String? = await withCheckedContinuation { continuation in
+                var resumed = false
+                func finish(_ value: String?) {
+                    guard !resumed else { return }
+                    resumed = true
+                    continuation.resume(returning: value)
                 }
-            )
+                FramePrivacyDispatch.submitOffMain(
+                    raw,
+                    pipeline: LiveFramePipeline(gate: FramePrivacyGate()),
+                    preview: { released in
+                        if released == nil {
+                            message = FaceBlurBudget.withheldText
+                            finish(nil)
+                        }
+                    },
+                    readBarcode: { frame in
+                        finish(Self.barcode(in: frame))
+                    }
+                )
+            }
             if let payload, !payload.isEmpty {
                 onScan(payload)
             } else if message != FaceBlurBudget.withheldText {
@@ -93,79 +89,5 @@ private struct GatedStillBarcodeScanner: View {
         let handler = VNImageRequestHandler(cgImage: cgImage, orientation: .up, options: [:])
         try? handler.perform([request])
         return request.results?.compactMap(\.payloadStringValue).first { !$0.isEmpty }
-    }
-}
-
-/// Restored system scanner. Reachable only when the privacy gate's flag is on.
-private struct UngatedSystemBarcodeScanner: View {
-    let onScan: (String) -> Void
-    let onCancel: () -> Void
-
-    var body: some View {
-        Group {
-            if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
-                UngatedDataScannerRepresentable(onScan: onScan, onCancel: onCancel)
-                    .ignoresSafeArea()
-            } else {
-                ContentUnavailableView(
-                    "Scanner unavailable",
-                    systemImage: "barcode.viewfinder",
-                    description: Text("This device does not currently support live barcode scanning. You can still manage inventory manually.")
-                )
-            }
-        }
-    }
-}
-
-private struct UngatedDataScannerRepresentable: UIViewControllerRepresentable {
-    let onScan: (String) -> Void
-    let onCancel: () -> Void
-
-    func makeUIViewController(context: Context) -> DataScannerViewController {
-        let controller = DataScannerViewController(
-            recognizedDataTypes: [.barcode()],
-            qualityLevel: .accurate,
-            recognizesMultipleItems: false,
-            isHighFrameRateTrackingEnabled: false,
-            isPinchToZoomEnabled: true,
-            isGuidanceEnabled: true,
-            isHighlightingEnabled: true
-        )
-        controller.delegate = context.coordinator
-        return controller
-    }
-
-    func updateUIViewController(_ controller: DataScannerViewController, context: Context) {
-        if DataScannerViewController.isSupported && DataScannerViewController.isAvailable && !controller.isScanning {
-            try? controller.startScanning()
-        }
-    }
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(onScan: onScan, onCancel: onCancel)
-    }
-
-    @MainActor
-    final class Coordinator: NSObject, DataScannerViewControllerDelegate {
-        let onScan: (String) -> Void
-        let onCancel: () -> Void
-        private var didScan = false
-
-        init(onScan: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
-            self.onScan = onScan
-            self.onCancel = onCancel
-        }
-
-        func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
-            guard !didScan else { return }
-            for item in addedItems {
-                if case .barcode(let barcode) = item, let value = barcode.payloadStringValue, !value.isEmpty {
-                    didScan = true
-                    dataScanner.stopScanning()
-                    onScan(value)
-                    return
-                }
-            }
-        }
     }
 }

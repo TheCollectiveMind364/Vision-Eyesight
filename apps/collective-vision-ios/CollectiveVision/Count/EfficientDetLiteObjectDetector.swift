@@ -119,7 +119,7 @@ final class EfficientDetLiteObjectDetector {
     }
 
     /// Feed decoded camera frames from a background queue with strictly increasing timestamps.
-    func detect(image: UIImage, timestampMilliseconds: Int) throws {
+    fileprivate func detect(image: UIImage, timestampMilliseconds: Int) throws {
         guard let cgImage = image.cgImage else { throw EfficientDetLiteDetectorError.imageHasNoPixelBuffer }
         frameResultState.remember(CGSize(width: cgImage.width, height: cgImage.height), for: timestampMilliseconds)
         do {

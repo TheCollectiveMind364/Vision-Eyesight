@@ -110,8 +110,9 @@ final class VisionViewModel {
                 self.previewHoldText = FaceBlurBudget.withheldText
                 return
             }
-            self.pipeline.submit(
+            FramePrivacyDispatch.submitOffMain(
                 raw,
+                pipeline: self.pipeline,
                 preview: { [weak self] frame in
                     guard let self, self.state == .previewActive, self.transitionHold == 0, self.sessionStable else { return }
                     if let frame {
@@ -122,10 +123,7 @@ final class VisionViewModel {
                         self.latestFrame = nil
                         self.previewHoldText = FaceBlurBudget.withheldText
                     }
-                },
-                detectObjects: { _ in },
-                readText: { _ in },
-                readBarcode: { _ in }
+                }
             )
         }
     }

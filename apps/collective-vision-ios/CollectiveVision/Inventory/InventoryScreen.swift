@@ -1,6 +1,5 @@
 import SwiftUI
 import Observation
-import VisionKit
 import PhotosUI
 import ImageIO
 
@@ -656,20 +655,27 @@ struct InventoryScreen: View {
                 labelOCRMessage = FaceBlurBudget.withheldText
                 return
             }
-            var lines: [RecognizedProductLabelLine] = []
-            LiveFramePipeline(gate: FramePrivacyGate()).submit(
-                raw,
-                preview: { released in
-                    if released == nil { labelOCRMessage = FaceBlurBudget.withheldText }
-                },
-                detectObjects: { _ in },
-                readText: { frame in
-                    if let cgImage = frame.cgImage {
-                        lines = (try? ProductLabelTextRecognizer().recognize(cgImage: cgImage, orientation: .up)) ?? []
+            let lines: [RecognizedProductLabelLine] = await withCheckedContinuation { continuation in
+                var resumed = false
+                func finish(_ value: [RecognizedProductLabelLine]) {
+                    guard !resumed else { return }
+                    resumed = true
+                    continuation.resume(returning: value)
+                }
+                FramePrivacyDispatch.submitOffMain(
+                    raw,
+                    pipeline: LiveFramePipeline(gate: FramePrivacyGate()),
+                    preview: { released in
+                        if released == nil {
+                            labelOCRMessage = FaceBlurBudget.withheldText
+                            finish([])
+                        }
+                    },
+                    readText: { frame in
+                        finish((try? ProductLabelTextRecognizer().recognize(frame)) ?? [])
                     }
-                },
-                readBarcode: { _ in }
-            )
+                )
+            }
             guard labelOCRMessage != FaceBlurBudget.withheldText else { return }
             recognizedLabelLines = lines
             labelOCRMessage = lines.isEmpty

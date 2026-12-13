@@ -89,7 +89,6 @@ dependencies {
     implementation("androidx.camera:camera-camera2:1.4.2")
     implementation("androidx.camera:camera-lifecycle:1.4.2")
     implementation("androidx.camera:camera-view:1.4.2")
-    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Bundled on-device face detector. Frames are not uploaded and the model is not downloaded.
     implementation("com.google.mlkit:face-detection:16.1.7")
@@ -106,6 +105,7 @@ dependencies {
     implementation("com.meta.wearable:mwdat-camera:1.1.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation(kotlin("test"))
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core-ktx:1.6.1")

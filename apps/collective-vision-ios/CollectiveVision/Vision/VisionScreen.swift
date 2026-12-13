@@ -255,7 +255,7 @@ struct VisionScreen: View {
     private var preview: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 14).fill(HivePalette.surface)
-            if let frame = model.latestFrame?.uiImage, model.isCameraLive {
+            if let released: ReleasedFrame = model.latestFrame, let frame = released.uiImage, model.isCameraLive {
                 Image(uiImage: frame)
                     .resizable()
                     .scaledToFill()
@@ -428,7 +428,7 @@ private struct FullScreenVideoView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if let frame = model.latestFrame?.uiImage, model.isCameraLive {
+            if let released: ReleasedFrame = model.latestFrame, let frame = released.uiImage, model.isCameraLive {
                 Image(uiImage: frame)
                     .resizable()
                     .aspectRatio(contentMode: fills ? .fill : .fit)

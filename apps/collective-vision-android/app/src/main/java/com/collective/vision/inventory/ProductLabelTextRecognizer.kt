@@ -49,8 +49,8 @@ class ProductLabelTextRecognizer {
         return recognize(bitmap).addOnCompleteListener { bitmap.recycle() }
     }
 
-    /** Processes the supplied bitmap on device; this class does not upload or persist it. */
-    fun recognize(bitmap: Bitmap): Task<List<RecognizedProductLabelLine>> {
+    /** Processes a bitmap that the public method built from a ReleasedFrame. */
+    private fun recognize(bitmap: Bitmap): Task<List<RecognizedProductLabelLine>> {
         val image = InputImage.fromBitmap(bitmap, 0)
         return recognizer.process(image).continueWith { task ->
             val result = task.getResult(Exception::class.java)
