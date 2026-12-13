@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import CollectiveVision
 
 @MainActor struct ProductRegistrationTests {
@@ -40,5 +41,48 @@ import Testing
         let saved = try store.register(name: "Juice", code: "01", location: "Shelf", unit: "can", notes: "", fingerprint: nil)
         #expect(try store.load()?.first?.id == saved.id)
         #expect(!FileManager.default.fileExists(atPath: store.referenceFolder(for: saved.id).appendingPathComponent("vision-v2.bin").path))
+    }
+
+    @Test func enrollmentCropRejectsMissingInvalidAndOversizedRegions() throws {
+        let frame = syntheticFrame()
+        let pixels = try #require(frame.cgImage)
+        let small = NormalizedBoundingBox(x: 0.25, y: 0.25, width: 0.5, height: 0.5)
+        let outside = NormalizedBoundingBox(x: 0.9, y: 0.25, width: 0.5, height: 0.5)
+        let full = NormalizedBoundingBox(x: 0, y: 0, width: 1, height: 1)
+        let crop = UIImage(cgImage: try #require(pixels.cropping(to: CGRect(x: 16, y: 16, width: 32, height: 32))))
+
+        #expect(ProductAppearance.enrollmentCrop(crop, in: pixels, region: nil) == nil)
+        #expect(ProductAppearance.enrollmentCrop(crop, in: pixels, region: outside) == nil)
+        #expect(ProductAppearance.enrollmentCrop(crop, in: pixels, region: full) == nil)
+        #expect(ProductAppearance.enrollmentCrop(nil, in: pixels, region: small) == nil)
+        #expect(ProductAppearance.enrollmentCrop(frame, in: pixels, region: small) == nil)
+        #expect(ProductAppearance.enrollmentCrop(crop, in: pixels, region: small) != nil)
+    }
+
+    @Test func missingCropDoesNotWriteFingerprintButAllowsManualRegistration() async throws {
+        let frame = syntheticFrame()
+        let draft = try await ProductAppearance.draft(for: frame, region: nil)
+        #expect(draft.fingerprint == nil)
+        let wholeFrame = NormalizedBoundingBox(x: 0, y: 0, width: 1, height: 1)
+        let oversized = try await ProductAppearance.draft(for: frame, region: wholeFrame)
+        #expect(oversized.fingerprint == nil)
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = InventoryStore(fileURL: folder.appendingPathComponent("catalog.json"))
+        let saved = try store.register(name: "Juice", code: "01", location: "Shelf",
+                                       unit: "can", notes: "", fingerprint: draft.fingerprint)
+        #expect(try store.load()?.first?.id == saved.id)
+        #expect(!FileManager.default.fileExists(atPath: store.referenceFolder(for: saved.id)
+            .appendingPathComponent("vision-v2.bin").path))
+    }
+
+    private func syntheticFrame() -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64), format: format).image { context in
+            context.cgContext.setFillColor(UIColor.blue.cgColor)
+            context.cgContext.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+        }
     }
 }
