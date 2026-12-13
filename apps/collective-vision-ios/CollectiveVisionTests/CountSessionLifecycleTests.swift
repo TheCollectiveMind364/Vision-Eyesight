@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import CollectiveVision
 
@@ -8,13 +9,13 @@ struct CountSessionLifecycleTests {
         detector.interval = .zero
         let session = CountSessionViewModel(detector: detector)
 
-        session.start(at: .freezer, cameraLive: true)
+        session.start(at: StorageLocation.utahParlor[0], cameraLive: true)
         await session.waitForLoop()
 
         #expect(session.phase == .finished)
         #expect(session.areaComplete)
         #expect(session.items.count == 7)
-        #expect(session.activeDuration(at: .now) >= 0)
+        #expect(session.activeDuration(at: Date()) >= 0)
         #expect(session.pauseReason == nil)
     }
 
@@ -23,7 +24,7 @@ struct CountSessionLifecycleTests {
         detector.interval = .zero
         let session = CountSessionViewModel(detector: detector)
 
-        session.start(at: .wholeStore, cameraLive: true)
+        session.start(at: StorageLocation.wholeStore, cameraLive: true)
         await session.waitForLoop()
 
         #expect(session.phase == .finished)
@@ -34,14 +35,13 @@ struct CountSessionLifecycleTests {
     @Test func detectorErrorPausesInsteadOfLeavingFalseLiveState() async {
         let session = CountSessionViewModel(detector: FailingItemDetector())
 
-        session.start(at: .wholeStore, cameraLive: true)
+        session.start(at: StorageLocation.wholeStore, cameraLive: true)
         await session.waitForLoop()
 
         #expect(session.phase == .paused)
         #expect(session.pauseReason != nil)
         #expect(!session.areaComplete)
     }
-}
 
     @Test func manualFinishIsClearlyIncompleteAndStopsTimer() async {
         var clock = Date(timeIntervalSince1970: 1_000)
@@ -49,7 +49,7 @@ struct CountSessionLifecycleTests {
         detector.interval = .seconds(60)
         let session = CountSessionViewModel(detector: detector, now: { clock })
 
-        session.start(at: .freezer, cameraLive: true)
+        session.start(at: StorageLocation.utahParlor[0], cameraLive: true)
         clock = Date(timeIntervalSince1970: 1_012)
         session.finish()
 
@@ -57,7 +57,7 @@ struct CountSessionLifecycleTests {
         #expect(!session.areaComplete)
         #expect(session.activeDuration(at: Date(timeIntervalSince1970: 2_000)) == 12)
     }
-
+}
 
 @MainActor
 private final class FailingItemDetector: ItemDetector {
