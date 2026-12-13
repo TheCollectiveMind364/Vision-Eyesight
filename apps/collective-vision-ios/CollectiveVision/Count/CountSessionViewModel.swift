@@ -183,6 +183,10 @@ final class CountSessionViewModel {
                 guard let detection = next else {
                     if self.detector.continuesUntilStopped { continue }
                     self.areaComplete = true
+                    // Finite detectors (including previews and test sources) signal
+                    // completion with nil. End the timer and move to the summary
+                    // instead of leaving the screen in a permanently "running" state.
+                    self.finish()
                     return
                 }
                 withAnimation(.snappy) { self.ingest(detection) }
