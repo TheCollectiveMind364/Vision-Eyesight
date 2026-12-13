@@ -446,15 +446,38 @@ private func readBE(_ data: Data, _ offset: Int) -> Int {
 }
 
 private func inflateZlib(_ data: Data, expectedSize: Int) throws -> Data {
-    let output = UnsafeMutablePointer<UInt8>.allocate(capacity: expectedSize)
+    // PNG IDAT is a zlib wrapper. Apple's COMPRESSION_ZLIB decoder reads raw
+    // deflate, so the 2-byte header and 4-byte Adler trailer are removed first.
+    // The wrapped buffer is attempted second in case a future SDK accepts it.
+    var attempts: [Data] = []
+    if data.count > 6, data[data.startIndex] == 0x78 {
+        let start = data.index(data.startIndex, offsetBy: 2)
+        let end = data.index(data.endIndex, offsetBy: -4)
+        attempts.append(data.subdata(in: start..<end))
+    }
+    attempts.append(data)
+    var notes: [String] = []
+    for attempt in attempts {
+        if let decoded = decodeDeflate(attempt, expectedSize: expectedSize) {
+            return decoded
+        }
+        notes.append("\(attempt.count) input bytes did not expand to \(expectedSize)")
+    }
+    throw FixtureError("zlib decode failed (\(notes.joined(separator: "; ")))")
+}
+
+private func decodeDeflate(_ data: Data, expectedSize: Int) -> Data? {
+    let capacity = expectedSize + 64
+    let output = UnsafeMutablePointer<UInt8>.allocate(capacity: capacity)
     defer { output.deallocate() }
+    let scratchSize = compression_decode_scratch_buffer_size(COMPRESSION_ZLIB)
+    let scratch = UnsafeMutableRawPointer.allocate(byteCount: scratchSize, alignment: 16)
+    defer { scratch.deallocate() }
     let produced = data.withUnsafeBytes { raw -> Int in
         guard let base = raw.bindMemory(to: UInt8.self).baseAddress else { return 0 }
-        return compression_decode_buffer(output, expectedSize, base, data.count, nil, COMPRESSION_ZLIB)
+        return compression_decode_buffer(output, capacity, base, data.count, scratch, COMPRESSION_ZLIB)
     }
-    guard produced == expectedSize else {
-        throw FixtureError("zlib produced \(produced) bytes, expected \(expectedSize)")
-    }
+    guard produced == expectedSize else { return nil }
     return Data(UnsafeRawBufferPointer(start: output, count: produced))
 }
 
