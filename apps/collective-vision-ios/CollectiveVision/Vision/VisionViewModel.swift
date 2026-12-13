@@ -50,7 +50,7 @@ final class VisionViewModel {
         adapter = newAdapter
         attach(newAdapter)
         notice = nil
-        latestFrame = nil
+        latestFrame = nil; resetFrameStats()
         return true
     }
 
@@ -58,7 +58,35 @@ final class VisionViewModel {
         adapter.onFrame = { [weak self] frame in
             guard let self, self.state == .previewActive else { return }
             self.latestFrame = frame
+            self.recordFrameStats(frame)
         }
+    }
+
+    // MARK: - Video stats (what actually arrives from the glasses)
+
+    /// e.g. "504×896 · 23 fps", updated about once a second while live.
+    private(set) var videoStatsText: String?
+    private var statsWindowStart: Date?
+    private var statsFrameCount = 0
+
+    private func recordFrameStats(_ frame: UIImage) {
+        let now = Date()
+        if statsWindowStart == nil { statsWindowStart = now }
+        statsFrameCount += 1
+        let elapsed = now.timeIntervalSince(statsWindowStart ?? now)
+        guard elapsed >= 1 else { return }
+        let fps = Int((Double(statsFrameCount) / elapsed).rounded())
+        let width = Int(frame.size.width * frame.scale)
+        let height = Int(frame.size.height * frame.scale)
+        videoStatsText = "\(width)×\(height) · \(fps) fps"
+        statsWindowStart = now
+        statsFrameCount = 0
+    }
+
+    private func resetFrameStats() {
+        videoStatsText = nil
+        statsWindowStart = nil
+        statsFrameCount = 0
     }
 
     // MARK: - What the screen shows
@@ -158,7 +186,7 @@ final class VisionViewModel {
         do {
             try await adapter.stopPreview()
             apply(.previewStopped)
-            latestFrame = nil
+            latestFrame = nil; resetFrameStats()
         } catch {
             notice = "Couldn't pause vision. Try again or Close Eyes."
         }
@@ -183,7 +211,7 @@ final class VisionViewModel {
             if step == .previewActive {
                 try await adapter.stopPreview()
                 apply(.previewStopped)
-                latestFrame = nil
+                latestFrame = nil; resetFrameStats()
                 step = .sessionActive
             }
             if step == .sessionActive {

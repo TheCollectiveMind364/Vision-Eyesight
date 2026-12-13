@@ -4,6 +4,17 @@
 import Foundation
 
 enum SmithsWoodsCrossSeed {
+    /// The test catalog, built once so product IDs stay stable for the whole app run.
+    static let recognitionCatalog: [InventoryProduct] = sampleProducts()
+
+    /// Products the live count matches against: the saved inventory plus test-catalog
+    /// items it doesn't already have (by SKU). Matches Android, which loads the same
+    /// catalog. Nothing here is written to the saved inventory.
+    static func recognitionProducts(saved: [InventoryProduct]) -> [InventoryProduct] {
+        let savedSKUs = Set(saved.map { $0.sku.lowercased() })
+        return saved + recognitionCatalog.filter { !savedSKUs.contains($0.sku.lowercased()) }
+    }
+
     static func sampleProducts() -> [InventoryProduct] {
         [
             // Sodas & Beverages

@@ -23,12 +23,14 @@ struct RecognizedProductLabelLine: Equatable {
 /// Uses Apple's on-device Vision text recognizer. The caller owns the image and
 /// should discard it after recognition; this type never uploads or persists it.
 struct ProductLabelTextRecognizer {
-    func recognize(cgImage: CGImage) throws -> [RecognizedProductLabelLine] {
+    /// `orientation` tells Vision which way is up in the pixel data (glasses frames
+    /// may arrive rotated). Bounding boxes are relative to the upright image.
+    func recognize(cgImage: CGImage, orientation: CGImagePropertyOrientation = .up) throws -> [RecognizedProductLabelLine] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
 
-        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
         try handler.perform([request])
 
         return (request.results ?? []).compactMap { observation in

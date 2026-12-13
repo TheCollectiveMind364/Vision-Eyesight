@@ -7,6 +7,11 @@ struct CountScreen: View {
     let vision: VisionViewModel
     @State private var selected: StorageLocation? = StorageLocation.wholeStore
     @State private var locationAssistant = CountLocationManager()
+    @AppStorage(GlassesStreamQuality.storageKey) private var streamQuality: GlassesStreamQuality = .medium
+
+    private var testReport: RecognitionTestReport {
+        RecognitionTestReport(catalog: SmithsWoodsCrossSeed.recognitionCatalog, items: session.items)
+    }
 
     var body: some View {
         NavigationStack {
@@ -41,6 +46,7 @@ struct CountScreen: View {
 
     private var setup: some View {
         List {
+            testChecklist
             Section {
                 HStack(spacing: 12) {
                     Image(systemName: vision.isCameraLive ? "record.circle.fill" : "camera")
@@ -143,9 +149,13 @@ struct CountScreen: View {
                 }
             }
 
+            testChecklist
+
             Section {
-                if session.countedItems.isEmpty {
+                if session.countedItems.isEmpty && session.identifiedItems.isEmpty {
                     Text("Looking for items…").foregroundStyle(.secondary)
+                } else if session.countedItems.isEmpty {
+                    Text("No visual counts yet.").foregroundStyle(.secondary)
                 }
                 ForEach(session.countedItems) { item in
                     ItemRow(item: item, highlighted: item.id == session.lastChangedID)
@@ -153,6 +163,19 @@ struct CountScreen: View {
                 }
             } header: {
                 Text("Seen so far · \(session.countedItems.count) items · \(session.visibleUnitsText) units")
+            }
+
+            if !session.identifiedItems.isEmpty {
+                Section {
+                    ForEach(session.identifiedItems) { item in
+                        ItemRow(item: item, highlighted: item.id == session.lastChangedID)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                } header: {
+                    Text("Identified · \(session.identifiedItems.count) products")
+                } footer: {
+                    Text("Recognized by barcode or label. A label shows which product it is, not how many, so count these by hand.")
+                }
             }
 
             if !session.unknownItems.isEmpty {
@@ -262,16 +285,37 @@ struct CountScreen: View {
                     Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
                 }
             }
+            Section {
+                LabeledContent("Test products found", value: "\(testReport.foundCount) of \(testReport.total)")
+                if !testReport.unknownBarcodes.isEmpty {
+                    LabeledContent("Barcodes not in catalog", value: "\(testReport.unknownBarcodes.count)")
+                }
+                ShareLink(item: testReport.shareText(date: .now,
+                                                     duration: session.activeDuration(at: .now),
+                                                     quality: vision.usesRealGlasses ? streamQuality.label : "Simulated")) {
+                    Label("Share Test Results", systemImage: "square.and.arrow.up")
+                }
+            } header: {
+                Text("Recognition test")
+            } footer: {
+                Text("Plain text: product names, how each was recognized, and barcodes. No images, location, or account details.")
+            }
             Section("Totals") {
                 LabeledContent("Location", value: session.location.map { "\($0.name) (\($0.id))" } ?? "—")
                 LabeledContent("Items seen", value: "\(session.countedItems.count)")
                 LabeledContent("Visible units", value: session.visibleUnitsText)
+                LabeledContent("Identified (count needed)", value: "\(session.identifiedItems.count)")
                 LabeledContent("Couldn't see", value: session.unknownItems.count == 1 ? "1 spot" : "\(session.unknownItems.count) spots")
                 LabeledContent("Time", value: Duration.seconds(session.activeDuration(at: .now))
                     .formatted(.time(pattern: .minuteSecond)))
             }
             Section("Items") {
                 ForEach(session.countedItems) { ItemRow(item: $0, highlighted: false) }
+            }
+            if !session.identifiedItems.isEmpty {
+                Section("Identified · count needed") {
+                    ForEach(session.identifiedItems) { ItemRow(item: $0, highlighted: false) }
+                }
             }
             if !session.unknownItems.isEmpty {
                 Section("Couldn't see") {
@@ -287,6 +331,40 @@ struct CountScreen: View {
             .buttonStyle(.borderedProminent)
             .padding()
             .background(.bar)
+        }
+    }
+}
+
+// MARK: - Test checklist
+
+extension CountScreen {
+    /// Live checklist of the test catalog, ticked as products are identified.
+    @ViewBuilder fileprivate var testChecklist: some View {
+        let report = testReport
+        Section {
+            DisclosureGroup {
+                ForEach(report.entries) { entry in
+                    HStack {
+                        Image(systemName: entry.found ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(entry.found ? .green : .secondary)
+                        Text(entry.product.name).font(.subheadline)
+                            .foregroundStyle(entry.found ? .primary : .secondary)
+                        Spacer()
+                        if let seen = entry.sighting?.timesSeen { Text("\(seen)×").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            } label: {
+                HStack {
+                    Label("Test checklist", systemImage: "checklist")
+                    Spacer()
+                    Text("\(report.foundCount) of \(report.total) found")
+                        .font(.subheadline.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(report.foundCount > 0 ? .green : .secondary)
+                }
+            }
+        } footer: {
+            Text("Products the camera is looking for. Point the glasses at a label or barcode for a few seconds, about a foot away.")
         }
     }
 }

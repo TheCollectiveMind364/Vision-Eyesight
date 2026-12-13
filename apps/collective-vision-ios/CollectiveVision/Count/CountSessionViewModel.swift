@@ -28,7 +28,10 @@ final class CountSessionViewModel {
         self.now = now
     }
 
-    var countedItems: [DetectedItem] { items.filter { !$0.isUnknown } }
+    /// Items with a visual count (or range).
+    var countedItems: [DetectedItem] { items.filter { !$0.isUnknown && !$0.isIdentifiedOnly } }
+    /// Products recognized by barcode or label; quantity still needs a count.
+    var identifiedItems: [DetectedItem] { items.filter(\.isIdentifiedOnly) }
     var unknownItems: [DetectedItem] { items.filter(\.isUnknown) }
 
     var visibleUnitsText: String {

@@ -12,26 +12,35 @@ struct AccountAccessView<Content: View>: View {
     @State private var errorMessage: String?
     @State private var hasCheckedSavedSession = false
     @State private var offlineMode = false
+    /// The business this person is working in. Required before content when they have several.
+    @State private var activeBusiness: TenantMembership?
 
     private let client = try? SupabaseAuthClient()
     private let vault = SupabaseSessionVault()
+    private let businessStore = ActiveBusinessStore()
 
     var body: some View {
         Group {
-            if session != nil && !memberships.isEmpty {
+            if session != nil, let business = activeBusiness {
                 VStack(spacing: 0) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("CONNECTED BUSINESS").font(.caption2.weight(.bold)).tracking(1.2).foregroundStyle(HivePalette.copper)
-                            Text(memberships.count == 1 ? "1 active membership" : "\(memberships.count) active memberships")
-                                .font(.caption).foregroundStyle(.secondary)
+                            Text("\(business.displayName) · \(business.roleLabel)")
+                                .font(.caption.weight(.semibold))
                         }
                         Spacer()
+                        if memberships.count > 1 {
+                            Button("Switch") { activeBusiness = nil }.font(.caption.weight(.semibold))
+                        }
                         Button("Sign out", action: signOut).font(.caption.weight(.semibold))
                     }
                     .padding(.horizontal).padding(.vertical, 8)
                     content()
+                        .environment(\.activeBusiness, business)
                 }
+            } else if session != nil && !memberships.isEmpty {
+                businessPicker
             } else if offlineMode {
                 VStack(spacing: 0) {
                     Label("OFFLINE MODE · SHARED BUSINESS DATA UNAVAILABLE", systemImage: "wifi.slash")
@@ -43,6 +52,50 @@ struct AccountAccessView<Content: View>: View {
             }
         }
         .task { await restoreSession() }
+    }
+
+    /// Explicit business choice when the account belongs to more than one (issue #70).
+    private var businessPicker: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(memberships.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }) { membership in
+                        Button { choose(membership) } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(membership.displayName).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                                    Text(membership.roleLabel).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Choose a business")
+                } footer: {
+                    Text("Your account belongs to more than one business. Inventory you see and change will belong to the one you choose. You can switch later.")
+                }
+                Section {
+                    Button("Sign out", role: .destructive, action: signOut)
+                }
+            }
+            .navigationTitle("Which business?")
+        }
+    }
+
+    @MainActor private func choose(_ membership: TenantMembership) {
+        activeBusiness = membership
+        if let user = session?.user.id { businessStore.save(membership.tenantId, for: user) }
+    }
+
+    /// Picks the business automatically when there's only one, or a still-valid saved choice.
+    @MainActor private func resolveBusiness(for user: UUID) {
+        switch ActiveBusinessResolution.resolve(memberships, savedTenantId: businessStore.load(for: user)) {
+        case .selected(let membership): choose(membership)
+        case .needsChoice: activeBusiness = nil; businessStore.clear(for: user)
+        case .none: activeBusiness = nil
+        }
     }
 
     private var signInPanel: some View {
@@ -103,6 +156,7 @@ struct AccountAccessView<Content: View>: View {
             try vault.save(current)
             session = current
             memberships = active
+            resolveBusiness(for: current.user.id)
             if active.isEmpty { errorMessage = "Your account is signed in, but it has no active business membership yet." }
         } catch {
             try? vault.clear()
@@ -121,6 +175,7 @@ struct AccountAccessView<Content: View>: View {
             try vault.save(authenticated)
             session = authenticated
             memberships = active
+            resolveBusiness(for: authenticated.user.id)
             password = ""
             if active.isEmpty {
                 errorMessage = "Sign-in succeeded, but no active business membership was found. Ask a business owner to add this account."
@@ -136,6 +191,22 @@ struct AccountAccessView<Content: View>: View {
             try? vault.clear()
             self.session = nil
             memberships = []
+            activeBusiness = nil
         }
+    }
+}
+
+// MARK: - Active business for the rest of the app
+
+private struct ActiveBusinessKey: EnvironmentKey {
+    static let defaultValue: TenantMembership? = nil
+}
+
+extension EnvironmentValues {
+    /// The signed-in business, or nil in offline mode. Shared inventory calls must be
+    /// scoped to this tenant; the server re-checks membership on every request.
+    var activeBusiness: TenantMembership? {
+        get { self[ActiveBusinessKey.self] }
+        set { self[ActiveBusinessKey.self] = newValue }
     }
 }

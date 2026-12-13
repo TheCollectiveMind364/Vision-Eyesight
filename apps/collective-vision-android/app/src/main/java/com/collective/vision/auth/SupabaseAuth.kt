@@ -28,7 +28,16 @@ data class SupabaseSession(
     fun isExpired(nowSeconds: Long = System.currentTimeMillis() / 1000): Boolean =
         expiresAt <= nowSeconds + 30
 }
-data class TenantMembership(val tenantId: String, val role: String, val active: Boolean)
+data class TenantMembership(
+    val tenantId: String,
+    val role: String,
+    val active: Boolean,
+    /** Business name from the RLS-visible tenants row; null if not readable. */
+    val tenantName: String? = null,
+) {
+    val displayName: String get() = tenantName ?: "Business ${tenantId.lowercase().take(8)}"
+    val roleLabel: String get() = role.replaceFirstChar { it.uppercase() }
+}
 
 class SupabaseConfigurationException(message: String) : IllegalStateException(message)
 class SupabaseApiException(val status: Int, message: String) : IllegalStateException(message)
@@ -62,9 +71,18 @@ class SupabaseAuthClient(
         Unit
     }
 
+    companion object {
+        /**
+         * Only the signed-in user's own rows. RLS also lets members see co-members of their
+         * businesses, which must not be mistaken for extra businesses (issue #70).
+         */
+        fun membershipsPath(userId: String): String =
+            "/rest/v1/memberships?select=tenant_id,role,active,tenants(name)&active=eq.true&user_id=eq.${userId.lowercase()}"
+    }
+
     /** Membership rows are returned by RLS for auth.uid(); the app cannot supply a user or role. */
     suspend fun memberships(session: SupabaseSession): List<TenantMembership> = withContext(Dispatchers.IO) {
-        val response = request("GET", "/rest/v1/memberships?select=tenant_id,role,active&active=eq.true",
+        val response = request("GET", membershipsPath(session.user.id),
             null, session.accessToken, schema = "inventory")
         val rows = JSONArray(response)
         buildList {
@@ -72,7 +90,8 @@ class SupabaseAuthClient(
                 val row = rows.getJSONObject(i)
                 val role = row.getString("role")
                 require(role in setOf("staff", "manager", "owner")) { "Server returned an unknown membership role." }
-                add(TenantMembership(row.getString("tenant_id"), role, row.getBoolean("active")))
+                val name = row.optJSONObject("tenants")?.optString("name")?.takeIf { it.isNotBlank() }
+                add(TenantMembership(row.getString("tenant_id"), role, row.getBoolean("active"), name))
             }
         }
     }

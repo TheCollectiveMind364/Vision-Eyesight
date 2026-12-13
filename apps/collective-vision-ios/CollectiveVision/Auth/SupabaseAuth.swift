@@ -45,12 +45,67 @@ struct TenantMembership: Decodable, Identifiable, Equatable {
     let tenantId: UUID
     let role: String
     let active: Bool
+    /// Business name from the RLS-visible tenants row; nil if not readable.
+    let tenantName: String?
     var id: UUID { tenantId }
+
+    var displayName: String { tenantName ?? "Business \(tenantId.uuidString.lowercased().prefix(8))" }
+    var roleLabel: String { role.prefix(1).uppercased() + role.dropFirst() }
 
     enum CodingKeys: String, CodingKey {
         case tenantId = "tenant_id"
         case role, active
+        case tenant = "tenants"
     }
+
+    private struct TenantRow: Decodable { let name: String? }
+
+    init(tenantId: UUID, role: String, active: Bool, tenantName: String?) {
+        self.tenantId = tenantId
+        self.role = role
+        self.active = active
+        self.tenantName = tenantName
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        tenantId = try values.decode(UUID.self, forKey: .tenantId)
+        role = try values.decode(String.self, forKey: .role)
+        active = try values.decode(Bool.self, forKey: .active)
+        tenantName = try values.decodeIfPresent(TenantRow.self, forKey: .tenant)?.name
+    }
+}
+
+/// Which business the signed-in person is working in (INV-12, issue #70).
+/// One membership is chosen automatically; more than one requires an explicit choice.
+/// A saved choice is only honored while it is still an active membership.
+enum ActiveBusinessResolution: Equatable {
+    case none
+    case selected(TenantMembership)
+    case needsChoice([TenantMembership])
+
+    static func resolve(_ memberships: [TenantMembership], savedTenantId: UUID?) -> ActiveBusinessResolution {
+        let active = memberships.filter(\.active)
+        if active.isEmpty { return .none }
+        if active.count == 1 { return .selected(active[0]) }
+        if let savedTenantId, let saved = active.first(where: { $0.tenantId == savedTenantId }) {
+            return .selected(saved)
+        }
+        return .needsChoice(active.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending })
+    }
+}
+
+/// Remembers the chosen business per user on this device. Not a secret and not an
+/// authorization: the server re-checks membership on every request.
+struct ActiveBusinessStore {
+    var defaults: UserDefaults = .standard
+    private func key(_ user: UUID) -> String { "activeBusiness.\(user.uuidString)" }
+
+    func load(for user: UUID) -> UUID? {
+        defaults.string(forKey: key(user)).flatMap(UUID.init(uuidString:))
+    }
+    func save(_ tenant: UUID, for user: UUID) { defaults.set(tenant.uuidString, forKey: key(user)) }
+    func clear(for user: UUID) { defaults.removeObject(forKey: key(user)) }
 }
 
 enum SupabaseAuthError: LocalizedError {
@@ -110,9 +165,15 @@ final class SupabaseAuthClient: Sendable {
     }
 
     /// The user ID and role are derived from the JWT/RLS-visible row, never caller parameters.
+    /// Only the signed-in user's own rows: RLS also lets members see co-members of
+    /// their businesses, which must not be mistaken for extra businesses.
+    static func membershipsPath(for user: UUID) -> String {
+        "/rest/v1/memberships?select=tenant_id,role,active,tenants(name)&active=eq.true&user_id=eq.\(user.uuidString.lowercased())"
+    }
+
     func memberships(for current: SupabaseSession) async throws -> [TenantMembership] {
         var request = makeRequest(
-            path: "/rest/v1/memberships?select=tenant_id,role,active&active=eq.true",
+            path: Self.membershipsPath(for: current.user.id),
             method: "GET", accessToken: current.accessToken
         )
         request.setValue("inventory", forHTTPHeaderField: "Accept-Profile")
@@ -134,8 +195,17 @@ final class SupabaseAuthClient: Sendable {
         return try JSONDecoder().decode(SupabaseSession.self, from: data)
     }
 
+    /// Joins the project URL and a path that may carry a query string. Don't use
+    /// `URL.appending(path:)`: it escapes "?" to "%3F", which turned every auth and
+    /// REST call into a 404 ("/auth/v1/token%3Fgrant_type=password").
+    static func url(base: URL, path: String) -> URL {
+        var root = base.absoluteString
+        while root.hasSuffix("/") { root.removeLast() }
+        return URL(string: root + (path.hasPrefix("/") ? path : "/" + path))!
+    }
+
     private func makeRequest(path: String, method: String, accessToken: String? = nil) -> URLRequest {
-        var request = URLRequest(url: baseURL.appending(path: path))
+        var request = URLRequest(url: Self.url(base: baseURL, path: path))
         request.httpMethod = method
         request.setValue(anonKey, forHTTPHeaderField: "apikey")
         request.setValue("application/json", forHTTPHeaderField: "Accept")

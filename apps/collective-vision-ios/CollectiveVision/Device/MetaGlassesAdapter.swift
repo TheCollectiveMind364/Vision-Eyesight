@@ -9,6 +9,44 @@ import MWDATCamera
 import MWDATCore
 import UIKit
 
+/// Video quality requested from the glasses. The SDK adapts bitrate within it.
+/// Over Bluetooth, Medium is usually the most that streams smoothly; High is
+/// 720×1280 and may need the Wi-Fi link.
+enum GlassesStreamQuality: String, CaseIterable, Identifiable, Sendable {
+    case low, medium, high
+
+    static let storageKey = "glassesStreamQuality"
+    static var saved: GlassesStreamQuality {
+        UserDefaults.standard.string(forKey: storageKey).flatMap(GlassesStreamQuality.init) ?? .medium
+    }
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .low: return "Low"
+        case .medium: return "Medium"
+        case .high: return "High"
+        }
+    }
+
+    var resolution: StreamingResolution {
+        switch self {
+        case .low: return .low
+        case .medium: return .medium
+        case .high: return .high
+        }
+    }
+
+    var frameRate: UInt {
+        switch self {
+        case .low: return 15
+        case .medium: return 24
+        case .high: return 30
+        }
+    }
+}
+
 @MainActor
 final class MetaGlassesAdapter: GlassesAdapter {
     private(set) var capabilities = GlassesCapabilitySnapshot.unknown
@@ -25,6 +63,8 @@ final class MetaGlassesAdapter: GlassesAdapter {
     /// Last camera stream state and error the SDK reported, for timeout explanations.
     private var lastStreamState: String?
     private var lastStreamError: String?
+    /// Quality used for the current or most recent stream.
+    private var streamQuality: GlassesStreamQuality = .medium
 
     /// How long to wait for the glasses to confirm a step.
     var stepTimeout: Duration = .seconds(20)
@@ -95,7 +135,9 @@ final class MetaGlassesAdapter: GlassesAdapter {
     func startPreview() async throws {
         guard let session else { throw fail("No active glasses session.", .previewFailed) }
         do {
-            let config = StreamConfiguration(videoCodec: .raw, resolution: .low, frameRate: 15)
+            let quality = GlassesStreamQuality.saved
+            streamQuality = quality
+            let config = StreamConfiguration(videoCodec: .raw, resolution: quality.resolution, frameRate: quality.frameRate)
             guard let camera = try session.addCamera(config: config) else {
                 capabilities.set(.unavailable, for: .cameraStream)
                 throw fail("These glasses didn't offer a camera stream.", .previewFailed)
@@ -256,6 +298,9 @@ final class MetaGlassesAdapter: GlassesAdapter {
             if label != "session" {
                 if let lastStreamError { text += " Glasses reported: \(lastStreamError)." }
                 text += " Last stream state: \(lastStreamState ?? "no update from glasses")."
+                if streamQuality == .high {
+                    text += " High quality may need a Wi-Fi link; try Medium."
+                }
             } else {
                 text += " Make sure they're on your face, unfolded, and charged."
             }
