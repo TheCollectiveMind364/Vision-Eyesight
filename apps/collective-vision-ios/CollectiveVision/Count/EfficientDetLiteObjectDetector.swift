@@ -79,6 +79,7 @@ final class EfficientDetLiteObjectDetector {
         let frameResultState = self.frameResultState
         options.liveStreamResultHandler = { result, timestampMilliseconds in
             guard case .success(let output) = result else {
+                frameResultState.removeSize(for: timestampMilliseconds)
                 frameResultState.deliver([])
                 return
             }
