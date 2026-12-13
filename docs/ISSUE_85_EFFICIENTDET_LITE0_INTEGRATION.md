@@ -37,10 +37,11 @@ Unknown or ambiguous product identity must remain review-only and must not be si
 
 ## Implementation progress (2026-12-12)
 
-- Android now pins `com.google.mediapipe:tasks-vision:1.2.3` and includes a VIDEO-mode EfficientDet adapter that emits category, normalized bounds, confidence, and the exact source-frame timestamp. The adapter is background-thread-only and fails closed if its model asset is missing.
+- Android pins `com.google.mediapipe:tasks-vision:1.2.3` and includes a VIDEO-mode EfficientDet adapter that emits category, normalized bounds, confidence, and the exact source-frame timestamp. The adapter is background-thread-only and fails closed if its model asset is missing.
 - Android unit tests cover normalized bounds, out-of-frame rejection, confidence, and missing categories.
-- The model binary is not yet bundled, and the adapter is not yet connected to the production Meta frame collector or SKU-resolution/tracker pipeline. No live object detection is enabled or claimed.
-- iOS package integration and adapter are still pending.
+- iOS adds the `MediaPipeTasksVision` Swift package (minimum 1.3.0) and a live-stream adapter that pairs returned detections with source-frame dimensions/timestamps. Pending frame metadata is bounded because MediaPipe may drop busy frames.
+- The model binary is not yet bundled, and neither adapter is connected to the production Meta frame collector or SKU-resolution/tracker pipeline. No live object detection is enabled or claimed.
+- Platform dependency resolution and CI are running against the latest branch commit.
 
 ## Integration sequence
 
