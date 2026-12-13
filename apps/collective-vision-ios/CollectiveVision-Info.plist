@@ -40,6 +40,8 @@
   <array>
     <string>com.meta.ar.wearable</string>
   </array>
+  <key>NSCameraUsageDescription</key>
+  <string>The camera is used on this device to read barcodes and product labels. Photos are not stored or sent.</string>
   <key>NSBluetoothAlwaysUsageDescription</key>
   <string>Collective Vision uses Bluetooth to discover and manage your Meta glasses connection.</string>
   <key>NSBluetoothPeripheralUsageDescription</key>

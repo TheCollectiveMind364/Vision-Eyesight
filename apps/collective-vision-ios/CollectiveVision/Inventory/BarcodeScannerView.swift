@@ -2,7 +2,9 @@ import SwiftUI
 import VisionKit
 
 struct BarcodeScannerView: UIViewControllerRepresentable {
-    let onScan: (String) -> Void
+    /// Live VisionKit scanner. It stays in the app. Draft PR #104 is the change that
+    /// gates this camera; this file does not remove it and does not add a switch that turns it on.
+    let onScan: (DecodedBarcode) -> Void
     let onCancel: () -> Void
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
@@ -31,11 +33,11 @@ struct BarcodeScannerView: UIViewControllerRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
-        let onScan: (String) -> Void
+        let onScan: (DecodedBarcode) -> Void
         let onCancel: () -> Void
         private var didScan = false
 
-        init(onScan: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
+        init(onScan: @escaping (DecodedBarcode) -> Void, onCancel: @escaping () -> Void) {
             self.onScan = onScan
             self.onCancel = onCancel
         }
@@ -43,10 +45,11 @@ struct BarcodeScannerView: UIViewControllerRepresentable {
         func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
             guard !didScan else { return }
             for item in addedItems {
-                if case .barcode(let barcode) = item, let value = barcode.payloadStringValue, !value.isEmpty {
+                if case .barcode(let barcode) = item, let value = barcode.payloadStringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty {
                     didScan = true
                     dataScanner.stopScanning()
-                    onScan(value)
+                    let symbology = BarcodeSymbologyNormalizer.normalize(barcode.observation.symbology.rawValue)
+                    onScan(DecodedBarcode(value: value, symbology: symbology))
                     return
                 }
             }

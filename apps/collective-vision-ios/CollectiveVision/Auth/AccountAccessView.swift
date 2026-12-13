@@ -38,6 +38,7 @@ struct AccountAccessView<Content: View>: View {
                     .padding(.horizontal).padding(.vertical, 8)
                     content()
                         .environment(\.activeBusiness, business)
+                        .environment(\.sessionUserId, session?.user.id)
                 }
             } else if session != nil && !memberships.isEmpty {
                 businessPicker
@@ -202,11 +203,21 @@ private struct ActiveBusinessKey: EnvironmentKey {
     static let defaultValue: TenantMembership? = nil
 }
 
+private struct SessionUserKey: EnvironmentKey {
+    static let defaultValue: UUID? = nil
+}
+
 extension EnvironmentValues {
     /// The signed-in business, or nil in offline mode. Shared inventory calls must be
     /// scoped to this tenant; the server re-checks membership on every request.
     var activeBusiness: TenantMembership? {
         get { self[ActiveBusinessKey.self] }
         set { self[ActiveBusinessKey.self] = newValue }
+    }
+
+    /// Signed-in user id for a verified business context. Nil in offline mode.
+    var sessionUserId: UUID? {
+        get { self[SessionUserKey.self] }
+        set { self[SessionUserKey.self] = newValue }
     }
 }

@@ -22,7 +22,46 @@ struct InventoryPersistenceTests {
         #expect(model.products.isEmpty)
         #expect(model.selectedProductID == nil)
         #expect(model.searchText == "0123456789012")
-        #expect(model.lastConfirmation?.contains("No matching product") == true)
+        #expect(model.movements.isEmpty)
+        #expect(model.errorMessage?.contains("verified business") == true)
+    }
+
+    @MainActor
+    @Test func barcodeAndOcrIdentificationDoNotChangeQuantity() throws {
+        let tenant = UUID(uuidString: "11111111-1111-4111-8111-111111111111")!
+        let user = UUID(uuidString: "33333333-3333-4333-8333-333333333333")!
+        let product = InventoryProduct(name: "Test Soda", sku: "SODA-1", location: "Aisle", quantity: 4, barcode: "111")
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathComponent("inventory.json")
+        let model = InventoryScreenModel(store: InventoryStore(fileURL: url), initialProducts: [product])
+        let context = TenantContext(userId: user, tenantId: tenant, role: .staff)
+        let json = """
+        {"products":[{"id":"\(product.id.uuidString)","name":"Test Soda","sku":"SODA-1","barcode":"111","location":"Aisle","quantity":4}]}
+        """.data(using: .utf8)!
+        let bytes = MemoryTenantInventoryBytes(files: [BusinessCatalogPath.inventoryFile(tenantId: tenant): json])
+        model.identificationCatalog = FileTenantBoundCatalog(bytes: bytes)
+
+        model.acceptScannedBarcode("111", symbology: "ean13", context: context)
+        #expect(model.identification?.status == .matched)
+        #expect(model.products.first?.quantity == 4)
+        #expect(model.movements.isEmpty)
+        #expect(model.selectedProductID == product.id)
+
+        let lines = [IdentificationTextLine(text: "Test Soda", x: 0.1, y: 0.2, width: 0.4, height: 0.1)]
+        let ocr = ProductIdentification.identify(
+            catalog: model.identificationCatalog, context: context, barcode: nil, labelLines: lines, ocrFailed: false
+        )
+        model.presentIdentification(ocr, context: context)
+        #expect(ocr.status == .ambiguous)
+        #expect(model.pickIdentificationCandidate(product.id.uuidString.lowercased()))
+        #expect(model.identification?.status == .ambiguous)
+        #expect(model.products.first?.quantity == 4)
+        #expect(model.movements.isEmpty)
+
+        model.rejectIdentification()
+        #expect(model.products.first?.quantity == 4)
+        #expect(model.selectedProductID == nil)
     }
 
     @Test func productAndBarcodeSurviveCodableRoundTrip() throws {

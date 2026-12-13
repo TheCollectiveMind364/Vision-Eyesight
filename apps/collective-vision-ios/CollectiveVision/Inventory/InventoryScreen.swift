@@ -31,6 +31,10 @@ final class InventoryScreenModel {
     var pendingChange: InventoryChange?
     var lastConfirmation: String?
     var errorMessage: String?
+    var identificationCatalog: any TenantBoundCatalog = FileTenantBoundCatalog(bytes: ApplicationSupportTenantInventoryBytes())
+    var identification: ProductIdentificationResult?
+    var identificationNames: [String: String] = [:]
+    var identificationChoice: IdentificationPick = .pending
 
     init(store: InventoryStore = InventoryStore(), initialProducts: [InventoryProduct] = []) {
         self.store = store
@@ -50,27 +54,77 @@ final class InventoryScreenModel {
         }
     }
 
-    func acceptScannedBarcode(_ code: String) {
+    func acceptScannedBarcode(_ code: String, symbology: String = "unknown", context: TenantContext? = nil) {
         isScannerPresented = false
         let normalizedCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalizedCode.isEmpty else {
             errorMessage = "The scanner did not return a usable barcode. Search for the product manually."
             return
         }
-        if let existing = products.first(where: {
-            $0.barcode == normalizedCode || $0.sku == normalizedCode
-        }) {
-            selectedProductID = existing.id
-            lastConfirmation = "Found \(existing.name) (\(normalizedCode))."
-            errorMessage = nil
-            return
-        }
+        // The live scanner has no image, so label OCR is not run here. Still-photo
+        // identification is the path that continues from a missed barcode to label text.
+        let result = ProductIdentification.identify(
+            catalog: identificationCatalog,
+            context: context,
+            barcode: DecodedBarcode(value: normalizedCode, symbology: symbology),
+            labelLines: nil,
+            ocrFailed: false
+        )
+        presentIdentification(result, context: context)
+    }
 
-        // A decoded barcode is identification evidence, not permission to create
-        // a catalog item. Keep the code in search so the operator can review it.
+    func presentIdentification(_ result: ProductIdentificationResult, context: TenantContext?) {
+        identification = result
+        identificationChoice = .pending
+        if let context, result.status != .unavailable, let fileCatalog = identificationCatalog as? FileTenantBoundCatalog {
+            identificationNames = fileCatalog.productLabels(tenantId: context.tenantId, context: context)
+                .reduce(into: [:]) { names, pair in names[pair.key.uuidString.lowercased()] = pair.value }
+        } else {
+            identificationNames = [:]
+        }
+        switch result.status {
+        case .matched:
+            if let id = result.candidateProductIds.first, let uuid = UUID(uuidString: id),
+               products.contains(where: { $0.id == uuid }) {
+                selectedProductID = uuid
+            } else {
+                selectedProductID = nil
+            }
+            lastConfirmation = result.note
+            errorMessage = nil
+        case .unavailable:
+            selectedProductID = nil
+            if let code = result.rawBarcodeValue { searchText = code }
+            errorMessage = result.note
+            lastConfirmation = nil
+        case .ambiguous, .unmatched:
+            selectedProductID = nil
+            if let code = result.rawBarcodeValue { searchText = code }
+            lastConfirmation = result.note
+            errorMessage = nil
+        }
+    }
+
+    func pickIdentificationCandidate(_ productId: String) -> Bool {
+        guard let result = identification else { return false }
+        var review = IdentificationReview(result: result, choice: identificationChoice)
+        let beforeProducts = products
+        let beforeMovements = movements
+        guard review.pick(productId) else { return false }
+        identificationChoice = review.choice
+        if let uuid = UUID(uuidString: productId), products.contains(where: { $0.id == uuid }) {
+            selectedProductID = uuid
+        }
+        let name = identificationNames[productId] ?? productId
+        lastConfirmation = "You selected \(name) from label text. Stock is unchanged until you confirm a count."
+        errorMessage = nil
+        return products == beforeProducts && movements == beforeMovements
+    }
+
+    func rejectIdentification() {
+        identificationChoice = .rejected
         selectedProductID = nil
-        searchText = normalizedCode
-        lastConfirmation = "No matching product was found for barcode \(normalizedCode). Review the catalog or add a product manually."
+        lastConfirmation = "No candidate selected. Search or enter the product manually. Stock is unchanged."
         errorMessage = nil
     }
 
@@ -313,6 +367,8 @@ final class InventoryScreenModel {
 }
 
 struct InventoryScreen: View {
+    @Environment(\.activeBusiness) private var activeBusiness
+    @Environment(\.sessionUserId) private var sessionUserId
     @State private var model = InventoryScreenModel()
     @State private var showSquareSetup = false
     @State private var showManagerPINSetup = false
@@ -355,8 +411,11 @@ struct InventoryScreen: View {
                     ForEach(recognizedLabelLines.indices, id: \.self) { index in
                         Text(recognizedLabelLines[index].text).font(.subheadline)
                     }
-                    Text("Text is read on this device. Review it manually; it does not create or change products or stock.")
+                    Text("Text is read on this device. A barcode hit can name the product. Label text only suggests candidates a person must choose. Nothing here changes stock.")
                         .font(.caption2).foregroundStyle(.secondary)
+                }
+                if let result = model.identification {
+                    identificationReview(result)
                 }
                 Section("Stock list") {
                     ForEach(model.filteredProducts) { product in
@@ -597,7 +656,13 @@ struct InventoryScreen: View {
                 NavigationStack {
                     Group {
                         if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
-                            BarcodeScannerView(onScan: { model.acceptScannedBarcode($0) }, onCancel: { model.isScannerPresented = false })
+                            BarcodeScannerView(onScan: { decoded in
+                                model.acceptScannedBarcode(
+                                    decoded.value,
+                                    symbology: decoded.symbology,
+                                    context: TenantContext.from(userId: sessionUserId, business: activeBusiness)
+                                )
+                            }, onCancel: { model.isScannerPresented = false })
                                 .ignoresSafeArea()
                         } else {
                             ContentUnavailableView("Scanner unavailable", systemImage: "barcode.viewfinder", description: Text("This device does not currently support live barcode scanning. You can still manage inventory manually."))
@@ -612,6 +677,7 @@ struct InventoryScreen: View {
                 }
             }
             .onChange(of: selectedLabelPhoto) { _, item in
+                guard item != nil else { return }
                 Task { await recognizeLabel(from: item) }
             }
             .confirmationDialog(
@@ -636,10 +702,27 @@ struct InventoryScreen: View {
         }
     }
 
+    @ViewBuilder
+    private func identificationReview(_ result: ProductIdentificationResult) -> some View {
+        let presentation = reviewPresentation(result: result, names: model.identificationNames)
+        Section(presentation.title) {
+            Text(presentation.message).font(.subheadline)
+            ForEach(presentation.choices) { choice in
+                if let productId = choice.productId {
+                    Button(choice.title) { _ = model.pickIdentificationCandidate(productId) }
+                } else if result.method == .ocr {
+                    Button(choice.title) { model.rejectIdentification() }
+                }
+            }
+            Text("Choosing a candidate does not change stock. A named person confirms any count.")
+                .font(.caption2).foregroundStyle(.secondary)
+        }
+    }
+
     @MainActor
     private func recognizeLabel(from item: PhotosPickerItem?) async {
-        recognizedLabelLines = []
         guard let item else { return }
+        let context = TenantContext.from(userId: sessionUserId, business: activeBusiness)
         labelOCRMessage = "Reading label on this device…"
         do {
             guard let data = try await item.loadTransferable(type: Data.self),
@@ -658,14 +741,47 @@ struct InventoryScreen: View {
                 labelOCRMessage = "That photo could not be prepared for reading. Choose another image."
                 return
             }
-            let lines = try ProductLabelTextRecognizer().recognize(cgImage: cgImage)
-            recognizedLabelLines = lines
-            labelOCRMessage = lines.isEmpty
-                ? "No readable label text found. Try a clearer still photo."
-                : "Read \(lines.count) text lines on this device."
+            let decoded = StillPhotoBarcodeReader.read(cgImage: cgImage).first
+            let preview = ProductIdentification.identify(
+                catalog: model.identificationCatalog,
+                context: context,
+                barcode: decoded,
+                labelLines: nil,
+                ocrFailed: false
+            )
+            if !ProductIdentification.shouldContinueToOcr(preview) {
+                model.presentIdentification(preview, context: context)
+                recognizedLabelLines = []
+                labelOCRMessage = preview.note
+                selectedLabelPhoto = nil
+                return
+            }
+            let recognized = try ProductLabelTextRecognizer().recognize(cgImage: cgImage)
+            recognizedLabelLines = recognized
+            let lines = recognized.map {
+                IdentificationTextLine(text: $0.text, x: $0.x, y: $0.y, width: $0.width, height: $0.height)
+            }
+            let result = ProductIdentification.identify(
+                catalog: model.identificationCatalog,
+                context: context,
+                barcode: decoded,
+                labelLines: lines,
+                ocrFailed: false
+            )
+            model.presentIdentification(result, context: context)
+            labelOCRMessage = result.note
         } catch {
-            labelOCRMessage = "Label reading failed. You can still search or enter the product manually."
+            let result = ProductIdentification.identify(
+                catalog: model.identificationCatalog,
+                context: context,
+                barcode: nil,
+                labelLines: nil,
+                ocrFailed: true
+            )
+            model.presentIdentification(result, context: context)
+            labelOCRMessage = result.note
         }
+        selectedLabelPhoto = nil
     }
 }
 
