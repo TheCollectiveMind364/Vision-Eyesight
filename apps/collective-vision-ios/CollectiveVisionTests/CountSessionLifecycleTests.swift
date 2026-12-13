@@ -43,6 +43,22 @@ struct CountSessionLifecycleTests {
     }
 }
 
+    @Test func manualFinishIsClearlyIncompleteAndStopsTimer() async {
+        var clock = Date(timeIntervalSince1970: 1_000)
+        let detector = MockItemDetector()
+        detector.interval = .seconds(60)
+        let session = CountSessionViewModel(detector: detector, now: { clock })
+
+        session.start(at: .freezer, cameraLive: true)
+        clock = Date(timeIntervalSince1970: 1_012)
+        session.finish()
+
+        #expect(session.phase == .finished)
+        #expect(!session.areaComplete)
+        #expect(session.activeDuration(at: Date(timeIntervalSince1970: 2_000)) == 12)
+    }
+
+
 @MainActor
 private final class FailingItemDetector: ItemDetector {
     func reset(for location: StorageLocation) {}
