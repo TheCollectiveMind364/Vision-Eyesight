@@ -21,6 +21,8 @@ enum EfficientDetLiteDetectorError: Error {
 final class EfficientDetLiteObjectDetector {
     private var detector: ObjectDetector?
     private let resultHandler: ([GeneralObjectObservation]) -> Void
+    private let frameSizeLock = NSLock()
+    private var frameSizes: [Int: CGSize] = [:]
 
     init(
         modelName: String = "efficientdet_lite0_float16",
@@ -43,11 +45,14 @@ final class EfficientDetLiteObjectDetector {
                 self.resultHandler([])
                 return
             }
+            self.frameSizeLock.lock()
+            let frameSize = self.frameSizes.removeValue(forKey: timestampMilliseconds)
+            self.frameSizeLock.unlock()
+            guard let frameSize, frameSize.width > 0, frameSize.height > 0 else { return }
             let observations = output.detections.compactMap { detection -> GeneralObjectObservation? in
-                guard let category = detection.categories.max(by: { $0.score < $1.score }),
-                      let cgImageWidth = output.image.width as Int?,
-                      let cgImageHeight = output.image.height as Int?,
-                      cgImageWidth > 0, cgImageHeight > 0 else { return nil }
+                guard let category = detection.categories.max(by: { $0.score < $1.score }) else { return nil }
+                let cgImageWidth = frameSize.width
+                let cgImageHeight = frameSize.height
                 let box = detection.boundingBox
                 let left = max(0, min(CGFloat(cgImageWidth), box.minX))
                 let top = max(0, min(CGFloat(cgImageHeight), box.minY))
@@ -73,8 +78,19 @@ final class EfficientDetLiteObjectDetector {
 
     /// Feed decoded camera frames from a background queue with strictly increasing timestamps.
     func detect(image: UIImage, timestampMilliseconds: Int) throws {
-        let mpImage = try MPImage(uiImage: image)
-        try detector?.detectAsync(image: mpImage, timestampInMilliseconds: timestampMilliseconds)
+        guard let cgImage = image.cgImage else { throw EfficientDetLiteDetectorError.imageHasNoPixelBuffer }
+        frameSizeLock.lock()
+        frameSizes[timestampMilliseconds] = CGSize(width: cgImage.width, height: cgImage.height)
+        frameSizeLock.unlock()
+        do {
+            let mpImage = try MPImage(uiImage: image)
+            try detector?.detectAsync(image: mpImage, timestampInMilliseconds: timestampMilliseconds)
+        } catch {
+            frameSizeLock.lock()
+            frameSizes.removeValue(forKey: timestampMilliseconds)
+            frameSizeLock.unlock()
+            throw error
+        }
     }
 
     func close() {
