@@ -16,6 +16,11 @@ struct ProductAppearance: Sendable {
                                      options: options, guidance: guidance) }
 
     static func read(_ source: UIImage, isBox: Bool, framed: Bool = false) async throws -> ProductAppearance {
+        try await read(source, isBox: isBox, framed: framed, registrationRegion: nil)
+    }
+
+    private static func read(_ source: UIImage, isBox: Bool, framed: Bool,
+                             registrationRegion: NormalizedBoundingBox?) async throws -> ProductAppearance {
         let detections = (isBox || framed) ? [] : (try? await ShelfInference().objects(in: source)) ?? []
         return try await Task.detached(priority: .userInitiated) {
             guard let original = source.cgImage else { throw CocoaError(.fileReadCorruptFile) }
@@ -25,7 +30,9 @@ struct ProductAppearance: Sendable {
             let centered = candidates.filter {
                 $0.isValid && abs($0.centerX - 0.5) < 0.25 && abs($0.centerY - 0.5) < 0.3
             }.max { $0.width * $0.height < $1.width * $1.height }
-            let image = centered.flatMap { crop(original, $0) } ?? source
+            let region = framed ? registrationRegion : centered
+            let analysisCrop = region.flatMap { $0.isValid ? crop(original, $0) : nil }
+            let image = analysisCrop ?? source
             guard let cg = image.cgImage else { throw CocoaError(.fileReadCorruptFile) }
             let orientation = CGImagePropertyOrientation(image.imageOrientation)
             let handler = VNImageRequestHandler(cgImage: cg, orientation: orientation)
@@ -45,7 +52,9 @@ struct ProductAppearance: Sendable {
             if !title.isEmpty { parts.append("The most prominent text reads “\(title)”.") }
             if let colors = colorSummary(cg) { parts.append(colors) }
             if !tags.isEmpty { parts.append("Possible visual features include " + tags.joined(separator: ", ") + ".") }
-            return ProductAppearance(title: title, unit: unit, notes: parts.joined(separator: " "), fingerprint: descriptor(image), options: options, guidance: guidance)
+            // The full-frame fallback is for label review only, never enrollment.
+            let fingerprint = enrollmentCrop(analysisCrop, in: original, region: region).flatMap { descriptor($0) }
+            return ProductAppearance(title: title, unit: unit, notes: parts.joined(separator: " "), fingerprint: fingerprint, options: options, guidance: guidance)
         }.value
     }
 
@@ -87,10 +96,17 @@ struct ProductAppearance: Sendable {
     }
 
     static func draft(for source: UIImage, region: NormalizedBoundingBox?) async throws -> ScanDraft {
-        if let region, let cg = source.cgImage, let image = crop(cg, region) {
-            return try await read(image, isBox: false, framed: true).draft
-        }
-        return try await read(source, isBox: false, framed: true).draft
+        try await read(source, isBox: false, framed: true, registrationRegion: region).draft
+    }
+
+    // Cap both the claimed region and the actual crop after pixel rounding.
+    // Cropping alone does not establish that the frame was screened for faces.
+    static func enrollmentCrop(_ image: UIImage?, in frame: CGImage, region: NormalizedBoundingBox?) -> UIImage? {
+        guard let region, region.isValid, region.width * region.height <= 0.5,
+              let image, let pixels = image.cgImage,
+              Double(pixels.width) * Double(pixels.height) <= Double(frame.width) * Double(frame.height) * 0.5
+        else { return nil }
+        return image
     }
 
     private static func descriptor(_ image: UIImage) -> Data? {
