@@ -30,6 +30,17 @@ struct CountSessionLifecycleTests {
         #expect(session.areaComplete)
         #expect(session.items.isEmpty)
     }
+
+    @Test func detectorErrorPausesInsteadOfLeavingFalseLiveState() async {
+        let session = CountSessionViewModel(detector: FailingItemDetector())
+
+        session.start(at: .wholeStore, cameraLive: true)
+        await session.waitForLoop()
+
+        #expect(session.phase == .paused)
+        #expect(session.pauseReason != nil)
+        #expect(!session.areaComplete)
+    }
 }
 
 @MainActor
