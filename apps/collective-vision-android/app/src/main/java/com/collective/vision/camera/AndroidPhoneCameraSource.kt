@@ -14,6 +14,8 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.lifecycle.LifecycleOwner
 import androidx.core.content.ContextCompat
+import com.collective.vision.inventory.DetectionTrackAssociator
+import com.collective.vision.inventory.NormalizedObjectBounds
 import com.collective.vision.privacy.FrameSource
 import com.collective.vision.privacy.LiveFramePipeline
 import com.collective.vision.privacy.RawFrame
@@ -41,6 +43,7 @@ internal class AndroidPhoneCameraSource(
     private val onError: (String) -> Unit,
     private val onWithheld: () -> Unit,
     private val pipeline: LiveFramePipeline,
+    private val onReview: (String) -> Unit = {},
 ) : Closeable {
     private val appContext = context.applicationContext
     private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -49,6 +52,8 @@ internal class AndroidPhoneCameraSource(
     @Volatile private var closed = false
     @Volatile private var lastFrameAt = 0L
     @Volatile private var reportedWithhold = false
+    private val associator = DetectionTrackAssociator()
+    private var associationFrame = 0
 
     fun start() {
         try {
@@ -71,6 +76,9 @@ internal class AndroidPhoneCameraSource(
                     analyze(image)
                 }
                 cameraProvider.unbindAll()
+                // #93 uses the fixed rear camera. This source does not add a front camera
+                // or a landscape layout. Rotation is applied before FramePrivacyGate.
+                // No handset test is claimed.
                 cameraProvider.bindToLifecycle(
                     lifecycleOwner,
                     CameraSelector.DEFAULT_BACK_CAMERA,
@@ -170,7 +178,24 @@ internal class AndroidPhoneCameraSource(
                 return
             }
             reportedWithhold = false
-            if (!closed) onFrame(frame, boxes)
+            associationFrame += 1
+            val associations = associator.observe(
+                associationFrame,
+                boxes.map {
+                    DetectionTrackAssociator.Box(
+                        it.category,
+                        NormalizedObjectBounds(it.left, it.top, it.width, it.height),
+                        it.confidence,
+                    )
+                },
+                emptyList(),
+            )
+            val diagnostics = boxes.filter { it.category != DetectionTrackAssociator.PERSON }
+            val review = associations.mapNotNull { it.reviewText() }.distinct().joinToString(" · ")
+            if (!closed) {
+                onFrame(frame, diagnostics)
+                if (review.isNotEmpty()) onReview(review)
+            }
         } catch (error: Exception) {
             raw?.let { if (!it.isRecycled) it.recycle() }
             onError("Could not decode a phone-camera frame: ${error.message ?: "unsupported frame"}")
