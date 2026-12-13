@@ -88,7 +88,8 @@ dependencies {
     implementation("androidx.camera:camera-core:1.4.2")
     implementation("androidx.camera:camera-camera2:1.4.2")
     implementation("androidx.camera:camera-lifecycle:1.4.2")
-    implementation("androidx.camera:camera-view:1.4.2")\n    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    implementation("androidx.camera:camera-view:1.4.2")
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Pinned MediaPipe Tasks Vision runtime for the Issue #85 object detector.
     implementation("com.google.mediapipe:tasks-vision:1.2.3")
