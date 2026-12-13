@@ -35,9 +35,16 @@ The adapter must translate each detector result into the existing shared observa
 
 Unknown or ambiguous product identity must remain review-only and must not be silently assigned to a catalog SKU. Feed only real object boxes into the session-local physical-instance tracker. GPS is only a coarse area hint and must never suppress a same-SKU item by itself.
 
+## Implementation progress (2026-12-12)
+
+- Android now pins `com.google.mediapipe:tasks-vision:1.2.3` and includes a VIDEO-mode EfficientDet adapter that emits category, normalized bounds, confidence, and the exact source-frame timestamp. The adapter is background-thread-only and fails closed if its model asset is missing.
+- Android unit tests cover normalized bounds, out-of-frame rejection, confidence, and missing categories.
+- The model binary is not yet bundled, and the adapter is not yet connected to the production Meta frame collector or SKU-resolution/tracker pipeline. No live object detection is enabled or claimed.
+- iOS package integration and adapter are still pending.
+
 ## Integration sequence
 
-1. Add and pin MediaPipe Tasks Vision on Android and iOS; verify dependency resolution and platform deployment compatibility.
+1. [In progress] Add and pin MediaPipe Tasks Vision on Android and iOS; verify dependency resolution and platform deployment compatibility.
 2. Bundle the same verified float16 model asset on both platforms, with license notices and checksum.
 3. Implement platform adapters using the SDK live-stream APIs. Bound in-flight work and reject stale/out-of-order results.
 4. Convert model boxes into normalized image coordinates and map category/SKU evidence without confusing category with SKU.
