@@ -175,7 +175,15 @@ final class CountSessionViewModel {
             while !Task.isCancelled {
                 guard let self, let location = self.location else { return }
                 let next: Detection?
-                do { next = try await self.detector.nextDetection(in: location) } catch { return }
+                do {
+                    next = try await self.detector.nextDetection(in: location)
+                } catch {
+                    guard !Task.isCancelled, self.phase == .running else { return }
+                    // A recognition failure must never leave the UI/timer claiming
+                    // that a count is live after its worker has exited.
+                    self.pause(reason: "Recognition stopped unexpectedly. The count is paused; resume when the camera is ready.")
+                    return
+                }
                 guard !Task.isCancelled, self.phase == .running else { return }
                 self.drafts = self.detector.drafts
                 let excluded = Set(self.packageCounts.values.map(\.name))
