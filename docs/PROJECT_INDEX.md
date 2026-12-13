@@ -122,3 +122,13 @@ Added, not a replacement for any section above:
 | `docs/research/omni1/grok/00_README.md` | How to read the Grok omni1 folder. |
 
 The 2026-11-29 maturity snapshot in section 6 is unchanged. Later documents in `docs/` describe Collective Vision app work. This addendum does not rewrite that snapshot.
+
+## 8. Addendum — 2026-12-13, face-blur specification
+
+Added, not a replacement for any section above. The blur gate is not implemented. INV-04 (photo retention and the employee notice) stays a human decision.
+
+| Path | What it is |
+|---|---|
+| `docs/privacy/FACE_BLUR_SPEC.md` | Implementation contract for on-device face blur before preview, detection, OCR, and barcode. |
+| `docs/privacy/frame_sink_registry.txt` | Machine-readable list of raw frame sinks audited at `0a4ffc0`. |
+| `docs/privacy/fixtures/` | CC0 synthetic face chart and the script that writes it. |

@@ -198,3 +198,16 @@ The December 7, 2026 proposal text and earlier open-state records are preserved 
 Supabase Auth is approved for online inventory identity, Supabase Postgres for authoritative inventory data, and Render remains the Hive gateway. The project dashboard and reference are recorded in `docs/supabase_project.md` (PR #72).
 
 Resolved: provider selection and Supabase project provisioning/configuration. Remaining implementation work: verify that the required inventory migrations and exposed `inventory` schema are applied, configure the public mobile client settings through secure build configuration, establish tenant memberships/manager roles, and implement/test cross-platform sign-in and tenant-scoped access. Offline reconciliation remains a separate decision. Issue #70 tracks mobile sign-in and tenant integration.
+
+## Face blur — 2026-12-13
+
+**Status:** Open for the human decisions below. The implementation contract in `docs/privacy/FACE_BLUR_SPEC.md` does not close them.
+
+`docs/inventory/PHYSICAL_OBJECT_OBSERVATION_CONTRACT.md` already requires local face blur before preview. `docs/research/inventory/INVENTORY_BUILD_PLAN.md` item INV-04 still asks James / Robbie to decide photo retention and the employee notice.
+
+Questions:
+
+- How long may a blurred frame be kept, if it may be kept at all?
+- What employee notice is required before a camera is used in the shop?
+- May a blurred frame ever be uploaded? The face-blur spec forbids network use for detection and blur. It does not approve a later upload.
+- Which licensed synthetic or public-domain face image, if any, may be used later to measure detector recall? Employee, customer, and scraped photos are not approved here.

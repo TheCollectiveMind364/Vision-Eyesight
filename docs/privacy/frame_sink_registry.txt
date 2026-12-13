@@ -1,0 +1,77 @@
+# Face-blur frame-sink registry.
+# Normative snapshot for docs/privacy/FACE_BLUR_SPEC.md.
+# Audited on main at 0a4ffc033a1f9c95886c071dc3d045bcf8c74fe4.
+#
+# A production file under a scan root may contain a marker only when:
+# - this file lists that path, marker, and exact count as ungated, or
+# - the file contains the gate token, meaning it calls FramePrivacyGate.
+# Ungated rows are known raw-frame paths. The count may only shrink.
+# Adding a row keeps a bypass. The pending acceptance test requires zero rows.
+
+gate_token: FramePrivacyGate
+audit_commit: 0a4ffc033a1f9c95886c071dc3d045bcf8c74fe4
+
+root: apps/collective-vision-android/app/src/main
+root: apps/collective-vision-android/app/src/androidTest
+root: apps/collective-vision-ios/CollectiveVision
+
+marker: addedCamera.stream.videoStream
+marker: frameConverter.toArgb(
+marker: previewImage = bitmap.asImageBitmap()
+marker: bitmap = previewImage
+marker: previewBuffer = bitmap
+marker: recognizer.recognize(bitmap)
+marker: ImageDecoder.decodeBitmap
+marker: GmsBarcodeScanning.getClient
+marker: InputImage.fromBitmap
+marker: cameraStream.videoStream
+marker: I420FrameConverter().toArgb
+marker: frame.makeUIImage()
+marker: onFrame?(
+marker: self.latestFrame = frame
+marker: Image(uiImage: frame)
+marker: frameProvider: { visionRef.latestFrame }
+marker: frameProvider()
+marker: VNDetectBarcodesRequest()
+marker: textRecognizer.recognize(cgImage:
+marker: DataScannerViewController(
+marker: ProductLabelTextRecognizer().recognize(cgImage:
+marker: CGImageSourceCreateThumbnailAtIndex(
+marker: func recognize(cgImage:
+marker: ImageAnalysis
+marker: setAnalyzer(
+marker: toNv21Bitmap(
+marker: AVCaptureVideoDataOutput
+marker: PhoneCameraAdapter
+marker: AndroidPhoneCameraSource
+marker: EfficientDet
+marker: detect(image:
+marker: detect(bitmap
+marker: FrontLabelReader
+marker: detectAsync(
+
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/MainActivity.kt | addedCamera.stream.videoStream | 1 | Android Meta glasses frame source
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/MainActivity.kt | frameConverter.toArgb( | 1 | Android Meta glasses decode
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/MainActivity.kt | previewImage = bitmap.asImageBitmap() | 1 | Android glasses preview publish
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/MainActivity.kt | bitmap = previewImage | 1 | Android glasses preview display
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/MainActivity.kt | previewBuffer = bitmap | 1 | Android preview bitmap retention
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/InventoryActivity.kt | recognizer.recognize(bitmap) | 1 | Android still-photo OCR call
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/InventoryActivity.kt | ImageDecoder.decodeBitmap | 1 | Android still-photo decode
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/InventoryActivity.kt | GmsBarcodeScanning.getClient | 1 | Android Play services live barcode camera
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/inventory/ProductLabelTextRecognizer.kt | InputImage.fromBitmap | 1 | Android OCR pixel entry
+ungated: apps/collective-vision-android/app/src/androidTest/java/com/collective/vision/MetaDatMockDeviceIntegrationTest.kt | cameraStream.videoStream | 1 | Android instrumented DAT frame read
+ungated: apps/collective-vision-android/app/src/androidTest/java/com/collective/vision/MetaDatMockDeviceIntegrationTest.kt | I420FrameConverter().toArgb | 1 | Android instrumented DAT decode
+ungated: apps/collective-vision-ios/CollectiveVision/Device/MetaGlassesAdapter.swift | frame.makeUIImage() | 1 | iOS Meta glasses frame decode
+ungated: apps/collective-vision-ios/CollectiveVision/Device/MetaGlassesAdapter.swift | onFrame?( | 1 | iOS Meta glasses raw frame callback
+ungated: apps/collective-vision-ios/CollectiveVision/Device/MockGlassesAdapter.swift | onFrame?( | 1 | iOS mock frame callback
+ungated: apps/collective-vision-ios/CollectiveVision/Vision/VisionViewModel.swift | self.latestFrame = frame | 1 | iOS preview frame publish
+ungated: apps/collective-vision-ios/CollectiveVision/Vision/VisionScreen.swift | Image(uiImage: frame) | 2 | iOS vision preview and full-screen preview
+ungated: apps/collective-vision-ios/CollectiveVision/Count/CountScreen.swift | Image(uiImage: frame) | 1 | iOS count preview
+ungated: apps/collective-vision-ios/CollectiveVision/App/CollectiveVisionApp.swift | frameProvider: { visionRef.latestFrame } | 1 | iOS detector frame source
+ungated: apps/collective-vision-ios/CollectiveVision/Count/RealInventoryDetector.swift | frameProvider() | 1 | iOS live frame read for recognition
+ungated: apps/collective-vision-ios/CollectiveVision/Count/RealInventoryDetector.swift | VNDetectBarcodesRequest() | 1 | iOS barcode on the live frame
+ungated: apps/collective-vision-ios/CollectiveVision/Count/RealInventoryDetector.swift | textRecognizer.recognize(cgImage: | 1 | iOS OCR on the live frame
+ungated: apps/collective-vision-ios/CollectiveVision/Inventory/BarcodeScannerView.swift | DataScannerViewController( | 1 | iOS system live barcode camera
+ungated: apps/collective-vision-ios/CollectiveVision/Inventory/InventoryScreen.swift | ProductLabelTextRecognizer().recognize(cgImage: | 1 | iOS still-photo OCR call
+ungated: apps/collective-vision-ios/CollectiveVision/Inventory/InventoryScreen.swift | CGImageSourceCreateThumbnailAtIndex( | 1 | iOS still-photo decode
+ungated: apps/collective-vision-ios/CollectiveVision/Inventory/ProductLabelTextRecognizer.swift | func recognize(cgImage: | 1 | iOS OCR pixel entry
