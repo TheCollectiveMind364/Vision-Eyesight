@@ -2,12 +2,15 @@ package com.collective.vision.camera
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageFormat
+import android.graphics.Rect
+import android.graphics.YuvImage
+import java.io.ByteArrayOutputStream
 import android.os.SystemClock
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
-import androidx.camera.core.Preview
-import androidx.camera.core.toBitmap
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.lifecycle.LifecycleOwner
 import androidx.core.content.ContextCompat
@@ -69,6 +72,44 @@ internal class AndroidPhoneCameraSource(
         }, ContextCompat.getMainExecutor(appContext))
     }
 
+
+    private fun ImageProxy.toNv21Bitmap(): Bitmap {
+        require(format == ImageFormat.YUV_420_888) { "Expected YUV_420_888 camera frame" }
+        val yPlane = planes[0]
+        val uPlane = planes[1]
+        val vPlane = planes[2]
+        val nv21 = ByteArray(width * height * 3 / 2)
+        var offset = 0
+
+        for (row in 0 until height) {
+            val rowStart = row * yPlane.rowStride
+            for (column in 0 until width) {
+                nv21[offset++] = yPlane.buffer.get(rowStart + column * yPlane.pixelStride)
+            }
+        }
+
+        val chromaHeight = height / 2
+        val chromaWidth = width / 2
+        for (row in 0 until chromaHeight) {
+            val uRowStart = row * uPlane.rowStride
+            val vRowStart = row * vPlane.rowStride
+            for (column in 0 until chromaWidth) {
+                // NV21 stores interleaved V then U chroma samples.
+                nv21[offset++] = vPlane.buffer.get(vRowStart + column * vPlane.pixelStride)
+                nv21[offset++] = uPlane.buffer.get(uRowStart + column * uPlane.pixelStride)
+            }
+        }
+
+        val output = ByteArrayOutputStream()
+        val converted = YuvImage(nv21, ImageFormat.NV21, width, height, null)
+        check(converted.compressToJpeg(Rect(0, 0, width, height), 90, output)) {
+            "Could not convert camera frame to JPEG"
+        }
+        val bytes = output.toByteArray()
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            ?: error("Could not decode converted camera frame")
+    }
+
     private fun analyze(image: ImageProxy) {
         try {
             if (closed) return
@@ -76,7 +117,7 @@ internal class AndroidPhoneCameraSource(
             // Bound inference/display work to approximately 5 frames per second.
             if (now - lastFrameAt < 200L) return
             lastFrameAt = now
-            val bitmap = image.toBitmap()
+            val bitmap = image.toNv21Bitmap()
             val boxes = try {
                 detector?.detect(bitmap, now).orEmpty()
             } catch (error: Exception) {
