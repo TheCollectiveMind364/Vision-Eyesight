@@ -6,7 +6,7 @@ import CoreImage
 import UIKit
 
 @MainActor
-final class PhoneCameraAdapter: NSObject, GlassesAdapter {
+final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutputSampleBufferDelegate {
     let capabilities = GlassesCapabilitySnapshot(
         availability: [.cameraStream: .available]
     )
