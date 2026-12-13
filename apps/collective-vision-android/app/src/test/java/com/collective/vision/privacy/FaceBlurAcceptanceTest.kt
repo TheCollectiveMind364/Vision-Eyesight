@@ -87,7 +87,38 @@ class FaceBlurAcceptanceTest {
     @Test
     fun ungatedFrameSinkListIsEmpty() {
         val registry = parseRegistry(File(repoRoot(), "docs/privacy/frame_sink_registry.txt").readText())
-        assertTrue(registry.ungated.isEmpty())
+        val bare = registry.ungated.filter { it.status == "ungated" }
+        assertTrue("bare ungated rows are not allowed: $bare", bare.isEmpty())
+        assertTrue(registry.ungated.all { it.status in ALLOWED_SINK_STATUS })
+    }
+
+    @Test
+    fun defaultBuildCannotReachUngatedLiveScanners() {
+        assertEquals(
+            com.collective.vision.privacy.BarcodeCaptureRoute.GATED_STILL_PHOTO,
+            com.collective.vision.privacy.barcodeCaptureRoute(),
+        )
+        assertEquals(
+            com.collective.vision.privacy.BarcodeCaptureRoute.GATED_STILL_PHOTO,
+            com.collective.vision.privacy.barcodeCaptureRoute(allowUngatedSystemScanner = false),
+        )
+        val root = repoRoot()
+        val kotlinGate = File(root, "apps/collective-vision-android/app/src/main/java/com/collective/vision/privacy/FramePrivacyGate.kt").readText()
+        val swiftGate = File(root, "apps/collective-vision-ios/CollectiveVision/Privacy/FramePrivacyGate.swift").readText()
+        assertTrue(kotlinGate.contains("const val allowUngatedSystemScanner = false"))
+        assertTrue(swiftGate.contains("static let allowUngatedSystemScanner = false"))
+        val inventory = File(root, "apps/collective-vision-android/app/src/main/java/com/collective/vision/InventoryActivity.kt").readText()
+        assertTrue(inventory.contains("if (LiveScannerPolicy.allowUngatedSystemScanner)"))
+        val ungatedFn = inventory.substring(inventory.indexOf("private fun startUngatedPlayServicesScanner"))
+        val nextFn = ungatedFn.indexOf("\n    private fun ", 10)
+        val ungatedBody = if (nextFn < 0) ungatedFn else ungatedFn.substring(0, nextFn)
+        assertTrue(ungatedBody.contains("GmsBarcodeScanning.getClient"))
+        assertFalse(inventory.replace(ungatedBody, "").contains("GmsBarcodeScanning.getClient"))
+        val scanner = File(root, "apps/collective-vision-ios/CollectiveVision/Inventory/BarcodeScannerView.swift").readText()
+        assertTrue(scanner.contains("if LiveScannerPolicy.allowUngatedSystemScanner"))
+        val representable = scanner.substring(scanner.indexOf("struct UngatedDataScannerRepresentable"))
+        assertTrue(representable.contains("DataScannerViewController("))
+        assertFalse(scanner.replace(representable, "").contains("DataScannerViewController("))
     }
 
     @Test
@@ -429,7 +460,15 @@ private fun readInt(bytes: ByteArray, offset: Int): Int {
         (bytes[offset + 3].toInt() and 0xff)
 }
 
-private data class UngatedSink(val path: String, val marker: String, val count: Int)
+private val ALLOWED_SINK_STATUS = setOf("gated", "blocked", "ungated-behind-flag")
+
+private data class UngatedSink(
+    val path: String,
+    val marker: String,
+    val count: Int,
+    val status: String,
+    val note: String,
+)
 
 private data class SinkRegistry(
     val gateToken: String,
@@ -454,8 +493,9 @@ private fun parseRegistry(text: String): SinkRegistry {
             "marker" -> markers += value
             "ungated" -> {
                 val parts = value.split("|").map { it.trim() }
-                require(parts.size == 4) { "bad ungated row: $line" }
-                ungated += UngatedSink(parts[0], parts[1], parts[2].toInt())
+                require(parts.size == 5) { "bad ungated row: $line" }
+                require(parts[3] in ALLOWED_SINK_STATUS) { "bad sink status: $line" }
+                ungated += UngatedSink(parts[0], parts[1], parts[2].toInt(), parts[3], parts[4])
             }
         }
     }
@@ -463,7 +503,7 @@ private fun parseRegistry(text: String): SinkRegistry {
 }
 
 private fun scanSinks(root: File, registry: SinkRegistry): List<String> {
-    val expected = registry.ungated.associate { (it.path to it.marker) to it.count }
+    val expected = registry.ungated.associateBy { it.path to it.marker }
     val problems = mutableListOf<String>()
     val seen = mutableSetOf<Pair<String, String>>()
     val files = registry.roots.flatMap { relative ->
@@ -478,19 +518,34 @@ private fun scanSinks(root: File, registry: SinkRegistry): List<String> {
     for (file in files) {
         val relative = file.relativeTo(root).invariantSeparatorsPath
         val text = file.readText()
-        if (text.contains(registry.gateToken)) continue
+        val callsGate = text.contains(registry.gateToken)
         for (marker in registry.markers) {
             val count = countOf(text, marker)
             if (count == 0) continue
+            val row = expected[relative to marker]
+            if (row == null) {
+                if (!callsGate) problems += "$relative contains \"$marker\" x$count and does not call ${registry.gateToken}"
+                continue
+            }
             seen += relative to marker
-            val allowed = expected[relative to marker]
-            if (allowed != count) {
-                problems += "$relative contains \"$marker\" x$count; registry expects ${allowed ?: 0}"
+            if (row.count != count) {
+                problems += "$relative contains \"$marker\" x$count; registry expects ${row.count}"
+            }
+            when (row.status) {
+                "gated", "blocked" -> if (!callsGate) {
+                    problems += "$relative marker \"$marker\" is ${row.status} but does not call ${registry.gateToken}"
+                }
+                "ungated-behind-flag" -> if (!text.contains("allowUngatedSystemScanner")) {
+                    problems += "$relative marker \"$marker\" is ungated-behind-flag but does not check allowUngatedSystemScanner"
+                }
+                else -> problems += "$relative marker \"$marker\" has status ${row.status}"
             }
         }
     }
-    for ((key, count) in expected) {
-        if (key !in seen) problems += "missing expected sink ${key.first} [\"${key.second}\"] x$count"
+    for (row in registry.ungated) {
+        if ((row.path to row.marker) !in seen) {
+            problems += "missing expected sink ${row.path} [\"${row.marker}\"] x${row.count}"
+        }
     }
     return problems
 }

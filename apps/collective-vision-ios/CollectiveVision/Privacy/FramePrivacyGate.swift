@@ -45,6 +45,23 @@ enum FaceBlurBudget {
     static let withheldText = "Preview withheld until on-device face blur succeeds."
 }
 
+/// The privacy gate owns this switch. Default builds leave it false, so the
+/// system live barcode camera cannot run. Turning it on is a source change.
+enum LiveScannerPolicy {
+    static let allowUngatedSystemScanner = false
+}
+
+enum BarcodeCaptureRoute {
+    case gatedStillPhoto
+    case ungatedSystemScanner
+}
+
+func barcodeCaptureRoute(
+    allowUngatedSystemScanner: Bool = LiveScannerPolicy.allowUngatedSystemScanner
+) -> BarcodeCaptureRoute {
+    allowUngatedSystemScanner ? .ungatedSystemScanner : .gatedStillPhoto
+}
+
 struct FramePrivacyGate: Sendable {
     var detector: (any OnDeviceFaceDetector)?
 

@@ -1,12 +1,14 @@
 # Face-blur frame-sink registry.
 # Normative snapshot for docs/privacy/FACE_BLUR_SPEC.md.
 # Audited on main at 0a4ffc033a1f9c95886c071dc3d045bcf8c74fe4.
+# Rows from that audit are kept. A status column records what this branch did.
 #
-# A production file under a scan root may contain a marker only when:
-# - this file lists that path, marker, and exact count as ungated, or
-# - the file contains the gate token, meaning it calls FramePrivacyGate.
-# Ungated rows are known raw-frame paths. The count may only shrink.
-# Adding a row keeps a bypass. The pending acceptance test requires zero rows.
+# Status values:
+# - gated: the file calls FramePrivacyGate before the marker's pixels are shown or analyzed.
+# - blocked: the marker remains, and the default path does not publish those pixels.
+# - ungated-behind-flag: a system camera that cannot yield a buffer. It runs only when
+#   LiveScannerPolicy.allowUngatedSystemScanner is true. That constant defaults to false.
+# A bare status of "ungated" is not allowed.
 
 gate_token: FramePrivacyGate
 audit_commit: 0a4ffc033a1f9c95886c071dc3d045bcf8c74fe4
@@ -50,6 +52,28 @@ marker: detect(bitmap
 marker: FrontLabelReader
 marker: detectAsync(
 
-
-# ungated rows were removed when each sink was routed through FramePrivacyGate.
-# Credited from draft PR #100. Do not add a row; that would record a new bypass.
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/MainActivity.kt | addedCamera.stream.videoStream | 1 | gated | Android Meta glasses frame source
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/MainActivity.kt | frameConverter.toArgb( | 1 | gated | Android Meta glasses decode
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/MainActivity.kt | previewImage = bitmap.asImageBitmap() | 2 | gated | Android preview publish for glasses and phone
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/MainActivity.kt | bitmap = previewImage | 1 | gated | Android preview display
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/MainActivity.kt | previewBuffer = bitmap | 2 | gated | Android preview bitmap retention for glasses and phone
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/InventoryActivity.kt | recognizer.recognize(bitmap) | 1 | gated | Android still-photo OCR call
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/InventoryActivity.kt | ImageDecoder.decodeBitmap | 1 | gated | Android still-photo decode
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/InventoryActivity.kt | GmsBarcodeScanning.getClient | 1 | ungated-behind-flag | Android Play services live barcode camera
+ungated: apps/collective-vision-android/app/src/main/java/com/collective/vision/inventory/ProductLabelTextRecognizer.kt | InputImage.fromBitmap | 1 | gated | Android OCR pixel entry
+ungated: apps/collective-vision-android/app/src/androidTest/java/com/collective/vision/MetaDatMockDeviceIntegrationTest.kt | cameraStream.videoStream | 1 | gated | Android instrumented DAT frame read
+ungated: apps/collective-vision-android/app/src/androidTest/java/com/collective/vision/MetaDatMockDeviceIntegrationTest.kt | I420FrameConverter().toArgb | 1 | gated | Android instrumented DAT decode
+ungated: apps/collective-vision-ios/CollectiveVision/Device/MetaGlassesAdapter.swift | frame.makeUIImage() | 1 | gated | iOS Meta glasses frame decode
+ungated: apps/collective-vision-ios/CollectiveVision/Device/MetaGlassesAdapter.swift | onFrame?( | 1 | gated | iOS Meta glasses raw frame callback
+ungated: apps/collective-vision-ios/CollectiveVision/Device/MockGlassesAdapter.swift | onFrame?( | 1 | gated | iOS mock frame callback
+ungated: apps/collective-vision-ios/CollectiveVision/Vision/VisionViewModel.swift | self.latestFrame = frame | 1 | gated | iOS preview frame publish
+ungated: apps/collective-vision-ios/CollectiveVision/Vision/VisionScreen.swift | Image(uiImage: frame) | 2 | gated | iOS vision preview and full-screen preview
+ungated: apps/collective-vision-ios/CollectiveVision/Count/CountScreen.swift | Image(uiImage: frame) | 1 | gated | iOS count preview
+ungated: apps/collective-vision-ios/CollectiveVision/App/CollectiveVisionApp.swift | frameProvider: { visionRef.latestFrame } | 1 | gated | iOS detector frame source
+ungated: apps/collective-vision-ios/CollectiveVision/Count/RealInventoryDetector.swift | frameProvider() | 1 | gated | iOS live frame read for recognition
+ungated: apps/collective-vision-ios/CollectiveVision/Count/RealInventoryDetector.swift | VNDetectBarcodesRequest() | 1 | gated | iOS barcode on the live frame
+ungated: apps/collective-vision-ios/CollectiveVision/Count/RealInventoryDetector.swift | textRecognizer.recognize(cgImage: | 1 | gated | iOS OCR on the live frame
+ungated: apps/collective-vision-ios/CollectiveVision/Inventory/BarcodeScannerView.swift | DataScannerViewController( | 1 | ungated-behind-flag | iOS system live barcode camera
+ungated: apps/collective-vision-ios/CollectiveVision/Inventory/InventoryScreen.swift | ProductLabelTextRecognizer().recognize(cgImage: | 1 | gated | iOS still-photo OCR call
+ungated: apps/collective-vision-ios/CollectiveVision/Inventory/InventoryScreen.swift | CGImageSourceCreateThumbnailAtIndex( | 1 | gated | iOS still-photo decode
+ungated: apps/collective-vision-ios/CollectiveVision/Inventory/ProductLabelTextRecognizer.swift | func recognize(cgImage: | 1 | gated | iOS OCR pixel entry

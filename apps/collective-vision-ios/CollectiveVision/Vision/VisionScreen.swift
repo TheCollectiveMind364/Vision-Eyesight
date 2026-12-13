@@ -255,8 +255,8 @@ struct VisionScreen: View {
     private var preview: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 14).fill(HivePalette.surface)
-            if let image = model.latestFrame?.uiImage, model.isCameraLive {
-                Image(uiImage: image)
+            if let frame = model.latestFrame?.uiImage, model.isCameraLive {
+                Image(uiImage: frame)
                     .resizable()
                     .scaledToFill()
                     .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -428,8 +428,8 @@ private struct FullScreenVideoView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if let image = model.latestFrame?.uiImage, model.isCameraLive {
-                Image(uiImage: image)
+            if let frame = model.latestFrame?.uiImage, model.isCameraLive {
+                Image(uiImage: frame)
                     .resizable()
                     .aspectRatio(contentMode: fills ? .fill : .fit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -43,7 +43,11 @@ import com.collective.vision.privacy.LiveFramePipeline
 import com.collective.vision.privacy.MlKitFaceRegionDetector
 import com.collective.vision.privacy.PREVIEW_WITHHELD_TEXT
 import com.collective.vision.privacy.RawFrame
+import com.collective.vision.privacy.LiveScannerPolicy
 import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import java.util.UUID
 
@@ -438,7 +442,8 @@ class InventoryActivity : Activity() {
         }
         submitStill(bitmap, readText = { frame ->
             val recognizer = ProductLabelTextRecognizer()
-            recognizer.recognize(frame)
+            val bitmap = frame.toBitmap()
+            recognizer.recognize(bitmap)
                 .addOnSuccessListener { lines ->
                     val message = lines.joinToString("\n") { it.text }
                         .ifBlank { "No readable label text found. Try a clearer still photo." }
@@ -447,9 +452,11 @@ class InventoryActivity : Activity() {
                         .setMessage(message)
                         .setPositiveButton("Close", null)
                         .show()
+                    bitmap.recycle()
                     recognizer.close()
                 }
                 .addOnFailureListener {
+                    bitmap.recycle()
                     recognizer.close()
                     toast("Label reading failed. You can still search or enter the product manually.")
                 }
@@ -457,12 +464,58 @@ class InventoryActivity : Activity() {
     }
 
     /**
-     * Barcodes are read from a still photo after FramePrivacyGate. The Play
-     * services live scanner owns its own camera and cannot be blurred first.
+     * Default builds use a still photo that has already passed through FramePrivacyGate.
+     * The Play services live scanner remains in source and runs only when
+     * [LiveScannerPolicy.allowUngatedSystemScanner] is turned on.
      */
     private fun startBarcodeScan() {
+        if (LiveScannerPolicy.allowUngatedSystemScanner) {
+            startUngatedPlayServicesScanner()
+        } else {
+            startGatedBarcodePhoto()
+        }
+    }
+
+    private fun startGatedBarcodePhoto() {
         val intent = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
         startActivityForResult(Intent.createChooser(intent, "Choose a barcode photo"), REQUEST_BARCODE_IMAGE)
+    }
+
+    private fun startUngatedPlayServicesScanner() {
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(
+                Barcode.FORMAT_EAN_13,
+                Barcode.FORMAT_EAN_8,
+                Barcode.FORMAT_UPC_A,
+                Barcode.FORMAT_UPC_E,
+                Barcode.FORMAT_CODE_128,
+                Barcode.FORMAT_CODE_39,
+                Barcode.FORMAT_QR_CODE,
+            )
+            .enableAutoZoom()
+            .build()
+
+        GmsBarcodeScanning.getClient(this, options).startScan()
+            .addOnSuccessListener { barcode ->
+                val value = barcode.rawValue?.trim().orEmpty()
+                if (value.isEmpty()) {
+                    toast("The scanner returned an empty barcode.")
+                    return@addOnSuccessListener
+                }
+                val existing = state.products.firstOrNull { it.barcode.equals(value, ignoreCase = true) }
+                searchInput.setText(value)
+                if (existing != null) {
+                    toast("Found ${existing.name}. Select it to review stock or details.")
+                } else {
+                    toast("No catalog match for barcode $value. Review the search result or add a product manually.")
+                }
+            }
+            .addOnCanceledListener {
+                // Cancellation is a normal user choice; no state changes.
+            }
+            .addOnFailureListener { error ->
+                toast("Barcode scanner unavailable: ${error.localizedMessage ?: "check Google Play services and try again."}")
+            }
     }
 
     private fun readBarcodePhoto(uri: Uri) {

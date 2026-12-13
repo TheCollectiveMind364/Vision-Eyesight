@@ -44,7 +44,7 @@ final class RealInventoryDetector: ItemDetector {
         guard !products.isEmpty else { return nil }
 
         let lines: [RecognizedProductLabelLine]
-        do { lines = try textRecognizer.recognize(released) } catch { return nil }
+        do { lines = try textRecognizer.recognize(cgImage: cgImage, orientation: orientation) } catch { return nil }
         guard !lines.isEmpty else { return nil }
 
         var best: (product: InventoryProduct, confidence: Double)?

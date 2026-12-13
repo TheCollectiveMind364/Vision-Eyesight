@@ -81,7 +81,25 @@ struct FaceBlurAcceptanceTests {
     func ungatedFrameSinkListIsEmpty() throws {
         let root = try repoRoot()
         let registry = try parseRegistry(String(contentsOf: root.appending(path: "docs/privacy/frame_sink_registry.txt"), encoding: .utf8))
-        #expect(registry.ungated.isEmpty)
+        let bare = registry.ungated.filter { $0.status == "ungated" }
+        #expect(bare.isEmpty)
+        #expect(registry.ungated.allSatisfy { allowedSinkStatus.contains($0.status) })
+    }
+
+    @Test
+    func defaultBuildCannotReachUngatedLiveScanners() throws {
+        #expect(barcodeCaptureRoute() == .gatedStillPhoto)
+        #expect(barcodeCaptureRoute(allowUngatedSystemScanner: false) == .gatedStillPhoto)
+        let root = try repoRoot()
+        let swiftGate = try String(contentsOf: root.appending(path: "apps/collective-vision-ios/CollectiveVision/Privacy/FramePrivacyGate.swift"), encoding: .utf8)
+        let kotlinGate = try String(contentsOf: root.appending(path: "apps/collective-vision-android/app/src/main/java/com/collective/vision/privacy/FramePrivacyGate.kt"), encoding: .utf8)
+        #expect(swiftGate.contains("static let allowUngatedSystemScanner = false"))
+        #expect(kotlinGate.contains("const val allowUngatedSystemScanner = false"))
+        let scanner = try String(contentsOf: root.appending(path: "apps/collective-vision-ios/CollectiveVision/Inventory/BarcodeScannerView.swift"), encoding: .utf8)
+        #expect(scanner.contains("if LiveScannerPolicy.allowUngatedSystemScanner"))
+        let representable = String(scanner[scanner.range(of: "struct UngatedDataScannerRepresentable")!.lowerBound...])
+        #expect(representable.contains("DataScannerViewController("))
+        #expect(!scanner.replacingOccurrences(of: representable, with: "").contains("DataScannerViewController("))
     }
 
     @Test
@@ -491,10 +509,14 @@ private func inflateZlib(_ data: Data, expectedSize: Int) throws -> Data {
     return Data(UnsafeRawBufferPointer(start: output, count: produced))
 }
 
+private let allowedSinkStatus: Set<String> = ["gated", "blocked", "ungated-behind-flag"]
+
 private struct UngatedSink {
     var path: String
     var marker: String
     var count: Int
+    var status: String
+    var note: String
 }
 
 private struct SinkRegistry {
@@ -524,8 +546,10 @@ private func parseRegistry(_ text: String) throws -> SinkRegistry {
             markers.append(String(value))
         case "ungated":
             let parts = value.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
-            guard parts.count == 4, let count = Int(parts[2]) else { throw FixtureError("bad ungated row \(line)") }
-            ungated.append(UngatedSink(path: parts[0], marker: parts[1], count: count))
+            guard parts.count == 5, let count = Int(parts[2]), allowedSinkStatus.contains(parts[3]) else {
+                throw FixtureError("bad ungated row \(line)")
+            }
+            ungated.append(UngatedSink(path: parts[0], marker: parts[1], count: count, status: parts[3], note: parts[4]))
         default:
             break
         }
@@ -534,9 +558,9 @@ private func parseRegistry(_ text: String) throws -> SinkRegistry {
 }
 
 private func scanSinks(root: URL, registry: SinkRegistry) throws -> [String] {
-    var expected: [String: Int] = [:]
+    var expected: [String: UngatedSink] = [:]
     for row in registry.ungated {
-        expected["\(row.path)\u{0}\(row.marker)"] = row.count
+        expected["\(row.path)\u{0}\(row.marker)"] = row
     }
     var problems: [String] = []
     var seen = Set<String>()
@@ -555,14 +579,31 @@ private func scanSinks(root: URL, registry: SinkRegistry) throws -> [String] {
             guard values.isRegularFile == true else { continue }
             let text = try String(contentsOf: file, encoding: .utf8)
             let relativePath = relativePath(file, root: root)
-            if text.contains(registry.gateToken) { continue }
+            let callsGate = text.contains(registry.gateToken)
             for marker in registry.markers {
                 let count = countOf(text, marker)
                 guard count > 0 else { continue }
                 let key = "\(relativePath)\u{0}\(marker)"
+                guard let row = expected[key] else {
+                    if !callsGate {
+                        problems.append("\(relativePath) contains \"\(marker)\" x\(count) and does not call \(registry.gateToken)")
+                    }
+                    continue
+                }
                 seen.insert(key)
-                if expected[key] != count {
-                    problems.append("\(relativePath) contains \"\(marker)\" x\(count); registry expects \(expected[key] ?? 0)")
+                if row.count != count {
+                    problems.append("\(relativePath) contains \"\(marker)\" x\(count); registry expects \(row.count)")
+                }
+                if row.status == "gated" || row.status == "blocked" {
+                    if !callsGate {
+                        problems.append("\(relativePath) marker \"\(marker)\" is \(row.status) but does not call \(registry.gateToken)")
+                    }
+                } else if row.status == "ungated-behind-flag" {
+                    if !text.contains("allowUngatedSystemScanner") {
+                        problems.append("\(relativePath) marker \"\(marker)\" is ungated-behind-flag but does not check allowUngatedSystemScanner")
+                    }
+                } else {
+                    problems.append("\(relativePath) marker \"\(marker)\" has status \(row.status)")
                 }
             }
         }

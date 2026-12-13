@@ -664,7 +664,9 @@ struct InventoryScreen: View {
                 },
                 detectObjects: { _ in },
                 readText: { frame in
-                    lines = (try? ProductLabelTextRecognizer().recognize(frame)) ?? []
+                    if let cgImage = frame.cgImage {
+                        lines = (try? ProductLabelTextRecognizer().recognize(cgImage: cgImage, orientation: .up)) ?? []
+                    }
                 },
                 readBarcode: { _ in }
             )

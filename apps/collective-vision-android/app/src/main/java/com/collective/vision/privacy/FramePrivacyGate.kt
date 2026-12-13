@@ -45,6 +45,22 @@ const val PREVIEW_WITHHELD_TEXT = "Preview withheld until on-device face blur su
 const val FACE_BLUR_BUDGET_MS = 50L
 
 /**
+ * The privacy gate owns this switch. Default builds leave it false, so the
+ * Play services live barcode camera cannot run. Turning it on is a source change.
+ */
+object LiveScannerPolicy {
+    const val allowUngatedSystemScanner = false
+}
+
+enum class BarcodeCaptureRoute { GATED_STILL_PHOTO, UNGATED_SYSTEM_SCANNER }
+
+fun barcodeCaptureRoute(
+    allowUngatedSystemScanner: Boolean = LiveScannerPolicy.allowUngatedSystemScanner,
+): BarcodeCaptureRoute =
+    if (allowUngatedSystemScanner) BarcodeCaptureRoute.UNGATED_SYSTEM_SCANNER
+    else BarcodeCaptureRoute.GATED_STILL_PHOTO
+
+/**
  * The only type that may publish camera or still-photo pixels.
  * [accept] copies the input, blurs expanded face boxes with [I420FrameConverter],
  * and returns a [ReleasedFrame] that does not alias the caller's buffer.

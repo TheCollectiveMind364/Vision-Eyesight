@@ -5,6 +5,24 @@
 import CoreImage
 import UIKit
 
+/// Capture-queue epoch. Bumping it drops frames already in flight.
+private final class FrameEpoch: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+
+    func current() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return value
+    }
+
+    func bump() {
+        lock.lock()
+        defer { lock.unlock() }
+        value += 1
+    }
+}
+
 @MainActor
 final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutputSampleBufferDelegate {
     let capabilities = GlassesCapabilitySnapshot(
@@ -21,7 +39,7 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
     private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
     private var rotationObservation: NSKeyValueObservation?
     private var sessionObservers: [NSObjectProtocol] = []
-    nonisolated private let frameEpoch = OSAllocatedUnfairLock(initialState: 0)
+    nonisolated private let frameEpoch = FrameEpoch()
     private var appliedAngle: CGFloat?
 
     func connect() async throws {
@@ -130,9 +148,9 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
         didOutput sampleBuffer: CMSampleBuffer,
         from connection: AVCaptureConnection
     ) {
-        let epoch = frameEpoch.withLock { $0 }
+        let epoch = frameEpoch.current()
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        guard frameEpoch.withLock({ $0 }) == epoch else { return }
+        guard frameEpoch.current() == epoch else { return }
         let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
         let context = CIContext()
         guard let cgImage = context.createCGImage(ciImage, from: ciImage.extent) else { return }
@@ -140,7 +158,7 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
         let seen = epoch
         // Raw ingress only. VisionViewModel.attach submits this image to FramePrivacyGate.
         Task { @MainActor [weak self] in
-            guard let self, self.frameEpoch.withLock({ $0 }) == seen else { return }
+            guard let self, self.frameEpoch.current() == seen else { return }
             self.onFrame?(image)
         }
     }
@@ -166,7 +184,7 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
     }
 
     private func suspendCapture() {
-        frameEpoch.withLock { $0 += 1 }
+        frameEpoch.bump()
         onSessionStabilityChanged?(false)
     }
 
