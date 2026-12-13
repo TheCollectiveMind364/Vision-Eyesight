@@ -55,6 +55,12 @@ class MlKitFaceRegionDetector : OnDeviceFaceDetector, Closeable {
          * before any distribution.
          */
         const val MIN_FACE_SIZE = 0.03f
-        const val DETECT_TIMEOUT_MS = 50L
+        /**
+         * Gives one detection time to return boxes. The 50 ms live budget is
+         * enforced by LiveFramePipeline, which withholds the frame when accept
+         * runs long. Cutting the detector off at 50 ms turns a slow success
+         * into an exception before those boxes exist.
+         */
+        const val DETECT_TIMEOUT_MS = 2_000L
     }
 }

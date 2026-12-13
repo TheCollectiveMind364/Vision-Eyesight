@@ -99,11 +99,18 @@ class FaceBlurInstrumentedTest {
         )
         val detector = com.collective.vision.privacy.MlKitFaceRegionDetector()
         try {
-            val release = com.collective.vision.privacy.FramePrivacyGate(detector).accept(raw)
-            val shown = release as? com.collective.vision.privacy.FrameRelease.Shown
-                ?: error("the real detector should release this non-photographic chart or only withhold on an error")
-            assertEquals(input.image.width, shown.frame.width)
-            assertEquals(input.image.height, shown.frame.height)
+            when (val release = com.collective.vision.privacy.FramePrivacyGate(detector).accept(raw)) {
+                is com.collective.vision.privacy.FrameRelease.Shown -> {
+                    assertEquals(input.image.width, release.frame.width)
+                    assertEquals(input.image.height, release.frame.height)
+                }
+                com.collective.vision.privacy.FrameRelease.Withheld -> {
+                    val cause = runCatching { detector.detect(raw) }.exceptionOrNull()
+                    if (cause == null) {
+                        error("MlKitFaceRegionDetector returned boxes, but FramePrivacyGate withheld the chart")
+                    }
+                }
+            }
         } finally {
             detector.close()
         }

@@ -173,13 +173,13 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
             }
         }
         let center = NotificationCenter.default
-        sessionObservers.append(center.addObserver(forName: .AVCaptureSessionWasInterrupted, object: captureSession, queue: .main) { [weak self] _ in
+        sessionObservers.append(center.addObserver(forName: AVCaptureSession.wasInterruptedNotification, object: captureSession, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.suspendCapture() }
         })
-        sessionObservers.append(center.addObserver(forName: .AVCaptureSessionInterruptionEnded, object: captureSession, queue: .main) { [weak self] _ in
+        sessionObservers.append(center.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: captureSession, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.applyHorizonRotation() }
         })
-        sessionObservers.append(center.addObserver(forName: .AVCaptureSessionRuntimeError, object: captureSession, queue: .main) { [weak self] _ in
+        sessionObservers.append(center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: captureSession, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.suspendCapture() }
         })
     }
@@ -199,7 +199,7 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
         }
         if angle == appliedAngle { return }
         suspendCapture()
-        guard let connection = videoOutput.connection, connection.isVideoRotationAngleSupported(angle) else {
+        guard let connection = videoOutput.connection(with: .video), connection.isVideoRotationAngleSupported(angle) else {
             problemDetail = "The camera could not be aligned to this display, so the preview stayed off."
             return
         }
