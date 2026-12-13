@@ -122,3 +122,11 @@ Added, not a replacement for any section above:
 | `docs/research/omni1/grok/00_README.md` | How to read the Grok omni1 folder. |
 
 The 2026-11-29 maturity snapshot in section 6 is unchanged. Later documents in `docs/` describe Collective Vision app work. This addendum does not rewrite that snapshot.
+
+## 8. Addendum — 2026-12-13, privacy specification for draft pull request #94
+
+Added, not a replacement for any section above. The specification is a change request for the author of draft pull request #94. It does not implement the change and it does not modify that pull request's branch.
+
+| Path | What it is |
+|---|---|
+| `docs/privacy/PR94_FINGERPRINT_AND_FILE_PROTECTION_SPEC.md` | Proposed fix specification, reviewed against commit `8bfa3d7`. Object-crop fingerprints, iOS file protection, Practice legacy data, and the limit of device-local shop separation. |
