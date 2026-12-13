@@ -48,7 +48,6 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter {
             captureSession.sessionPreset = .high
             let input = try AVCaptureDeviceInput(device: camera)
             guard captureSession.canAddInput(input) else {
-                captureSession.commitConfiguration()
                 throw GlassesAdapterError.deviceUnavailable
             }
             captureSession.addInput(input)
@@ -60,13 +59,13 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter {
             videoOutput.setSampleBufferDelegate(self, queue: captureQueue)
             guard captureSession.canAddOutput(videoOutput) else {
                 captureSession.removeInput(input)
-                captureSession.commitConfiguration()
                 throw GlassesAdapterError.deviceUnavailable
             }
             captureSession.addOutput(videoOutput)
             captureSession.commitConfiguration()
             isConfigured = true
         } catch {
+            captureSession.commitConfiguration()
             if let detail = (error as? LocalizedError)?.errorDescription {
                 problemDetail = detail
             }
