@@ -13,7 +13,7 @@ struct CountSessionLifecycleTests {
 
         #expect(session.phase == .finished)
         #expect(session.areaComplete)
-        #expect(session.items.count == 6)
+        #expect(session.items.count == 7)
         #expect(session.activeDuration(at: .now) >= 0)
         #expect(session.pauseReason == nil)
     }
