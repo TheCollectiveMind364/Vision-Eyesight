@@ -33,6 +33,7 @@ final class RealInventoryDetector: ItemDetector {
     }
 
     private var counter = LiveShelfCounter()
+    private var associator = DetectionTrackAssociator()
     private var pending: [Detection] = []
     #if DEBUG
     private var lastSummary = ""
@@ -43,6 +44,7 @@ final class RealInventoryDetector: ItemDetector {
     func reset(for location: StorageLocation) {
         drafts = [:]
         counter = LiveShelfCounter()
+        associator.reset()
         catalogChanged()
         lastFrame = -1
         #if DEBUG
@@ -85,30 +87,38 @@ final class RealInventoryDetector: ItemDetector {
         }
         let catalog = references ?? []
         var possible: [String: Int] = [:]
+        objects = try await inference.objects(in: released)
+        let shelfObjects = objects.filter { $0.category != DetectionTrackAssociator.personCategory }
         if !labels.isEmpty || !catalog.isEmpty {
-            objects = try await inference.objects(in: released)
             // Draft locally for new codes only. In a mixed scene require a
             // unique object around the barcode before extracting its appearance.
+            // Person boxes are not product regions.
             for label in labels where label.identity.key.hasPrefix("barcode:") {
                 let key = label.identity.key
                 guard drafts[key] == nil, drafts.count < 100 else { continue }
-                let hits = objects.filter { $0.bounds.intersectionOverUnion(with: label.bounds) > 0 }
+                let hits = shelfObjects.filter { $0.bounds.intersectionOverUnion(with: label.bounds) > 0 }
                 let region = hits.count == 1 ? hits[0].bounds : nil
                 if let region {
                     guard labels.filter({ region.intersectionOverUnion(with: $0.bounds) > 0 }).count == 1 else { continue }
-                } else if labels.count != 1 || !objects.isEmpty { continue }
+                } else if labels.count != 1 || !shelfObjects.isEmpty { continue }
                 let draft = try? await ProductAppearance.draft(for: released, region: region)
                 try Task.checkCancellation()
                 drafts[key] = draft
                 break
             }
             if !catalog.isEmpty {
-                possible = await ProductAppearance.suggest(released, objects: objects, labels: labels, catalog: catalog)
+                possible = await ProductAppearance.suggest(released, objects: shelfObjects, labels: labels, catalog: catalog)
             }
         }
         try Task.checkCancellation()
         suggestions = possible
-        pending = counter.process(frame: frameNumber, objects: objects, labels: labels)
+        let associations = associator.observe(
+            frame: frameNumber,
+            boxes: objects.map { .init(category: $0.category, bounds: $0.bounds, confidence: $0.confidence) },
+            evidence: labels.map { .init(bounds: $0.bounds, key: $0.identity.key, name: $0.identity.name, confidence: $0.identity.confidence) }
+        )
+        let reviews = associations.compactMap(\.reviewDetection)
+        pending = reviews + counter.process(frame: frameNumber, objects: shelfObjects, labels: labels)
         #if DEBUG
         let unmatched = pending.filter { $0.key.hasPrefix("barcode:") }.count
         let units = pending.compactMap(\.lowCount).reduce(0, +)
@@ -197,10 +207,10 @@ actor ShelfInference {
         if detector == nil {
             detector = try? EfficientDetLiteObjectDetector { [weak self] time, results in
                 let boxes = results.compactMap { result -> LiveShelfCounter.Object? in
-                    guard ["bottle", "cup", "bowl", "wine glass"].contains(result.category) else { return nil }
+                    guard DetectionTrackAssociator.admits(result.category) else { return nil }
                     let b = result.normalizedBounds
                     return .init(bounds: .init(x: b.minX, y: b.minY, width: b.width, height: b.height),
-                                 confidence: Double(result.confidence))
+                                 confidence: Double(result.confidence), category: result.category)
                 }
                 Task { await self?.receive(boxes, at: time) }
             }

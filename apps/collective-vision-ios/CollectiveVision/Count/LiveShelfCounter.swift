@@ -5,6 +5,8 @@ struct LiveShelfCounter {
     struct Object {
         let bounds: NormalizedBoundingBox
         let confidence: Double
+        /// COCO category from the detector. Empty for callers that only have a box.
+        var category: String = ""
     }
     struct Label {
         let bounds: NormalizedBoundingBox
