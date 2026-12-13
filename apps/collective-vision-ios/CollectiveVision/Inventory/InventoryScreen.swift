@@ -32,7 +32,7 @@ final class InventoryScreenModel {
     var lastConfirmation: String?
     var errorMessage: String?
 
-    init(store: InventoryStore = InventoryStore(), initialProducts: [InventoryProduct] = []) {
+    init(store: InventoryStore, initialProducts: [InventoryProduct] = []) {
         self.store = store
         products = initialProducts
         do {
@@ -50,6 +50,48 @@ final class InventoryScreenModel {
         }
     }
 
+    func register(name: String, code: String, location: String, unit: String,
+                  notes: String, fingerprint: Data?, priceCents: Int? = nil, lock: Bool = false) throws -> InventoryProduct {
+        let product = try store.register(name: name, code: code, location: location,
+                                         unit: unit, notes: notes, fingerprint: fingerprint, priceCents: priceCents, lock: lock)
+        products.append(product)
+        return product
+    }
+
+    func linkPackage(productID: UUID, code: String, size: Int, definition: ProductDefinition? = nil) throws -> InventoryProduct {
+        guard let index = products.firstIndex(where: { $0.id == productID }) else { throw RegistrationError.missing }
+        let updated = try store.linkPackage(productID: productID, code: code, size: size, definition: definition)
+        products[index] = updated
+        return updated
+    }
+
+    func saveProfile(id: UUID, packID: UUID?, profile: ProductDefinition) throws -> InventoryProduct {
+        guard let index = products.firstIndex(where: { $0.id == id }) else { throw DefinitionError.stale }
+        var next = products
+        if let packID {
+            guard let j = next[index].packages?.firstIndex(where: { $0.id == packID }) else { throw DefinitionError.stale }
+            next[index].packages?[j].definition = profile
+        } else {
+            next[index].definition = profile
+        }
+        try store.save(next, movements: movements, pendingApprovals: pendingApprovals,
+                       approvalHistory: approvalHistory, approvalPolicy: approvalPolicy)
+        products = next
+        return next[index]
+    }
+
+    func addLook(id: UUID, packID: UUID?, code: String?, draft: ScanDraft) throws -> InventoryProduct {
+        guard let product = products.first(where: { $0.id == id }) else { throw DefinitionError.stale }
+        if let code, products.contains(where: { $0.ownsCode(code) }) { throw RegistrationError.duplicate }
+        var profile = product.profile(packID)
+        profile.looks.append(.init(title: draft.title, text: draft.notes, barcode: code, fingerprint: draft.fingerprint))
+        return try saveProfile(id: id, packID: packID, profile: profile)
+    }
+
+    func referenceFile(_ product: InventoryProduct) -> URL {
+        store.referenceFolder(for: product.id).appendingPathComponent("product.txt")
+    }
+
     func acceptScannedBarcode(_ code: String) {
         isScannerPresented = false
         let normalizedCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -58,10 +100,14 @@ final class InventoryScreenModel {
             return
         }
         if let existing = products.first(where: {
-            $0.barcode == normalizedCode || $0.sku == normalizedCode
+            $0.ownsCode(normalizedCode)
         }) {
             selectedProductID = existing.id
-            lastConfirmation = "Found \(existing.name) (\(normalizedCode))."
+            if let pack = existing.package(for: normalizedCode) {
+                lastConfirmation = "Found \(existing.name) · \(pack.size)-pack. Stock is recorded in individual units."
+            } else {
+                lastConfirmation = "Found \(existing.name) (\(normalizedCode))."
+            }
             errorMessage = nil
             return
         }
@@ -121,6 +167,7 @@ final class InventoryScreenModel {
             $0.name.localizedCaseInsensitiveContains(query)
                 || $0.sku.localizedCaseInsensitiveContains(query)
                 || $0.location.localizedCaseInsensitiveContains(query)
+                || $0.ownsCode(query)
                 || ($0.barcode?.localizedCaseInsensitiveContains(query) ?? false)
                 || ($0.description?.localizedCaseInsensitiveContains(query) ?? false)
         }
@@ -146,9 +193,12 @@ final class InventoryScreenModel {
             errorMessage = "Name, SKU, and location are required."
             return
         }
+        guard products[index].definition?.locked != true else { errorMessage = DefinitionError.locked.localizedDescription; return }
         let barcode = draftBarcode.trimmingCharacters(in: .whitespacesAndNewlines)
         let duplicate = products.contains {
-            $0.id != id && ((!barcode.isEmpty && $0.barcode == barcode) || $0.sku == sku)
+            product in
+            if product.package(for: barcode) != nil || product.package(for: sku) != nil || product.definition?.recognizes(barcode) == true || product.definition?.recognizes(sku) == true { return true }
+            return product.id != id && ((!barcode.isEmpty && product.ownsCode(barcode)) || product.ownsCode(sku))
         }
         guard !duplicate else {
             errorMessage = "That SKU or barcode is already assigned to another product."
@@ -160,6 +210,7 @@ final class InventoryScreenModel {
         products[index].barcode = barcode.isEmpty ? nil : barcode
         let description = draftDescription.trimmingCharacters(in: .whitespacesAndNewlines)
         products[index].description = description.isEmpty ? nil : description
+        products[index].definition?.notes = description
         persist("Updated product details for \(name).")
         if errorMessage == nil { isEditorPresented = false }
     }
@@ -313,14 +364,15 @@ final class InventoryScreenModel {
 }
 
 struct InventoryScreen: View {
-    @State private var model = InventoryScreenModel()
+    let vision: VisionViewModel
+    @Bindable var model: InventoryScreenModel
     @State private var showSquareSetup = false
     @State private var showManagerPINSetup = false
     @State private var selectedApproval: PendingInventoryApproval?
     @State private var selectedLabelPhoto: PhotosPickerItem?
     @State private var recognizedLabelLines: [RecognizedProductLabelLine] = []
     @State private var labelOCRMessage: String?
-    private let managerPINVault = ManagerPINVault()
+    let managerPINVault: ManagerPINVault
 
     var body: some View {
         NavigationStack {
@@ -331,6 +383,17 @@ struct InventoryScreen: View {
                     Text("Inventory is stored on this iPhone for offline use. No server sync is connected.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+                Section("Product definitions") {
+                    if model.products.isEmpty {
+                        Text("Scan a barcode in Count to review your first draft.").foregroundStyle(.secondary)
+                    }
+                    ForEach(model.filteredProducts) { product in
+                        DefinitionLink(model: model, vision: vision, product: product, pack: nil)
+                        ForEach(product.packages ?? []) { pack in
+                            DefinitionLink(model: model, vision: vision, product: product, pack: pack)
+                        }
+                    }
                 }
                 Section("POS integration") {
                     Button { showSquareSetup = true } label: {
@@ -418,7 +481,22 @@ struct InventoryScreen: View {
                         .font(.subheadline.monospacedDigit())
                     }
                     if let product = model.selectedProduct {
-                        Button("Edit product details") { model.beginEditing(product) }
+                        ForEach(product.packages ?? []) { pack in
+                            LabeledContent("\(pack.size)-pack", value: pack.barcode)
+                        }
+                        let file = model.referenceFile(product)
+                        if FileManager.default.fileExists(atPath: file.path) {
+                            NavigationLink("Product ID and saved text") {
+                                ScrollView {
+                                    Text((try? String(contentsOf: file, encoding: .utf8)) ?? "File unavailable")
+                                        .textSelection(.enabled).padding()
+                                }
+                                .navigationTitle("Original product record")
+                            }
+                        }
+                        if product.definition?.locked != true {
+                            Button("Edit product details") { model.beginEditing(product) }
+                        }
                     }
                     Button("Review and confirm") {
                         model.requestConfirmation()
@@ -549,12 +627,12 @@ struct InventoryScreen: View {
             }
             .searchable(text: $model.searchText, prompt: "Search name, SKU, barcode, location")
             .sheet(isPresented: $showManagerPINSetup) {
-                ManagerPINSetupView { managerID in
+                ManagerPINSetupView(vault: managerPINVault) { managerID in
                     model.lastConfirmation = "Offline manager PIN enrolled for \(managerID)."
                 }
             }
             .sheet(item: $selectedApproval) { pending in
-                ManagerApprovalDecisionView(pending: pending) { managerID, approved, reason in
+                ManagerApprovalDecisionView(pending: pending, vault: managerPINVault) { managerID, approved, reason in
                     model.decideApproval(pending.id, managerID: managerID, method: .offlinePIN,
                                          approved: approved, reason: reason)
                     selectedApproval = nil
@@ -676,8 +754,8 @@ private struct ManagerPINSetupView: View {
     @State private var pin = ""
     @State private var confirmation = ""
     @State private var errorMessage: String?
+    let vault: ManagerPINVault
     let onSaved: (String) -> Void
-    private let vault = ManagerPINVault()
 
     var body: some View {
         NavigationStack {
@@ -721,11 +799,11 @@ private struct ManagerPINSetupView: View {
 private struct ManagerApprovalDecisionView: View {
     @Environment(\.dismiss) private var dismiss
     let pending: PendingInventoryApproval
-    let onDecision: (String, Bool, String) -> Void
     @State private var pin = ""
     @State private var reason = ""
     @State private var errorMessage: String?
-    private let vault = ManagerPINVault()
+    let vault: ManagerPINVault
+    let onDecision: (String, Bool, String) -> Void
 
     var body: some View {
         NavigationStack {

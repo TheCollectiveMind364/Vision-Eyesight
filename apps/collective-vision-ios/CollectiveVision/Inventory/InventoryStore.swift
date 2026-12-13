@@ -61,6 +61,15 @@ struct InventoryStore {
     }
 
     func save(_ products: [InventoryProduct], movements: [InventoryMovement], pendingApprovals: [PendingInventoryApproval] = [], approvalHistory: [InventoryApprovalRecord] = [], approvalPolicy: InventoryApprovalPolicy = InventoryApprovalPolicy()) throws {
+        if let previous = try load() {
+            let byID = Dictionary(products.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            for old in previous {
+                if let updated = byID[old.id] { try updated.validateUpdate(from: old) }
+                else if old.definition?.locked == true || old.packages?.contains(where: { $0.definition?.locked == true }) == true {
+                    throw DefinitionError.locked
+                }
+            }
+        }
         let directory = fileURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
@@ -68,5 +77,91 @@ struct InventoryStore {
         encoder.dateEncodingStrategy = .iso8601
         let data = try encoder.encode(InventorySnapshot(products: products, movements: movements, pendingApprovals: pendingApprovals, approvalHistory: approvalHistory, approvalPolicy: approvalPolicy))
         try data.write(to: fileURL, options: .atomic)
+    }
+}
+
+extension InventoryStore {
+    func referenceFolder(for id: UUID) -> URL {
+        fileURL.deletingLastPathComponent().appendingPathComponent("ProductReferences", isDirectory: true)
+            .appendingPathComponent(id.uuidString, isDirectory: true)
+    }
+
+    /// The UUID directory binds the original reference to the product even after a rename.
+    /// Publish the catalog entry only after both files are complete.
+    @MainActor
+    func register(name: String, code: String, location: String, unit: String,
+                  notes: String, fingerprint: Data?, priceCents: Int? = nil, lock: Bool = false) throws -> InventoryProduct {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let code = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, !code.isEmpty, !unit.isEmpty else { throw RegistrationError.missing }
+        let snapshot = try loadSnapshot()
+        let existing = snapshot?.products ?? []
+        guard !existing.contains(where: { $0.ownsCode(code) }) else {
+            throw RegistrationError.duplicate
+        }
+        let id = UUID()
+        let sku = "LOCAL-" + id.uuidString
+        let detail = "1 unit = 1 \(unit)\n" + notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        var product = InventoryProduct(id: id, name: name, sku: sku, location: location,
+                                       quantity: 0, barcode: code, description: detail)
+        product.definition = ProductDefinition(locked: lock, priceCents: priceCents, unit: unit, notes: notes)
+        let file = referenceFolder(for: id)
+        let manager = FileManager.default
+        try manager.createDirectory(at: file, withIntermediateDirectories: true)
+        do {
+            var folder = file
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try folder.setResourceValues(values)
+            let text = """
+            Product ID: \(id.uuidString)
+            Name: \(name)
+            Barcode: \(code)
+            SKU: \(sku)
+            Visual fingerprint: \(fingerprint == nil ? "None" : "vision-v2.bin")
+            \(detail)
+            """
+            if let fingerprint { try fingerprint.write(to: file.appendingPathComponent("vision-v2.bin"), options: .atomic) }
+            try Data(text.utf8).write(to: file.appendingPathComponent("product.txt"), options: .atomic)
+            try save(existing + [product], movements: snapshot?.movements ?? [],
+                     pendingApprovals: snapshot?.pendingApprovals ?? [],
+                     approvalHistory: snapshot?.approvalHistory ?? [],
+                     approvalPolicy: snapshot?.approvalPolicy ?? InventoryApprovalPolicy())
+            return product
+        } catch {
+            try? manager.removeItem(at: file)
+            throw error
+        }
+    }
+}
+
+enum RegistrationError: LocalizedError {
+    case missing, duplicate
+    var errorDescription: String? {
+        switch self {
+        case .missing: return "Enter a name and a barcode."
+        case .duplicate: return "This code is already assigned. Check Inventory before trying again."
+        }
+    }
+}
+
+extension InventoryStore {
+    @MainActor
+    func linkPackage(productID: UUID, code: String, size: Int, definition: ProductDefinition? = nil) throws -> InventoryProduct {
+        let code = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !code.isEmpty, (2...1000).contains(size), var snapshot = try loadSnapshot(),
+              let index = snapshot.products.firstIndex(where: { $0.id == productID }) else {
+            throw RegistrationError.missing
+        }
+        guard !snapshot.products.contains(where: { $0.ownsCode(code) }) else {
+            throw RegistrationError.duplicate
+        }
+        let pack = ProductPackage(id: UUID(), barcode: code, size: size, definition: definition)
+        var product = snapshot.products[index]
+        product.packages = (product.packages ?? []) + [pack]
+        snapshot.products[index] = product
+        try save(snapshot.products, movements: snapshot.movements, pendingApprovals: snapshot.pendingApprovals,
+                 approvalHistory: snapshot.approvalHistory, approvalPolicy: snapshot.approvalPolicy)
+        return product
     }
 }

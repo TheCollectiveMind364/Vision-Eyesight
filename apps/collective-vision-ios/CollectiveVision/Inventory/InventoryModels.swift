@@ -29,6 +29,13 @@ struct InventoryProduct: Identifiable, Equatable, Codable {
     var quantity: Int
     var barcode: String?
     var description: String?
+    // Optional so catalogs written before packaging support still decode.
+    var packages: [ProductPackage]?
+    var definition: ProductDefinition?
+
+    func ownsCode(_ code: String) -> Bool {
+        barcode == code || sku == code || definition?.recognizes(code) == true || package(for: code) != nil
+    }
 
     init(id: UUID = UUID(), name: String, sku: String, location: String, quantity: Int, barcode: String? = nil, description: String? = nil) {
         self.id = id

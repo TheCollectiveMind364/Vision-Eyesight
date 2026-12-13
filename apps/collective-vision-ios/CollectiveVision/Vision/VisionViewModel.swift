@@ -25,6 +25,7 @@ final class VisionViewModel {
     private(set) var activity: Activity = .idle
     /// A non-blocking notice, e.g. a failed connect. The state above stays truthful.
     private(set) var notice: String?
+    private(set) var frameSequence = 0
     private(set) var latestFrame: UIImage?
 
     /// Where teardown stopped if Close Eyes failed partway, so a retry resumes safely.
@@ -59,6 +60,10 @@ final class VisionViewModel {
     private func attach(_ adapter: GlassesAdapter) {
         adapter.onFrame = { [weak self] frame in
             guard let self, self.state == .previewActive else { return }
+            if self.latestFrame == nil && self.usesPhoneCamera {
+                NSLog("[CollectiveVision] Rear preview %d x %d", Int(frame.size.width), Int(frame.size.height))
+            }
+            self.frameSequence += 1
             self.latestFrame = frame
             self.recordFrameStats(frame)
         }

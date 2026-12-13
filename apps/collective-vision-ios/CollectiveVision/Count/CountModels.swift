@@ -57,6 +57,8 @@ struct Detection: Equatable {
     let highCount: Int?
     let confidence: Double
     let evidence: Evidence
+    var requiresRecount = false
+    var package: PackageScan? = nil
 }
 
 /// An item on the live inventory list, built up as detections arrive.

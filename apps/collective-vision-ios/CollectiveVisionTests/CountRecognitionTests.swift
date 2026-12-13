@@ -43,7 +43,11 @@ struct CountRecognitionTests {
     }
 
     private func detector(frame: UIImage, products: [InventoryProduct]) -> RealInventoryDetector {
-        RealInventoryDetector(frameProvider: { frame }, productsProvider: { products })
+        var sequence = 0
+        return RealInventoryDetector(frameProvider: {
+            sequence += 1
+            return (sequence, frame)
+        }, productsProvider: { products }, store: ShopScope.local(UUID()).inventory())
     }
 
     // MARK: Identified vs counted

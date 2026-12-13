@@ -13,6 +13,10 @@ struct VisionScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    if let notice = model.notice {
+                        NoticeBanner(text: notice) { model.dismissNotice() }
+                    }
+                    if model.usesPhoneCamera { preview }
                     header
                     cameraSourcePicker
                     if model.usesRealGlasses {
@@ -21,10 +25,7 @@ struct VisionScreen: View {
                         phoneCameraCard
                     }
                     statusCard
-                    preview
-                    if let notice = model.notice {
-                        NoticeBanner(text: notice) { model.dismissNotice() }
-                    }
+                    if !model.usesPhoneCamera { preview }
                 }
                 .padding()
             }
@@ -257,13 +258,15 @@ struct VisionScreen: View {
             if let frame = model.latestFrame, model.isCameraLive {
                 Image(uiImage: frame)
                     .resizable()
-                    .scaledToFill()
+                    .aspectRatio(contentMode: model.usesPhoneCamera ? .fit : .fill)
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                     .accessibilityLabel("Live camera preview")
             } else {
                 VStack(spacing: 6) {
                     Image(systemName: "eye.slash").font(.largeTitle)
-                    Text("No preview").font(.headline)
+                    Text(model.isCameraLive ? "Waiting for camera frames…" :
+                         (model.usesPhoneCamera && model.canOpenEyes ? "Tap Open Camera" : "Tap Start Vision"))
+                        .font(.headline).multilineTextAlignment(.center)
                     Text("Frames stay on this device.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -307,17 +310,31 @@ struct VisionScreen: View {
         VStack(spacing: 10) {
             ActionButton(title: model.usesRealGlasses ? "Open Eyes" : "Open Camera", symbol: model.usesRealGlasses ? "eye" : "camera", prominent: true, enabled: model.canOpenEyes) {
                 await model.openEyes()
-            }
-            HStack(spacing: 10) {
-                ActionButton(title: "Start Vision", symbol: "play.fill", enabled: model.canStartVision) {
+                if model.usesPhoneCamera && model.canStartVision {
                     await model.startVision()
                 }
-                ActionButton(title: "Pause Vision", symbol: "pause.fill", enabled: model.canPauseVision) {
-                    await model.pauseVision()
-                }
             }
-            ActionButton(title: model.usesRealGlasses ? "Close Eyes" : "Close Camera", symbol: model.usesRealGlasses ? "eye.slash" : "camera", role: .destructive, enabled: model.canCloseEyes) {
-                await model.closeEyes()
+            if model.isCameraLive, let phone = model.adapter as? PhoneCameraAdapter {
+                Button {
+                    phone.rotateClockwise()
+                } label: {
+                    Label("Rotate 90°", systemImage: "rotate.right")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .accessibilityLabel("Rotate phone camera clockwise")
+            }
+            if !model.usesPhoneCamera || !model.canOpenEyes {
+                HStack(spacing: 10) {
+                    ActionButton(title: "Start Vision", symbol: "play.fill", enabled: model.canStartVision) {
+                        await model.startVision()
+                    }
+                    ActionButton(title: "Pause Vision", symbol: "pause.fill", enabled: model.canPauseVision) {
+                        await model.pauseVision()
+                    }
+                }
+                ActionButton(title: model.usesRealGlasses ? "Close Eyes" : "Close Camera", symbol: model.usesRealGlasses ? "eye.slash" : "camera", role: .destructive, enabled: model.canCloseEyes) {
+                    await model.closeEyes()
+                }
             }
         }
     }
