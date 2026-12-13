@@ -357,6 +357,13 @@ class MainActivity : ComponentActivity() {
                     statusMessage = PREVIEW_WITHHELD_TEXT
                 }
             },
+            onReview = { text ->
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed && text.isNotBlank() && !detectionSummary.contains(text)) {
+                        detectionSummary = detectionSummary + "\n" + text
+                    }
+                }
+            },
         )
         phoneCameraSource = source
         source.start()

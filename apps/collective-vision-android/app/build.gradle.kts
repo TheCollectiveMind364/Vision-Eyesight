@@ -93,6 +93,8 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Bundled on-device face detector. Frames are not uploaded and the model is not downloaded.
     implementation("com.google.mlkit:face-detection:16.1.7")
+    // Human pin: current stable bundled barcode model. ML Kit release notes dated
+    // 2026-12-08 still list 17.3.0 and do not mark it updated. Do not float this.
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
     // Pinned MediaPipe Tasks Vision runtime for the Issue #85 object detector.
     implementation("com.google.mediapipe:tasks-vision:1.2.3")
