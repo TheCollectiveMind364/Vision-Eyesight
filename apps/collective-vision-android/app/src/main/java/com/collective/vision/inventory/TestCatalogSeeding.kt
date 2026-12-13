@@ -29,6 +29,22 @@ const val TEST_SEED_MOVEMENT_REASON =
 fun readTestCatalogSeedingEnabled(storedValue: Boolean?): Boolean =
     storedValue ?: DEFAULT_TEST_CATALOG_SEEDING_ENABLED
 
+enum class TestModeToggleResult { ALLOWED, PIN_REQUIRED, PIN_REJECTED }
+
+/**
+ * Changing test mode requires the enrolled device manager PIN.
+ * That PIN is a local offline verifier, not a server account.
+ * With no PIN enrolled, the mode cannot change, so the default stays off.
+ */
+fun decideTestModeToggle(
+    managerPinEnrolled: Boolean,
+    managerPinAccepted: Boolean,
+): TestModeToggleResult {
+    if (!managerPinEnrolled) return TestModeToggleResult.PIN_REQUIRED
+    if (!managerPinAccepted) return TestModeToggleResult.PIN_REJECTED
+    return TestModeToggleResult.ALLOWED
+}
+
 /**
  * What to do with a loaded inventory snapshot.
  *

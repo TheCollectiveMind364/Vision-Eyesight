@@ -9,6 +9,14 @@ import kotlin.test.assertTrue
 
 class TestCatalogSeedingTest {
     @Test
+    fun changingTestModeRequiresAnAcceptedManagerPin() {
+        assertEquals(TestModeToggleResult.PIN_REQUIRED, decideTestModeToggle(managerPinEnrolled = false, managerPinAccepted = false))
+        assertEquals(TestModeToggleResult.PIN_REQUIRED, decideTestModeToggle(managerPinEnrolled = false, managerPinAccepted = true))
+        assertEquals(TestModeToggleResult.PIN_REJECTED, decideTestModeToggle(managerPinEnrolled = true, managerPinAccepted = false))
+        assertEquals(TestModeToggleResult.ALLOWED, decideTestModeToggle(managerPinEnrolled = true, managerPinAccepted = true))
+    }
+
+    @Test
     fun testModeDefaultsOffWhenThePreferenceIsMissing() {
         assertFalse(DEFAULT_TEST_CATALOG_SEEDING_ENABLED)
         assertFalse(readTestCatalogSeedingEnabled(null))

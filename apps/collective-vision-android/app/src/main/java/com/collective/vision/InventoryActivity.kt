@@ -32,7 +32,10 @@ import com.collective.vision.inventory.ManagerApprovalMethod
 import com.collective.vision.inventory.ManagerPinVault
 import com.collective.vision.inventory.InventoryTestModeStore
 import com.collective.vision.inventory.SAMPLE_CATALOG_EXCLUDED_REASON
+import com.collective.vision.inventory.TEST_SEED_ACTOR_ID
+import com.collective.vision.inventory.TestModeToggleResult
 import com.collective.vision.inventory.decideTestCatalogSeed
+import com.collective.vision.inventory.decideTestModeToggle
 import com.collective.vision.inventory.submitInventoryChange
 import com.collective.vision.inventory.decideInventoryApproval
 import com.collective.vision.inventory.confirmInventoryChange
@@ -819,33 +822,58 @@ class InventoryActivity : Activity() {
             return
         }
         val enabled = testModeStore.isEnabled()
+        if (decideTestModeToggle(managerPinVault.isEnrolled(), managerPinAccepted = false) == TestModeToggleResult.PIN_REQUIRED) {
+            AlertDialog.Builder(this)
+                .setTitle("Manager PIN required")
+                .setMessage(
+                    "Test mode can change only after a manager offline PIN is enrolled on this device and the PIN is accepted. " +
+                        "Until then the sample catalog is not written. Products already saved stay on this device.",
+                )
+                .setPositiveButton("Enroll PIN") { _, _ -> showManagerPinSetup() }
+                .setNegativeButton("Close", null)
+                .show()
+            return
+        }
+        val pin = field("Manager PIN", "").apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        }
         val message = if (enabled) {
-            "Test mode is on. An empty saved inventory is filled with the Smith's Woods Cross sample catalog, including META-TEST items, and that list is written on this device.\n\nProducts already saved stay on this device. Turning test mode off leaves them in place."
+            "Test mode is on. An empty saved inventory is filled with the Smith's Woods Cross sample catalog, and that list is written on this device.\n\nProducts already saved stay on this device. Turning test mode off leaves them in place.\n\nEnter the manager PIN to change test mode."
         } else {
-            "Test mode is off. An empty saved inventory stays empty, and the sample catalog is not written.\n\nTurn test mode on only for an explicit catalog test. Products already saved stay on this device either way."
+            "Test mode is off. An empty saved inventory stays empty, and the sample catalog is not written.\n\nTurn test mode on only for an explicit catalog test. Products already saved stay on this device either way.\n\nEnter the manager PIN to change test mode."
         }
         AlertDialog.Builder(this)
             .setTitle(if (enabled) "Test mode is on" else "Test mode is off")
             .setMessage(message)
+            .setView(pin)
             .setNegativeButton("Cancel", null)
             .setPositiveButton(if (enabled) "Turn test mode off" else "Turn test mode on") { _, _ ->
-                applyTestCatalogMode(turningOn = !enabled)
+                val managerId = managerPinVault.verify(pin.text.toString().toCharArray())
+                when (decideTestModeToggle(managerPinEnrolled = true, managerPinAccepted = managerId != null)) {
+                    TestModeToggleResult.ALLOWED -> applyTestCatalogMode(
+                        turningOn = !enabled,
+                        seedActorId = managerId ?: TEST_SEED_ACTOR_ID,
+                    )
+                    TestModeToggleResult.PIN_REJECTED -> toast("Manager PIN was not accepted, or the temporary lockout is active.")
+                    TestModeToggleResult.PIN_REQUIRED -> toast("Enroll a manager PIN before changing test mode.")
+                }
             }
             .show()
     }
 
-    private fun applyTestCatalogMode(turningOn: Boolean) {
+    private fun applyTestCatalogMode(turningOn: Boolean, seedActorId: String) {
         try {
             testModeStore.setEnabled(turningOn)
         } catch (error: Exception) {
             toast(error.message ?: "Could not update test mode.")
             return
         }
-            val decision = decideTestCatalogSeed(
-                state,
-                turningOn,
-                seedOccurredAtEpochMillis = System.currentTimeMillis(),
-            )
+        val decision = decideTestCatalogSeed(
+            state,
+            turningOn,
+            seedOccurredAtEpochMillis = System.currentTimeMillis(),
+            seedActorId = seedActorId,
+        )
         if (decision.persist) {
             try {
                 store.save(decision.state)
