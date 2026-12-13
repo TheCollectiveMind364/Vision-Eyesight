@@ -81,6 +81,12 @@ final class EfficientDetLiteObjectDetector {
         guard let cgImage = image.cgImage else { throw EfficientDetLiteDetectorError.imageHasNoPixelBuffer }
         frameSizeLock.lock()
         frameSizes[timestampMilliseconds] = CGSize(width: cgImage.width, height: cgImage.height)
+        // MediaPipe may drop frames while busy; cap pending dimensions to avoid stale growth.
+        if frameSizes.count > 8 {
+            for staleTimestamp in frameSizes.keys.sorted().prefix(frameSizes.count - 8) {
+                frameSizes.removeValue(forKey: staleTimestamp)
+            }
+        }
         frameSizeLock.unlock()
         do {
             let mpImage = try MPImage(uiImage: image)
