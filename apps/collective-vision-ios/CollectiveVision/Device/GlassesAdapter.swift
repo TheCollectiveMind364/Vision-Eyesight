@@ -31,6 +31,11 @@ protocol GlassesAdapter: AnyObject {
     /// Called with each preview frame while the preview is running.
     var onFrame: (@MainActor (UIImage) -> Void)? { get set }
 
+    /// False while capture is interrupted, reconfiguring, or changing rotation.
+    /// True when a new frame may be published. The view model clears the preview
+    /// on false and does not restore a raw frame.
+    var onSessionStabilityChanged: (@MainActor (Bool) -> Void)? { get set }
+
     func connect() async throws
     func startSession() async throws
     func startPreview() async throws

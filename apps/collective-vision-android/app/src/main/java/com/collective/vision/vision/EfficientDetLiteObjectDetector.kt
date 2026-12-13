@@ -41,6 +41,19 @@ internal class EfficientDetLiteObjectDetector(
      * Synchronous VIDEO mode keeps every result paired with its source frame timestamp.
      * Call from a dedicated background dispatcher, never the Android main thread.
      */
+    /**
+     * Live callers pass a ReleasedFrame from FramePrivacyGate. The bitmap overload
+     * stays for that conversion and is not a second camera ingress.
+     */
+    fun detect(frame: com.collective.vision.privacy.ReleasedFrame, timestampMs: Long = SystemClock.uptimeMillis()): List<DetectedObjectBox> {
+        val bitmap = frame.toBitmap()
+        return try {
+            detect(bitmap, timestampMs)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     fun detect(bitmap: Bitmap, timestampMs: Long = SystemClock.uptimeMillis()): List<DetectedObjectBox> {
         require(!bitmap.isRecycled) { "Cannot detect on a recycled camera frame." }
         require(timestampMs >= 0L) { "Frame timestamp must be non-negative." }

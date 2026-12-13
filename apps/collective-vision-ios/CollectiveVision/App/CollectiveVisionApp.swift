@@ -25,6 +25,7 @@ struct CollectiveVisionApp: App {
         // Real detector samples live frames and matches against local inventory.
         // Falls back to mock only if vision is not yet ready; production path is real.
         let visionRef = visionModel
+        // latestFrame is a ReleasedFrame from FramePrivacyGate, never a raw camera image.
         let detector = RealInventoryDetector(
             frameProvider: { visionRef.latestFrame },
             productsProvider: {
@@ -85,6 +86,18 @@ struct RootTabs: View {
             // A live count never keeps going after the camera stops, whatever tab is open.
             .onChange(of: vision.isCameraLive) { _, isLive in
                 if !isLive { count.cameraStopped() }
+            }
+            .onGeometryChange(for: CGSize.self) { proxy in
+                proxy.size
+            } action: { size in
+                vision.notePreviewLayoutChanged(to: size)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+                vision.beginUnmappedTransition()
+                Task { @MainActor in vision.endUnmappedTransition() }
+            }
+            .onAppear {
+                UIDevice.current.beginGeneratingDeviceOrientationNotifications()
             }
     }
 

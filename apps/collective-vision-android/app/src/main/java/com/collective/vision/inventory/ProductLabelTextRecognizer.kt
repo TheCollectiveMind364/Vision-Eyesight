@@ -43,6 +43,12 @@ internal fun normalizedProductLabelLine(
 class ProductLabelTextRecognizer {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
+    /** Reads a frame already released by FramePrivacyGate. This class does not upload or persist it. */
+    fun recognize(frame: com.collective.vision.privacy.ReleasedFrame): Task<List<RecognizedProductLabelLine>> {
+        val bitmap = frame.toBitmap()
+        return recognize(bitmap).addOnCompleteListener { bitmap.recycle() }
+    }
+
     /** Processes the supplied bitmap on device; this class does not upload or persist it. */
     fun recognize(bitmap: Bitmap): Task<List<RecognizedProductLabelLine>> {
         val image = InputImage.fromBitmap(bitmap, 0)

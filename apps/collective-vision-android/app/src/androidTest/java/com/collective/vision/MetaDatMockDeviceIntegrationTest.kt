@@ -108,6 +108,15 @@ class MetaDatMockDeviceIntegrationTest {
                 pixels,
             )
             assertEquals(frame.width * frame.height, pixels!!.size)
+            val release = com.collective.vision.privacy.FramePrivacyGate(detector = null).accept(
+                com.collective.vision.privacy.RawFrame(
+                    frame.width,
+                    frame.height,
+                    pixels.copyOf(),
+                    com.collective.vision.privacy.FrameSource.META_GLASSES,
+                )
+            )
+            assertTrue(release is com.collective.vision.privacy.FrameRelease.Withheld)
 
             val stopped = async {
                 withTimeout(15_000) {

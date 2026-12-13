@@ -33,12 +33,15 @@ struct AdapterSwitchTests {
     }
 
     @Test func newAdapterFramesReachThePreview() async {
-        let model = VisionViewModel(adapter: mock())
+        let model = VisionViewModel(
+            adapter: mock(),
+            pipeline: LiveFramePipeline(gate: FramePrivacyGate(detector: NoFaces()))
+        )
         let replacement = mock()
         model.switchAdapter(to: replacement)
         await model.openEyes()
         await model.startVision()
-        try? await Task.sleep(for: .milliseconds(200))
+        try? await Task.sleep(for: .milliseconds(500))
         #expect(model.latestFrame != nil)
     }
 
@@ -46,4 +49,8 @@ struct AdapterSwitchTests {
         let model = VisionViewModel(adapter: mock())
         #expect(!model.usesRealGlasses)
     }
+}
+
+private struct NoFaces: OnDeviceFaceDetector {
+    func detect(_ frame: RawFrame) throws -> [CGRect] { [] }
 }

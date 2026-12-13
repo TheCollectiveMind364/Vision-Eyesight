@@ -51,6 +51,7 @@ enum GlassesStreamQuality: String, CaseIterable, Identifiable, Sendable {
 final class MetaGlassesAdapter: GlassesAdapter {
     private(set) var capabilities = GlassesCapabilitySnapshot.unknown
     var onFrame: (@MainActor (UIImage) -> Void)?
+    var onSessionStabilityChanged: (@MainActor (Bool) -> Void)?
 
     /// The most recent SDK problem in plain words, for the Vision screen.
     private(set) var lastProblem: String?
@@ -146,6 +147,7 @@ final class MetaGlassesAdapter: GlassesAdapter {
 
             tokens.append(camera.stream.videoFramePublisher.listen { [weak self] frame in
                 guard let image = frame.makeUIImage() else { return }
+                // Raw ingress only. VisionViewModel.attach submits this image to FramePrivacyGate.
                 Task { @MainActor [weak self] in self?.onFrame?(image) }
             })
             tokens.append(camera.stream.errorPublisher.listen { [weak self] error in

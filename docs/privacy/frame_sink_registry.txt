@@ -1,0 +1,55 @@
+# Face-blur frame-sink registry.
+# Normative snapshot for docs/privacy/FACE_BLUR_SPEC.md.
+# Audited on main at 0a4ffc033a1f9c95886c071dc3d045bcf8c74fe4.
+#
+# A production file under a scan root may contain a marker only when:
+# - this file lists that path, marker, and exact count as ungated, or
+# - the file contains the gate token, meaning it calls FramePrivacyGate.
+# Ungated rows are known raw-frame paths. The count may only shrink.
+# Adding a row keeps a bypass. The pending acceptance test requires zero rows.
+
+gate_token: FramePrivacyGate
+audit_commit: 0a4ffc033a1f9c95886c071dc3d045bcf8c74fe4
+
+root: apps/collective-vision-android/app/src/main
+root: apps/collective-vision-android/app/src/androidTest
+root: apps/collective-vision-ios/CollectiveVision
+
+marker: addedCamera.stream.videoStream
+marker: frameConverter.toArgb(
+marker: previewImage = bitmap.asImageBitmap()
+marker: bitmap = previewImage
+marker: previewBuffer = bitmap
+marker: recognizer.recognize(bitmap)
+marker: ImageDecoder.decodeBitmap
+marker: GmsBarcodeScanning.getClient
+marker: InputImage.fromBitmap
+marker: cameraStream.videoStream
+marker: I420FrameConverter().toArgb
+marker: frame.makeUIImage()
+marker: onFrame?(
+marker: self.latestFrame = frame
+marker: Image(uiImage: frame)
+marker: frameProvider: { visionRef.latestFrame }
+marker: frameProvider()
+marker: VNDetectBarcodesRequest()
+marker: textRecognizer.recognize(cgImage:
+marker: DataScannerViewController(
+marker: ProductLabelTextRecognizer().recognize(cgImage:
+marker: CGImageSourceCreateThumbnailAtIndex(
+marker: func recognize(cgImage:
+marker: ImageAnalysis
+marker: setAnalyzer(
+marker: toNv21Bitmap(
+marker: AVCaptureVideoDataOutput
+marker: PhoneCameraAdapter
+marker: AndroidPhoneCameraSource
+marker: EfficientDet
+marker: detect(image:
+marker: detect(bitmap
+marker: FrontLabelReader
+marker: detectAsync(
+
+
+# ungated rows were removed when each sink was routed through FramePrivacyGate.
+# Credited from draft PR #100. Do not add a row; that would record a new bypass.

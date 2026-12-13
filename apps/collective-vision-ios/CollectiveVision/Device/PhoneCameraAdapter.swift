@@ -18,6 +18,11 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
     private let videoOutput = AVCaptureVideoDataOutput()
     private let captureQueue = DispatchQueue(label: "com.collectivemind.vision.iphone-camera")
     private var isConfigured = false
+    private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
+    private var rotationObservation: NSKeyValueObservation?
+    private var sessionObservers: [NSObjectProtocol] = []
+    nonisolated private let frameEpoch = OSAllocatedUnfairLock(initialState: 0)
+    private var appliedAngle: CGFloat?
 
     func connect() async throws {
         problemDetail = nil
@@ -64,6 +69,8 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
             captureSession.addOutput(videoOutput)
             captureSession.commitConfiguration()
             isConfigured = true
+            installCaptureObservers(device: camera)
+            applyHorizonRotation()
         } catch {
             captureSession.commitConfiguration()
             if let detail = (error as? LocalizedError)?.errorDescription {
@@ -104,6 +111,12 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
 
     func disconnect() async throws {
         onFrame = nil
+        rotationObservation?.invalidate()
+        rotationObservation = nil
+        rotationCoordinator = nil
+        let center = NotificationCenter.default
+        sessionObservers.forEach { center.removeObserver($0) }
+        sessionObservers.removeAll()
         guard isConfigured else { return }
         captureSession.beginConfiguration()
         captureSession.removeOutput(videoOutput)
@@ -117,13 +130,62 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
         didOutput sampleBuffer: CMSampleBuffer,
         from connection: AVCaptureConnection
     ) {
+        let epoch = frameEpoch.withLock { $0 }
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        guard frameEpoch.withLock({ $0 }) == epoch else { return }
         let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
         let context = CIContext()
         guard let cgImage = context.createCGImage(ciImage, from: ciImage.extent) else { return }
         let image = UIImage(cgImage: cgImage)
+        let seen = epoch
+        // Raw ingress only. VisionViewModel.attach submits this image to FramePrivacyGate.
         Task { @MainActor [weak self] in
-            self?.onFrame?(image)
+            guard let self, self.frameEpoch.withLock({ $0 }) == seen else { return }
+            self.onFrame?(image)
         }
+    }
+
+    private func installCaptureObservers(device: AVCaptureDevice) {
+        let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
+        rotationCoordinator = coordinator
+        rotationObservation = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in
+                self?.applyHorizonRotation()
+            }
+        }
+        let center = NotificationCenter.default
+        sessionObservers.append(center.addObserver(forName: .AVCaptureSessionWasInterrupted, object: captureSession, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.suspendCapture() }
+        })
+        sessionObservers.append(center.addObserver(forName: .AVCaptureSessionInterruptionEnded, object: captureSession, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.applyHorizonRotation() }
+        })
+        sessionObservers.append(center.addObserver(forName: .AVCaptureSessionRuntimeError, object: captureSession, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.suspendCapture() }
+        })
+    }
+
+    private func suspendCapture() {
+        frameEpoch.withLock { $0 += 1 }
+        onSessionStabilityChanged?(false)
+    }
+
+    /// Portrait interface stays locked. The coordinator still supplies the angle
+    /// that makes pixels upright on the outer and inner displays of a folding phone.
+    private func applyHorizonRotation() {
+        guard let angle = rotationCoordinator?.videoRotationAngleForHorizonLevelPreview else {
+            suspendCapture()
+            problemDetail = "The camera could not be aligned to this display, so the preview stayed off."
+            return
+        }
+        if angle == appliedAngle { return }
+        suspendCapture()
+        guard let connection = videoOutput.connection, connection.isVideoRotationAngleSupported(angle) else {
+            problemDetail = "The camera could not be aligned to this display, so the preview stayed off."
+            return
+        }
+        connection.videoRotationAngle = angle
+        appliedAngle = angle
+        onSessionStabilityChanged?(true)
     }
 }

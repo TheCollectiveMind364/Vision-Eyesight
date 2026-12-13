@@ -112,6 +112,12 @@ final class EfficientDetLiteObjectDetector {
         detector = try ObjectDetector(options: options)
     }
 
+    /// Live frames must be a ReleasedFrame from FramePrivacyGate.
+    func detect(frame: ReleasedFrame, timestampMilliseconds: Int) throws {
+        guard let image = frame.uiImage else { throw EfficientDetLiteDetectorError.imageHasNoPixelBuffer }
+        try detect(image: image, timestampMilliseconds: timestampMilliseconds)
+    }
+
     /// Feed decoded camera frames from a background queue with strictly increasing timestamps.
     func detect(image: UIImage, timestampMilliseconds: Int) throws {
         guard let cgImage = image.cgImage else { throw EfficientDetLiteDetectorError.imageHasNoPixelBuffer }

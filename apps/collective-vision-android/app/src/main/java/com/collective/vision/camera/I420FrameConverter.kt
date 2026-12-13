@@ -60,8 +60,31 @@ internal class I420FrameConverter {
      * Pixelates rectangular regions (e.g. detected faces) in an ARGB IntArray.
      * Blocks are averaged and written back so original facial details are destroyed
      * before the frame is displayed or passed downstream. Purely local; no network.
+     *
+     * [FramePrivacyGate] is the camera pipeline's release point and calls
+     * [blurPixelRegions]. This overload remains for Android rects.
      */
     fun blurRegions(pixels: IntArray, width: Int, height: Int, regions: List<android.graphics.Rect>, blockSize: Int = 16) {
+        blurPixelRegions(
+            pixels,
+            width,
+            height,
+            regions.map { PixelRect(it.left, it.top, it.right, it.bottom) },
+            blockSize,
+        )
+    }
+
+    /**
+     * Same pixelation as [blurRegions], addressed with plain coordinates so the
+     * camera pipeline and JVM tests do not depend on Android rect stubs.
+     */
+    fun blurPixelRegions(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        regions: List<PixelRect>,
+        blockSize: Int = 16,
+    ) {
         if (pixels.size != width * height || blockSize < 2) return
         for (rect in regions) {
             val left = rect.left.coerceIn(0, width - 1)

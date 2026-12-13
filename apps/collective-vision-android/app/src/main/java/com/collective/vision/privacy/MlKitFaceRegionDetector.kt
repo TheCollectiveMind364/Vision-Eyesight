@@ -1,0 +1,52 @@
+package com.collective.vision.privacy
+
+import android.graphics.Bitmap
+import android.graphics.Rect
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetector
+import com.google.mlkit.vision.face.FaceDetectorOptions
+import java.io.Closeable
+import java.util.concurrent.TimeUnit
+
+/**
+ * Bundled ML Kit face detection. The unbundled Play-services model is not used,
+ * so weights are not downloaded on the frame path. Only bounding boxes are read.
+ * Landmarks, contours, classification, and tracking are off.
+ *
+ * ML Kit's terms still allow performance metrics to be sent. This SDK has no
+ * public switch to turn that channel off. Frames and face results are not
+ * uploaded by this class. FramePrivacyGate is the only caller.
+ */
+class MlKitFaceRegionDetector : OnDeviceFaceDetector, Closeable {
+    private val client: FaceDetector = FaceDetection.getClient(
+        FaceDetectorOptions.Builder()
+            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+            .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_NONE)
+            .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_NONE)
+            .setContourMode(FaceDetectorOptions.CONTOUR_MODE_NONE)
+            .setMinFaceSize(MIN_FACE_SIZE)
+            .build(),
+    )
+
+    override fun detect(frame: RawFrame): List<Rect> {
+        val bitmap = Bitmap.createBitmap(frame.argb, frame.width, frame.height, Bitmap.Config.ARGB_8888)
+        try {
+            val image = InputImage.fromBitmap(bitmap, 0)
+            val faces = Tasks.await(client.process(image), DETECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            return faces.map { it.boundingBox }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    override fun close() {
+        client.close()
+    }
+
+    private companion object {
+        const val MIN_FACE_SIZE = 0.05f
+        const val DETECT_TIMEOUT_MS = 50L
+    }
+}

@@ -12,6 +12,7 @@ final class MockGlassesAdapter: GlassesAdapter {
     )
 
     var onFrame: (@MainActor (UIImage) -> Void)?
+    var onSessionStabilityChanged: (@MainActor (Bool) -> Void)?
 
     /// Set before an action to make the next call fail, for testing error states.
     var failNextConnect = false
@@ -43,6 +44,7 @@ final class MockGlassesAdapter: GlassesAdapter {
             var tick = 0
             while !Task.isCancelled {
                 guard let self else { return }
+                // Raw ingress only. VisionViewModel.attach submits this image to FramePrivacyGate.
                 self.onFrame?(MockGlassesAdapter.testPattern(tick: tick))
                 tick += 1
                 try? await Task.sleep(for: .milliseconds(66))

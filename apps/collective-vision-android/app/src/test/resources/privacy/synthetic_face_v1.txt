@@ -1,0 +1,25 @@
+# Synthetic face chart synthetic_face_v1
+# Procedural test image. Not a photograph. Not a real person.
+# License: CC0 1.0 Universal. See docs/privacy/fixtures/SYNTHETIC_FACE_V1_LICENSE.txt
+# Pixel rule: sentinel wins; else checkerboard inside the face rectangle;
+# else flat background. (x + y) even uses face_even.
+
+width: 96
+height: 96
+face_x: 32
+face_y: 32
+face_width: 32
+face_height: 32
+bleed: 8
+background: 0,255,0
+face_even: 255,0,255
+face_odd: 0,255,255
+sentinel_x: 48
+sentinel_y: 48
+sentinel_rgb: 1,2,3
+adjacent_l1_max: 48
+full_obscure: 0,0,0
+sha256: 1693567747e114321e62653759d6ce4148aa695dfe1f94a45ccceb6fa6e7ffb2
+copy: apps/collective-vision-android/app/src/test/resources/privacy
+copy: apps/collective-vision-android/app/src/androidTest/assets/privacy
+copy: apps/collective-vision-ios/CollectiveVisionTests/Fixtures

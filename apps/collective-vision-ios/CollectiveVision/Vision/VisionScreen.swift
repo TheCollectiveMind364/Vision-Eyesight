@@ -77,6 +77,7 @@ struct VisionScreen: View {
                 set: { choice in
                     switch choice {
                     case .iphone:
+                        // Frames from PhoneCameraAdapter stay raw until VisionViewModel submits them to FramePrivacyGate.
                         _ = model.switchAdapter(to: PhoneCameraAdapter())
                     case .meta:
                         if wearables != nil {
@@ -254,8 +255,8 @@ struct VisionScreen: View {
     private var preview: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 14).fill(HivePalette.surface)
-            if let frame = model.latestFrame, model.isCameraLive {
-                Image(uiImage: frame)
+            if let image = model.latestFrame?.uiImage, model.isCameraLive {
+                Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
                     .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -264,9 +265,10 @@ struct VisionScreen: View {
                 VStack(spacing: 6) {
                     Image(systemName: "eye.slash").font(.largeTitle)
                     Text("No preview").font(.headline)
-                    Text("Frames stay on this device.")
+                    Text(model.previewHoldText ?? "Frames stay on this device.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -426,8 +428,8 @@ private struct FullScreenVideoView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if let frame = model.latestFrame, model.isCameraLive {
-                Image(uiImage: frame)
+            if let image = model.latestFrame?.uiImage, model.isCameraLive {
+                Image(uiImage: image)
                     .resizable()
                     .aspectRatio(contentMode: fills ? .fill : .fit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

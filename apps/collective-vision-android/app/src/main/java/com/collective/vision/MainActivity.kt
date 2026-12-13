@@ -72,6 +72,12 @@ import com.meta.wearable.dat.core.session.DeviceSession
 import com.meta.wearable.dat.core.session.DeviceSessionState
 import com.collective.vision.camera.I420FrameConverter
 import com.collective.vision.camera.AndroidPhoneCameraSource
+import com.collective.vision.privacy.FramePrivacyGate
+import com.collective.vision.privacy.FrameSource
+import com.collective.vision.privacy.LiveFramePipeline
+import com.collective.vision.privacy.MlKitFaceRegionDetector
+import com.collective.vision.privacy.PREVIEW_WITHHELD_TEXT
+import com.collective.vision.privacy.RawFrame
 import com.collective.vision.session.VisionSessionUiState
 import com.collective.vision.session.toVisionSessionUiState
 import com.meta.wearable.dat.core.types.Permission
@@ -102,6 +108,11 @@ class MainActivity : ComponentActivity() {
     private var phoneCameraSource: AndroidPhoneCameraSource? = null
     private var detectionSummary by mutableStateOf("No object detections yet.")
     private val frameConverter = I420FrameConverter()
+    private val glassesDetector = MlKitFaceRegionDetector()
+    private val phoneDetector = MlKitFaceRegionDetector()
+    private val glassesPipeline = LiveFramePipeline(FramePrivacyGate(glassesDetector))
+    private val phonePipeline = LiveFramePipeline(FramePrivacyGate(phoneDetector))
+    private var reportedFaceWithhold = false
 
     private var session: DeviceSession? = null
     private var frameJob: Job? = null
@@ -309,11 +320,14 @@ class MainActivity : ComponentActivity() {
         val source = AndroidPhoneCameraSource(
             context = this,
             lifecycleOwner = this,
-            onFrame = { bitmap, boxes ->
+            pipeline = phonePipeline,
+            onFrame = { released, boxes ->
+                val bitmap = released.toBitmap()
                 runOnUiThread {
                     if (isFinishing || isDestroyed || phoneCameraSource == null) {
                         bitmap.recycle()
                     } else {
+                        reportedFaceWithhold = false
                         previewBuffer?.recycle()
                         previewBuffer = bitmap
                         previewImage = bitmap.asImageBitmap()
@@ -333,6 +347,14 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread {
                     statusMessage = message
                     if (phoneCameraSource == null) cameraStartInProgress = false
+                }
+            },
+            onWithheld = {
+                runOnUiThread {
+                    clearLivePreview()
+                    detectionSummary = "No object detections on the withheld frame."
+                    cameraLabel = "Android phone camera live — frame withheld"
+                    statusMessage = PREVIEW_WITHHELD_TEXT
                 }
             },
         )
@@ -397,9 +419,29 @@ class MainActivity : ComponentActivity() {
                         }
                         return@collect
                     }
-                    val bitmap = Bitmap.createBitmap(
-                        pixels, 0, frame.width, frame.width, frame.height, Bitmap.Config.ARGB_8888
+                    val copy = pixels.copyOf()
+                    pixels.fill(0)
+                    var shown: com.collective.vision.privacy.ReleasedFrame? = null
+                    glassesPipeline.submit(
+                        RawFrame(frame.width, frame.height, copy, FrameSource.META_GLASSES),
+                        preview = { shown = it },
+                        detectObjects = { _ -> },
+                        readText = { _ -> },
+                        readBarcode = { _ -> },
                     )
+                    copy.fill(0)
+                    val released = shown
+                    if (released == null) {
+                        withContext(Dispatchers.Main) {
+                            clearLivePreview()
+                            cameraLabel = "Camera live — frame withheld"
+                            reportedFaceWithhold = true
+                            statusMessage = PREVIEW_WITHHELD_TEXT
+                        }
+                        return@collect
+                    }
+                    val bitmap = released.toBitmap()
+                    reportedFaceWithhold = false
                     withContext(Dispatchers.Main) {
                         if (isFinishing || isDestroyed) {
                             bitmap.recycle()
@@ -409,7 +451,7 @@ class MainActivity : ComponentActivity() {
                             previewImage = bitmap.asImageBitmap()
                             previewActive = true
                             cameraLabel = "Camera live — receiving real frames"
-                            statusMessage = "Live Meta glasses video is flowing. Frames stay on this device."
+                            statusMessage = "Live Meta glasses video is flowing. Faces are blurred on this device before preview."
                             finishCameraStart(token)
                         }
                     }
@@ -466,6 +508,8 @@ class MainActivity : ComponentActivity() {
         sessionErrorJob?.cancel()
         phoneCameraSource?.close()
         phoneCameraSource = null
+        glassesDetector.close()
+        phoneDetector.close()
         camera?.stop()
         camera = null
         session?.stop()

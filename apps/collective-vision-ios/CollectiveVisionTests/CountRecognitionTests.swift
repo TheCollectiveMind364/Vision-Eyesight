@@ -43,7 +43,13 @@ struct CountRecognitionTests {
     }
 
     private func detector(frame: UIImage, products: [InventoryProduct]) -> RealInventoryDetector {
-        RealInventoryDetector(frameProvider: { frame }, productsProvider: { products })
+        let released: ReleasedFrame? = FramePixels.rawFrame(from: frame, source: .stillPhoto).flatMap { raw in
+            if case .shown(let frame) = FramePrivacyGate(detector: nil).acceptForTest(raw, boxes: []) {
+                return frame
+            }
+            return nil
+        }
+        return RealInventoryDetector(frameProvider: { released }, productsProvider: { products })
     }
 
     // MARK: Identified vs counted

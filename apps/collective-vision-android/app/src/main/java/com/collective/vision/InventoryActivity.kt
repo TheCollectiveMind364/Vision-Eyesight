@@ -37,16 +37,30 @@ import com.collective.vision.inventory.confirmInventoryChange
 import com.collective.vision.inventory.setProductArchived
 import com.collective.vision.inventory.reverseInventoryMovement
 import com.collective.vision.inventory.validateProductUniqueness
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.collective.vision.privacy.FramePrivacyGate
+import com.collective.vision.privacy.FrameSource
+import com.collective.vision.privacy.LiveFramePipeline
+import com.collective.vision.privacy.MlKitFaceRegionDetector
+import com.collective.vision.privacy.PREVIEW_WITHHELD_TEXT
+import com.collective.vision.privacy.RawFrame
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.common.InputImage
 import java.util.UUID
 
 /**
  * Initial phone-first inventory UI. This screen is separate from the glasses
- * connection lifecycle. Barcode capture is user-initiated and delegated to Google Play services.
+ * connection lifecycle. Still photos for labels and barcodes pass through
+ * FramePrivacyGate before OCR or barcode decoding. The Play services live
+ * scanner is not used, because that camera UI never yields a buffer to blur.
  */
 class InventoryActivity : Activity() {
+    private val stillDetector = MlKitFaceRegionDetector()
+    private val stillPipeline = LiveFramePipeline(FramePrivacyGate(stillDetector))
+
+    override fun onDestroy() {
+        stillDetector.close()
+        super.onDestroy()
+    }
     private lateinit var store: AndroidInventoryStore
     private lateinit var vendorStore: VendorScheduleStore
     private lateinit var managerPinVault: ManagerPinVault
@@ -409,93 +423,121 @@ class InventoryActivity : Activity() {
     @Deprecated("Uses the platform image chooser for broad Android compatibility.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_LABEL_IMAGE && resultCode == RESULT_OK) {
-            data?.data?.let(::recognizeLabelPhoto)
+        if (resultCode != RESULT_OK) return
+        when (requestCode) {
+            REQUEST_LABEL_IMAGE -> data?.data?.let(::recognizeLabelPhoto)
+            REQUEST_BARCODE_IMAGE -> data?.data?.let(::readBarcodePhoto)
         }
     }
 
     private fun recognizeLabelPhoto(uri: Uri) {
-        val bitmap = try {
-            val source = ImageDecoder.createSource(contentResolver, uri)
-            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                // Bound memory use for large phone photos before on-device OCR.
-                val maxDimension = 2048
-                val scale = minOf(
-                    1f,
-                    maxDimension.toFloat() / maxOf(info.size.width, info.size.height),
-                )
-                decoder.setTargetSize(
-                    (info.size.width * scale).toInt().coerceAtLeast(1),
-                    (info.size.height * scale).toInt().coerceAtLeast(1),
-                )
-            }
-        } catch (_: Exception) {
-            null
-        }
+        val bitmap = decodeStill(uri)
         if (bitmap == null) {
             toast("That photo could not be opened. Choose another image.")
             return
         }
-
-        val recognizer = ProductLabelTextRecognizer()
-        recognizer.recognize(bitmap)
-            .addOnSuccessListener { lines ->
-                val message = lines.joinToString("\n") { it.text }
-                    .ifBlank { "No readable label text found. Try a clearer still photo." }
-                AlertDialog.Builder(this)
-                    .setTitle("Label text — review")
-                    .setMessage(message)
-                    .setPositiveButton("Close", null)
-                    .show()
-                recognizer.close()
-                bitmap.recycle()
-            }
-            .addOnFailureListener {
-                recognizer.close()
-                bitmap.recycle()
-                toast("Label reading failed. You can still search or enter the product manually.")
-            }
+        submitStill(bitmap, readText = { frame ->
+            val recognizer = ProductLabelTextRecognizer()
+            recognizer.recognize(frame)
+                .addOnSuccessListener { lines ->
+                    val message = lines.joinToString("\n") { it.text }
+                        .ifBlank { "No readable label text found. Try a clearer still photo." }
+                    AlertDialog.Builder(this)
+                        .setTitle("Label text — review")
+                        .setMessage(message)
+                        .setPositiveButton("Close", null)
+                        .show()
+                    recognizer.close()
+                }
+                .addOnFailureListener {
+                    recognizer.close()
+                    toast("Label reading failed. You can still search or enter the product manually.")
+                }
+        }, readBarcode = {})
     }
 
     /**
-     * Google Code Scanner delegates camera access to Google Play services.
-     * The app does not request CAMERA permission or receive image frames.
+     * Barcodes are read from a still photo after FramePrivacyGate. The Play
+     * services live scanner owns its own camera and cannot be blurred first.
      */
     private fun startBarcodeScan() {
-        val options = GmsBarcodeScannerOptions.Builder()
-            .setBarcodeFormats(
-                Barcode.FORMAT_EAN_13,
-                Barcode.FORMAT_EAN_8,
-                Barcode.FORMAT_UPC_A,
-                Barcode.FORMAT_UPC_E,
-                Barcode.FORMAT_CODE_128,
-                Barcode.FORMAT_CODE_39,
-                Barcode.FORMAT_QR_CODE,
-            )
-            .enableAutoZoom()
-            .build()
+        val intent = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
+        startActivityForResult(Intent.createChooser(intent, "Choose a barcode photo"), REQUEST_BARCODE_IMAGE)
+    }
 
-        GmsBarcodeScanning.getClient(this, options).startScan()
-            .addOnSuccessListener { barcode ->
-                val value = barcode.rawValue?.trim().orEmpty()
-                if (value.isEmpty()) {
-                    toast("The scanner returned an empty barcode.")
-                    return@addOnSuccessListener
+    private fun readBarcodePhoto(uri: Uri) {
+        val bitmap = decodeStill(uri)
+        if (bitmap == null) {
+            toast("That photo could not be opened. Choose another image.")
+            return
+        }
+        submitStill(bitmap, readText = {}, readBarcode = { frame ->
+            val owned = frame.toBitmap()
+            val scanner = BarcodeScanning.getClient()
+            scanner.process(InputImage.fromBitmap(owned, 0))
+                .addOnSuccessListener { barcodes ->
+                    owned.recycle()
+                    scanner.close()
+                    val value = barcodes.firstOrNull()?.rawValue?.trim().orEmpty()
+                    if (value.isEmpty()) {
+                        toast("No barcode was found in the blurred photo.")
+                        return@addOnSuccessListener
+                    }
+                    val existing = state.products.firstOrNull { it.barcode.equals(value, ignoreCase = true) }
+                    searchInput.setText(value)
+                    if (existing != null) {
+                        toast("Found ${existing.name}. Select it to review stock or details.")
+                    } else {
+                        toast("No catalog match for barcode $value. Review the search result or add a product manually.")
+                    }
                 }
-                val existing = state.products.firstOrNull { it.barcode.equals(value, ignoreCase = true) }
-                searchInput.setText(value)
-                if (existing != null) {
-                    toast("Found ${existing.name}. Select it to review stock or details.")
-                } else {
-                    toast("No catalog match for barcode $value. Review the search result or add a product manually.")
+                .addOnFailureListener { error ->
+                    owned.recycle()
+                    scanner.close()
+                    toast("Barcode reading failed: ${error.localizedMessage ?: "try another photo."}")
                 }
-            }
-            .addOnCanceledListener {
-                // Cancellation is a normal user choice; no state changes.
-            }
-            .addOnFailureListener { error ->
-                toast("Barcode scanner unavailable: ${error.localizedMessage ?: "check Google Play services and try again."}")
-            }
+        })
+    }
+
+    private fun decodeStill(uri: Uri): android.graphics.Bitmap? = try {
+        val source = ImageDecoder.createSource(contentResolver, uri)
+        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+            val maxDimension = 2048
+            val scale = minOf(
+                1f,
+                maxDimension.toFloat() / maxOf(info.size.width, info.size.height),
+            )
+            decoder.setTargetSize(
+                (info.size.width * scale).toInt().coerceAtLeast(1),
+                (info.size.height * scale).toInt().coerceAtLeast(1),
+            )
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun submitStill(
+        bitmap: android.graphics.Bitmap,
+        readText: (com.collective.vision.privacy.ReleasedFrame) -> Unit,
+        readBarcode: (com.collective.vision.privacy.ReleasedFrame) -> Unit,
+    ) {
+        val width = bitmap.width
+        val height = bitmap.height
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        bitmap.recycle()
+        Thread {
+            stillPipeline.submit(
+                RawFrame(width, height, pixels, FrameSource.STILL_PHOTO),
+                preview = { released ->
+                    if (released == null) runOnUiThread { toast(PREVIEW_WITHHELD_TEXT) }
+                },
+                detectObjects = { _ -> },
+                readText = { frame -> runOnUiThread { readText(frame) } },
+                readBarcode = { frame -> runOnUiThread { readBarcode(frame) } },
+            )
+            pixels.fill(0)
+        }.start()
     }
 
     private fun showSquareSetup() {
@@ -811,6 +853,7 @@ class InventoryActivity : Activity() {
 
     private companion object {
         const val REQUEST_LABEL_IMAGE = 4107
+        const val REQUEST_BARCODE_IMAGE = 4108
     }
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 }

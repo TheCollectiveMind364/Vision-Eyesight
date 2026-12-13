@@ -11,14 +11,14 @@ import Vision
 final class RealInventoryDetector: ItemDetector {
     var continuesUntilStopped: Bool { true }
 
-    private let frameProvider: () -> UIImage?
+    private let frameProvider: () -> ReleasedFrame?
     private let productsProvider: () -> [InventoryProduct]
     private let textRecognizer = ProductLabelTextRecognizer()
 
     /// Lowered for the Kroger test so common grocery labels surface more easily.
     private let matchThreshold: Double = 0.45
 
-    init(frameProvider: @escaping () -> UIImage?, productsProvider: @escaping () -> [InventoryProduct]) {
+    init(frameProvider: @escaping () -> ReleasedFrame?, productsProvider: @escaping () -> [InventoryProduct]) {
         self.frameProvider = frameProvider
         self.productsProvider = productsProvider
     }
@@ -31,8 +31,9 @@ final class RealInventoryDetector: ItemDetector {
         try await Task.sleep(for: .milliseconds(700))
         try Task.checkCancellation()
 
-        guard let image = frameProvider(), let cgImage = image.cgImage else { return nil }
-        let orientation = CGImagePropertyOrientation(image.imageOrientation)
+        // FrontLabelReader must take a ReleasedFrame from FramePrivacyGate, not a raw CGImage.
+        guard let released = frameProvider(), let cgImage = released.cgImage else { return nil }
+        let orientation = CGImagePropertyOrientation.up
         let products = productsProvider()
 
         if let barcodeMatch = try? detectBarcodeMatch(cgImage: cgImage, orientation: orientation, products: products) {
@@ -43,7 +44,7 @@ final class RealInventoryDetector: ItemDetector {
         guard !products.isEmpty else { return nil }
 
         let lines: [RecognizedProductLabelLine]
-        do { lines = try textRecognizer.recognize(cgImage: cgImage, orientation: orientation) } catch { return nil }
+        do { lines = try textRecognizer.recognize(released) } catch { return nil }
         guard !lines.isEmpty else { return nil }
 
         var best: (product: InventoryProduct, confidence: Double)?

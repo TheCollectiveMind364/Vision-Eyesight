@@ -25,6 +25,12 @@ struct RecognizedProductLabelLine: Equatable {
 struct ProductLabelTextRecognizer {
     /// `orientation` tells Vision which way is up in the pixel data (glasses frames
     /// may arrive rotated). Bounding boxes are relative to the upright image.
+    /// The image must already be a FramePrivacyGate released frame.
+    func recognize(_ frame: ReleasedFrame) throws -> [RecognizedProductLabelLine] {
+        guard let cgImage = frame.cgImage else { return [] }
+        return try recognize(cgImage: cgImage, orientation: .up)
+    }
+
     func recognize(cgImage: CGImage, orientation: CGImagePropertyOrientation = .up) throws -> [RecognizedProductLabelLine] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate

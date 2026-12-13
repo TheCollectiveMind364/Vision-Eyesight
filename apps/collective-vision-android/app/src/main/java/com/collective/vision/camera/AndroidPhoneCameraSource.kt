@@ -14,6 +14,10 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.lifecycle.LifecycleOwner
 import androidx.core.content.ContextCompat
+import com.collective.vision.privacy.FrameSource
+import com.collective.vision.privacy.LiveFramePipeline
+import com.collective.vision.privacy.RawFrame
+import com.collective.vision.privacy.ReleasedFrame
 import com.collective.vision.vision.DetectedObjectBox
 import com.collective.vision.vision.EfficientDetLiteObjectDetector
 import java.io.Closeable
@@ -26,12 +30,17 @@ import java.util.concurrent.Executors
  *
  * General COCO categories are surfaced for diagnostics only; callers must resolve a SKU
  * with barcode/OCR/catalog evidence before creating any inventory observation.
+ *
+ * Every decoded frame is submitted to FramePrivacyGate through [pipeline] before
+ * preview, EfficientDet, OCR, or barcode. A withheld frame is not shown.
  */
 internal class AndroidPhoneCameraSource(
     context: Context,
     private val lifecycleOwner: LifecycleOwner,
-    private val onFrame: (Bitmap, List<DetectedObjectBox>) -> Unit,
+    private val onFrame: (ReleasedFrame, List<DetectedObjectBox>) -> Unit,
     private val onError: (String) -> Unit,
+    private val onWithheld: () -> Unit,
+    private val pipeline: LiveFramePipeline,
 ) : Closeable {
     private val appContext = context.applicationContext
     private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -39,6 +48,7 @@ internal class AndroidPhoneCameraSource(
     private var detector: EfficientDetLiteObjectDetector? = null
     @Volatile private var closed = false
     @Volatile private var lastFrameAt = 0L
+    @Volatile private var reportedWithhold = false
 
     fun start() {
         try {
@@ -111,21 +121,58 @@ internal class AndroidPhoneCameraSource(
     }
 
     private fun analyze(image: ImageProxy) {
+        var raw: Bitmap? = null
         try {
             if (closed) return
             val now = SystemClock.uptimeMillis()
             // Bound inference/display work to approximately 5 frames per second.
             if (now - lastFrameAt < 200L) return
             lastFrameAt = now
-            val bitmap = image.toNv21Bitmap()
-            val boxes = try {
-                detector?.detect(bitmap, now).orEmpty()
-            } catch (error: Exception) {
-                onError("On-device detection failed: ${error.message ?: "unknown inference error"}")
-                emptyList()
+            raw = image.toNv21Bitmap()
+            val width = raw.width
+            val height = raw.height
+            val pixels = IntArray(width * height)
+            raw.getPixels(pixels, 0, width, 0, 0, width, height)
+            raw.recycle()
+            raw = null
+            val rotation = image.imageInfo.rotationDegrees
+            if (rotation != 0 && rotation != 90 && rotation != 180 && rotation != 270) {
+                pixels.fill(0)
+                onWithheld()
+                return
             }
-            if (!closed) onFrame(bitmap, boxes) else bitmap.recycle()
+            val upright = FrameGeometry.upright(pixels, width, height, rotation, mirrorHorizontally = false)
+            pixels.fill(0)
+            var boxes = emptyList<DetectedObjectBox>()
+            var shown: ReleasedFrame? = null
+            pipeline.submit(
+                RawFrame(upright.width, upright.height, upright.pixels, FrameSource.PHONE_CAMERA),
+                preview = { shown = it },
+                detectObjects = { frame ->
+                    boxes = try {
+                        detector?.detect(frame, now).orEmpty()
+                    } catch (error: Exception) {
+                        onError("On-device detection failed: ${error.message ?: "unknown inference error"}")
+                        emptyList()
+                    }
+                },
+                readText = { _ -> },
+                readBarcode = { _ -> },
+            )
+            upright.pixels.fill(0)
+            val frame = shown
+            if (frame == null) {
+                if (!reportedWithhold) {
+                    reportedWithhold = true
+                    onError("Face protection withheld a camera frame. The raw frame was not shown or analyzed.")
+                }
+                onWithheld()
+                return
+            }
+            reportedWithhold = false
+            if (!closed) onFrame(frame, boxes)
         } catch (error: Exception) {
+            raw?.let { if (!it.isRecycled) it.recycle() }
             onError("Could not decode a phone-camera frame: ${error.message ?: "unsupported frame"}")
         } finally {
             image.close()

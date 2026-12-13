@@ -25,16 +25,47 @@ final class VisionViewModel {
     private(set) var activity: Activity = .idle
     /// A non-blocking notice, e.g. a failed connect. The state above stays truthful.
     private(set) var notice: String?
-    private(set) var latestFrame: UIImage?
+    /// Published only after FramePrivacyGate. Nil means the preview shows nothing.
+    private(set) var latestFrame: ReleasedFrame?
+    private(set) var previewHoldText: String?
 
     /// Where teardown stopped if Close Eyes failed partway, so a retry resumes safely.
     private var cleanupFrom: VisionSessionState?
+    private var transitionHold = 0
+    private var sessionStable = true
+    private var lastLayoutSize: CGSize = .zero
+    private var layoutToken = 0
 
     private(set) var adapter: GlassesAdapter
+    private let pipeline: LiveFramePipeline
 
-    init(adapter: GlassesAdapter) {
+    init(adapter: GlassesAdapter, pipeline: LiveFramePipeline = LiveFramePipeline(gate: FramePrivacyGate())) {
         self.adapter = adapter
+        self.pipeline = pipeline
         attach(adapter)
+    }
+
+    /// Clears the preview while the scene size, orientation, or capture session is changing.
+    func beginUnmappedTransition() {
+        transitionHold += 1
+        latestFrame = nil
+        previewHoldText = FaceBlurBudget.withheldText
+    }
+
+    func endUnmappedTransition() {
+        transitionHold = max(0, transitionHold - 1)
+    }
+
+    func notePreviewLayoutChanged(to size: CGSize) {
+        guard size.width > 1, size.height > 1, size != lastLayoutSize else { return }
+        lastLayoutSize = size
+        beginUnmappedTransition()
+        layoutToken += 1
+        let token = layoutToken
+        Task { @MainActor in
+            guard self.layoutToken == token else { return }
+            self.endUnmappedTransition()
+        }
     }
 
     /// Switching glasses is only allowed while fully disconnected, so a live
@@ -57,10 +88,45 @@ final class VisionViewModel {
     }
 
     private func attach(_ adapter: GlassesAdapter) {
+        adapter.onSessionStabilityChanged = { [weak self] stable in
+            guard let self else { return }
+            self.sessionStable = stable
+            if !stable {
+                self.latestFrame = nil
+                self.previewHoldText = FaceBlurBudget.withheldText
+            }
+        }
         adapter.onFrame = { [weak self] frame in
-            guard let self, self.state == .previewActive else { return }
-            self.latestFrame = frame
-            self.recordFrameStats(frame)
+            guard let self, self.state == .previewActive, self.transitionHold == 0, self.sessionStable else { return }
+            let source: FrameSource = if self.usesPhoneCamera {
+                .phoneCamera
+            } else if self.usesRealGlasses {
+                .metaGlasses
+            } else {
+                .mock
+            }
+            guard let raw = FramePixels.rawFrame(from: frame, source: source) else {
+                self.latestFrame = nil
+                self.previewHoldText = FaceBlurBudget.withheldText
+                return
+            }
+            self.pipeline.submit(
+                raw,
+                preview: { [weak self] released in
+                    guard let self, self.state == .previewActive, self.transitionHold == 0, self.sessionStable else { return }
+                    if let released {
+                        self.latestFrame = released
+                        self.previewHoldText = nil
+                        self.recordFrameStats(width: released.width, height: released.height)
+                    } else {
+                        self.latestFrame = nil
+                        self.previewHoldText = FaceBlurBudget.withheldText
+                    }
+                },
+                detectObjects: { _ in },
+                readText: { _ in },
+                readBarcode: { _ in }
+            )
         }
     }
 
@@ -71,15 +137,13 @@ final class VisionViewModel {
     private var statsWindowStart: Date?
     private var statsFrameCount = 0
 
-    private func recordFrameStats(_ frame: UIImage) {
+    private func recordFrameStats(width: Int, height: Int) {
         let now = Date()
         if statsWindowStart == nil { statsWindowStart = now }
         statsFrameCount += 1
         let elapsed = now.timeIntervalSince(statsWindowStart ?? now)
         guard elapsed >= 1 else { return }
         let fps = Int((Double(statsFrameCount) / elapsed).rounded())
-        let width = Int(frame.size.width * frame.scale)
-        let height = Int(frame.size.height * frame.scale)
         videoStatsText = "\(width)×\(height) · \(fps) fps"
         statsWindowStart = now
         statsFrameCount = 0

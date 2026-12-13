@@ -595,14 +595,7 @@ struct InventoryScreen: View {
             }
             .sheet(isPresented: $model.isScannerPresented) {
                 NavigationStack {
-                    Group {
-                        if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
-                            BarcodeScannerView(onScan: { model.acceptScannedBarcode($0) }, onCancel: { model.isScannerPresented = false })
-                                .ignoresSafeArea()
-                        } else {
-                            ContentUnavailableView("Scanner unavailable", systemImage: "barcode.viewfinder", description: Text("This device does not currently support live barcode scanning. You can still manage inventory manually."))
-                        }
-                    }
+                    BarcodeScannerView(onScan: { model.acceptScannedBarcode($0) }, onCancel: { model.isScannerPresented = false })
                     .navigationTitle("Scan barcode")
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
@@ -658,7 +651,24 @@ struct InventoryScreen: View {
                 labelOCRMessage = "That photo could not be prepared for reading. Choose another image."
                 return
             }
-            let lines = try ProductLabelTextRecognizer().recognize(cgImage: cgImage)
+            let image = UIImage(cgImage: cgImage)
+            guard let raw = FramePixels.rawFrame(from: image, source: .stillPhoto) else {
+                labelOCRMessage = FaceBlurBudget.withheldText
+                return
+            }
+            var lines: [RecognizedProductLabelLine] = []
+            LiveFramePipeline(gate: FramePrivacyGate()).submit(
+                raw,
+                preview: { released in
+                    if released == nil { labelOCRMessage = FaceBlurBudget.withheldText }
+                },
+                detectObjects: { _ in },
+                readText: { frame in
+                    lines = (try? ProductLabelTextRecognizer().recognize(frame)) ?? []
+                },
+                readBarcode: { _ in }
+            )
+            guard labelOCRMessage != FaceBlurBudget.withheldText else { return }
             recognizedLabelLines = lines
             labelOCRMessage = lines.isEmpty
                 ? "No readable label text found. Try a clearer still photo."

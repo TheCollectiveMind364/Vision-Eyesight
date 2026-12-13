@@ -91,6 +91,9 @@ dependencies {
     implementation("androidx.camera:camera-view:1.4.2")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Bundled on-device face detector. Frames are not uploaded and the model is not downloaded.
+    implementation("com.google.mlkit:face-detection:16.1.7")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
     // Pinned MediaPipe Tasks Vision runtime for the Issue #85 object detector.
     implementation("com.google.mediapipe:tasks-vision:1.2.3")
     implementation(platform("androidx.compose:compose-bom:2026.05.01"))
