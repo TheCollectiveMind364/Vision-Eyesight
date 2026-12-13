@@ -210,6 +210,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun pauseVision() {
+        phoneCameraSource?.close()
+        phoneCameraSource = null
         cameraStartGuard.cancel()
         pendingCameraPermissionToken = null
         cameraStartInProgress = false
@@ -222,9 +224,9 @@ class MainActivity : ComponentActivity() {
         cameraStreamState = null
         clearLivePreview()
         statusMessage = if (session != null) {
-            "Camera paused. Glasses remain connected."
+            "Phone camera stopped. Meta glasses remain connected."
         } else {
-            "Camera inactive — no glasses session is connected."
+            "Phone camera stopped. Meta glasses are optional."
         }
     }
 
