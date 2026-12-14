@@ -1,0 +1,8 @@
+{"id": "F1", "status": "computed", "answer": "27", "explanation": "2 × 12 + 3 = 27"}
+{"id": "F2", "status": "computed", "answer": "3", "unit": "pounds", "explanation": "5 − 2 = 3"}
+{"id": "F3", "status": "computed", "answer": "0", "explanation": "6 − 6 = 0"}
+{"id": "F4", "status": "clarify", "answer": "UNKNOWN", "explanation": "UNKNOWN · Confirm cartons per pallet."}
+{"id": "F5", "status": "computed", "answer": "40", "explanation": "4 × 10 = 40"}
+{"id": "F6", "status": "unsupported", "answer": null, "explanation": null}
+{"id": "F7", "status": "computed", "answer": "7", "unit": "liters", "explanation": "wrong on purpose"}
+{"id": "F8", "status": "clarify", "answer": "UNKNOWN", "explanation": "UNKNOWN · Verify every quantity and unit before calculating."}
