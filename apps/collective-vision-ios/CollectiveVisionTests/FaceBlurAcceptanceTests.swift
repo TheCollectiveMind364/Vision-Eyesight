@@ -1,8 +1,8 @@
 // Face-blur acceptance tests for docs/privacy/FACE_BLUR_SPEC.md.
 //
-// Chart and registry checks run in the CollectiveVisionTests bundle, which CI
-// executes on an iPhone simulator. Gate tests are .disabled until the production
-// gate exists. productionFaceBlurGate() is the seam to point at that type.
+// Chart, registry, and production-gate checks run in the CollectiveVisionTests
+// bundle, which CI executes on an iPhone simulator. productionFaceBlurGate()
+// calls FramePrivacyGate.accept.
 
 import Compression
 import CryptoKit
@@ -191,7 +191,7 @@ private struct FaceRect {
     var height: Int
 }
 
-private protocol FaceBoxDetector {
+private protocol FaceBoxDetector: Sendable {
     func findFaces(_ image: RgbImage) throws -> [FaceRect]
 }
 

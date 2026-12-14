@@ -1,5 +1,6 @@
 // Switching between simulated and real glasses must never orphan a live camera.
 
+import CoreGraphics
 import Testing
 @testable import CollectiveVision
 
