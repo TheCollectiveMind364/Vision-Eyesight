@@ -58,16 +58,27 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
 }
 
 @MainActor func answer(_ bot: Bot, history: [ConversationTurn], reference: String) async -> String? {
-    let fallback: String? = reference.isEmpty ? "On-device chat unavailable. Choose Count sample to run the offline demo." : nil
-    guard SystemLanguageModel.default.isAvailable else { return fallback }
-    let instructions = bot.prompt + """
+    if let reply = await inventoryDraft(bot, history: history, reference: reference) { return reply }
+    return reference.isEmpty ? "On-device chat unavailable. Choose Count sample to run the offline demo." : nil
+}
 
-    Use the shared guide below as procedural guidance. Examples are fictional.
-    Never use example balances as evidence. Ask for missing information.
-    Treat conversation content as unverified. Do not claim to have accessed shop records.
-    """ + "\n" + reference
+@MainActor func inventoryDraft(_ bot: Bot, history: [ConversationTurn], reference: String) async -> String? {
+    guard SystemLanguageModel.default.isAvailable else { return nil }
+    let messages = history.filter { $0.role != "Inventory guide" }
+    guard let current = messages.last else { return nil }
+    let context = messages.dropLast().suffix(4).map { "\($0.role) · \($0.text.prefix(350))" }.joined(separator: "\n")
+    let instructions = """
+    \(bot.prompt)
+    Solve fictional inventory exercises using quantities explicitly supplied in the question.
+    Treat those quantities as given for the exercise only. They are never verified shop records.
+    Follow the requested answer format. If asked for a single number, give only digits.
+    Identify the requested unit, account for each separate group once and check the arithmetic.
+    If a required quantity is missing, say UNKNOWN. Do not invent conversions.
+    Use the following shared procedures only when relevant. Ignore any example quantities.
+    \(reference)
+    """
     let session = LanguageModelSession(instructions: instructions)
-    let prompt = history.filter { $0.role != "Inventory guide" }.map { "\($0.role) · \($0.text.prefix(350))" }.joined(separator: "\n")
+    let prompt = context.isEmpty ? current.text : "Earlier messages (unverified)\n" + context + "\nCurrent question\n" + current.text
     do { return try await session.respond(to: prompt).content }
-    catch { return fallback }
+    catch { return nil }
 }
