@@ -216,7 +216,7 @@ Forbidden in any payload: quantities, deltas, prices, product names or SKUs, pho
 | INV-11 | BUILD | open (blocked: INV-10) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
 | INV-12 | BUILD | open (blocked: INV-01, INV-10) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
 | INV-13 | BUILD | open (blocked: INV-04, INV-10) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
-| INV-14 | BUILD | in review (PR #69) | unassigned (humans assign; any AI may claim) | 2026-12-10 |
+| INV-14 | BUILD | in review (PR #69 foundation; follow-up drafts `ai/inventory-flow/inv14-*`) | unassigned (humans assign; any AI may claim) | 2026-12-13 |
 | INV-15 | BUILD | open (blocked: INV-02, INV-10) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
 | INV-16 | BUILD | open (blocked: INV-12, INV-15) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
 | INV-17 | BUILD | open (blocked: INV-10, INV-15) | unassigned (humans assign; any AI may claim) | 2026-12-07 |
@@ -241,6 +241,7 @@ Forbidden in any payload: quantities, deltas, prices, product names or SKUs, pho
 - Inventory data is device-local JSON (`InventoryStore.swift`) with no sync; there is no tenant database yet.
 - Hive staging uses SQLite on a Render disk and bearer tokens from environment JSON (`docs/hive_authenticated_transport_2026-12-05.md`); production needs Postgres, mTLS, and key rotation (already listed as open in `docs/hive_protocol_reconciliation_addendum_2026-12-05.md`).
 - PR #57 is registration and discovery only; no device session or photo capture. The pilot must run on the phone camera.
+- 2026-12-13: `RealInventoryDetector` still returns on an unknown live-frame barcode without OCR. That live path was left unchanged because face blur is not on main and draft PR #104 is gating live scanners. Still-photo identification does fall through to OCR. Draft PR #103 defines `TenantBoundCatalog`; the matching code copies that interface because the plan is not on main. Live `DataScannerViewController` and Play services barcode scanning stay in the apps. This work does not remove them and does not add a flag that turns them on.
 
 
 ## Decision addendum — December 9, 2026 (D-INV-03)

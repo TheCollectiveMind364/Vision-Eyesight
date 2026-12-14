@@ -24,3 +24,14 @@ A product-identification attempt returns:
 7. If camera permission, OCR, barcode decoding, or catalog access is unavailable, manual search/count remains available.
 
 Platform implementations may expose native SDK types internally, but values crossing the app/domain boundary must follow this normalized contract.
+
+## Implementation note — 2026-12-13
+
+Code that follows this contract, and the tenant-scoped lookup it calls, is in:
+
+- `apps/collective-vision-ios/CollectiveVision/Inventory/ProductIdentification.swift`
+- `apps/collective-vision-ios/CollectiveVision/Inventory/TenantBoundCatalog.swift`
+- `apps/collective-vision-android/app/src/main/java/com/collective/vision/inventory/ProductIdentification.kt`
+- `apps/collective-vision-android/app/src/main/java/com/collective/vision/inventory/TenantBoundCatalog.kt`
+
+The lookup signatures match draft PR #103 section 8. That plan is not on main. A refused lookup is `status = unavailable` with no candidate ids. Only a unique barcode or SKU hit is `status = matched`. OCR candidates stay `ambiguous` until a person picks one. Details are in `docs/inventory/INV14_IDENTIFICATION_IMPLEMENTATION_NOTE.md`. This paragraph does not change the rules above.
