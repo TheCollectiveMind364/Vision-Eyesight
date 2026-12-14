@@ -12,6 +12,27 @@ import Testing
 
 @Suite("Face blur")
 struct FaceBlurAcceptanceTests {
+    @MainActor
+    @Test func uprightSyntheticFrameKeepsTopAndBottomThroughPrivacyGate() throws {
+        let width = 8
+        let height = 8
+        var bytes: [UInt8] = []
+        for y in 0..<height {
+            let rowPixel: [UInt8] = y < height / 2 ? [255, 0, 0, 255] : [0, 0, 255, 255]
+            for _ in 0..<width { bytes.append(contentsOf: rowPixel) }
+        }
+        let image = try #require(FramePixels.image(rgba: bytes, width: width, height: height))
+        let raw = try #require(FramePixels.rawFrame(from: image, source: .mock))
+        let release = FramePrivacyGate(detector: NoFacesForOrientation()).accept(raw)
+        let frame = try #require(releasedForOrientation(release))
+        #expect(frame.width == width)
+        #expect(frame.height == height)
+        let top = (1 * width + 1) * 4
+        let bottom = ((height - 2) * width + 1) * 4
+        #expect(frame.rgba[top] > frame.rgba[top + 2], "The top stripe must stay red")
+        #expect(frame.rgba[bottom + 2] > frame.rgba[bottom], "The bottom stripe must stay blue")
+    }
+
     @Test func syntheticFaceChartMatchesItsPixelRulesAndCopies() throws {
         let root = try repoRoot()
         let canonicalPng = try Data(contentsOf: root.appending(path: "docs/privacy/fixtures/synthetic_face_v1.png"))
@@ -253,6 +274,15 @@ private struct ProductionFaceBlurGate: FaceBlurGate {
             return .withheld
         }
     }
+}
+
+private struct NoFacesForOrientation: OnDeviceFaceDetector {
+    func detect(_ frame: RawFrame) throws -> [CGRect] { [] }
+}
+
+private func releasedForOrientation(_ result: FrameRelease) -> ReleasedFrame? {
+    if case .shown(let frame) = result { return frame }
+    return nil
 }
 
 private struct ChartFaceDetector: OnDeviceFaceDetector {
