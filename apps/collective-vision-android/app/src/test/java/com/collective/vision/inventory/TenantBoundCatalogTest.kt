@@ -168,7 +168,8 @@ class TenantBoundCatalogTest {
     @Test
     fun invalidTenantIdAndPracticePathAreRejected() {
         assertNull(BusinessCatalogPath.inventoryRelativePath("NOT-A-UUID"))
-        assertNull(BusinessCatalogPath.inventoryRelativePath(tenantA.uppercase()))
+        // tenantA has no letters, so uppercase() returns it unchanged. Use an id with hex letters.
+        assertNull(BusinessCatalogPath.inventoryRelativePath(soda.uppercase()))
         assertFalse(BusinessCatalogPath.isBusinessInventoryFile("collective-inventory.json"))
         assertFalse(BusinessCatalogPath.isBusinessInventoryFile("Shops/practice/collective-inventory.json"))
         assertFalse(BusinessCatalogPath.isBusinessInventoryFile("Shops/business-$tenantA/../collective-inventory.json"))
