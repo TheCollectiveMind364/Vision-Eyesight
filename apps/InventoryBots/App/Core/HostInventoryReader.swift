@@ -84,7 +84,7 @@ private final class StopRedirects: NSObject, URLSessionTaskDelegate {
     private func fetch(_ endpoint: URL) async throws -> Data {
         guard valid else { throw BotError.denied }
         var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData)
-        if endpoint.path == "/rest/v1/memberships" {
+        if endpoint.path == "/rest/v1/memberships" || endpoint.path == "/rest/v1/stock_levels" {
             request.setValue("inventory", forHTTPHeaderField: "Accept-Profile")
         }
         request.setValue(publicKey, forHTTPHeaderField: "apikey")
@@ -143,5 +143,40 @@ private final class StopRedirects: NSObject, URLSessionTaskDelegate {
         guard let tenant = host.identity?.tenant else { throw BotError.denied }
         let reader = try HostInventoryReader(host: host, testProtocol: testProtocol)
         return try await InventorySession(reader).lookup(tenant: tenant, barcode: barcode)
+    }
+}
+
+extension ConnectedInventory {
+    // A ledger lookup never substitutes an AI suggestion or a practice snapshot.
+    static func recordedStock(host: any LocationInventoryHost, barcode: String,
+                              testProtocol: URLProtocol.Type? = nil) async throws -> RecordedStock {
+        guard let location = host.selectedLocation else { throw BotError.denied }
+        guard (1...32).contains(barcode.utf8.count), barcode.utf8.allSatisfy({ (48...57).contains($0) })
+        else { throw BotError.invalid }
+        let reader = try HostInventoryReader(host: host, testProtocol: testProtocol)
+        return try await reader.stock(location: location, barcode: barcode)
+    }
+}
+
+private extension HostInventoryReader {
+    func stock(location: UUID, barcode: String) async throws -> RecordedStock {
+        guard let scoped = host as? any LocationInventoryHost else { throw BotError.denied }
+        _ = try await memberships()
+        guard let access = authorized, scoped.selectedLocation == location else { throw BotError.denied }
+        var endpoint = origin.appending(path: "rest/v1/stock_levels")
+        endpoint.append(queryItems: [
+            URLQueryItem(name: "select", value: "tenant_id,product_id,on_hand,version,updated_at,products!inner(tenant_id,location_id,id,name,sku,barcode)"),
+            URLQueryItem(name: "tenant_id", value: "eq." + identity.tenant.uuidString.lowercased()),
+            URLQueryItem(name: "products.tenant_id", value: "eq." + identity.tenant.uuidString.lowercased()),
+            URLQueryItem(name: "products.location_id", value: "eq." + location.uuidString.lowercased()),
+            URLQueryItem(name: "products.barcode", value: "eq." + barcode),
+            URLQueryItem(name: "limit", value: "2")
+        ])
+        let data = try await fetch(endpoint)
+        _ = try await memberships()
+        try Task.checkCancellation()
+        guard valid, authorized == access, scoped.selectedLocation == location else { throw BotError.denied }
+        return try RecordedStock.decode(data, tenant: identity.tenant, location: location,
+                                        barcode: barcode, now: .now)
     }
 }

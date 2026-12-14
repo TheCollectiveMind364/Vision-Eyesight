@@ -50,10 +50,41 @@ private final class StubHTTP: URLProtocol, @unchecked Sendable {
             case "missing.invalid": body = "[]"
             case "broken.invalid": body = "broken"
             case "forbidden.invalid": code = 403; body = "[\(row)]"
-            case "revoked.invalid" where requests.contains(domain): body = "[]"
+            case "revoked.invalid" where requests.contains(domain), "stock-revoked.invalid" where requests.contains(domain): body = "[]"
             default: body = "[\(row)]"
             }
             requests.record(domain)
+        case "/rest/v1/stock_levels":
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            guard request.value(forHTTPHeaderField: "Accept-Profile") == "inventory",
+                  query.count == 6,
+                  query.contains(.init(name: "tenant_id", value: "eq." + shop.uuidString.lowercased())),
+                  query.contains(.init(name: "products.tenant_id", value: "eq." + shop.uuidString.lowercased())),
+                  query.contains(.init(name: "products.location_id", value: "eq." + warehouse.uuidString.lowercased())),
+                  query.contains(.init(name: "products.barcode", value: "eq.007")),
+                  query.contains(.init(name: "limit", value: "2")),
+                  query.contains(.init(name: "select", value: "tenant_id,product_id,on_hand,version,updated_at,products!inner(tenant_id,location_id,id,name,sku,barcode)"))
+            else {
+                client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+                return
+            }
+            let location = domain == "other-location.invalid" ? UUID() : warehouse
+            let id = domain == "other-product.invalid" ? UUID() : bottle
+            let tenant = domain == "other-tenant.invalid" ? UUID() : shop
+            let quantity = domain == "zero.invalid" ? 0 : 14
+            let row = """
+            {"tenant_id":"\(shop)","product_id":"\(bottle)","on_hand":\(quantity),"version":9,
+             "updated_at":"2026-01-02T09:30:00.123456+00:00",
+             "products":{"id":"\(id)","name":"Bottle","sku":"A7","barcode":"007",
+                         "tenant_id":"\(tenant)","location_id":"\(location)"}}
+            """
+            switch domain {
+            case "no-record.invalid": body = "[]"
+            case "ambiguous.invalid": body = "[\(row),\(row)]"
+            case "no-quantity.invalid": body = "[\(row)]".replacingOccurrences(of: "\"on_hand\":14", with: "\"on_hand\":null")
+            case "future.invalid": body = "[\(row)]".replacingOccurrences(of: "2026-", with: "2999-")
+            default: body = "[\(row)]"
+            }
         default:
             client?.urlProtocol(self, didFailWithError: URLError(.badURL))
             return
@@ -74,7 +105,8 @@ private final class RequestLog: @unchecked Sendable {
 }
 private let requests = RequestLog()
 
-@MainActor private final class TestHost: InventoryHost {
+@MainActor private final class TestHost: LocationInventoryHost {
+    var selectedLocation: UUID? = warehouse
     var identity: HostIdentity? = HostIdentity(generation: UUID(), user: member, tenant: shop,
         expires: .now.addingTimeInterval(600), accessToken: "fictional")
     var serviceOrigin = URL(string: "https://ok.invalid")!
@@ -148,5 +180,74 @@ private let requests = RequestLog()
             Issue.record("Signed out")
         } catch BotError.denied {}
         #expect(host.reads == 0)
+    }
+}
+
+private let warehouse = UUID()
+private let bottle = UUID()
+
+@MainActor struct RecordedStockTests {
+    private func lookup(_ domain: String, code: String = "007") async throws -> RecordedStock {
+        let host = TestHost()
+        host.serviceOrigin = URL(string: "https://" + domain + ".invalid")!
+        let answer = try await ConnectedInventory.recordedStock(host: host, barcode: code, testProtocol: StubHTTP.self)
+        #expect(host.reads == 0)
+        return answer
+    }
+
+    @Test func recordedVersusPhysical() async throws {
+        let result = try await lookup("stock")
+        #expect(result.onHand == 14 && result.version == 9 && result.sku == "A7")
+        #expect(result.product == bottle && result.location == warehouse)
+        #expect(result.summary.contains("unknown"))
+        func observation(_ packs: Int = 1, _ size: Int? = 6, version: Int64 = 9,
+                         location: UUID = warehouse) -> ShelfObservation {
+            ShelfObservation(tenant: shop, location: location, product: bottle, comparedVersion: version,
+                             sealed: packs, verifiedPackSize: size, loose: 7)
+        }
+        #expect(try result.difference(from: observation()) == -1)
+        #expect(try result.difference(from: observation(0, nil)) == -7)
+        #expect(throws: BotError.self) { try result.difference(from: observation(1, nil)) }
+        #expect(throws: BotError.self) { try result.difference(from: observation(Int.max)) }
+        #expect(throws: BotError.self) { try result.difference(from: observation(version: 8)) }
+        #expect(throws: BotError.self) { try result.difference(from: observation(location: UUID())) }
+    }
+
+    @Test func missingIsNotZero() async throws {
+        let result = try await lookup("zero")
+        #expect(result.onHand == 0)
+        do {
+            _ = try await lookup("no-record")
+            Issue.record("No matching record")
+        } catch BotError.missing {}
+    }
+
+    @Test(arguments: ["other-location", "other-product", "other-tenant", "stock-revoked"])
+    func refused(_ domain: String) async throws {
+        do {
+            _ = try await lookup(domain)
+            Issue.record("Scope violation")
+        } catch BotError.denied {}
+    }
+
+    @Test(arguments: ["ambiguous", "no-quantity", "future"])
+    func invalid(_ domain: String) async throws {
+        do {
+            _ = try await lookup(domain)
+            Issue.record("Invalid stock accepted")
+        } catch BotError.invalid {}
+    }
+
+    @Test func requiresLocationAndExactCode() async throws {
+        let host = TestHost()
+        host.selectedLocation = nil
+        do {
+            _ = try await ConnectedInventory.recordedStock(host: host, barcode: "007", testProtocol: StubHTTP.self)
+            Issue.record("Missing location")
+        } catch BotError.denied {}
+        do {
+            _ = try await lookup("stock", code: "007*")
+            Issue.record("Invalid barcode")
+        } catch BotError.invalid {}
     }
 }
