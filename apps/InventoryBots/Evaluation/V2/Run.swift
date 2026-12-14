@@ -1,0 +1,75 @@
+import Foundation
+import CryptoKit
+import FoundationModels
+
+@main struct Run {
+    struct Question: Codable { let id, industry, question: String }
+    struct Row: Encodable {
+        let id, status, path: String
+        let answer, unit, explanation: String?
+    }
+    enum Invalid: Error { case usage, input }
+    static func digest(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+    static func main() async throws {
+        let args = CommandLine.arguments
+        guard args.count == 7, let mode = Gate.Path(rawValue: args[1]),
+              args[4].range(of: "^[a-f0-9]{40}$", options: .regularExpression) != nil,
+              let index = Int(args[5]), (0...5).contains(index) else { throw Invalid.usage }
+        let bytes = try Data(contentsOf: URL(fileURLWithPath: args[2]))
+        guard bytes.count <= 1_000_000, let source = String(data: bytes, encoding: .utf8) else { throw Invalid.input }
+        let output = URL(fileURLWithPath: args[3])
+        let manifest = output.appendingPathExtension("manifest.json")
+        guard !FileManager.default.fileExists(atPath: manifest.path),
+              !FileManager.default.fileExists(atPath: output.path) else { throw Invalid.input }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        var rows = Data(), ids = Set<String>(), calls = 0, failures = 0
+        for line in source.split(whereSeparator: \.isNewline) {
+            let data = Data(line.utf8)
+            guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  Set(object.keys) == ["id","industry","question"] else { throw Invalid.input }
+            let q = try JSONDecoder().decode(Question.self, from: data)
+            guard !q.id.isEmpty, !q.question.isEmpty, ids.insert(q.id).inserted else { throw Invalid.input }
+            var response: Data?
+            if mode != .parser, let plan = try? Gate.plan(q.question) {
+                calls += 1
+                do { response = try await Local.read(plan.source) }
+                catch {
+                    failures += 1
+                    let issue = error as NSError
+                    print("Inference failure", q.id, issue.domain, issue.code)
+                }
+            }
+            let row: Row
+            switch Gate.evaluate(q.question, path: mode, json: response) {
+            case .number(let result):
+                row = Row(id: q.id, status: "computed", path: mode.rawValue, answer: result.answer,
+                          unit: result.unit, explanation: result.equation)
+            case .clarify(let kind, let reason):
+                row = Row(id: q.id, status: "clarify", path: mode.rawValue, answer: "UNKNOWN",
+                          unit: nil, explanation: kind.rawValue + " · " + reason)
+            }
+            rows.append(try encoder.encode(row))
+            rows.append(10)
+        }
+        guard !ids.isEmpty else { throw Invalid.input }
+        var system = utsname()
+        uname(&system)
+        let hardware = withUnsafeBytes(of: system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        let metadata = [
+            "revision": args[4], "runIndex": String(index), "mode": mode.rawValue,
+            "model": mode == .parser ? "none" : "SystemLanguageModel.default (build ID unavailable)",
+            "os": ProcessInfo.processInfo.operatingSystemVersionString, "machine": hardware,
+            "settings": "fresh session, greedy, max 256 response tokens",
+            "promptSHA256": digest(Data(Local.prompt.utf8)),
+            "schemaSHA256": digest(try Data(contentsOf: URL(fileURLWithPath: args[6]))),
+            "questionsSHA256": digest(bytes), "predictionsSHA256": digest(rows),
+            "modelCalls": String(calls), "modelErrors": String(failures)
+        ]
+        try rows.write(to: output, options: .withoutOverwriting)
+        try encoder.encode(metadata).write(to: manifest, options: .withoutOverwriting)
+        print("Rows", ids.count, "model calls", calls, "model errors", failures)
+    }
+}
