@@ -4,6 +4,8 @@ struct InventoryGuideView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
 
+    @State private var industry: Industry?
+
     var body: some View {
         NavigationStack {
             List {
@@ -12,10 +14,18 @@ struct InventoryGuideView: View {
                         .font(.headline)
                     Text("Examples use fictional quantities. Check local policy and current records before acting.")
                         .foregroundStyle(.secondary)
+                    NavigationLink("Practice and test the bots") { CurriculumView() }
+                    Picker("Industry", selection: $industry) {
+                        Text("All topics").tag(nil as Industry?)
+                        ForEach(Industry.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                    }
                     TextField("Search by topic or question", text: $query)
                         .textFieldStyle(.roundedBorder)
                 }
-                let matches = query.isEmpty ? InventoryGuide.lessons : InventoryGuide.search(query)
+                let topics = query.isEmpty ? InventoryGuide.lessons : InventoryGuide.search(query)
+                let matches = topics.filter { topic in
+                    industry?.lessons.contains(where: { $0.id == topic.id }) ?? true
+                }
                 if matches.isEmpty {
                     Text("No matching topic. Try barcode, six-pack, delivery or variance.")
                 }

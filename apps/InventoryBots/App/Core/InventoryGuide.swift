@@ -29,7 +29,7 @@ struct InventoryLesson: Identifiable, Sendable {
 }
 
 enum InventoryGuide {
-    static let version = "0.1"
+    static let version = "0.2"
     static let lessons: [InventoryLesson] = [
         .init("SCOPE", "Choose a business and location", .stock,
               ["tenant", "company", "shop", "location", "permission", "access", "switch shops"],
@@ -73,7 +73,7 @@ enum InventoryGuide {
         .init("REORDER", "Prepare a replenishment review", .practice,
               ["reorder", "order more", "restock", "replenishment", "low stock", "minimum", "lead time", "stockout"],
               "Check the approved minimum, usable stock, committed units, confirmed inbound orders, supplier lead time and order multiples. A gap below minimum is not automatically the order quantity. Ask for missing inputs and owner approval before any purchase.")
-    ]
+    ] + Industry.allCases.flatMap(\.lessons)
 
     private static func normalize(_ text: String) -> String {
         text.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
@@ -87,7 +87,8 @@ enum InventoryGuide {
             if key == lesson.id.lowercased() || key == normalize(lesson.title) { return (lesson, 1000) }
             let terms = lesson.keywords.filter { question.contains(" " + $0 + " ") }
             let score = terms.reduce(0) { $0 + $1.split(separator: " ").count }
-            return score == 0 ? nil : (lesson, score)
+            let industryWeight = Industry.allCases.contains { industry in industry.lessons.contains { $0.id == lesson.id } } ? 2 : 0
+            return score == 0 ? nil : (lesson, score + industryWeight)
         }.sorted { lhs, rhs in
             lhs.1 == rhs.1 ? lhs.0.id < rhs.0.id : lhs.1 > rhs.1
         }.map { $0.0 }

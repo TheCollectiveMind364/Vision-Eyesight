@@ -41,3 +41,9 @@ For changes, review each lesson against its cited contract, update its version a
 ## Database lab verification addendum
 
 The [isolation lab](Lab/README.md) now exercises the recorded-stock join using synthetic PostgreSQL 16 and PostgREST in CI. [First successful run](https://github.com/TheCollectiveMind364/Vision-Eyesight/actions/runs/49405237670). The earlier integration notes describe the initial mocked tests. The separate checks still do not verify an end-to-end phone sign-in, customer deployment or location-level authorization.
+
+## Industry guide v0.2 and practice set v1
+
+The original 14 shared lessons now have 12 industry additions. Open Guide and select convenience stores, grocery stores, restaurants or warehouses. Choose Practice and test the bots for the 16-case assessment. See [the curriculum and Mac results](CURRICULUM.md) for grading, limitations and examples of model errors.
+
+These examples do not authorize stock changes. A retrieved guide entry is not a verified numerical answer. Keep drafted quantities separate from the deterministic stock and reconciliation tools.
