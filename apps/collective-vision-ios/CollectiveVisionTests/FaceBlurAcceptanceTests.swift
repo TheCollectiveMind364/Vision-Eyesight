@@ -546,14 +546,34 @@ private func readBE(_ data: Data, _ offset: Int) -> Int {
 }
 
 private func inflateZlib(_ data: Data, expectedSize: Int) throws -> Data {
+    // PNG stores RFC 1950 zlib framing; Apple's COMPRESSION_ZLIB reads raw DEFLATE.
+    guard data.count > 6, expectedSize > 0 else { throw FixtureError("truncated PNG zlib stream") }
+    let cmf = Int(data[data.startIndex])
+    let flags = Int(data[data.index(after: data.startIndex)])
+    guard cmf & 0x0f == 8, cmf >> 4 <= 7, flags & 0x20 == 0,
+          ((cmf << 8) | flags) % 31 == 0 else {
+        throw FixtureError("unsupported PNG zlib header")
+    }
+    let payload = data.dropFirst(2).dropLast(4)
+    let expectedAdler32 = readBE(data, data.count - 4)
     let output = UnsafeMutablePointer<UInt8>.allocate(capacity: expectedSize)
     defer { output.deallocate() }
-    let produced = data.withUnsafeBytes { raw -> Int in
+    let produced = payload.withUnsafeBytes { raw -> Int in
         guard let base = raw.bindMemory(to: UInt8.self).baseAddress else { return 0 }
-        return compression_decode_buffer(output, expectedSize, base, data.count, nil, COMPRESSION_ZLIB)
+        return compression_decode_buffer(output, expectedSize, base, payload.count, nil, COMPRESSION_ZLIB)
     }
     guard produced == expectedSize else {
         throw FixtureError("zlib produced \(produced) bytes, expected \(expectedSize)")
+    }
+    let decoded = UnsafeBufferPointer(start: output, count: produced)
+    var adlerLow = 1
+    var adlerHigh = 0
+    for byte in decoded {
+        adlerLow = (adlerLow + Int(byte)) % 65521
+        adlerHigh = (adlerHigh + adlerLow) % 65521
+    }
+    guard ((adlerHigh << 16) | adlerLow) == expectedAdler32 else {
+        throw FixtureError("PNG zlib checksum mismatch")
     }
     return Data(UnsafeRawBufferPointer(start: output, count: produced))
 }
