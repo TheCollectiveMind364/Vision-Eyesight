@@ -31,7 +31,14 @@ enum InventorySolver {
 
     static func solve(_ question: String) -> Decision {
         guard question.count <= 500 else { return .unsupported }
-        let text = question.lowercased()
+        var text = question.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        // Exclude only an explicitly separate, unquantified vendor display
+        // followed by an explicit own-stock statement.
+        let vendor = #"^(?:the )?(?:[a-z]+ ){0,4}(?:display|rack|stand|strip) belongs? to (?:the )?(?:vendor|rep|supplier)[.;] +(?=our (?:own |stock ))"#
+        if let prefix = text.range(of: vendor, options: .regularExpression),
+           text[prefix].range(of: #"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|not|other|another|same|twice|cancelled|canceled|transferred|returned|voided)\b"#, options: .regularExpression) == nil {
+            text.removeSubrange(prefix)
+        }
         let facts = Facts(text)
         do {
             if facts.has(#"\b(?:other (?:store|shop|location)|another (?:store|shop|location)|belong(?:s|ed)?|cancel(?:led|ed)|voided|in[ -]transit|returned|transferred)\b"#) {
@@ -43,6 +50,10 @@ enum InventorySolver {
                 (facts.has("same shelf") && !repeatedView) {
                 return .clarify("Provide a clean count with duplicate observations removed.")
             }
+            if facts.has(#"\b(?:vendor owned|consigned|on consignment|customer[ -]owned|third[ -]party|supplier[ -]owned|3pl)\b"#) &&
+                !facts.has("store owned") {
+                return .clarify("Confirm which quantities belong to the requested owner.")
+            }
             if facts.has(#"\bpar(?: level)?\b"#) {
                 guard facts.has(#"\bpar(?: level)? (?:(?:is|of) )?\d+"#) else { return .clarify("Confirm the target par level.") }
                 guard facts.has(#"\b(?:on hand|in stock|have)\b"#) else { return .clarify("Confirm current stock on hand.") }
@@ -51,13 +62,33 @@ enum InventorySolver {
             if facts.has(#"\bhow many (?:full )?sleeves\b"#) && !facts.has(#"\bper sleeve|sleeves of \d+"#) {
                 return .clarify("Confirm the number of items per sleeve.")
             }
+            if facts.has(#"\b(?:batch|batches)\b"#) && !facts.has("raw inventory|usable yield") &&
+                facts.has("yield|servings|portions|makes|how many") && !facts.has(#"\d+ (?:servings|portions) per batch\b"#) {
+                return .clarify("Confirm the batch yield in finished units per batch.")
+            }
             guard !facts.numbers.isEmpty else { return .unsupported }
             if let result = try facts.conversion() { return .computed(result) }
+            if let result = try facts.measuredResult() { return .computed(result) }
             if facts.has(#"\b(?:oz|ounces?|lbs?|pounds?|gal|gallons?|liters?|litres?|ml|l)\b"#) {
                 return .clarify("Confirm weight or volume, the measurement system and the requested unit.")
             }
             let nouns = ["bottle", "can", "egg", "jar", "bar"].filter { facts.has("\\b\($0)s\\b") }
             if nouns.count > 1 { return .clarify("Confirm a single item type for the count.") }
+            if facts.has(#"\b(?:correction|corrected|actually|instead|recount|revised|scratch that|disregard)\b"#) {
+                return .clarify("Confirm the corrected quantities and which earlier entries they replace.")
+            }
+            if facts.has(#"\brows?\b"#) {
+                guard !facts.has(#"%|\b(?:percent|percentage|kg|grams?|dozen)\b"#) else {
+                    return .clarify("Confirm whether to count items, weight or a percentage.")
+                }
+                return .computed(try facts.layout())
+            }
+            if facts.has("dozen") && facts.has(#"\b(?:used|sold|issued)\b"#) {
+                return .computed(try facts.dozenBalance())
+            }
+            if facts.has(#"%|\bpercent(?:age)?\b"#) && facts.has(#"\b(?:sold|location accuracy|bin accuracy)\b"#) {
+                return .computed(try facts.share())
+            }
             if facts.has(#"%|\bpercent(?:age)?\b"#) { return .computed(try facts.percent()) }
             guard let operation = try facts.operation() else { return .unsupported }
             if case .packed = operation, facts.numbers.contains(where: { !facts.used.contains($0.range.location) }) {
@@ -105,6 +136,16 @@ enum InventorySolver {
             normalized = normalized.replacingOccurrences(
                 of: #"\b(?:the )?(?:final|last) (\d+) (?:were )?sold\b"#,
                 with: "final sale $1", options: .regularExpression)
+            // Only a delimited product label can supply a non-stock size.
+            if normalized.contains("row") {
+                normalized = normalized.replacingOccurrences(
+                    of: #"^([a-z ]+) \d+(?:\.\d+)? (?:fl oz|oz|ml|g|kg) (cans|bottles|jars): "#,
+                    with: "$1 $2: ", options: .regularExpression)
+            }
+            normalized = normalized.replacingOccurrences(of: #"\bboxes of (\d+)"#, with: "cases of $1", options: .regularExpression)
+                .replacingOccurrences(of: #"\b(\d+) at (?:open|opening)\b"#, with: "opening stock $1", options: .regularExpression)
+                .replacingOccurrences(of: #"\b(\d+) (?:were )?(sold|served|donated|dropped|discarded|received|tossed)\b"#,
+                                      with: "$2 $1", options: .regularExpression)
             text = normalized
             numbers = Self.matches(#"[0-9]+"#, in: normalized)
         }
@@ -174,6 +215,10 @@ enum InventorySolver {
                 guard ["oz", "ounces", "oz by weight"].contains(target) else { return nil }
                 factor = 16
                 unit = "oz"
+            case "us quart", "us quarts":
+                guard ["fl oz", "us fl oz", "fluid ounces"].contains(target) else { return nil }
+                factor = 32
+                unit = "fl oz"
             case "us gal", "us gallon", "us gallons":
                 guard ["fl oz", "us fl oz", "fluid ounces"].contains(target) else { return nil }
                 factor = 128
@@ -243,26 +288,180 @@ enum InventorySolver {
             return try number(match)
         }
 
+        // Measurements use thousandths of the named unit. Bounds keep even
+        // 1,000,000 containers times 1,000,000.000 in Int64.
+        struct Measure {
+            let scaled: Int
+            let unit: String
+            let family: String
+            let factor: Int
+
+            init(_ amount: String, _ label: String) throws {
+                let parts = amount.split(separator: ".")
+                let suffix = parts.count == 2 ? String(parts[1]) : ""
+                guard let value = Int(String(parts[0]) + suffix + String(repeating: "0", count: 3 - suffix.count)),
+                      value <= 1_000_000_000 else { throw Problem.invalid("Check the measurement range.") }
+                scaled = value
+                switch label {
+                case "kg", "kilograms": (unit, family, factor) = ("kg", "metric mass", 1000)
+                case "g", "grams": (unit, family, factor) = ("g", "metric mass", 1)
+                case "lb", "lbs", "pounds": (unit, family, factor) = ("lb", "weight", 16)
+                case "oz", "ounces": (unit, family, factor) = ("oz", "weight", 1)
+                case "l", "liters": (unit, family, factor) = ("L", "metric volume", 1000)
+                case "ml": (unit, family, factor) = ("mL", "metric volume", 1)
+                case "us gallon", "us gallons": (unit, family, factor) = ("US gal", "liquid", 128)
+                case "us quart", "us quarts": (unit, family, factor) = ("US qt", "liquid", 32)
+                case "fl oz", "fluid ounces": (unit, family, factor) = ("fl oz", "liquid", 1)
+                default: throw Problem.missing("the measurement system")
+                }
+            }
+        }
+
+        func measuredResult() throws -> InventoryMath.Result? {
+            let amount = #"([0-9]{1,7}(?:\.[0-9]{1,3})?)\s*(kg|kilograms|g|grams|lb|lbs|pounds|oz|ounces|ml|l|liters|us gallons?|us quarts?|fl oz|fluid ounces)\b"#
+            let measures = Self.matches(amount, in: text)
+            guard !measures.isEmpty else { return nil }
+            func field(_ m: NSTextCheckingResult, _ i: Int) -> String {
+                (text as NSString).substring(with: m.range(at: i))
+            }
+            func read(_ m: NSTextCheckingResult) throws -> Measure {
+                try Measure(field(m, 1), field(m, 2))
+            }
+            // Whole-request grammars prevent hidden corrections, sizes and
+            // additional movements from becoming part of a conversion.
+            let massTotal = #"^(?:we have |received )?(\d+) (?:cartons|boxes|bags|cases) (?:at |of |weighing )"# +
+                amount + #"(?: each)?[., ]+ (?:what is the |what's the )?(?:total|combined) (?:mass|weight)(?: in ([a-z ]+))?[.?]?$"#
+            if let m = Self.matches(massTotal, in: text).first {
+                guard let n = Int(field(m, 1)), n <= 1_000_000 else { throw Problem.invalid("Check container count.") }
+                let size = try read(measures[0])
+                guard ["metric mass", "weight"].contains(size.family), size.unit != "oz", size.scaled > 0 else {
+                    throw Problem.missing("the weight per container")
+                }
+                if m.range(at: 4).location != NSNotFound && field(m, 4) != size.unit {
+                    throw Problem.missing("the total in the same weight unit as the container")
+                }
+                return try InventoryMath.ratio(n * size.scaled, 1000, unit: size.unit)
+            }
+            let portion = #"(packs?|portions?|servings?|pours?|bags?|packets?)"#
+            let request = #"^(?:we have |with |from |available |stock is )?"# + amount +
+                #"(?: of (?!unknown|damaged|missing|waste|returned)[a-z]+)?[., ]+ (?:how many (?:full |whole |complete )?)?"# + amount +
+                " " + portion + #"(?: can (?:we|i) (?:make|get|fill|pour))?[.?]?$"#
+            let per = #"^(?:we have |available |stock is )?"# + amount +
+                #"[., ]+ "# + amount + " per " + portion + #"[., ]+ how many (?:full |whole |complete )?"# + portion + #"[.?]?$"#
+            let reverse = #"^how many (?:full |whole |complete )?"# + amount + " " + portion +
+                #" (?:can (?:we|i) (?:make|get|fill|pour) )?(?:from|in|with) "# + amount + #"(?: of [a-z]+)?[.?]?$"#
+            let reversed = Self.matches(reverse, in: text).first
+            if let m = reversed ?? Self.matches(request, in: text).first ?? Self.matches(per, in: text).first {
+                guard measures.count == 2, has("how many"), !has(#"\b(?:waste|missing|damaged|unknown|expired|spoiled)\b"#) else {
+                    throw Problem.missing("usable stock and the requested portion count")
+                }
+                let stock = try read(measures[reversed == nil ? 0 : 1])
+                let size = try read(measures[reversed == nil ? 1 : 0])
+                guard stock.family == size.family, stock.unit != "oz", size.scaled > 0 else {
+                    throw Problem.missing("compatible stock and portion units and a positive portion size")
+                }
+                let item = field(m, reversed == nil ? 5 : 3)
+                let unit = item.hasSuffix("s") ? item : item + "s"
+                if m.numberOfRanges > 6 && field(m, 6) != unit {
+                    throw Problem.missing("one consistent portion type")
+                }
+                let total = stock.scaled * stock.factor, each = size.scaled * size.factor
+                guard total % each == 0 || has(#"\b(?:full|whole|complete)\b"#) else {
+                    throw Problem.missing("whether to count only complete " + unit)
+                }
+                let answer = total / each
+                return .init(value: answer, equation: "floor(\(total) ÷ \(each)) = \(answer)", unit: unit)
+            }
+            if measures.count == 1 && has(#"how many (?:full )?(?:packs|packets|bags)\b"#) && !has("rows") {
+                throw Problem.missing("the weight or volume per pack")
+            }
+            return nil
+        }
+
+        func layout() throws -> InventoryMath.Result {
+            let rows = try count(#"(\d+) (?:full )?rows?"#, "row count")
+            guard has(#"\b(?:total|how many|count|in all|altogether)\b"#),
+                  !has(#"\b(?:remaining|moved|taken|short|added|loose|singles|vendor|allocated|reserved|held|sold|used|discarded|donated|dropped|other|extra rows)\b"#)
+            else { throw Problem.missing("a complete row count and separate loose stock") }
+            let item = ["cartons", "bottles", "cans", "jars", "boxes"].first { has("\\b\($0)\\b") } ?? "units"
+            guard !has(#"\b(?:partial|missing|removed|sold|empty|behind|included|includes|damaged|except|price|weight|volume|cost|pallets|stacked on|layers|high)\b"#) else {
+                throw Problem.missing("which rows are full and separate from other stock")
+            }
+            guard !has(#"\b(?:how many|total) (?:rows|cases|packs)\b"#) else {
+                throw Problem.missing("whether to count individual items or containers")
+            }
+            let depth = try count(#"(\d+) (?:(?:cartons|bottles|cans|jars|boxes|units) )?(?:deep|per row|in each row)"#, item + " per row")
+            let extra: Int
+            if has(#"\b(?:case|cases)\b"#) {
+                guard has(#"(?:plus|and|additional|extra) (?:an? |1 )?(?:extra |sealed )?case of \d+"#) else {
+                    throw Problem.missing("how many separate cases to add")
+                }
+                if has(#"\b1 (?:extra |sealed )?case of"#) { _ = try count(#"(1) (?:extra |sealed )?case of"#, "separate case") }
+                extra = try count(#"case of (\d+)"#, "case contents")
+            } else { extra = 0 }
+            try validate()
+            var result = try InventoryMath.calculate(.packed(containers: rows, size: depth, loose: extra))
+            result.unit = item
+            return result
+        }
+
+        func dozenBalance() throws -> InventoryMath.Result {
+            let containers = try count(#"(\d+) (?:sealed |full )?(?:cases|cartons|boxes)"#, "container count")
+            guard (has("cases") && has("per case")) || (has("cartons") && has("per carton")) ||
+                  (has("boxes") && has("per box")) else { throw Problem.missing("matching container units") }
+            let size = try count(#"(\d+) dozen per (?:case|carton|box)"#, "dozens per container")
+            let used = try count(#"(?:used|sold|issued) (\d+) dozen"#, "dozens removed")
+            guard has(#"\b(?:eggs|items|units)\b"#), has(#"\b(?:remaining|remain|left|balance|on hand)\b"#), !has(#"\b(?:loose|damaged|missing|returned|additional|received|how many dozen)\b"#) else {
+                throw Problem.missing("the requested unit and separate movements")
+            }
+            try validate()
+            let dozens = try InventoryMath.calculate(.packed(containers: containers, size: size, loose: 0)).value
+            guard dozens >= used else { throw Problem.invalid("Reconcile the dozens removed with the opening stock.") }
+            return .init(value: (dozens - used) * 12, equation: "(\(dozens) − \(used)) × 12 = \((dozens - used) * 12)",
+                         unit: has("eggs") ? "eggs" : "units")
+        }
+
+        func share() throws -> InventoryMath.Result {
+            guard !has(#"\b(?:unsold|left|remaining|loss|wrong|incorrect|error|variance|of expected)\b"#) else {
+                throw Problem.missing("which subset and denominator to use for the percentage")
+            }
+            let locations = has(#"\b(?:location|bin) accuracy\b"#)
+            let total = try count(locations
+                ? #"(?:checked|audited|inspected) (\d+) (?:bins|locations)"#
+                : #"(?:started with|had|received|stocked|out of) (\d+)"#, locations ? "number of locations checked" : "starting quantity")
+            let part = try count(locations ? #"(\d+) (?:were |are )?(?:correct|accurate|matched)"# : #"sold (\d+)"#,
+                                 locations ? "number of correct locations" : "number sold")
+            try validate()
+            guard total > 0, part <= total, !has(#"\b(?:unsold|incorrect|remaining|returned|donated|lost|discarded|damaged)\b"#) else {
+                throw Problem.invalid("Reconcile the subset with a positive total.")
+            }
+            return try InventoryMath.ratio(part * 100, total, unit: "%")
+        }
+
         func balance() throws -> InventoryMath.Operation {
-            guard !has(#"\b(?:price|cost|revenue|how many (?:were )?(?:sold|received)|missing|damaged|reserved|held|lost|gave away|donated|packs?|cases?|kg|grams?)\b"#) else {
+            guard !has(#"\b(?:price|cost|revenue|how many (?:were )?(?:sold|received)|missing|damaged|reserved|held|lost|gave away|packs?|cases?|kg|g|grams?|containers?|cartons?|boxes|dozen|sleeves?|transfers?|spoiled|stolen|shipped|removed|used)\b"#) else {
                 throw Problem.missing("the movements and unit for the closing count")
             }
             guard has(#"\b(?:left|remain(?:ing|s)?|balance|shift close|on hand|end(?:ing)? stock|in stock|closing stock|how many now)\b"#) else {
                 throw Problem.missing("whether the requested result is the closing balance")
             }
             let opening = #"shift opening(?: balance)?|opening stock|opening balance|started with|began with|had"#
-            let production = #"baked|made|produced"#
+            let production = #"baked|made|produced|prepped|prepared"#
             let initial = try role(opening, "opening stock", required: !has("\\b(?:\(production))\\b"))
             let made = try role(production, "production quantity")
             let incoming = try role("received|receipts|restocked|added", "receipts")
-            let sold = try role("sold|sales", "sales")
+            let sold = try role("sold|sales", "number sold")
             let final = try role("final sale", "final sale quantity")
             let losses = try role("wrote off|discarded|tossed|scrapped|wasted", "discarded quantity")
-            if has("final sale") && initial + made + incoming - sold - losses != final {
+            let served = try role("served", "number served")
+            let donated = try role("donated", "number donated")
+            let dropped = try role("dropped", "number dropped")
+            let outgoing = sold + served + donated + dropped + losses
+            if has("final sale") && initial + made + incoming - outgoing != final {
                 throw Problem.invalid("Reconcile the final sale with the remaining stock.")
             }
             return try .shift(opening: initial, receipts: incoming + made,
-                              sales: sold + final, losses: losses)
+                              sales: sold + served + final, losses: losses + donated + dropped)
         }
 
         func percent() throws -> InventoryMath.Result {
@@ -390,7 +589,7 @@ enum InventorySolver {
                 return try .exclude(total: totalCount(),
                     excluded: count(#"(\d+) (?:are )?(?:vendor owned|consigned|on consignment)"#, "consigned stock"))
             }
-            if has(#"\b(?:shift close|closing balance|final sale|sold|sales|discarded|tossed|scrapped|wasted|restocked|baked|produced|wrote off)\b"#) ||
+            if has(#"\b(?:shift close|closing balance|final sale|sold|sales|discarded|tossed|scrapped|wasted|restocked|baked|produced|prepped|prepared|served|donated|dropped|wrote off)\b"#) ||
                 (has("received") && has("opening|began with|started with|had")) {
                 return try balance()
             }

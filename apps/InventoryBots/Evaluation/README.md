@@ -31,3 +31,17 @@ batch. An explicitly named movement without a quantity needs clarification.
 US liquid measures require explicit US context and a bare ounce input remains
 ambiguous. The grammar is bounded and does not infer every paraphrase or nested
 packaging arrangement. Test safety and coverage separately before deployment.
+
+### Quantity roles for the third evaluation
+
+Use a fresh independent set. Prior blind runs are regression-only. No changes to
+the build command or JSON format. Tests/QuantityRoleTests.swift contains new
+synthetic examples and separate checks for unsafe inference.
+
+A size on a delimited product label is metadata for row counts. An explicitly
+separate vendor display can be excluded when the next clause identifies our
+stock. Quantified vendor stock requires separate ownership checks. Portion
+calculations support up to three decimal places, require compatible measures
+and round down only for explicit whole portions. US quarts require US context.
+Percentage shares need a positive denominator. Language coverage is bounded.
+A passing local test suite does not establish independent safety or accuracy.
