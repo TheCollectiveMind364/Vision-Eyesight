@@ -47,3 +47,11 @@ The [isolation lab](Lab/README.md) now exercises the recorded-stock join using s
 The original 14 shared lessons now have 12 industry additions. Open Guide and select convenience stores, grocery stores, restaurants or warehouses. Choose Practice and test the bots for the 16-case assessment. See [the curriculum and Mac results](CURRICULUM.md) for grading, limitations and examples of model errors.
 
 These examples do not authorize stock changes. A retrieved guide entry is not a verified numerical answer. Keep drafted quantities separate from the deterministic stock and reconciliation tools.
+
+## Whole-unit calculator and practice set v2
+
+The three practice profiles share the same read-only calculator. Send a single question with explicit quantities and units. Try “What is available to pick? Physical stock 115, 30 allocated, 10 blocked, overlap 4.” Check the proposed equation and source units before relying on the answer. Missing inputs and invalid counts require clarification. Unrecognized text can still reach the existing model draft path. Treat drafts as unverified.
+
+Supported operations include pack conversion, shift balances, exclusions, net weights, display subtotals, portions, carton conversions and overlapping reservations. The parser recognizes a limited English vocabulary and common whole-number mass conversions. It can misunderstand scope, negation, corrections and requested units. It handles neither arbitrary language nor decimal inventory. Inputs to each calculation are bounded at one million in the normalized unit. No posting, approvals or stock updates occur.
+
+Guide → Practice and test the bots now offers 100 questions and the original 16. The shared calculator and model-only modes are scored separately. In model-only practice, each question starts fresh and the response limit is 32 tokens. This limit does not apply to ordinary chat. A model error or empty response counts as unavailable. See CURRICULUM.md and Evaluation/README.md for measurement and blind-test procedures.

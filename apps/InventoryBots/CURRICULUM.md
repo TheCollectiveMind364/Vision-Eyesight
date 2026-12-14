@@ -58,3 +58,13 @@ Reviewed by industry, convenience stores scored 3/12, grocery stores 6/12, resta
 2. Prioritize consignment, shift movement signs, already-included displays, tare, whole portions and overlapping allocations. Every profile missed these six cases.
 3. Keep this set as a regression suite. Add unseen examples with new wording, quantities, units and missing fields before measuring progress. Repeat runs and track unsupported guesses separately.
 4. Keep all model responses advisory. The exercise does not validate camera perception, role authorization, company isolation, live integrations or inventory writes.
+
+## Practice set v2 — shared inventory arithmetic
+
+Use Guide → Practice and test the bots. Shared calculator evaluates just the question text with the same rules that run before chat generation for all profiles. No lesson ID, profile, answer key or grading rationale enters the calculator. It runs once since all three profiles use identical code. Turn it off to evaluate the selected profile using the on-device model alone. Original 16 only preserves the original questions. Both modes grade a number or UNKNOWN. Review equation inputs and units before relying on any result.
+
+The first 16 questions remain unchanged. Each industry adds 21 for 25 per industry. The new answer keys were written before the solver. The parser was developed with access to these questions, so all 100 are development cases. They contain 84 numerical answers and 16 missing-input cases. The numeric grader does not evaluate explanations or independently verify units.
+
+Mac practice runner on December 14, 2026 — the shared calculator matched 16/16 original questions and 100/100 overall, including 84/84 numeric and 16/16 UNKNOWN responses. The earlier v1 Counter model-only score was 3/16 exact and 8/16 after manual review. These compare different answer paths. No model training took place. Do not multiply the calculator score by three or extrapolate it to new questions.
+
+In a separate informal wording check by the implementer, the first parser produced six correct numbers and one correct clarification on 12 questions. Three solvable questions were unsupported and two led to unnecessary clarification. After adding support for phrases like “8 six-packs plus 5 individual bottles,” the rerun gave seven correct numbers and one correct clarification. Remaining misses involved a differently phrased portion question, a shift described without explicit labels, a separate display and a corrected pack count. This check is also development feedback. See Evaluation/README.md for the independent test protocol.
