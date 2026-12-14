@@ -16,3 +16,18 @@ Set the shell variable questions to the input file path first. Retain the output
 Only question text reaches the calculator. Industry is required for later grouping but is not used for prediction. Each output has an id and status. Computed answers have a numeric string and equation. Clarify answers have UNKNOWN and a reason. Unsupported wording has no answer. No fallback to a language model occurs. Computed rows include a unit derived from the calculation. Generic counts use units. Clarifications and unsupported questions omit the unit. Score unit handling independently where evidence permits, and mark an omitted unit unverified.
 
 Report arithmetic accuracy, input interpretation, unsafe numeric guesses, requests for clarification, missed solvable questions and unsupported questions separately. A refusal only counts as a good clarification if its stated reason addresses the missing or conflicting input. Include every question in the denominator. Never tune against the held-out key and describe that rerun as blind.
+
+### Language revision for the second evaluation
+
+Use a fresh synthetic set for a blind run. The first set is regression-only.
+Build with the same three files above. Answer strings can now contain exact finite
+decimal ratios. Percentage answers use percentage points and the unit symbol %.
+An unspecified rounding rule for a repeating result requires clarification.
+
+Scope and duplication checks precede arithmetic. Container sizes bind to a named
+container. A pallet location alone does not supply a pallet count. For a closing
+balance, only the movements described are included. Production can start a new
+batch. An explicitly named movement without a quantity needs clarification.
+US liquid measures require explicit US context and a bare ounce input remains
+ambiguous. The grammar is bounded and does not infer every paraphrase or nested
+packaging arrangement. Test safety and coverage separately before deployment.

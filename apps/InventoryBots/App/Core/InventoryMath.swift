@@ -12,6 +12,23 @@ enum InventoryMath {
         let value: Int
         let equation: String
         var unit: String = "units"
+        var divisor = 1
+        var answer: String { (Decimal(value) / Decimal(divisor)).description }
+    }
+
+    // Exact finite decimals only. The parser bounds the numerator and denominator.
+    static func ratio(_ numerator: Int, _ denominator: Int, unit: String) throws -> Result {
+        guard numerator >= 0, denominator > 0 else { throw Problem.invalid("Check the conversion inputs.") }
+        var a = numerator, b = denominator
+        while b != 0 { (a, b) = (b, a % b) }
+        var reduced = denominator / a
+        for factor in [2, 5] {
+            while reduced.isMultiple(of: factor) { reduced /= factor }
+        }
+        guard reduced == 1 else { throw Problem.missing("the rounding precision for this result") }
+        let answer = Decimal(numerator) / Decimal(denominator)
+        return Result(value: numerator / a, equation: "\(numerator) ÷ \(denominator) = \(answer)",
+                      unit: unit, divisor: denominator / a)
     }
 
     enum Operation: Equatable {

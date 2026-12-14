@@ -15,7 +15,7 @@ enum InventorySolver {
 
         var response: String? {
             switch self {
-            case .computed(let result): String(result.value)
+            case .computed(let result): result.answer
             case .clarify: "UNKNOWN"
             case .unsupported: nil
             }
@@ -32,7 +32,6 @@ enum InventorySolver {
     static func solve(_ question: String) -> Decision {
         guard question.count <= 500 else { return .unsupported }
         let text = question.lowercased()
-        guard text.contains(where: \.isNumber) else { return .unsupported }
         let facts = Facts(text)
         do {
             if facts.has(#"\b(?:other (?:store|shop|location)|another (?:store|shop|location)|belong(?:s|ed)?|cancel(?:led|ed)|voided|in[ -]transit|returned|transferred)\b"#) {
@@ -44,11 +43,26 @@ enum InventorySolver {
                 (facts.has("same shelf") && !repeatedView) {
                 return .clarify("Provide a clean count with duplicate observations removed.")
             }
+            if facts.has(#"\bpar(?: level)?\b"#) {
+                guard facts.has(#"\bpar(?: level)? (?:(?:is|of) )?\d+"#) else { return .clarify("Confirm the target par level.") }
+                guard facts.has(#"\b(?:on hand|in stock|have)\b"#) else { return .clarify("Confirm current stock on hand.") }
+                return .unsupported
+            }
+            if facts.has(#"\bhow many (?:full )?sleeves\b"#) && !facts.has(#"\bper sleeve|sleeves of \d+"#) {
+                return .clarify("Confirm the number of items per sleeve.")
+            }
+            guard !facts.numbers.isEmpty else { return .unsupported }
             if let result = try facts.conversion() { return .computed(result) }
-            if facts.has(#"\b(?:oz|ounces?|lbs?|pounds?|gal|gallons?|liters?|litres?|ml|l|dozen)\b"#) {
+            if facts.has(#"\b(?:oz|ounces?|lbs?|pounds?|gal|gallons?|liters?|litres?|ml|l)\b"#) {
                 return .clarify("Confirm weight or volume, the measurement system and the requested unit.")
             }
+            let nouns = ["bottle", "can", "egg", "jar", "bar"].filter { facts.has("\\b\($0)s\\b") }
+            if nouns.count > 1 { return .clarify("Confirm a single item type for the count.") }
+            if facts.has(#"%|\bpercent(?:age)?\b"#) { return .computed(try facts.percent()) }
             guard let operation = try facts.operation() else { return .unsupported }
+            if case .packed = operation, facts.numbers.contains(where: { !facts.used.contains($0.range.location) }) {
+                throw InventoryMath.Problem.invalid("Reconcile the stated total or extra quantities with the container breakdown.")
+            }
             try facts.validate()
             var result = try InventoryMath.calculate(operation)
             result.unit = facts.resultUnit(operation)
@@ -85,6 +99,12 @@ enum InventorySolver {
                 normalized = (normalized as NSString).replacingCharacters(in: match.range,
                     with: token.replacingOccurrences(of: ",", with: ""))
             }
+            normalized = normalized.replacingOccurrences(
+                of: #"(\d+) (?:sealed |full )?(\d+)-(?:packs?|cases?)\b"#,
+                with: "$1 packs of $2", options: .regularExpression)
+            normalized = normalized.replacingOccurrences(
+                of: #"\b(?:the )?(?:final|last) (\d+) (?:were )?sold\b"#,
+                with: "final sale $1", options: .regularExpression)
             text = normalized
             numbers = Self.matches(#"[0-9]+"#, in: normalized)
         }
@@ -137,8 +157,19 @@ enum InventorySolver {
             }
             let source = field(3), target = field(4)
             let factor: Int
+            var divisor = 1
             let unit: String
             switch source {
+            case "oz by weight", "ounces by weight":
+                guard ["lb", "lbs", "pounds"].contains(target) else { return nil }
+                factor = 1
+                divisor = 16
+                unit = "lb"
+            case "us fl oz", "fl oz", "us fluid ounces":
+                guard ["us gal", "us gallons", "us gallon"].contains(target) else { return nil }
+                factor = 1
+                divisor = 128
+                unit = "US gal"
             case "lb", "lbs", "pound", "pounds":
                 guard ["oz", "ounces", "oz by weight"].contains(target) else { return nil }
                 factor = 16
@@ -167,6 +198,7 @@ enum InventorySolver {
                   (quantity * factor).isMultiple(of: scale) else {
                 throw Problem.invalid("Check the quantity and request a whole result in a smaller unit.")
             }
+            if divisor > 1 { return try InventoryMath.ratio(quantity, scale * divisor, unit: unit) }
             let value = quantity * factor / scale
             return .init(value: value, equation: "\(quantity) × \(factor) ÷ \(scale) = \(value)", unit: unit)
         }
@@ -180,6 +212,9 @@ enum InventorySolver {
                 if has(#"\bbottles?\b"#) { return "bottles" }
                 if has(#"\bcans?\b"#) { return "cans" }
                 if has(#"\beggs?\b"#) { return "eggs" }
+                if has(#"\bjars?\b"#) { return "jars" }
+                if has(#"\bbars?\b"#) { return "bars" }
+                if has(#"\b(?:cartons?|cases?)\b"#) && has(#"\bpacks\b"#) { return "packs" }
                 return "units"
             }
         }
@@ -187,15 +222,104 @@ enum InventorySolver {
         var wantsGrams: Bool { has(#"\b(?:in|total|raw|many) (?:grams?|g)\b"#) }
 
         func validate() throws {
-            guard !has(#"[-−]\s*\d|\d[.,/]\d|\d\s*%|\b(?:half|dozen|approximately|about|maybe|roughly|unknown|unconfirmed|estimated|estimate|minus|negative|not|excluding|lbs?|pounds?|liters?)\b"#),
+            guard !has(#"[-−]\s*\d|\d[.,/]\d|\d\s*%|\b(?:half|approximately|about|maybe|roughly|unknown|unconfirmed|estimated|estimate|minus|negative|not|excluding|lbs?|pounds?|liters?)\b"#),
                   numbers.allSatisfy({ used.contains($0.range.location) }) else {
                 throw Problem.invalid("Verify every quantity and unit before calculating.")
             }
         }
 
+        // Bind a quantity to a role before doing arithmetic. A named role
+        // without a value must never be silently defaulted to zero.
+        func role(_ label: String, _ name: String, required: Bool = false) throws -> Int {
+            guard has("\\b(?:\(label))\\b") else {
+                if required { throw Problem.missing(name) }
+                return 0
+            }
+            let pattern = "(?:\(label)) (?:(?:was|is|of|the last) )?(\\d+)"
+            let match = try capture(pattern, name)
+            guard Self.matches("\\b(?:\(label))\\b", in: text).count == 1 else {
+                throw Problem.invalid("Reconcile repeated entries for " + name + ".")
+            }
+            return try number(match)
+        }
+
+        func balance() throws -> InventoryMath.Operation {
+            guard !has(#"\b(?:price|cost|revenue|how many (?:were )?(?:sold|received)|missing|damaged|reserved|held|lost|gave away|donated|packs?|cases?|kg|grams?)\b"#) else {
+                throw Problem.missing("the movements and unit for the closing count")
+            }
+            guard has(#"\b(?:left|remain(?:ing|s)?|balance|shift close|on hand|end(?:ing)? stock|in stock|closing stock|how many now)\b"#) else {
+                throw Problem.missing("whether the requested result is the closing balance")
+            }
+            let opening = #"shift opening(?: balance)?|opening stock|opening balance|started with|began with|had"#
+            let production = #"baked|made|produced"#
+            let initial = try role(opening, "opening stock", required: !has("\\b(?:\(production))\\b"))
+            let made = try role(production, "production quantity")
+            let incoming = try role("received|receipts|restocked|added", "receipts")
+            let sold = try role("sold|sales", "sales")
+            let final = try role("final sale", "final sale quantity")
+            let losses = try role("wrote off|discarded|tossed|scrapped|wasted", "discarded quantity")
+            if has("final sale") && initial + made + incoming - sold - losses != final {
+                throw Problem.invalid("Reconcile the final sale with the remaining stock.")
+            }
+            return try .shift(opening: initial, receipts: incoming + made,
+                              sales: sold + final, losses: losses)
+        }
+
+        func percent() throws -> InventoryMath.Result {
+            guard !has(#"\b(?:variance|below|above|shortfall|loss|shrink|difference|change|missing|short|over|under)\b"#),
+                  has(#"(?:percent(?:age)?|%) of (?:the )?expected\b"#) else {
+                throw Problem.missing("whether to calculate actual as a percent of expected or the difference")
+            }
+            let expected = try count(#"(?:expected(?: count)?|planned) (?:(?:was|is|of) )?(\d+)"#, "expected quantity")
+            let actual = try role("actual(?: count)?|counted|found|observed", "actual quantity", required: true)
+            try validate()
+            guard expected > 0 else { throw Problem.missing("a nonzero expected quantity") }
+            return try InventoryMath.ratio(actual * 100, expected, unit: "%")
+        }
+
+        func packages() throws -> InventoryMath.Operation {
+            guard !has(#"\b(?:how many|total) (?:full |sealed )?(?:cases|cartons|sleeves)\b|\b(?:sold|pulled|taken|removed|cost|price|short|missing|damaged|except|includes|already|broken|opened|open|remaining|leftover|allocated|blocked|reserved|kg|grams?|g)\b"#)
+            else { throw Problem.missing("the requested unit and which containers to include") }
+            let kindPattern = has(#"\d+ (?:full |sealed )?(?:cases?|cartons?|sleeves?)\b"#)
+                ? "(cases?|cartons?|sleeves?)" : "(packs?)"
+            let containers = try capture(#"(\d+) (?:full |sealed )?"# + kindPattern, "container count")
+            let count = try number(containers)
+            let kind = (text as NSString).substring(with: containers.range(at: 2))
+            let singular = kind.hasSuffix("s") ? String(kind.dropLast()) : kind
+            if singular == "pack" && has(#"\b(?:total|how many) (?:full |sealed )?packs\b"#) {
+                throw Problem.missing("whether the count is packs or individual items")
+            }
+            let item = #"(?:cans?|bottles?|units?|eggs?|items?|packs?|jars?|bars?|dozen)"#
+            let size: Int
+            if has("\\b\(singular)s? of \\d+") {
+                size = try self.count("\(singular)s? of (\\d+)", "contents per " + singular)
+            } else if has("\\b\(singular)(?:['’]s| (?:holds|contains)) \\d+") {
+                size = try self.count("\(singular)(?:['’]s| (?:holds|contains)) (\\d+)", "contents per " + singular)
+            } else {
+                size = try self.count("(\\d+) (?:\(item) )?(?:a |per |to a )\(singular)", "contents per " + singular)
+            }
+            let loose = has(#"\b(?:loose|singles?)\b"#) ? try self.count(#"(\d+) (?:loose|singles?)"#, "loose count") : 0
+            let dozens = has(#"\bdozen\b"#)
+            if dozens {
+                guard has(#"\d+ dozen (?:per|a) (?:case|carton|pack|sleeve)\b"#),
+                      has(#"\b(?:how many|total|in) (?:eggs|units|items)\b"#) else {
+                    throw Problem.missing("whether the total should be individual items or dozens")
+                }
+            }
+            return .packed(containers: count, size: size * (dozens ? 12 : 1), loose: loose)
+        }
+
         func operation() throws -> InventoryMath.Operation? {
             let grams = wantsGrams
-            if has(#"\bpallets?\b"#) {
+            if has(#"\b(?:packs?|cases?|cartons?|sleeves?)\b"#) &&
+                has(#"\b(?:how many|total|in) (?:full |sealed )?(?:pallets|boxes)\b|\b(?:weight|paid|value|expired|stolen|lost|donated|reserved|pulled|removed|taken|some)\b"#) {
+                throw Problem.missing("the stock to include and requested counting unit")
+            }
+            if has(#"\bdozen\b"#) && !has(#"\d+ dozen (?:per|a) (?:case|carton|pack|sleeve)\b"#) {
+                throw Problem.missing("the number of items in each dozen-based container")
+            }
+            if has(#"\bdozen\b"#) { return try packages() }
+            if has(#"\d+ (?:full )?pallets?\b"#) {
                 let none = has("no extras")
                 return try .pallet(pallets: count(#"(\d+) (?:full )?pallets?"#, "full pallets"),
                     cartons: count(#"(\d+) cartons per pallet"#, "cartons per pallet"),
@@ -266,10 +390,16 @@ enum InventorySolver {
                 return try .exclude(total: totalCount(),
                     excluded: count(#"(\d+) (?:are )?(?:vendor owned|consigned|on consignment)"#, "consigned stock"))
             }
-            if has("shift close|closing balance") {
-                return try .shift(opening: count(#"(?:shift opening(?: balance)?|opening stock) (?:was )?(\d+)"#, "opening balance"),
-                    receipts: count(#"received (\d+)"#, "receipts"), sales: count(#"sold (\d+)"#, "sales"),
-                    losses: has("no other movements") && !has("wrote off") ? 0 : count(#"wrote off (\d+)"#, "losses"))
+            if has(#"\b(?:shift close|closing balance|final sale|sold|sales|discarded|tossed|scrapped|wasted|restocked|baked|produced|wrote off)\b"#) ||
+                (has("received") && has("opening|began with|started with|had")) {
+                return try balance()
+            }
+            if has(#"\b(?:allocated|blocked|consigned)\b"#) && has(#"\b(?:packs?|cases?|cartons?|sleeves?)\b"#) {
+                throw Problem.missing("which container quantities remain in stock")
+            }
+            if has(#"\b(?:packs?|cases?|cartons?|sleeves?)\b"#) &&
+                !(has(#"\b(?:packs|cases) of \d+"#) && has("loose|singles") && !has("dozen")) {
+                return try packages()
             }
             if has(#"\b(?:packs|cases)\b"#) && has("loose|singles") {
                 guard !has(#"how many (?:sealed |full )?(?:packs|cases)|total (?:packs|cases)|\b(?:cost|price|dollars?|damaged|sold|missing|except|excluding)\b"#)
