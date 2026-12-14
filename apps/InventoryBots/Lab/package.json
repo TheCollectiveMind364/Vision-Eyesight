@@ -1,0 +1,7 @@
+{
+  "name": "inventory-bots-lab",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node lab.mjs" },
+  "devDependencies": { "@electric-sql/pglite": "0.6.3" }
+}

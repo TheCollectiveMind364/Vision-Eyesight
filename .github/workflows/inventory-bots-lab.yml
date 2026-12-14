@@ -1,0 +1,55 @@
+name: Inventory bot isolation lab
+on:
+  pull_request:
+    paths:
+      - "apps/InventoryBots/**"
+      - "inventory_service/**"
+      - ".github/workflows/inventory-bots-lab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-stock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: lab-only-disposable
+          POSTGRES_DB: bot_lab
+        ports:
+          - "5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bot_lab"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: In-memory isolation
+        working-directory: apps/InventoryBots/Lab
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+      - name: Load synthetic inventory into the job's private service
+        env:
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGPASSWORD: lab-only-disposable
+        run: |
+          set -eu
+          for script in inventory_service/tests/supabase_shim.sql inventory_service/migrations/*.sql apps/InventoryBots/Lab/seed.sql; do
+            psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d bot_lab -f "$script"
+          done
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d bot_lab -c "create role bot_lab_reader login noinherit password 'fixture-only'; grant authenticated to bot_lab_reader;"
+      - name: Check the embedded product join through PostgREST
+        env:
+          LAB_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: |
+          set -eu
+          curl --fail --location --retry 3 https://github.com/PostgREST/postgrest/releases/download/v16.8/postgrest-v16.8-linux-static-x86-64.tar.xz -o "$RUNNER_TEMP/api.tar.xz"
+          echo "b71a3d14938c9539d04080d14ecfb21bf2ee010feb8f20261abd38eabcaf2fac  $RUNNER_TEMP/api.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/api.tar.xz" -C "$RUNNER_TEMP" postgrest
+          python3 apps/InventoryBots/Lab/check_api.py
