@@ -8,6 +8,7 @@ import Compression
 import CryptoKit
 import Foundation
 import Testing
+import UIKit
 @testable import CollectiveVision
 
 @Suite("Face blur")
@@ -31,6 +32,28 @@ struct FaceBlurAcceptanceTests {
         let bottom = ((height - 2) * width + 1) * 4
         #expect(frame.rgba[top] > frame.rgba[top + 2], "The top stripe must stay red")
         #expect(frame.rgba[bottom + 2] > frame.rgba[bottom], "The bottom stripe must stay blue")
+    }
+
+    @MainActor
+    @Test func rightOrientedSyntheticFrameTurnsHorizontalBandsIntoVerticalBands() throws {
+        let width = 8
+        let height = 6
+        var bytes: [UInt8] = []
+        for y in 0..<height {
+            let pixel: [UInt8] = y < height / 2 ? [255, 0, 0, 255] : [0, 0, 255, 255]
+            for _ in 0..<width { bytes.append(contentsOf: pixel) }
+        }
+        let image = try #require(FramePixels.image(rgba: bytes, width: width, height: height))
+        let original = try #require(image.cgImage)
+        let rotated = UIImage(cgImage: original, scale: 1, orientation: .right)
+        let raw = try #require(FramePixels.rawFrame(from: rotated, source: .mock))
+        let release = FramePrivacyGate(detector: NoFacesForOrientation()).accept(raw)
+        let frame = try #require(releasedForOrientation(release))
+        try #require(frame.width == height && frame.height == width)
+        let left = (frame.width + 1) * 4
+        let right = (frame.width + frame.width - 2) * 4
+        #expect(frame.rgba[left + 2] > frame.rgba[left], "The bottom blue band rotates to the left")
+        #expect(frame.rgba[right] > frame.rgba[right + 2], "The top red band rotates to the right")
     }
 
     @Test func syntheticFaceChartMatchesItsPixelRulesAndCopies() throws {
