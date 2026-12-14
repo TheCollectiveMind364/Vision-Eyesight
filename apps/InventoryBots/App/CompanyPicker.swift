@@ -10,6 +10,7 @@ struct CompanyPicker: View {
     var body: some View {
         NavigationStack {
             List {
+                NavigationLink("Test shop access") { InventorySessionDemo() }
                 Section("Practice only · Anyone on this device can open these examples") {
                     TextField("Fictional company name", text: $name)
                     Button("Create company bot") {

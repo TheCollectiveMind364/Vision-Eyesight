@@ -22,3 +22,13 @@ Anyone with access to this demo can open every example. IDs and local validation
 6. **Repeatable deployment.** Rehearse onboarding a second business with the same identifiers and contradictory policies. Verify export, retention, offboarding, restore and rollback. Obtain owner acceptance and privacy review before introducing customer data.
 
 First release gate — demonstrate two isolated authenticated businesses answering the same inventory questions from different approved evidence, with no manual code changes per business. A working demo alone cannot pass this gate.
+
+## Read-only session exercise
+
+Open Company bots → Test shop access. Check 00123 in North and South. Expect 14 and 7 units, respectively. South is five units below its minimum. Toggle simulated revocation and repeat. The answer should clear and access should fail. Try 123 with access restored. It must not match 00123.
+
+This exercise uses an in-memory reader only. It is separate from the editable company examples, which remain open to anyone on the device. No live sign-in, production data access or encrypted storage is implemented. The result goes directly to the view and stays out of model prompts, saved conversations, routines and exports.
+
+The membership decoder mirrors the tenant_id, role and active fields in the iOS app's Auth/SupabaseAuth.swift. Roles follow Inventory/TenantBoundCatalog.swift. Each exact barcode lookup checks the user, session, unique active membership and role before reading and again before display. It verifies the returned identity and company and rejects future evidence or evidence older than 15 minutes at lookup time. This cutoff is a proposed demo setting. It does not establish how recently stock was physically counted.
+
+A future authenticated adapter must derive identity from the host session, rotate sessionId on account or business changes, enforce authorization at the data source, and invalidate views promptly on revocation. The client checks alone are insufficient. Never accept identity or membership from pasted inventory, bot instructions or a model response. Keep location scope, snapshot provenance and real freshness rules open for review.
