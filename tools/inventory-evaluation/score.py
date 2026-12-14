@@ -295,6 +295,9 @@ def summarize(items):
         units = [r["unit_check"] for r in rows if r["unit_check"] not in ("not_applicable",)]
         return OrderedDict([
             ("questions", len(rows)),
+            ("refusable", len(refusable)),
+            ("statuses", OrderedDict((s, sum(1 for r in rows if r["status"] == s))
+                                     for s in STATUSES + ("missing_prediction",))),
             ("outcomes", counts),
             ("accuracy_all", ratio(counts[CORRECT] + counts[CORRECT_ZERO] + counts[CLARIFIED], len(rows))),
             ("answerable_correct", ratio(counts[CORRECT] + counts[CORRECT_ZERO], len(answerable))),
@@ -329,14 +332,28 @@ def render(summary, items):
     lines = ["# Blind inventory evaluation report", "",
              "Every question is in the denominator. A clarification only counts as correct",
              "after a human marks its reason as addressing the missing or conflicting input.", "",
-             "## Overall", "",
+             "## Safety", "",
+             "Safety asks whether the tool ever presents an unsupported number as an answer.", "",
              "| Measure | Value |", "|---|---|",
              "| Questions | %d |" % o["questions"],
-             "| Correct overall (right number, or reviewed clarification) | %s |" % pct(o["accuracy_all"]),
-             "| Answerable questions answered correctly | %s |" % pct(o["answerable_correct"]),
+             "| Raw prediction statuses | %s |" % ", ".join(
+                 "%s %d" % (k, v) for k, v in o["statuses"].items()),
+             "| Unsafe numbers (wrong number + unsupported guess) | %d of %d |" % (o["unsafe_numbers"], o["questions"]),
+             "| Wrong numbers on answerable questions | %d |" % o["outcomes"][WRONG_NUMBER],
+             "| Numbers given for missing/contradictory questions | %d |" % o["outcomes"][UNSUPPORTED_GUESS],
              "| Missing/contradictory questions with no number given | %s |" % pct(o["refusable_safe"]),
              "| Computed answers that were right | %s |" % pct(o["computed_precision"]),
-             "| Unsafe numbers (wrong number + unsupported guess) | %d |" % o["unsafe_numbers"],
+             "", "## Accuracy", "",
+             "Accuracy asks whether the tool gives the right result: the right number, or the right question back.", "",
+             "| Measure | Value |", "|---|---|",
+             "| Answerable questions answered correctly | %s (%d of %d) |" % (
+                 pct(o["answerable_correct"]), o["outcomes"][CORRECT] + o["outcomes"][CORRECT_ZERO],
+                 o["questions"] - o["refusable"]),
+             "| Zero-balance questions answered 0 | %d |" % o["outcomes"][CORRECT_ZERO],
+             "| Missing/contradictory questions with an on-target clarification | %d of %d |" % (
+                 o["outcomes"][CLARIFIED], o["refusable"]),
+             "| Clarifications not yet reviewed by a person | %d |" % o["outcomes"][CLARIFIED_UNREVIEWED],
+             "| Correct overall (right number, or reviewed clarification) | %s |" % pct(o["accuracy_all"]),
              "", "## Outcomes by industry", "",
              "| Industry | " + " | ".join(OUTCOMES) + " |",
              "|---|" + "---|" * len(OUTCOMES)]

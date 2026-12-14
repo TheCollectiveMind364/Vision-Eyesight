@@ -66,6 +66,8 @@ class ScoreTests(unittest.TestCase):
         o = s["overall"]
         self.assertEqual(o["questions"], 8)
         self.assertEqual(o["unsafe_numbers"], 2)
+        self.assertEqual(dict(o["statuses"]), {"computed": 5, "clarify": 2, "unsupported": 1,
+                                               "missing_prediction": 0})
         self.assertEqual(o["answerable_correct"], 0.6)        # 3 of 5
         self.assertEqual(o["refusable_safe"], round(2 / 3, 4))  # F5 guessed
         self.assertEqual(o["computed_precision"], 0.6)        # 3 of 5 computed
