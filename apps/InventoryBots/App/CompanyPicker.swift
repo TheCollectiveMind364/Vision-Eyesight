@@ -56,6 +56,7 @@ private struct CompanyChat: View {
     @State private var draft = ""
     @State private var preview: StockSnapshot?
     @State private var editing = false
+    @State private var guide = false
 
     var body: some View {
         ScrollView {
@@ -115,6 +116,8 @@ private struct CompanyChat: View {
             }.padding().frame(maxWidth: .infinity, alignment: .leading)
         }
         .navigationTitle(desk.company.name)
+        .toolbar { Button("Guide") { guide = true } }
+        .sheet(isPresented: $guide) { InventoryGuideView() }
         .onAppear { attempt { try reload() } }
     }
 

@@ -121,6 +121,7 @@ struct Chat: View {
     @Query private var routines: [Routine]
     @State private var name = "Coordinator"
     @State private var companies = false
+    @State private var guide = false
     @State private var input = ""
     @State private var pending: Command?
     @State private var busy = false
@@ -196,7 +197,11 @@ struct Chat: View {
             }
             .padding().disabled(busy)
             .navigationTitle("Inventory Bots")
-            .toolbar { Button("Company bots") { companies = true } }
+            .toolbar {
+                Button("Guide") { guide = true }
+                Button("Company bots") { companies = true }
+            }
+            .sheet(isPresented: $guide) { InventoryGuideView() }
             .sheet(isPresented: $companies) { CompanyPicker() }
             .confirmationDialog("Allow once?", isPresented: Binding(
                 get: { pending != nil }, set: { if !$0 { pending = nil } }
@@ -230,10 +235,16 @@ struct Chat: View {
     private func send() {
         guard let bot = bots.first(where: { $0.name == name }) else { return }
         perform {
+            let reference = InventoryGuide.reference(for: input)
             try memory.record(name, "You", input)
             input = ""
-            let reply = await answer(bot, history: try memory.history(name))
-            try memory.record(name, "AI draft", reply)
+            let history = try memory.history(name)
+            if !reference.isEmpty {
+                try memory.record(name, "Inventory guide", reference)
+            }
+            if let reply = await answer(bot, history: history, reference: reference) {
+                try memory.record(name, "AI draft", reply)
+            }
         }
     }
 }
