@@ -70,6 +70,9 @@ import com.meta.wearable.dat.core.selectors.AutoDeviceSelector
 import com.meta.wearable.dat.core.types.RegistrationState
 import com.meta.wearable.dat.core.session.DeviceSession
 import com.meta.wearable.dat.core.session.DeviceSessionState
+import com.collective.vision.camera.DeviceFramePrivacy
+import com.collective.vision.camera.FaceBlurCopy
+import com.collective.vision.camera.FrameRelease
 import com.collective.vision.camera.I420FrameConverter
 import com.collective.vision.session.VisionSessionUiState
 import com.collective.vision.session.toVisionSessionUiState
@@ -78,6 +81,7 @@ import com.meta.wearable.dat.core.types.PermissionStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -136,6 +140,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch(Dispatchers.Default) {
+            DeviceFramePrivacy.gate.warm()
+        }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
             initializeWearables()
         } else {
@@ -191,12 +198,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun clearLivePreview() {
+        clearPreviewBitmap()
+        cameraLabel = "Camera inactive — preview cleared"
+        statusMessage = "Live view cleared. No residual frame remains."
+    }
+
+    private fun clearPreviewBitmap() {
         previewImage = null
         previewBuffer?.recycle()
         previewBuffer = null
         previewActive = false
-        cameraLabel = "Camera inactive — preview cleared"
-        statusMessage = "Live view cleared. No residual frame remains."
     }
 
     private fun pauseVision() {
@@ -361,30 +372,60 @@ class MainActivity : ComponentActivity() {
             }
             frameJob = lifecycleScope.launch(Dispatchers.Default) {
                 addedCamera.stream.videoStream.collect { frame ->
+                    // Compressed frames are not decoded and are not shown. A later decoder
+                    // must pass pixels through FramePrivacyGate before display.
                     if (frame.isCompressed) return@collect
                     val pixels = frameConverter.toArgb(frame.width, frame.height, frame.buffer)
                     if (pixels == null) {
                         withContext(Dispatchers.Main) {
                             cameraLabel = "Stream active — frame format unsupported"
-                            statusMessage = "The camera stream is active, but this frame layout could not be decoded."
+                            statusMessage = "The camera stream is active, but this frame layout could not be decoded. It was not shown."
                             finishCameraStart(token)
                         }
                         return@collect
                     }
-                    val bitmap = Bitmap.createBitmap(
-                        pixels, 0, frame.width, frame.width, frame.height, Bitmap.Config.ARGB_8888
-                    )
+                    val decision = try {
+                        DeviceFramePrivacy.gate.release(pixels, frame.width, frame.height)
+                    } finally {
+                        // toArgb returns a reused scratch buffer. Wipe the raw samples
+                        // after the gate has copied whatever it needed.
+                        pixels.fill(0)
+                    }
+                    if (!coroutineContext.isActive) return@collect
                     withContext(Dispatchers.Main) {
-                        if (isFinishing || isDestroyed) {
-                            bitmap.recycle()
-                        } else {
-                            previewBuffer?.recycle()
-                            previewBuffer = bitmap
-                            previewImage = bitmap.asImageBitmap()
-                            previewActive = true
-                            cameraLabel = "Camera live — receiving real frames"
-                            statusMessage = "Live Meta glasses video is flowing. Frames stay on this device."
-                            finishCameraStart(token)
+                        if (isFinishing || isDestroyed) return@withContext
+                        when (decision) {
+                            is FrameRelease.Released -> {
+                                val bitmap = try {
+                                    Bitmap.createBitmap(
+                                        decision.frame.pixels,
+                                        0,
+                                        decision.frame.width,
+                                        decision.frame.width,
+                                        decision.frame.height,
+                                        Bitmap.Config.ARGB_8888,
+                                    )
+                                } finally {
+                                    decision.frame.pixels.fill(0)
+                                }
+                                previewBuffer?.recycle()
+                                previewBuffer = bitmap
+                                previewImage = bitmap.asImageBitmap()
+                                previewActive = true
+                                cameraLabel = "Camera live — faces blurred before display"
+                                statusMessage = FaceBlurCopy.GLASSES_FLOWING
+                                finishCameraStart(token)
+                            }
+                            is FrameRelease.Withheld -> {
+                                if (decision.blackPixels != null) clearPreviewBitmap()
+                                cameraLabel = if (decision.blackPixels != null) {
+                                    FaceBlurCopy.GLASSES_WITHHELD_LABEL
+                                } else {
+                                    FaceBlurCopy.GLASSES_DROPPED_LABEL
+                                }
+                                statusMessage = FaceBlurCopy.withheldStatus(decision.reason)
+                                finishCameraStart(token)
+                            }
                         }
                     }
                 }
@@ -527,7 +568,7 @@ fun CollectiveVisionScreen(
                 if (previewImage != null) {
                     Image(
                         bitmap = previewImage,
-                        contentDescription = "Live camera preview",
+                        contentDescription = "Live glasses preview with faces blurred on this phone",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -560,6 +601,12 @@ fun CollectiveVisionScreen(
                     }
                 }
             }
+
+            Text(
+                FaceBlurCopy.GLASSES_PREVIEW_CAPTION,
+                color = Color(0xFFE0CFA8),
+                fontSize = 12.sp,
+            )
 
             // Status
             Text(statusMessage, color = Color(0xFFE0CFA8), fontSize = 13.sp)

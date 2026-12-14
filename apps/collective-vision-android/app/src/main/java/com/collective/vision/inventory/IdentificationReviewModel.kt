@@ -56,9 +56,10 @@ class IdentificationReviewModel(
     }
 
     /**
-     * Label lines from the existing still-photo OCR. No barcode is read from the
-     * still photo here: that needs a new image path, which waits on draft PR #104's
-     * FramePrivacyGate. `lines == null` with [ocrFailed] means reading failed.
+     * Label lines from still-photo OCR. The photo passes through FramePrivacyGate
+     * before text recognition and is not kept. No barcode is read from the still
+     * photo. An earlier note said that barcode step waited on draft PR #104. This
+     * change does not add it. `lines == null` with [ocrFailed] means reading failed.
      */
     fun acceptStillPhotoLabel(
         lines: List<IdentificationTextLine>?,

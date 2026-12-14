@@ -24,3 +24,7 @@ Camera capture, face blur, live counting, `RealInventoryDetector`, the result co
 ## Still for a person to record
 
 On an Android phone with James or another tester: device, Android version, commit, business or offline, and whether a scan or a pick changed a quantity by itself (it should not). The seeded catalog has no business file, so a tester adds a test product to the business file or uses a build that already has one. Do not use a real customer's stock.
+
+## Addendum — 2026-12-14
+
+The "Not changed" list above describes this review note as it was written. A later change adds on-device face blur for the Android glasses preview and the label photo before text recognition. It does not add live counting, an object detector, or a stock write. What is and is not covered is in `apps/collective-vision-android/FACE_BLUR.md`. The paragraphs above are kept.

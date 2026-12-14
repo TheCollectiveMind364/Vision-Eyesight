@@ -198,3 +198,14 @@ The December 7, 2026 proposal text and earlier open-state records are preserved 
 Supabase Auth is approved for online inventory identity, Supabase Postgres for authoritative inventory data, and Render remains the Hive gateway. The project dashboard and reference are recorded in `docs/supabase_project.md` (PR #72).
 
 Resolved: provider selection and Supabase project provisioning/configuration. Remaining implementation work: verify that the required inventory migrations and exposed `inventory` schema are applied, configure the public mobile client settings through secure build configuration, establish tenant memberships/manager roles, and implement/test cross-platform sign-in and tenant-scoped access. Offline reconciliation remains a separate decision. Issue #70 tracks mobile sign-in and tenant integration.
+
+## ML Kit usage metrics — 2026-12-14
+
+**Status:** Open. Human decision required. This entry does not resolve it.
+
+The Android face-blur gate uses bundled ML Kit face detection (`com.google.mlkit:face-detection:16.1.7`). Google's [ML Kit Android data disclosure](https://developers.google.com/ml-kit/android-data-disclosure) says ML Kit can send usage metrics, not images, to Google. The app does not upload frames. It also does not add a manifest rule that removes ML Kit's datatransport telemetry. That removal was deliberately not done.
+
+Questions:
+
+- Should a later change block ML Kit usage metrics, and if so under what owner approval?
+- Does the disclosure text need to appear anywhere besides the manifest comment, the glasses preview caption, and `apps/collective-vision-android/FACE_BLUR.md`?
