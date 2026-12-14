@@ -18,7 +18,15 @@ import android.widget.Spinner
 import android.widget.ArrayAdapter
 import android.widget.TextView
 import android.widget.Toast
+import com.collective.vision.auth.ActiveTenantSession
 import com.collective.vision.inventory.AndroidInventoryStore
+import com.collective.vision.inventory.BarcodeSymbologyNormalizer
+import com.collective.vision.inventory.FileTenantBoundCatalog
+import com.collective.vision.inventory.IdentificationMethod
+import com.collective.vision.inventory.IdentificationPick
+import com.collective.vision.inventory.IdentificationReviewModel
+import com.collective.vision.inventory.IdentificationTextLine
+import com.collective.vision.inventory.RootedTenantInventoryBytes
 import com.collective.vision.inventory.ProductLabelTextRecognizer
 import com.collective.vision.inventory.VendorScheduleStore
 import com.collective.vision.inventory.InventoryChangeRequest
@@ -59,10 +67,14 @@ class InventoryActivity : Activity() {
     private var loadError: String? = null
     private var showingArchived = false
     private lateinit var archiveToggle: Button
+    private lateinit var reviewModel: IdentificationReviewModel
+    private lateinit var reviewPanel: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = AndroidInventoryStore(this)
+        // Issue #68: matching reads only Shops/business-<uuid>/collective-inventory.json under filesDir.
+        reviewModel = IdentificationReviewModel(FileTenantBoundCatalog(RootedTenantInventoryBytes(filesDir)))
         managerPinVault = ManagerPinVault(this)
         vendorStore = VendorScheduleStore(this)
         try {
@@ -132,6 +144,12 @@ class InventoryActivity : Activity() {
         val vendorButton = actionButton("VENDOR DELIVERY SCHEDULE") { showVendorSchedule() }.apply { isEnabled = loadError == null }
         archiveToggle = actionButton("SHOW ARCHIVED PRODUCTS") { showingArchived = !showingArchived; renderProducts() }
         productList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        reviewPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFF141A20.toInt())
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            visibility = View.GONE
+        }
 
         root.addView(title)
         root.addView(subtitle)
@@ -139,6 +157,7 @@ class InventoryActivity : Activity() {
         root.addView(searchInput, matchWidth())
         root.addView(scanButton, matchWidth())
         root.addView(labelButton, matchWidth())
+        root.addView(reviewPanel, matchWidth())
         root.addView(addButton, matchWidth())
         root.addView(historyButton, matchWidth())
         root.addView(approvalsButton, matchWidth())
@@ -440,20 +459,26 @@ class InventoryActivity : Activity() {
         val recognizer = ProductLabelTextRecognizer()
         recognizer.recognize(bitmap)
             .addOnSuccessListener { lines ->
-                val message = lines.joinToString("\n") { it.text }
-                    .ifBlank { "No readable label text found. Try a clearer still photo." }
-                AlertDialog.Builder(this)
-                    .setTitle("Label text — review")
-                    .setMessage(message)
-                    .setPositiveButton("Close", null)
-                    .show()
                 recognizer.close()
                 bitmap.recycle()
+                // Text and normalized boxes only. The photo is not kept or sent.
+                val textLines = lines.map {
+                    IdentificationTextLine(
+                        text = it.text,
+                        x = it.x.toDouble(),
+                        y = it.y.toDouble(),
+                        width = it.width.toDouble(),
+                        height = it.height.toDouble(),
+                    )
+                }
+                reviewModel.acceptStillPhotoLabel(textLines, ocrFailed = false, context = ActiveTenantSession.context())
+                renderReview()
             }
             .addOnFailureListener {
                 recognizer.close()
                 bitmap.recycle()
-                toast("Label reading failed. You can still search or enter the product manually.")
+                reviewModel.acceptStillPhotoLabel(null, ocrFailed = true, context = ActiveTenantSession.context())
+                renderReview()
             }
     }
 
@@ -482,13 +507,14 @@ class InventoryActivity : Activity() {
                     toast("The scanner returned an empty barcode.")
                     return@addOnSuccessListener
                 }
-                val existing = state.products.firstOrNull { it.barcode.equals(value, ignoreCase = true) }
-                searchInput.setText(value)
-                if (existing != null) {
-                    toast("Found ${existing.name}. Select it to review stock or details.")
-                } else {
-                    toast("No catalog match for barcode $value. Review the search result or add a product manually.")
-                }
+                // Matching goes through the selected business's catalog only (issue #68).
+                // The scanner returns a decoded value, not a frame, so label OCR does not run here.
+                reviewModel.acceptScannedBarcode(
+                    code = value,
+                    symbology = barcodeSymbologyName(barcode.format),
+                    context = ActiveTenantSession.context(),
+                )
+                renderReview()
             }
             .addOnCanceledListener {
                 // Cancellation is a normal user choice; no state changes.
@@ -808,6 +834,89 @@ class InventoryActivity : Activity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    /**
+     * Review panel for a product-identification result (issue #68), the Android
+     * counterpart of the iOS review section in draft PR #112. Picking or rejecting a
+     * candidate never changes stock; manual search and the existing count flow stay.
+     */
+    private fun renderReview() {
+        if (!::reviewPanel.isInitialized) return
+        reviewModel.consumeSearchSuggestion()?.let { searchInput.setText(it) }
+        reviewPanel.removeAllViews()
+        val result = reviewModel.identification
+        val presentation = reviewModel.presentation()
+        if (result == null || presentation == null) {
+            reviewPanel.visibility = View.GONE
+            return
+        }
+        reviewPanel.visibility = View.VISIBLE
+        reviewPanel.addView(sectionHeading(presentation.title.uppercase()))
+        reviewPanel.addView(TextView(this).apply {
+            text = presentation.message
+            textSize = 13f
+            setTextColor(0xFFF2F0E9.toInt())
+        })
+        val chosen = (reviewModel.choice as? IdentificationPick.Picked)?.productId
+        presentation.choices.forEach { option ->
+            val productId = option.productId
+            val label = if (productId != null && productId == chosen) "✓ ${option.title}" else option.title
+            val button = actionButton(label) {
+                when {
+                    productId != null -> reviewModel.pick(productId)
+                    result.method == IdentificationMethod.OCR &&
+                        reviewModel.choice == IdentificationPick.Pending -> reviewModel.reject()
+                    else -> {
+                        reviewModel.dismiss()
+                        searchInput.requestFocus()
+                    }
+                }
+                renderReview()
+            }
+            reviewPanel.addView(button, matchWidth())
+        }
+        if (result.method == IdentificationMethod.OCR && reviewModel.choice != IdentificationPick.Pending) {
+            reviewPanel.addView(actionButton("CLOSE REVIEW") {
+                reviewModel.dismiss()
+                searchInput.requestFocus()
+                renderReview()
+            }, matchWidth())
+        }
+        val status = reviewModel.error ?: reviewModel.confirmation
+        if (!status.isNullOrBlank() && status != result.note) {
+            reviewPanel.addView(TextView(this).apply {
+                text = status
+                textSize = 13f
+                setTextColor(if (reviewModel.error != null) 0xFFFFB4AB.toInt() else 0xFFFFC857.toInt())
+                setPadding(0, dp(4), 0, dp(4))
+            })
+        }
+        reviewPanel.addView(TextView(this).apply {
+            text = "Choosing a candidate does not change stock. A named person confirms any count."
+            textSize = 11f
+            setTextColor(0xFF9BA3AA.toInt())
+            setPadding(0, dp(6), 0, 0)
+        })
+    }
+
+    private fun barcodeSymbologyName(format: Int): String = BarcodeSymbologyNormalizer.normalize(
+        when (format) {
+            Barcode.FORMAT_EAN_13 -> "ean13"
+            Barcode.FORMAT_EAN_8 -> "ean8"
+            Barcode.FORMAT_UPC_A -> "upca"
+            Barcode.FORMAT_UPC_E -> "upce"
+            Barcode.FORMAT_CODE_128 -> "code128"
+            Barcode.FORMAT_CODE_39 -> "code39"
+            Barcode.FORMAT_CODE_93 -> "code93"
+            Barcode.FORMAT_CODABAR -> "codabar"
+            Barcode.FORMAT_ITF -> "itf"
+            Barcode.FORMAT_QR_CODE -> "qr"
+            Barcode.FORMAT_PDF417 -> "pdf417"
+            Barcode.FORMAT_AZTEC -> "aztec"
+            Barcode.FORMAT_DATA_MATRIX -> "datamatrix"
+            else -> "unknown"
+        },
+    )
 
     private companion object {
         const val REQUEST_LABEL_IMAGE = 4107
