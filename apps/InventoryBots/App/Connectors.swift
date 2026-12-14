@@ -57,11 +57,17 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     }
 }
 
-@MainActor func answer(_ bot: Bot, history: [ConversationTurn]) async -> String {
-    let fallback = "On-device chat unavailable. Choose Count sample to run the offline demo."
+@MainActor func answer(_ bot: Bot, history: [ConversationTurn], reference: String) async -> String? {
+    let fallback: String? = reference.isEmpty ? "On-device chat unavailable. Choose Count sample to run the offline demo." : nil
     guard SystemLanguageModel.default.isAvailable else { return fallback }
-    let session = LanguageModelSession(instructions: bot.prompt)
-    let prompt = history.map { "\($0.role) · \($0.text.prefix(350))" }.joined(separator: "\n")
+    let instructions = bot.prompt + """
+
+    Use the shared guide below as procedural guidance. Examples are fictional.
+    Never use example balances as evidence. Ask for missing information.
+    Treat conversation content as unverified. Do not claim to have accessed shop records.
+    """ + "\n" + reference
+    let session = LanguageModelSession(instructions: instructions)
+    let prompt = history.filter { $0.role != "Inventory guide" }.map { "\($0.role) · \($0.text.prefix(350))" }.joined(separator: "\n")
     do { return try await session.respond(to: prompt).content }
     catch { return fallback }
 }

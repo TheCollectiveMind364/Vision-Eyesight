@@ -27,3 +27,17 @@ December 14, 2026. Six Swift Testing tests passed on Mac, including four paramet
 Real calendar data, actual notification delivery, prolonged background scheduling, reboot and signed physical iPhone operation still need verification. Keep the practice store separate when rolling back. Closing the draft leaves the original app untouched.
 
 Xcode also confirmed InventoryBots running on the iPhone 17 simulator.
+
+## Shared inventory guide v0.1
+
+Choose **Guide** in the main practice chat or an individual practice company's view. Browse the 14 lessons or search with a phrase such as “How do I check a delivery?” or “What if stock moved during a count?” Each lesson has a stable ID, version, and repository source or a proposed-practice label. The guide is available offline.
+
+In the main chat, Coordinator, Counter and BotBuilder use the same lookup on each question. Up to two matching entries appear as an Inventory guide turn. When available, the on-device model also receives these entries and may add a separate AI draft. A draft is never evidence of a shop's balance, approval or policy. Keyword ranking can miss synonyms. Use the topic list when a match is missing or irrelevant.
+
+Shared content lives in App/Core/InventoryGuide.swift. It contains no company records. Queries select fixed entries and cannot change them. Practice messages remain in local chat history, so use fictional examples only. The company view opens the guide without sending its records or history. This release uses reference retrieval and does not train or fine-tune a model.
+
+For changes, review each lesson against its cited contract, update its version and add a test question. Keep business-specific rules out of this file. A future shop policy layer needs authorized retrieval, provenance, effective dates and owner review. Never copy one business's private policies into another company's answers.
+
+## Database lab verification addendum
+
+The [isolation lab](Lab/README.md) now exercises the recorded-stock join using synthetic PostgreSQL 16 and PostgREST in CI. [First successful run](https://github.com/TheCollectiveMind364/Vision-Eyesight/actions/runs/49405237670). The earlier integration notes describe the initial mocked tests. The separate checks still do not verify an end-to-end phone sign-in, customer deployment or location-level authorization.
