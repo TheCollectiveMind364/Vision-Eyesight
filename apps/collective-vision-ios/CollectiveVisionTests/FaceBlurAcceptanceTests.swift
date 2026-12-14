@@ -234,21 +234,9 @@ private struct ProductionFaceBlurGate: FaceBlurGate {
             }
         }
         let raw = RawFrame(width: image.width, height: image.height, rgba: rgba, source: .mock)
-        let boxes: [CGRect]?
-        if let detector {
-            do {
-                boxes = try detector.findFaces(image).map {
-                    CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)
-                }
-            } catch {
-                boxes = nil
-            }
-        } else {
-            boxes = nil
-        }
         let faceDetector: (any OnDeviceFaceDetector)?
         if let detector {
-            faceDetector = ChartFaceDetector(detector)
+            faceDetector = ChartFaceDetector(detector: detector)
         } else {
             faceDetector = nil
         }
@@ -268,14 +256,26 @@ private struct ProductionFaceBlurGate: FaceBlurGate {
 }
 
 private struct ChartFaceDetector: OnDeviceFaceDetector {
-    let detector: FaceBoxDetector
+    let detector: any FaceBoxDetector
+
     func detect(_ frame: RawFrame) throws -> [CGRect] {
-        let image = RgbImage(width: frame.width, height: frame.height, rgb: stride(from: 0, to: frame.rgba.count, by: 4).flatMap { index in
-            [frame.rgba[index], frame.rgba[index + 1], frame.rgba[index + 2]]
-        })
-        return try detector.findFaces(image).map {
-            CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)
+        var rgb = [UInt8]()
+        rgb.reserveCapacity(frame.width * frame.height * 3)
+        var index = 0
+        while index + 3 < frame.rgba.count {
+            rgb.append(frame.rgba[index])
+            rgb.append(frame.rgba[index + 1])
+            rgb.append(frame.rgba[index + 2])
+            index += 4
         }
+        let image = RgbImage(width: frame.width, height: frame.height, rgb: rgb)
+        let faces = try detector.findFaces(image)
+        var rects: [CGRect] = []
+        rects.reserveCapacity(faces.count)
+        for face in faces {
+            rects.append(CGRect(x: face.x, y: face.y, width: face.width, height: face.height))
+        }
+        return rects
     }
 }
 
