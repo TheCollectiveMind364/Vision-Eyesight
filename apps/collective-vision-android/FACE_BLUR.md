@@ -28,7 +28,7 @@ DAT `VideoFrame` in mwdat-camera 1.1.1 has no rotation field, and the preview bi
 
 The canary is the same synthetic drawing as fixture `standard-0` from `SyntheticFacePainter`, not a photograph. It runs at first use and again every five minutes while it is passing. While it is failing, the next frame tries again and nothing raw is shown.
 
-On an API 36 Google APIs emulator (CI run 49398809076, 2026-12-14), bundled ML Kit in fast mode, one image at a time, 2 second budget, IoU 0.5: standard drawings 33/102 (32.4%), hard drawings 6/43 (14.0%), no detector errors. That is not the 99% / 95% floor, and it is not a result on real faces or on a moto g 2025. The earlier 320×400 canary drawing was not detected (0 boxes). `standard-0` was detected in that same run, so the shipped canary was switched to it. A later run has to confirm the canary test itself.
+On an API 36 Google APIs emulator (CI runs 49398809076 and 49400225805, 2026-12-14), bundled ML Kit in fast mode, one image at a time, 2 second budget, IoU 0.5: standard drawings 33/102 (32.4%), hard drawings 6/43 (14.0%), no detector errors. That is not the 99% / 95% floor, and it is not a result on real faces or on a moto g 2025. The earlier 320×400 canary drawing was not detected (0 boxes). The shipped canary is the `standard-0` drawing. Run 49400225805 reported `CANARY_RESULT detected=true boxes=1 overlapping=1` for that drawing.
 
 ## What is not claimed
 
