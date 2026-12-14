@@ -72,8 +72,11 @@ import com.meta.wearable.dat.core.session.DeviceSession
 import com.meta.wearable.dat.core.session.DeviceSessionState
 import com.collective.vision.camera.DeviceFramePrivacy
 import com.collective.vision.camera.FaceBlurCopy
+import com.collective.vision.camera.FrameOrientation
 import com.collective.vision.camera.FrameRelease
+import com.collective.vision.camera.FrameSource
 import com.collective.vision.camera.I420FrameConverter
+import com.collective.vision.camera.PreviewFrame
 import com.collective.vision.session.VisionSessionUiState
 import com.collective.vision.session.toVisionSessionUiState
 import com.meta.wearable.dat.core.types.Permission
@@ -208,6 +211,7 @@ class MainActivity : ComponentActivity() {
         previewBuffer?.recycle()
         previewBuffer = null
         previewActive = false
+        DeviceFramePrivacy.gate.clearHeldFaces()
     }
 
     private fun pauseVision() {
@@ -385,7 +389,13 @@ class MainActivity : ComponentActivity() {
                         return@collect
                     }
                     val decision = try {
-                        DeviceFramePrivacy.gate.release(pixels, frame.width, frame.height)
+                        DeviceFramePrivacy.gate.release(
+                            pixels,
+                            frame.width,
+                            frame.height,
+                            source = FrameSource.GLASSES_PREVIEW,
+                            rotationDegrees = FrameOrientation.glassesStreamDegrees(),
+                        )
                     } finally {
                         // toArgb returns a reused scratch buffer. Wipe the raw samples
                         // after the gate has copied whatever it needed.
@@ -396,9 +406,10 @@ class MainActivity : ComponentActivity() {
                         if (isFinishing || isDestroyed) return@withContext
                         when (decision) {
                             is FrameRelease.Released -> {
+                                val argb = PreviewFrame.argb(decision.frame)
                                 val bitmap = try {
                                     Bitmap.createBitmap(
-                                        decision.frame.pixels,
+                                        argb,
                                         0,
                                         decision.frame.width,
                                         decision.frame.width,
@@ -406,7 +417,7 @@ class MainActivity : ComponentActivity() {
                                         Bitmap.Config.ARGB_8888,
                                     )
                                 } finally {
-                                    decision.frame.pixels.fill(0)
+                                    argb.fill(0)
                                 }
                                 previewBuffer?.recycle()
                                 previewBuffer = bitmap
@@ -568,7 +579,7 @@ fun CollectiveVisionScreen(
                 if (previewImage != null) {
                     Image(
                         bitmap = previewImage,
-                        contentDescription = "Live glasses preview with faces blurred on this phone",
+                        contentDescription = FaceBlurCopy.GLASSES_PREVIEW_DESCRIPTION,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -601,6 +612,13 @@ fun CollectiveVisionScreen(
                     }
                 }
             }
+
+            Text(
+                FaceBlurCopy.AIM_AT_PRODUCTS,
+                color = Color(0xFFFFC247),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+            )
 
             Text(
                 FaceBlurCopy.GLASSES_PREVIEW_CAPTION,

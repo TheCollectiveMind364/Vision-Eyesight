@@ -35,7 +35,7 @@ class FaceRecallHarnessTest {
         )
         val perfect = FaceRecallHarness.measure(
             fixtures,
-            finder = { pixels, _, _, _ -> fixtures.first { it.pixels === pixels }.faces },
+            finder = { pixels, _, _, _, _ -> fixtures.first { it.pixels === pixels }.faces },
             measuredWithDetector = "scripted-perfect",
         )
         assertEquals(2, perfect.standardFaces)
@@ -49,7 +49,7 @@ class FaceRecallHarnessTest {
 
         val missesHard = FaceRecallHarness.measure(
             fixtures,
-            finder = { pixels, _, _, _ ->
+            finder = { pixels, _, _, _, _ ->
                 val fixture = fixtures.first { it.pixels === pixels }
                 if (fixture.difficulty == FaceFixtureDifficulty.HARD) emptyList() else fixture.faces
             },
@@ -65,7 +65,7 @@ class FaceRecallHarnessTest {
         val fixtures = listOf(tiny("standard-a", FaceFixtureDifficulty.STANDARD, PixelBox(0, 0, 4, 4)))
         val report = FaceRecallHarness.measure(
             fixtures,
-            finder = { _, _, _, _ -> throw FaceGateTimeoutException() },
+            finder = { _, _, _, _, _ -> throw FaceGateTimeoutException() },
             measuredWithDetector = "scripted-timeout",
         )
         assertEquals(1, report.detectorErrors)
@@ -98,10 +98,16 @@ class FaceRecallHarnessTest {
             assertFalse(lower.contains("moto g"))
             assertFalse(lower.contains("phone camera is blurred"))
             assertFalse(lower.contains("every camera"))
+            assertFalse(lower.contains("were blurred"))
+            assertFalse(lower.contains("faces are blurred"))
         }
-        assertTrue(FaceBlurCopy.GLASSES_PREVIEW_CAPTION.contains("Glasses preview only"))
+        assertTrue(FaceBlurCopy.GLASSES_PREVIEW_CAPTION.contains("detection can miss faces"))
+        assertTrue(FaceBlurCopy.GLASSES_PREVIEW_CAPTION.contains("Recall is not yet measured"))
+        assertTrue(FaceBlurCopy.GLASSES_FLOWING.contains("detection can miss faces"))
+        assertTrue(FaceBlurCopy.GLASSES_PREVIEW_CAPTION.contains(FaceBlurCopy.AIM_AT_PRODUCTS))
+        assertTrue(FaceBlurCopy.LABEL_PHOTO_CAPTION.contains(FaceBlurCopy.AIM_AT_PRODUCTS))
         assertTrue(FaceBlurCopy.BARCODE_SCANNER_CAPTION.contains("not a camera frame"))
-        assertTrue(FaceBlurCopy.LABEL_PHOTO_CAPTION.contains("label photo"))
+        assertEquals(100L, FRAME_TIMEOUT_MS)
     }
 
     @Test

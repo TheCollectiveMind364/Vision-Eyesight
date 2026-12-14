@@ -11,6 +11,24 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /**
+ * Maps a detector failure onto the gate's fail-closed exceptions.
+ * A timeout or cancellation means the late result is not used.
+ * A missing detector or a native-library failure is not-ready.
+ */
+internal fun mapMlKitFailure(error: Throwable): Exception = when (error) {
+    is FaceGateNotReadyException -> error
+    is FaceGateTimeoutException -> error
+    is FaceGateCancelledException -> error
+    is FaceGateDetectException -> error
+    is TimeoutException -> FaceGateTimeoutException()
+    is InterruptedException -> FaceGateCancelledException()
+    is java.util.concurrent.CancellationException -> FaceGateCancelledException()
+    is ExecutionException -> mapMlKitFailure(error.cause ?: FaceGateDetectException())
+    is UnsatisfiedLinkError -> FaceGateNotReadyException()
+    else -> FaceGateDetectException()
+}
+
+/**
  * Bundled ML Kit face detector (`com.google.mlkit:face-detection`). The model ships
  * in the APK. This is not the unbundled Play services face detector.
  *
@@ -38,8 +56,19 @@ internal class MlKitBundledFaceFinder : FaceBoxFinder {
     @Volatile
     private var busy = false
 
-    override fun findFaces(pixels: IntArray, width: Int, height: Int, timeoutMs: Long): List<PixelBox> {
+    override fun findFaces(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        rotationDegrees: Int,
+        timeoutMs: Long,
+    ): List<PixelBox> {
         val detector = detector ?: throw FaceGateNotReadyException()
+        val rotation = try {
+            normalizeRotation(rotationDegrees)
+        } catch (error: IllegalArgumentException) {
+            throw FaceGateDetectException()
+        }
         if (width <= 0 || height <= 0 || pixels.size != width * height) {
             throw FaceGateDetectException()
         }
@@ -50,12 +79,15 @@ internal class MlKitBundledFaceFinder : FaceBoxFinder {
             Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
         } catch (error: Throwable) {
             busy = false
-            throw FaceGateNotReadyException()
+            throw mapMlKitFailure(error)
         }
         try {
-            val image = InputImage.fromBitmap(bitmap, 0)
+            val image = InputImage.fromBitmap(bitmap, rotation)
             val task = detector.process(image)
             handedOff = true
+            // Completion only recycles the bitmap. It does not publish boxes.
+            // If await times out, this listener still drops the bitmap and the
+            // boxes from that late completion are never read.
             task.addOnCompleteListener {
                 bitmap.recycle()
                 busy = false
@@ -64,20 +96,16 @@ internal class MlKitBundledFaceFinder : FaceBoxFinder {
                 val faces = Tasks.await(task, timeoutMs, TimeUnit.MILLISECONDS)
                 return faces.map { face ->
                     val box = face.boundingBox
-                    PixelBox(box.left, box.top, box.right, box.bottom)
+                    mapUprightBoxToSource(
+                        PixelBox(box.left, box.top, box.right, box.bottom),
+                        width,
+                        height,
+                        rotation,
+                    )
                 }
-            } catch (error: TimeoutException) {
-                throw FaceGateTimeoutException()
-            } catch (error: java.util.concurrent.CancellationException) {
-                throw FaceGateCancelledException()
-            } catch (error: InterruptedException) {
-                Thread.currentThread().interrupt()
-                throw FaceGateCancelledException()
-            } catch (error: ExecutionException) {
-                if (error.cause is java.util.concurrent.CancellationException) {
-                    throw FaceGateCancelledException()
-                }
-                throw FaceGateDetectException()
+            } catch (error: Throwable) {
+                if (error is InterruptedException) Thread.currentThread().interrupt()
+                throw mapMlKitFailure(error)
             }
         } finally {
             if (!handedOff) {

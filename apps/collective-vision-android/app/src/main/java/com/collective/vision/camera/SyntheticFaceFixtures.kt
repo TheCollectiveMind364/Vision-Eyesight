@@ -30,14 +30,23 @@ internal data class CanaryFrame(
  */
 internal object SyntheticFaceFixtures {
     fun canaryFrame(): CanaryFrame {
-        val fixture = frontal(name = "canary-frontal", skin = 0xFFD7A37A.toInt(), background = 0xFF8AA0B8.toInt(), seed = 7)
+        val width = 320
+        val height = 400
+        val head = PixelBox(48, 28, 272, 360)
+        val pixels = SyntheticFacePainter.paint(
+            width = width,
+            height = height,
+            background = 0xFF4E6270.toInt(),
+            faces = listOf(DrawnFace(head = head, skin = 0xFFE2B492.toInt())),
+            seed = 7,
+        )
         return CanaryFrame(
-            width = fixture.width,
-            height = fixture.height,
-            pixels = fixture.pixels,
-            expectedFace = fixture.faces.single(),
-            source = fixture.source,
-            licence = fixture.licence,
+            width = width,
+            height = height,
+            pixels = pixels,
+            expectedFace = head,
+            source = SyntheticFacePainter.SOURCE,
+            licence = SyntheticFacePainter.LICENCE,
         )
     }
 

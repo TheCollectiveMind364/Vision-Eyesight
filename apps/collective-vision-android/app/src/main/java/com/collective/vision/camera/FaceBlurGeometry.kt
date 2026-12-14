@@ -33,8 +33,15 @@ internal const val MIN_FACE_PAD_FRACTION = 0.25f
  */
 internal const val MIN_FACE_SIZE_RATIO = 0.05f
 
-/** Per-frame detection budget. A frame that exceeds it is withheld. Not measured on device. */
-internal const val FRAME_TIMEOUT_MS = 400L
+/**
+ * Per-frame detection budget. Approved by James Berry, 2026-12-14.
+ * A result that arrives after this budget is discarded and the frame is withheld.
+ * Not measured on a moto g 2025.
+ */
+internal const val FRAME_TIMEOUT_MS = 100L
+
+/** Empty detections that still reuse the last face boxes. The next empty frame does not. */
+internal const val HELD_FACE_EMPTY_FRAMES = 5
 
 /** First-load and self-test budget. Longer than a preview frame so model load can finish. */
 internal const val CANARY_TIMEOUT_MS = 5_000L
@@ -73,6 +80,56 @@ internal fun clipToImage(rect: PixelBox, width: Int, height: Int): PixelBox? {
     val bottom = min(rect.bottom, height)
     if (left >= right || top >= bottom) return null
     return PixelBox(left, top, right, bottom)
+}
+
+/**
+ * ML Kit rotation is clockwise degrees that make the bitmap upright.
+ * For [InputImage.fromBitmap], boxes come back in that upright space.
+ * Blur and display use the source bitmap, so boxes are mapped back onto it.
+ * 0, 90, 180, and 270 are the only values ML Kit accepts.
+ */
+internal fun normalizeRotation(degrees: Int): Int {
+    val wrapped = ((degrees % 360) + 360) % 360
+    if (wrapped != 0 && wrapped != 90 && wrapped != 180 && wrapped != 270) {
+        throw IllegalArgumentException("rotation must be a multiple of 90")
+    }
+    return wrapped
+}
+
+/**
+ * Maps a detector box from upright space back onto the source bitmap.
+ * [rotationDegrees] is the clockwise rotation that was passed to ML Kit.
+ */
+internal fun mapUprightBoxToSource(
+    box: PixelBox,
+    sourceWidth: Int,
+    sourceHeight: Int,
+    rotationDegrees: Int,
+): PixelBox {
+    val rotation = normalizeRotation(rotationDegrees)
+    if (rotation == 0) return box
+    if (box.width <= 0 || box.height <= 0) return box
+    val corners = listOf(
+        box.left to box.top,
+        box.right - 1 to box.top,
+        box.left to box.bottom - 1,
+        box.right - 1 to box.bottom - 1,
+    )
+    val mapped = corners.map { (x, y) -> uprightToSource(x, y, sourceWidth, sourceHeight, rotation) }
+    val left = mapped.minOf { it.first }
+    val top = mapped.minOf { it.second }
+    val right = mapped.maxOf { it.first } + 1
+    val bottom = mapped.maxOf { it.second } + 1
+    return PixelBox(left, top, right, bottom)
+}
+
+private fun uprightToSource(x: Int, y: Int, sourceWidth: Int, sourceHeight: Int, rotation: Int): Pair<Int, Int> {
+    return when (rotation) {
+        90 -> y to (sourceHeight - 1 - x)
+        180 -> (sourceWidth - 1 - x) to (sourceHeight - 1 - y)
+        270 -> (sourceWidth - 1 - y) to x
+        else -> x to y
+    }
 }
 
 internal fun intersectionOverUnion(a: PixelBox, b: PixelBox): Double {

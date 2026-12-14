@@ -44,7 +44,7 @@ internal object FaceRecallHarness {
         var detectorErrors = 0
         for (fixture in fixtures) {
             val detections = try {
-                finder.findFaces(fixture.pixels, fixture.width, fixture.height, timeoutMs)
+                finder.findFaces(fixture.pixels, fixture.width, fixture.height, 0, timeoutMs)
             } catch (error: Exception) {
                 detectorErrors++
                 emptyList()

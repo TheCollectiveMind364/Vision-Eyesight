@@ -1,27 +1,36 @@
 package com.collective.vision.camera
 
 /**
- * User-visible sentences for the paths this build actually gates.
- * They do not mention a phone camera, a recall percentage, or a device
- * performance result, because those are not established here.
+ * User-visible sentences. They say blur is applied and that detection can miss
+ * faces. They do not say a particular frame's faces were found. Recall is not
+ * measured. They do not mention a phone camera or a moto g result.
  */
 internal object FaceBlurCopy {
+    const val AIM_AT_PRODUCTS = "Point the camera at shelves and products, not people."
+
     const val GLASSES_PREVIEW_CAPTION =
-        "Glasses preview only: each frame is blurred on this phone before it is shown. " +
+        "Face blur is applied before display; detection can miss faces. " +
+            "Recall is not yet measured. " +
             "If face protection cannot check a frame, that frame is not shown. Frames are not saved. " +
-            "On-device face detection may send usage metrics, not images, to Google."
+            "On-device face detection may send usage metrics, not images, to Google. " +
+            AIM_AT_PRODUCTS
 
     const val GLASSES_FLOWING =
-        "Glasses video is on. Faces in this preview were blurred on this phone before display. " +
-            "This frame is not saved."
+        "Glasses video is on. Face blur is applied before display; detection can miss faces. " +
+            "Recall is not yet measured. This frame is not saved."
+
+    const val GLASSES_PREVIEW_DESCRIPTION =
+        "Live glasses preview. Face blur is applied before display; detection can miss faces."
 
     const val GLASSES_WITHHELD_LABEL = "Frame withheld — raw image not shown"
 
     const val GLASSES_DROPPED_LABEL = "Frame dropped — last checked image kept"
 
     const val LABEL_PHOTO_CAPTION =
-        "A chosen label photo is blurred on this phone before text recognition. " +
-            "If the check fails, the photo is discarded and not read. It is not saved."
+        "Face blur is applied before text recognition; detection can miss faces. " +
+            "Recall is not yet measured. " +
+            "If the check fails, the photo is discarded and not read. It is not saved. " +
+            AIM_AT_PRODUCTS
 
     const val LABEL_PHOTO_WITHHELD =
         "This photo was not read. Face protection did not accept it, so it was discarded and not saved."
@@ -45,7 +54,7 @@ internal object FaceBlurCopy {
             "A glasses frame was not shown because face protection failed. The raw frame was not shown."
         WithholdReason.TIMED_OUT ->
             "A glasses frame was dropped because face protection did not finish in time. " +
-                "The raw frame was not shown."
+                "The raw frame was not shown. A late result is discarded."
         WithholdReason.CANCELLED ->
             "A glasses frame was dropped because face protection was cancelled. The raw frame was not shown."
     }

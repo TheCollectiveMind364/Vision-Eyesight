@@ -19,28 +19,17 @@ internal class FaceGateDetectException : Exception()
  * Implementations must not keep the pixel array, a crop, or the boxes after return.
  */
 internal fun interface FaceBoxFinder {
-    fun findFaces(pixels: IntArray, width: Int, height: Int, timeoutMs: Long): List<PixelBox>
-}
-
-/**
- * A frame the gate has released. The constructor is private to this file so the
- * only producer is [FramePrivacyGate].
- */
-internal class ReleasedFrame private constructor(
-    val pixels: IntArray,
-    val width: Int,
-    val height: Int,
-) {
-    companion object {
-        /** Production code must obtain a frame from [FramePrivacyGate], which is the only caller. */
-        internal fun fromGate(pixels: IntArray, width: Int, height: Int): ReleasedFrame {
-            return ReleasedFrame(pixels, width, height)
-        }
-    }
+    fun findFaces(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        rotationDegrees: Int,
+        timeoutMs: Long,
+    ): List<PixelBox>
 }
 
 internal sealed class FrameRelease {
-    class Released(val frame: ReleasedFrame) : FrameRelease()
+    class Released(val frame: FramePrivacyGate.ReleasedFrame) : FrameRelease()
     class Withheld(
         val reason: WithholdReason,
         val width: Int,
@@ -52,9 +41,12 @@ internal sealed class FrameRelease {
 
 /**
  * One blur stage for every Android pixel buffer this app displays or sends on
- * to text recognition. An empty face list is a successful "no faces" result.
+ * to text recognition. An empty face list is a successful "no faces" result
+ * after any held boxes expire. The last boxes stay in memory for
+ * [HELD_FACE_EMPTY_FRAMES] empty results, then are dropped. They clear on a
+ * source change, [clearHeldFaces], or a failed canary. They are not logged.
  * Detection failure, timeout, cancellation, an invalid buffer, or a failed
- * canary withholds the frame.
+ * canary withholds the frame. A late detector result is not applied.
  *
  * The canary runs at first use and again every five minutes while it is passing.
  * While it is failing, the next call tries again and frames stay withheld.
@@ -69,10 +61,32 @@ internal class FramePrivacyGate(
     private val canaryTimeoutMs: Long = CANARY_TIMEOUT_MS,
     private val canaryIntervalMs: Long = CANARY_INTERVAL_MS,
 ) {
+    /**
+     * Pixels the gate has released. The constructor is internal, and
+     * ReleasedFrameAccessTest fails the build if any other main source file
+     * calls it. Callers outside this class receive a frame only from [release].
+     */
+    class ReleasedFrame internal constructor(
+        val pixels: IntArray,
+        val width: Int,
+        val height: Int,
+    )
+
     private val lock = Any()
     private var canaryPassing = false
     private var lastCanaryAtMs = Long.MIN_VALUE
     private var lastCanaryNotReady = false
+    private var heldBoxes: List<PixelBox> = emptyList()
+    private var emptyStreak: Int = 0
+    private var heldSource: FrameSource? = null
+
+    fun clearHeldFaces() {
+        synchronized(lock) {
+            heldBoxes = emptyList()
+            emptyStreak = 0
+            heldSource = null
+        }
+    }
 
     fun warm(nowMs: Long = clock()): Boolean {
         synchronized(lock) {
@@ -81,13 +95,27 @@ internal class FramePrivacyGate(
         }
     }
 
-    fun release(pixels: IntArray, width: Int, height: Int, nowMs: Long = clock()): FrameRelease {
+    fun release(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        source: FrameSource = FrameSource.GLASSES_PREVIEW,
+        rotationDegrees: Int = 0,
+        nowMs: Long = clock(),
+    ): FrameRelease {
         synchronized(lock) {
+            if (heldSource != source) {
+                heldBoxes = emptyList()
+                emptyStreak = 0
+                heldSource = source
+            }
             if (!bufferMatches(pixels, width, height)) {
                 return withhold(WithholdReason.INVALID_FRAME, width, height, black = true)
             }
             runCanary(nowMs)
             if (!canaryPassing) {
+                heldBoxes = emptyList()
+                emptyStreak = 0
                 val reason = if (lastCanaryNotReady) {
                     WithholdReason.DETECTOR_NOT_READY
                 } else {
@@ -96,10 +124,11 @@ internal class FramePrivacyGate(
                 return withhold(reason, width, height, black = true)
             }
             val boxes = try {
-                finder.findFaces(pixels, width, height, frameTimeoutMs)
+                finder.findFaces(pixels, width, height, rotationDegrees, frameTimeoutMs)
             } catch (error: FaceGateNotReadyException) {
                 return withhold(WithholdReason.DETECTOR_NOT_READY, width, height, black = true)
             } catch (error: FaceGateTimeoutException) {
+                // The finder does not return a late box. This frame is withheld.
                 return withhold(WithholdReason.TIMED_OUT, width, height, black = false)
             } catch (error: FaceGateCancelledException) {
                 return withhold(WithholdReason.CANCELLED, width, height, black = false)
@@ -111,15 +140,27 @@ internal class FramePrivacyGate(
             if (boxes.any { it.width <= 0 || it.height <= 0 }) {
                 return withhold(WithholdReason.DETECTION_FAILED, width, height, black = true)
             }
+            val boxesToBlur = if (boxes.isNotEmpty()) {
+                heldBoxes = boxes.map { it.copy() }
+                emptyStreak = 0
+                heldBoxes
+            } else if (heldBoxes.isNotEmpty() && emptyStreak < HELD_FACE_EMPTY_FRAMES) {
+                emptyStreak += 1
+                heldBoxes
+            } else {
+                heldBoxes = emptyList()
+                emptyStreak = 0
+                emptyList()
+            }
             val blurred = try {
-                val regions = boxes.map { box ->
+                val regions = boxesToBlur.map { box ->
                     BlurRegion(bounds = padFaceBox(box), faceWidthPx = box.width)
                 }
                 converter.blurRegions(pixels, width, height, regions)
             } catch (error: Exception) {
                 return withhold(WithholdReason.DETECTION_FAILED, width, height, black = true)
             }
-            return FrameRelease.Released(ReleasedFrame.fromGate(blurred, width, height))
+            return FrameRelease.Released(ReleasedFrame(blurred, width, height))
         }
     }
 
@@ -128,7 +169,7 @@ internal class FramePrivacyGate(
         if (canaryPassing && !intervalElapsed) return
         lastCanaryAtMs = nowMs
         try {
-            val boxes = finder.findFaces(canary.pixels, canary.width, canary.height, canaryTimeoutMs)
+            val boxes = finder.findFaces(canary.pixels, canary.width, canary.height, 0, canaryTimeoutMs)
             lastCanaryNotReady = false
             canaryPassing = boxes.isNotEmpty() && boxes.any { overlapsCanary(it) }
         } catch (error: FaceGateNotReadyException) {
@@ -171,3 +212,5 @@ internal class FramePrivacyGate(
         return expected <= Int.MAX_VALUE && pixels.size.toLong() == expected
     }
 }
+
+internal typealias ReleasedFrame = FramePrivacyGate.ReleasedFrame

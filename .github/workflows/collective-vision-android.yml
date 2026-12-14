@@ -127,7 +127,9 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           working-directory: apps/collective-vision-android
-          script: ./gradlew connectedDebugAndroidTest
+          script: |
+            ./gradlew connectedDebugAndroidTest --console=plain
+            adb logcat -d | grep -E 'FaceRecall|FaceCanary|RECALL_REPORT|CANARY_RESULT' || true
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

@@ -7,7 +7,9 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import com.collective.vision.camera.DeviceFramePrivacy
 import com.collective.vision.camera.FaceBlurCopy
+import com.collective.vision.camera.FrameOrientation
 import com.collective.vision.camera.FrameRelease
+import com.collective.vision.camera.FrameSource
 import kotlin.concurrent.thread
 import android.os.Bundle
 import android.text.Editable
@@ -165,6 +167,10 @@ class InventoryActivity : Activity() {
         val scanNote = caption(FaceBlurCopy.BARCODE_SCANNER_CAPTION)
         val labelButton = actionButton("READ PRODUCT LABEL") { pickLabelImage() }.apply { isEnabled = loadError == null }
         val labelNote = caption(FaceBlurCopy.LABEL_PHOTO_CAPTION)
+        val aimNote = caption(FaceBlurCopy.AIM_AT_PRODUCTS).apply {
+            setTextColor(0xFFFFC247.toInt())
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
         val addButton = actionButton("＋  ADD PRODUCT") { showProductEditor(null) }.apply { isEnabled = loadError == null }
         val historyButton = actionButton("VIEW STOCK HISTORY") { showHistory() }.apply { isEnabled = loadError == null }
         val approvalsButton = actionButton("MANAGEMENT APPROVALS (${state.pendingApprovals.size})") { showPendingApprovals() }.apply { isEnabled = loadError == null }
@@ -192,6 +198,7 @@ class InventoryActivity : Activity() {
         root.addView(scanButton, matchWidth())
         root.addView(scanNote, matchWidth())
         root.addView(labelButton, matchWidth())
+        root.addView(aimNote, matchWidth())
         root.addView(labelNote, matchWidth())
         root.addView(reviewPanel, matchWidth())
         root.addView(addButton, matchWidth())
@@ -534,7 +541,13 @@ class InventoryActivity : Activity() {
                 }
                 return@thread
             }
-            val decision = DeviceFramePrivacy.gate.release(raw, width, height)
+            val decision = DeviceFramePrivacy.gate.release(
+                raw,
+                width,
+                height,
+                source = FrameSource.LABEL_PHOTO,
+                rotationDegrees = FrameOrientation.labelPhotoDegrees(),
+            )
             raw.fill(0)
             when (decision) {
                 is FrameRelease.Released -> runOnUiThread {
