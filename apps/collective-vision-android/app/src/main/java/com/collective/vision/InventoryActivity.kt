@@ -18,7 +18,15 @@ import android.widget.Spinner
 import android.widget.ArrayAdapter
 import android.widget.TextView
 import android.widget.Toast
+import com.collective.vision.auth.ActiveTenantSession
 import com.collective.vision.inventory.AndroidInventoryStore
+import com.collective.vision.inventory.BarcodeSymbologyNormalizer
+import com.collective.vision.inventory.FileTenantBoundCatalog
+import com.collective.vision.inventory.IdentificationMethod
+import com.collective.vision.inventory.IdentificationPick
+import com.collective.vision.inventory.IdentificationReviewModel
+import com.collective.vision.inventory.IdentificationTextLine
+import com.collective.vision.inventory.RootedTenantInventoryBytes
 import com.collective.vision.inventory.ProductLabelTextRecognizer
 import com.collective.vision.inventory.VendorScheduleStore
 import com.collective.vision.inventory.InventoryChangeRequest
@@ -30,7 +38,12 @@ import com.collective.vision.inventory.InventoryState
 import com.collective.vision.inventory.InventorySubmissionResult
 import com.collective.vision.inventory.ManagerApprovalMethod
 import com.collective.vision.inventory.ManagerPinVault
-import com.collective.vision.inventory.SmithsWoodsCrossSeed
+import com.collective.vision.inventory.InventoryTestModeStore
+import com.collective.vision.inventory.SAMPLE_CATALOG_EXCLUDED_REASON
+import com.collective.vision.inventory.TEST_SEED_ACTOR_ID
+import com.collective.vision.inventory.TestModeToggleResult
+import com.collective.vision.inventory.decideTestCatalogSeed
+import com.collective.vision.inventory.decideTestModeToggle
 import com.collective.vision.inventory.submitInventoryChange
 import com.collective.vision.inventory.decideInventoryApproval
 import com.collective.vision.inventory.confirmInventoryChange
@@ -50,6 +63,7 @@ class InventoryActivity : Activity() {
     private lateinit var store: AndroidInventoryStore
     private lateinit var vendorStore: VendorScheduleStore
     private lateinit var managerPinVault: ManagerPinVault
+    private lateinit var testModeStore: InventoryTestModeStore
     private val vendorSchedules = mutableListOf<com.collective.vision.inventory.VendorDeliverySchedule>()
     private var state = InventoryState()
     private lateinit var root: LinearLayout
@@ -59,12 +73,19 @@ class InventoryActivity : Activity() {
     private var loadError: String? = null
     private var showingArchived = false
     private lateinit var archiveToggle: Button
+    private lateinit var testModeButton: Button
+    private lateinit var testModeBanner: TextView
+    private lateinit var reviewModel: IdentificationReviewModel
+    private lateinit var reviewPanel: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = AndroidInventoryStore(this)
+        // Issue #68: matching reads only Shops/business-<uuid>/collective-inventory.json under filesDir.
+        reviewModel = IdentificationReviewModel(FileTenantBoundCatalog(RootedTenantInventoryBytes(filesDir)))
         managerPinVault = ManagerPinVault(this)
         vendorStore = VendorScheduleStore(this)
+        testModeStore = InventoryTestModeStore(this)
         try {
             vendorSchedules.addAll(vendorStore.load())
         } catch (error: Exception) {
@@ -72,12 +93,17 @@ class InventoryActivity : Activity() {
         }
         try {
             state = store.load()
-            // Temporary pilot seed for Smith’s Woods Cross — load only if inventory is empty
-            if (state.products.isEmpty()) {
-                val seeded = state.copy(products = SmithsWoodsCrossSeed.sampleProducts())
-                store.save(seeded)
-                state = seeded
+            // Sample catalog is written only when test mode is explicitly on and
+            // the saved product list is empty. Existing products stay in place.
+            val decision = decideTestCatalogSeed(
+                state,
+                testModeStore.isEnabled(),
+                seedOccurredAtEpochMillis = System.currentTimeMillis(),
+            )
+            if (decision.persist) {
+                store.save(decision.state)
             }
+            state = decision.state
         } catch (error: Exception) {
             loadError = error.message ?: "Saved inventory could not be opened."
         }
@@ -108,6 +134,13 @@ class InventoryActivity : Activity() {
             setTextColor(0xFFF2F0E9.toInt())
             setPadding(0, 0, 0, dp(10))
         }
+        testModeBanner = TextView(this).apply {
+            text = "TEST MODE — sample catalog can fill an empty inventory, including META-TEST items. Products already saved stay on this device."
+            textSize = 12f
+            setTextColor(0xFFFFC857.toInt())
+            setPadding(0, 0, 0, dp(10))
+            visibility = View.GONE
+        }
         searchInput = EditText(this).apply {
             hint = "Search name, SKU, barcode, location"
             setSingleLine(true)
@@ -131,14 +164,25 @@ class InventoryActivity : Activity() {
         val squareButton = actionButton("SQUARE POS  •  CONNECTION SETUP") { showSquareSetup() }.apply { isEnabled = loadError == null }
         val vendorButton = actionButton("VENDOR DELIVERY SCHEDULE") { showVendorSchedule() }.apply { isEnabled = loadError == null }
         archiveToggle = actionButton("SHOW ARCHIVED PRODUCTS") { showingArchived = !showingArchived; renderProducts() }
+        testModeButton = actionButton("TEST MODE OFF — SAMPLE CATALOG") { showTestCatalogMode() }.apply {
+            isEnabled = loadError == null
+        }
         productList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        reviewPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFF141A20.toInt())
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            visibility = View.GONE
+        }
 
         root.addView(title)
         root.addView(subtitle)
+        root.addView(testModeBanner)
         root.addView(countLabel)
         root.addView(searchInput, matchWidth())
         root.addView(scanButton, matchWidth())
         root.addView(labelButton, matchWidth())
+        root.addView(reviewPanel, matchWidth())
         root.addView(addButton, matchWidth())
         root.addView(historyButton, matchWidth())
         root.addView(approvalsButton, matchWidth())
@@ -146,6 +190,7 @@ class InventoryActivity : Activity() {
         root.addView(approvalPolicyButton, matchWidth())
         root.addView(squareButton, matchWidth())
         root.addView(vendorButton, matchWidth())
+        root.addView(testModeButton, matchWidth())
         root.addView(archiveToggle, matchWidth())
         root.addView(sectionHeading("PRODUCTS"))
         root.addView(productList, LinearLayout.LayoutParams(-1, -2))
@@ -156,6 +201,15 @@ class InventoryActivity : Activity() {
 
     private fun renderProducts() {
         if (!::productList.isInitialized) return
+        if (::testModeButton.isInitialized) {
+            val testModeOn = testModeStore.isEnabled()
+            testModeButton.text = if (testModeOn) {
+                "TEST MODE ON — SAMPLE CATALOG"
+            } else {
+                "TEST MODE OFF — SAMPLE CATALOG"
+            }
+            testModeBanner.visibility = if (testModeOn) View.VISIBLE else View.GONE
+        }
         productList.removeAllViews()
         val query = searchInput.text.toString().trim().lowercase()
         val visible = state.products.filter { product ->
@@ -191,6 +245,15 @@ class InventoryActivity : Activity() {
                 textSize = 17f
                 setTextColor(0xFFFFFFFF.toInt())
             }
+            val sampleLabel = if (product.isSampleCatalog) {
+                TextView(this).apply {
+                    text = "SAMPLE CATALOG — on this device only"
+                    textSize = 12f
+                    setTextColor(0xFFFFC857.toInt())
+                }
+            } else {
+                null
+            }
             val detail = TextView(this).apply {
                 text = "SKU ${product.sku}  •  ${product.location}" +
                     (product.barcode?.let { "  •  $it" } ?: "")
@@ -213,6 +276,7 @@ class InventoryActivity : Activity() {
                 actions.addView(actionButton("ARCHIVE") { confirmArchiveChange(product, true) }, LinearLayout.LayoutParams(0, dp(44), 1f))
             }
             card.addView(name)
+            sampleLabel?.let(card::addView)
             card.addView(detail)
             if (!product.description.isNullOrBlank()) {
                 card.addView(TextView(this).apply {
@@ -281,6 +345,7 @@ class InventoryActivity : Activity() {
                                 description = description.text.toString().trim().ifEmpty { null },
                                 onHand = existing?.onHand ?: 0,
                                 lowStockThreshold = threshold.text.toString().trim().ifEmpty { null }?.toInt(),
+                                isSampleCatalog = existing?.isSampleCatalog ?: false,
                             )
                         } catch (error: Exception) {
                             toast(error.message ?: "Check the product details.")
@@ -304,6 +369,10 @@ class InventoryActivity : Activity() {
     }
 
     private fun showStockEditor(product: InventoryProduct) {
+        if (product.isSampleCatalog) {
+            toast(SAMPLE_CATALOG_EXCLUDED_REASON)
+            return
+        }
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), 0)
@@ -440,20 +509,26 @@ class InventoryActivity : Activity() {
         val recognizer = ProductLabelTextRecognizer()
         recognizer.recognize(bitmap)
             .addOnSuccessListener { lines ->
-                val message = lines.joinToString("\n") { it.text }
-                    .ifBlank { "No readable label text found. Try a clearer still photo." }
-                AlertDialog.Builder(this)
-                    .setTitle("Label text — review")
-                    .setMessage(message)
-                    .setPositiveButton("Close", null)
-                    .show()
                 recognizer.close()
                 bitmap.recycle()
+                // Text and normalized boxes only. The photo is not kept or sent.
+                val textLines = lines.map {
+                    IdentificationTextLine(
+                        text = it.text,
+                        x = it.x.toDouble(),
+                        y = it.y.toDouble(),
+                        width = it.width.toDouble(),
+                        height = it.height.toDouble(),
+                    )
+                }
+                reviewModel.acceptStillPhotoLabel(textLines, ocrFailed = false, context = ActiveTenantSession.context())
+                renderReview()
             }
             .addOnFailureListener {
                 recognizer.close()
                 bitmap.recycle()
-                toast("Label reading failed. You can still search or enter the product manually.")
+                reviewModel.acceptStillPhotoLabel(null, ocrFailed = true, context = ActiveTenantSession.context())
+                renderReview()
             }
     }
 
@@ -482,13 +557,14 @@ class InventoryActivity : Activity() {
                     toast("The scanner returned an empty barcode.")
                     return@addOnSuccessListener
                 }
-                val existing = state.products.firstOrNull { it.barcode.equals(value, ignoreCase = true) }
-                searchInput.setText(value)
-                if (existing != null) {
-                    toast("Found ${existing.name}. Select it to review stock or details.")
-                } else {
-                    toast("No catalog match for barcode $value. Review the search result or add a product manually.")
-                }
+                // Matching goes through the selected business's catalog only (issue #68).
+                // The scanner returns a decoded value, not a frame, so label OCR does not run here.
+                reviewModel.acceptScannedBarcode(
+                    code = value,
+                    symbology = barcodeSymbologyName(barcode.format),
+                    context = ActiveTenantSession.context(),
+                )
+                renderReview()
             }
             .addOnCanceledListener {
                 // Cancellation is a normal user choice; no state changes.
@@ -766,6 +842,80 @@ class InventoryActivity : Activity() {
             }.show()
     }
 
+    private fun showTestCatalogMode() {
+        if (loadError != null) {
+            toast("Inventory could not be loaded safely, so test mode was left unchanged.")
+            return
+        }
+        val enabled = testModeStore.isEnabled()
+        if (decideTestModeToggle(managerPinVault.isEnrolled(), managerPinAccepted = false) == TestModeToggleResult.PIN_REQUIRED) {
+            AlertDialog.Builder(this)
+                .setTitle("Manager PIN required")
+                .setMessage(
+                    "Test mode can change only after a manager offline PIN is enrolled on this device and the PIN is accepted. " +
+                        "Until then the sample catalog is not written. Products already saved stay on this device.",
+                )
+                .setPositiveButton("Enroll PIN") { _, _ -> showManagerPinSetup() }
+                .setNegativeButton("Close", null)
+                .show()
+            return
+        }
+        val pin = field("Manager PIN", "").apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        }
+        val message = if (enabled) {
+            "Test mode is on. An empty saved inventory is filled with the Smith's Woods Cross sample catalog, and that list is written on this device.\n\nProducts already saved stay on this device. Turning test mode off leaves them in place.\n\nEnter the manager PIN to change test mode."
+        } else {
+            "Test mode is off. An empty saved inventory stays empty, and the sample catalog is not written.\n\nTurn test mode on only for an explicit catalog test. Products already saved stay on this device either way.\n\nEnter the manager PIN to change test mode."
+        }
+        AlertDialog.Builder(this)
+            .setTitle(if (enabled) "Test mode is on" else "Test mode is off")
+            .setMessage(message)
+            .setView(pin)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton(if (enabled) "Turn test mode off" else "Turn test mode on") { _, _ ->
+                val managerId = managerPinVault.verify(pin.text.toString().toCharArray())
+                when (decideTestModeToggle(managerPinEnrolled = true, managerPinAccepted = managerId != null)) {
+                    TestModeToggleResult.ALLOWED -> applyTestCatalogMode(
+                        turningOn = !enabled,
+                        seedActorId = managerId ?: TEST_SEED_ACTOR_ID,
+                    )
+                    TestModeToggleResult.PIN_REJECTED -> toast("Manager PIN was not accepted, or the temporary lockout is active.")
+                    TestModeToggleResult.PIN_REQUIRED -> toast("Enroll a manager PIN before changing test mode.")
+                }
+            }
+            .show()
+    }
+
+    private fun applyTestCatalogMode(turningOn: Boolean, seedActorId: String) {
+        try {
+            testModeStore.setEnabled(turningOn)
+        } catch (error: Exception) {
+            toast(error.message ?: "Could not update test mode.")
+            return
+        }
+        val decision = decideTestCatalogSeed(
+            state,
+            turningOn,
+            seedOccurredAtEpochMillis = System.currentTimeMillis(),
+            seedActorId = seedActorId,
+        )
+        if (decision.persist) {
+            try {
+                store.save(decision.state)
+                state = decision.state
+                toast("Test mode is on. The sample catalog was saved because inventory was empty.")
+            } catch (error: Exception) {
+                toast(error.message ?: "Test mode is on, but the sample catalog could not be saved.")
+            }
+        } else if (turningOn) {
+            toast("Test mode is on. Products already saved were left unchanged.")
+        } else {
+            toast("Test mode is off. Products already saved were left unchanged.")
+        }
+        renderProducts()
+    }
+
     private fun persist(next: InventoryState) {
         try {
             store.save(next)
@@ -808,6 +958,89 @@ class InventoryActivity : Activity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    /**
+     * Review panel for a product-identification result (issue #68), the Android
+     * counterpart of the iOS review section in draft PR #112. Picking or rejecting a
+     * candidate never changes stock; manual search and the existing count flow stay.
+     */
+    private fun renderReview() {
+        if (!::reviewPanel.isInitialized) return
+        reviewModel.consumeSearchSuggestion()?.let { searchInput.setText(it) }
+        reviewPanel.removeAllViews()
+        val result = reviewModel.identification
+        val presentation = reviewModel.presentation()
+        if (result == null || presentation == null) {
+            reviewPanel.visibility = View.GONE
+            return
+        }
+        reviewPanel.visibility = View.VISIBLE
+        reviewPanel.addView(sectionHeading(presentation.title.uppercase()))
+        reviewPanel.addView(TextView(this).apply {
+            text = presentation.message
+            textSize = 13f
+            setTextColor(0xFFF2F0E9.toInt())
+        })
+        val chosen = (reviewModel.choice as? IdentificationPick.Picked)?.productId
+        presentation.choices.forEach { option ->
+            val productId = option.productId
+            val label = if (productId != null && productId == chosen) "✓ ${option.title}" else option.title
+            val button = actionButton(label) {
+                when {
+                    productId != null -> reviewModel.pick(productId)
+                    result.method == IdentificationMethod.OCR &&
+                        reviewModel.choice == IdentificationPick.Pending -> reviewModel.reject()
+                    else -> {
+                        reviewModel.dismiss()
+                        searchInput.requestFocus()
+                    }
+                }
+                renderReview()
+            }
+            reviewPanel.addView(button, matchWidth())
+        }
+        if (result.method == IdentificationMethod.OCR && reviewModel.choice != IdentificationPick.Pending) {
+            reviewPanel.addView(actionButton("CLOSE REVIEW") {
+                reviewModel.dismiss()
+                searchInput.requestFocus()
+                renderReview()
+            }, matchWidth())
+        }
+        val status = reviewModel.error ?: reviewModel.confirmation
+        if (!status.isNullOrBlank() && status != result.note) {
+            reviewPanel.addView(TextView(this).apply {
+                text = status
+                textSize = 13f
+                setTextColor(if (reviewModel.error != null) 0xFFFFB4AB.toInt() else 0xFFFFC857.toInt())
+                setPadding(0, dp(4), 0, dp(4))
+            })
+        }
+        reviewPanel.addView(TextView(this).apply {
+            text = "Choosing a candidate does not change stock. A named person confirms any count."
+            textSize = 11f
+            setTextColor(0xFF9BA3AA.toInt())
+            setPadding(0, dp(6), 0, 0)
+        })
+    }
+
+    private fun barcodeSymbologyName(format: Int): String = BarcodeSymbologyNormalizer.normalize(
+        when (format) {
+            Barcode.FORMAT_EAN_13 -> "ean13"
+            Barcode.FORMAT_EAN_8 -> "ean8"
+            Barcode.FORMAT_UPC_A -> "upca"
+            Barcode.FORMAT_UPC_E -> "upce"
+            Barcode.FORMAT_CODE_128 -> "code128"
+            Barcode.FORMAT_CODE_39 -> "code39"
+            Barcode.FORMAT_CODE_93 -> "code93"
+            Barcode.FORMAT_CODABAR -> "codabar"
+            Barcode.FORMAT_ITF -> "itf"
+            Barcode.FORMAT_QR_CODE -> "qr"
+            Barcode.FORMAT_PDF417 -> "pdf417"
+            Barcode.FORMAT_AZTEC -> "aztec"
+            Barcode.FORMAT_DATA_MATRIX -> "datamatrix"
+            else -> "unknown"
+        },
+    )
 
     private companion object {
         const val REQUEST_LABEL_IMAGE = 4107
