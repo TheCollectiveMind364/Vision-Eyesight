@@ -34,7 +34,8 @@ struct InventoryProblem: Identifiable, Sendable {
         return value == expected || value == expected + "." ? .exact : .review
     }
 
-    static let version = "1"
+    static let version = "2"
+    static let fullSet = cases + additional
     static let cases: [InventoryProblem] = [
         .init("C1", .convenience, "COLD",
               "The cooler has 3 sealed packs of 6 bottles and 5 loose bottles. The same cooler appears in two camera passes. How many bottles?", "23", "3 × 6 + 5. Count the cooler once."),

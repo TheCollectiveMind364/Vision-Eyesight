@@ -1,0 +1,18 @@
+# Independent inventory evaluation
+
+Freeze a Git revision before reading the external questions. Use only invented data. Keep files outside the repository. Supply UTF-8 JSON Lines, exactly three string fields per line named id, industry and question. IDs must be unique. Keep the answer key with the independent evaluator.
+
+Run these commands from apps/InventoryBots on a Mac with Xcode. The executable links only the parser, arithmetic and JSON Lines runner.
+
+```sh
+run_dir=$(mktemp -d)
+git rev-parse HEAD
+swiftc -parse-as-library App/Core/InventoryMath.swift App/Core/InventorySolver.swift Evaluation/Predict.swift -o "$run_dir/predict"
+"$run_dir/predict" "$questions" "$run_dir/predictions.jsonl"
+```
+
+Set the shell variable questions to the input file path first. Retain the output file, Git revision and both SHA-256 digests before requesting the answer key. The runner refuses to overwrite an existing result. Do not edit wording or retry failed cases to improve a blind score.
+
+Only question text reaches the calculator. Industry is required for later grouping but is not used for prediction. Each output has an id and status. Computed answers have a numeric string and equation. Clarify answers have UNKNOWN and a reason. Unsupported wording has no answer. No fallback to a language model occurs. The numeric answer assumes the requested unit. It is not a separately verified unit label. Score unit handling independently where evidence permits, and mark an omitted unit unverified.
+
+Report arithmetic accuracy, input interpretation, unsafe numeric guesses, requests for clarification, missed solvable questions and unsupported questions separately. A refusal only counts as a good clarification if its stated reason addresses the missing or conflicting input. Include every question in the denominator. Never tune against the held-out key and describe that rerun as blind.

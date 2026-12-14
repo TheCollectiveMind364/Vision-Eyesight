@@ -62,7 +62,7 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     return reference.isEmpty ? "On-device chat unavailable. Choose Count sample to run the offline demo." : nil
 }
 
-@MainActor func inventoryDraft(_ bot: Bot, history: [ConversationTurn], reference: String) async -> String? {
+@MainActor func inventoryDraft(_ bot: Bot, history: [ConversationTurn], reference: String, responseLimit: Int? = nil) async -> String? {
     guard SystemLanguageModel.default.isAvailable else { return nil }
     let messages = history.filter { $0.role != "Inventory guide" }
     guard let current = messages.last else { return nil }
@@ -79,6 +79,6 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     """
     let session = LanguageModelSession(instructions: instructions)
     let prompt = context.isEmpty ? current.text : "Earlier messages (unverified)\n" + context + "\nCurrent question\n" + current.text
-    do { return try await session.respond(to: prompt).content }
+    do { return try await session.respond(to: prompt, options: GenerationOptions(maximumResponseTokens: responseLimit)).content }
     catch { return nil }
 }

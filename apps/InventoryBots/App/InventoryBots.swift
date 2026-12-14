@@ -235,9 +235,14 @@ struct Chat: View {
     private func send() {
         guard let bot = bots.first(where: { $0.name == name }) else { return }
         perform {
+            let decision = InventorySolver.solve(input)
             let reference = InventoryGuide.reference(for: input)
             try memory.record(name, "You", input)
             input = ""
+            if let explanation = decision.explanation {
+                try memory.record(name, "Calculation · check inputs", explanation)
+                return
+            }
             let history = try memory.history(name)
             if !reference.isEmpty {
                 try memory.record(name, "Inventory guide", reference)
