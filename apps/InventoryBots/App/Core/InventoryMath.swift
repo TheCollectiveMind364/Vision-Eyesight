@@ -11,10 +11,11 @@ enum InventoryMath {
     struct Result: Equatable {
         let value: Int
         let equation: String
+        var unit: String = "units"
     }
 
     enum Operation: Equatable {
-        case packed(containers: Int, size: Int, loose: Int)
+        case packed(containers: Int, size: Int, loose: Int, openedRemainder: Int = 0)
         case exclude(total: Int, excluded: Int)
         case shift(opening: Int, receipts: Int, sales: Int, losses: Int)
         case net(gross: Int, containers: Int, tare: Int)
@@ -35,10 +36,12 @@ enum InventoryMath {
             return Result(value: value, equation: "\(expression) = \(value)")
         }
         switch operation {
-        case let .packed(count, size, loose):
-            try validate(count, size, loose)
+        case let .packed(count, size, loose, remaining):
+            try validate(count, size, loose, remaining)
             guard size > 0 else { throw Problem.invalid("Pack size must be positive.") }
-            return try finish(count * size + loose, "\(count) × \(size) + \(loose)")
+            guard remaining < size else { throw Problem.invalid("Check the remainder of the opened pack.") }
+            let extra = remaining == 0 ? "" : " + \(remaining)"
+            return try finish(count * size + loose + remaining, "\(count) × \(size) + \(loose)" + extra)
         case let .exclude(total, excluded):
             try validate(total, excluded)
             return try finish(total - excluded, "\(total) − \(excluded)")

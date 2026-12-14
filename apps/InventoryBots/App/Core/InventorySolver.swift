@@ -8,6 +8,11 @@ enum InventorySolver {
         case clarify(String)
         case unsupported
 
+        var unit: String? {
+            if case .computed(let result) = self { return result.unit }
+            return nil
+        }
+
         var response: String? {
             switch self {
             case .computed(let result): String(result.value)
@@ -30,9 +35,24 @@ enum InventorySolver {
         guard text.contains(where: \.isNumber) else { return .unsupported }
         let facts = Facts(text)
         do {
+            if facts.has(#"\b(?:other (?:store|shop|location)|another (?:store|shop|location)|belong(?:s|ed)?|cancel(?:led|ed)|voided|in[ -]transit|returned|transferred)\b"#) {
+                return .clarify("Confirm which stock belongs here and which movements or allocations still apply.")
+            }
+            // A repeated view of one stock count is safe. A duplicated count is not.
+            let repeatedView = facts.has(#"\b(?:second|repeat) scan (?:saw|showed) the same shelf\b"#)
+            if facts.has(#"\b(?:twice|double counted|counted again)\b"#) ||
+                (facts.has("same shelf") && !repeatedView) {
+                return .clarify("Provide a clean count with duplicate observations removed.")
+            }
+            if let result = try facts.conversion() { return .computed(result) }
+            if facts.has(#"\b(?:oz|ounces?|lbs?|pounds?|gal|gallons?|liters?|litres?|ml|l|dozen)\b"#) {
+                return .clarify("Confirm weight or volume, the measurement system and the requested unit.")
+            }
             guard let operation = try facts.operation() else { return .unsupported }
             try facts.validate()
-            return .computed(try InventoryMath.calculate(operation))
+            var result = try InventoryMath.calculate(operation)
+            result.unit = facts.resultUnit(operation)
+            return .computed(result)
         } catch InventoryMath.Problem.missing(let field) {
             return .clarify("Confirm " + field + ".")
         } catch InventoryMath.Problem.invalid(let message) {
@@ -59,6 +79,12 @@ enum InventorySolver {
                 of: #"(\d+) (\d+)[ -]packs?\b"#, with: "$1 packs of $2", options: .regularExpression)
                 .replacingOccurrences(of: #"\bindividual (bottles?|cans?|units?)\b"#,
                                       with: "loose $1", options: .regularExpression)
+            // Only strip separators from complete, correctly grouped numbers.
+            for match in Self.matches(#"(?<![\d.,])[1-9]\d{0,2}(?:,\d{3})+(?!\d|,\d)"#, in: normalized).reversed() {
+                let token = (normalized as NSString).substring(with: match.range)
+                normalized = (normalized as NSString).replacingCharacters(in: match.range,
+                    with: token.replacingOccurrences(of: ",", with: ""))
+            }
             text = normalized
             numbers = Self.matches(#"[0-9]+"#, in: normalized)
         }
@@ -100,6 +126,66 @@ enum InventorySolver {
             return amount / 1000
         }
 
+        // A standalone conversion must consume the entire request. Keep decimal
+        // inputs as ratios and reject rounding in the whole-result engine.
+        func conversion() throws -> InventoryMath.Result? {
+            let pattern = #"^(?:convert )?([0-9]{1,7})(?:\.([0-9]{1,6}))? ([a-z ]+?) (?:to|in) ([a-z ]+)[.?]?$"#
+            guard let match = Self.matches(pattern, in: text).first else { return nil }
+            func field(_ i: Int) -> String {
+                let range = match.range(at: i)
+                return range.location == NSNotFound ? "" : (text as NSString).substring(with: range)
+            }
+            let source = field(3), target = field(4)
+            let factor: Int
+            let unit: String
+            switch source {
+            case "lb", "lbs", "pound", "pounds":
+                guard ["oz", "ounces", "oz by weight"].contains(target) else { return nil }
+                factor = 16
+                unit = "oz"
+            case "us gal", "us gallon", "us gallons":
+                guard ["fl oz", "us fl oz", "fluid ounces"].contains(target) else { return nil }
+                factor = 128
+                unit = "fl oz"
+            case "l", "liter", "liters", "litres":
+                guard ["ml", "milliliters"].contains(target) else { return nil }
+                factor = 1000
+                unit = "mL"
+            case "kg", "kilograms":
+                guard ["g", "grams"].contains(target) else { return nil }
+                factor = 1000
+                unit = "g"
+            case "dozen":
+                guard ["units", "eggs", "items", "bottles", "cans"].contains(target) else { return nil }
+                factor = 12
+                unit = target
+            default: return nil
+            }
+            let fraction = field(2)
+            let scale = fraction.reduce(1) { value, _ in value * 10 }
+            guard let quantity = Int(field(1) + fraction), quantity <= 1_000_000 * scale,
+                  (quantity * factor).isMultiple(of: scale) else {
+                throw Problem.invalid("Check the quantity and request a whole result in a smaller unit.")
+            }
+            let value = quantity * factor / scale
+            return .init(value: value, equation: "\(quantity) × \(factor) ÷ \(scale) = \(value)", unit: unit)
+        }
+
+        func resultUnit(_ operation: InventoryMath.Operation) -> String {
+            switch operation {
+            case .portions: return "portions"
+            case .net: return wantsGrams ? "g" : "kg"
+            default:
+                if has("raw inventory|unopened bags|pantry count") { return wantsGrams ? "g" : "kg" }
+                if has(#"\bbottles?\b"#) { return "bottles" }
+                if has(#"\bcans?\b"#) { return "cans" }
+                if has(#"\beggs?\b"#) { return "eggs" }
+                return "units"
+            }
+        }
+
+        var wantsGrams: Bool { has(#"\b(?:in|total|raw|many) (?:grams?|g)\b"#) }
+
         func validate() throws {
             guard !has(#"[-−]\s*\d|\d[.,/]\d|\d\s*%|\b(?:half|dozen|approximately|about|maybe|roughly|unknown|unconfirmed|estimated|estimate|minus|negative|not|excluding|lbs?|pounds?|liters?)\b"#),
                   numbers.allSatisfy({ used.contains($0.range.location) }) else {
@@ -108,7 +194,7 @@ enum InventorySolver {
         }
 
         func operation() throws -> InventoryMath.Operation? {
-            let grams = has(#"\b(?:in|total|raw) (?:grams?|g)\b"#)
+            let grams = wantsGrams
             if has(#"\bpallets?\b"#) {
                 let none = has("no extras")
                 return try .pallet(pallets: count(#"(\d+) (?:full )?pallets?"#, "full pallets"),
@@ -193,9 +279,14 @@ enum InventorySolver {
                     _ = try count(#"(\d+) camera passes"#, "camera passes")
                 }
                 guard !(has("bottles") && has("cans")) else { throw Problem.invalid("Separate different unit types.") }
+                let opened = has(#"\b(?:open|opened|remaining|leftover)\b"#)
+                let remaining = opened ? try count(#"(\d+) (?:remaining|left) in (?:an? |the )?(?:open|opened) (?:pack|case)\b"#, "separate opened pack remainder") : 0
+                if opened && has(#"\b(?:included|includes|already|among)\b"#) {
+                    throw Problem.missing("whether the loose count includes the opened pack")
+                }
                 return try .packed(containers: count(#"(\d+) (?:sealed )?(?:packs|cases)"#, "pack count"),
                     size: count(#"(?:packs|cases) of (\d+)"#, "units per pack"),
-                    loose: count(#"(\d+) (?:loose|singles)"#, "loose units"))
+                    loose: count(#"(\d+) (?:loose|singles)"#, "loose units"), openedRemainder: remaining)
             }
             return nil
         }

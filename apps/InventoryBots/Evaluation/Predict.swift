@@ -11,6 +11,7 @@ import CryptoKit
     struct Prediction: Encodable {
         let id: String
         let status: String
+        let unit: String?
         let answer: String?
         let explanation: String?
     }
@@ -44,7 +45,7 @@ import CryptoKit
             case .unsupported: status = "unsupported"
             }
             results.append(try encoder.encode(Prediction(id: item.id, status: status,
-                answer: decision.response, explanation: decision.explanation)))
+                unit: decision.unit, answer: decision.response, explanation: decision.explanation)))
             results.append(10)
         }
         guard !ids.isEmpty else { throw InputError.invalidQuestions }
