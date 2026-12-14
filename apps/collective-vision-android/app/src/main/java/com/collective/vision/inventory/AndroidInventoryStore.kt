@@ -43,6 +43,7 @@ class AndroidInventoryStore(context: Context) : InventoryStore {
                     put("onHand", product.onHand)
                     put("lowStockThreshold", product.lowStockThreshold ?: JSONObject.NULL)
                     put("isArchived", product.isArchived)
+                    put("isSampleCatalog", product.isSampleCatalog)
                 })
             }
         })
@@ -124,6 +125,7 @@ class AndroidInventoryStore(context: Context) : InventoryStore {
                         onHand = item.getInt("onHand"),
                         lowStockThreshold = item.optionalInt("lowStockThreshold"),
                         isArchived = item.optBoolean("isArchived", false),
+                        isSampleCatalog = item.optBoolean("isSampleCatalog", false),
                     ),
                 )
             }
