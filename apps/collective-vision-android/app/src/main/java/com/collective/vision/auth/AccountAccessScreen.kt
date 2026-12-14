@@ -60,10 +60,12 @@ fun AccountAccessScreen(
         when (val resolution = ActiveBusinessResolution.resolve(active, businessStore.load(userId))) {
             is ActiveBusinessResolution.Selected -> {
                 businessStore.save(userId, resolution.membership.tenantId)
+                ActiveTenantSession.select(userId, resolution.membership)
                 onAuthenticated()
             }
             is ActiveBusinessResolution.NeedsChoice -> {
                 businessStore.clear(userId)
+                ActiveTenantSession.clear()
                 businessChoices = resolution.choices
             }
             ActiveBusinessResolution.None -> error = noneMessage
@@ -108,7 +110,10 @@ fun AccountAccessScreen(
                         businessChoices.forEach { choice ->
                             OutlinedButton(
                                 onClick = {
-                                    signedInUserId?.let { businessStore.save(it, choice.tenantId) }
+                                    signedInUserId?.let {
+                                        businessStore.save(it, choice.tenantId)
+                                        ActiveTenantSession.select(it, choice)
+                                    }
                                     businessChoices = emptyList()
                                     onAuthenticated()
                                 },
@@ -172,7 +177,11 @@ fun AccountAccessScreen(
                 color = Color(0xFFB9AD95), style = MaterialTheme.typography.bodySmall,
             )
             Spacer(Modifier.height(16.dp))
-            OutlinedButton(onClick = onContinueOffline, modifier = Modifier.fillMaxWidth(), enabled = !busy) {
+            OutlinedButton(onClick = {
+                // Offline mode has no verified business, so catalog matching is refused.
+                ActiveTenantSession.clear()
+                onContinueOffline()
+            }, modifier = Modifier.fillMaxWidth(), enabled = !busy) {
                 Text("CONTINUE IN OFFLINE MODE")
             }
         }
