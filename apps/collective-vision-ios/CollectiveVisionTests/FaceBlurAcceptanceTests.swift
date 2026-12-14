@@ -269,10 +269,22 @@ private struct ProductionFaceBlurGate: FaceBlurGate {
 
 private struct ChartFaceDetector: OnDeviceFaceDetector {
     let detector: FaceBoxDetector
+
+    init(_ detector: FaceBoxDetector) {
+        self.detector = detector
+    }
+
     func detect(_ frame: RawFrame) throws -> [CGRect] {
-        let image = RgbImage(width: frame.width, height: frame.height, rgb: stride(from: 0, to: frame.rgba.count, by: 4).flatMap { index in
-            [frame.rgba[index], frame.rgba[index + 1], frame.rgba[index + 2]]
-        })
+        // Keep conversion explicit so Swift can type-check the test adapter.
+        let rgba = frame.rgba
+        var rgb: [UInt8] = []
+        rgb.reserveCapacity(rgba.count / 4 * 3)
+        for index in stride(from: 0, to: rgba.count, by: 4) {
+            rgb.append(rgba[index])
+            rgb.append(rgba[index + 1])
+            rgb.append(rgba[index + 2])
+        }
+        let image = RgbImage(width: frame.width, height: frame.height, rgb: rgb)
         return try detector.findFaces(image).map {
             CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)
         }
