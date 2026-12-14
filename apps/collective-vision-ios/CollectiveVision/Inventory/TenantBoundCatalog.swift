@@ -107,10 +107,11 @@ final class RootedTenantInventoryBytes: TenantInventoryBytes, @unchecked Sendabl
 }
 
 struct ApplicationSupportTenantInventoryBytes: TenantInventoryBytes {
+    /// Same rules as `RootedTenantInventoryBytes` (path pattern plus the resolved-path
+    /// containment check), rooted at Application Support.
     func readIfPresent(relativePath: String) -> Data? {
-        guard BusinessCatalogPath.isBusinessInventoryFile(relativePath) else { return nil }
         let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return try? Data(contentsOf: root.appendingPathComponent(relativePath))
+        return RootedTenantInventoryBytes(root: root).readIfPresent(relativePath: relativePath)
     }
 }
 
