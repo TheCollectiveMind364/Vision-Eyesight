@@ -30,23 +30,23 @@ internal data class CanaryFrame(
  */
 internal object SyntheticFaceFixtures {
     fun canaryFrame(): CanaryFrame {
-        val width = 320
-        val height = 400
-        val head = PixelBox(48, 28, 272, 360)
-        val pixels = SyntheticFacePainter.paint(
-            width = width,
-            height = height,
-            background = 0xFF4E6270.toInt(),
-            faces = listOf(DrawnFace(head = head, skin = 0xFFE2B492.toInt())),
-            seed = 7,
+        // Same drawing as fixture standard-0. On an API 36 emulator (CI run
+        // 49398809076, 2026-12-14) ML Kit matched that fixture at IoU 0.5.
+        // The earlier 320x400 canary drawing was not detected.
+        val fixture = frontal(
+            name = "canary-standard-0",
+            skin = 0xFFF1C6A8.toInt(),
+            background = 0xFF8AA0B8.toInt(),
+            seed = 20,
+            head = PixelBox(16, 8, 124, 148),
         )
         return CanaryFrame(
-            width = width,
-            height = height,
-            pixels = pixels,
-            expectedFace = head,
-            source = SyntheticFacePainter.SOURCE,
-            licence = SyntheticFacePainter.LICENCE,
+            width = fixture.width,
+            height = fixture.height,
+            pixels = fixture.pixels,
+            expectedFace = fixture.faces.single(),
+            source = fixture.source,
+            licence = fixture.licence,
         )
     }
 
