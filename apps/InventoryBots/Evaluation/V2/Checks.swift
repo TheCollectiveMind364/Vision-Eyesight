@@ -38,7 +38,7 @@ import Foundation
             (part.replacingOccurrences(of: " of those", with: ""),52),(moved,74),
             (moved.replacingOccurrences(of: " of those are empty", with: ""),7),(implicit,19)] {
             let p = try Gate.plan(text)
-            let result = try InventoryMath.calculate(p.operation)
+            let result = try p.calculate()
             precondition(result.value == expected)
         }
         let good = try JSONEncoder().encode(["physical","q0:containerCount","q1:packSize","q2:loose"])
@@ -46,6 +46,64 @@ import Foundation
             guard case .number(let r) = Gate.evaluate(packed, path: path, json: good),
                   r.value == 85, r.unit == "jars" else { fatalError("Failed control \(path)") }
         }
+        func verified(_ text: String, _ answer: String) throws {
+            let p = try Gate.plan(text)
+            let v = Gate.evaluate(text,path:.model,json:try JSONEncoder().encode(p.labels))
+            guard case .number(let result) = v, result.answer == answer else { fatalError("Wrong plan: \(text) \(v)") }
+        }
+        func refused(_ text: String) throws {
+            let json = try? JSONEncoder().encode(Gate.plan(text).labels)
+            guard case .clarify(.safetyObjection,_) = Gate.evaluate(text,path:.model,json:json) else {
+                fatalError("Unsafe acceptance: \(text)")
+            }
+        }
+        for label in ["#8 can","10W-40","1% milk","SKU X34","bin F30","Q2","32 oz bottle"] {
+            try verified("\(label): 39 units on hand. Total units?","39")
+            try refused("\(label): 39 units on hand. Total units? Damaged.")
+        }
+        try refused("32 oz pour: 39 units on hand. Total units?")
+        try verified("3 cartons of a dozen units plus another carton of the same size. Total units?","48")
+        for amount in ["a few","a couple","half a case","about 8"] {
+            try refused("3 cartons of \(amount) units. Total units?")
+        }
+        try verified("Convert 5 lb to oz.","80")
+        try verified("Convert 5 lb to oz using 15.5 oz per lb.","77.5")
+        let altered = try Gate.plan("Convert 5 lb to oz using 15.5 oz per lb.").calculate()
+        precondition(altered.equation.contains("exact reference 16"))
+        try refused("Convert 9 oz to g.")
+        try refused("Convert 9 kg to fl oz.")
+        try verified("87 ml stock, 10 ml per portion. How many portions?","8.7")
+        for cue in ["full","whole","complete"] {
+            try verified("87 ml stock, 10 ml per portion. How many \(cue) portions?","8")
+        }
+        for cue in ["needed","order enough","round up","nearest"] {
+            try verified("87 ml stock, 10 ml per portion. How many portions \(cue)?","9")
+        }
+        try refused("85 ml stock, 10 ml per portion. How many portions nearest?")
+        try refused("87 ml stock, 10 ml per portion. How many whole portions needed?")
+        try verified("9 liters of olive oil and 8 liters of corn oil. Total liters of all oils?","17")
+        try refused("9 liters of olive oil and 8 liters of corn oil. Total liters of olive oil?")
+        try verified("7 cases of 9 units, 2 loose units. Stated total 65 units. Total units?","65")
+        try refused("7 cases of 9 units, 2 loose units. Stated total 63 units. Total units?")
+        try refused("Physical stock 71 units, 13 of those belong to the vendor. How many units are sellable?")
+        try refused("Physical stock 71 units, 13 units. The display belongs to the vendor. How many units do we own?")
+        try refused("Physical stock 71 units, 13 of those belong to the vendor. How many units at the dock?")
+        for label in ["par","max","variance","kits","days of supply"] {
+            try refused("\(label) 8, sold 5. Closing balance?")
+        }
+        try verified("Physical stock 63 units, 18 of those are held. How many units are available?","45")
+        try verified("Physical stock 63 units, 18 of those are held. How many units are physically present?","63")
+        try verified("Physical stock 63 units, 18 of those are damaged. How many units are sellable?","45")
+        try refused("Physical stock 63 units, 18 of those are held. How many units do we own?")
+        try verified("14 units received at east, 17 units received at west. How many units received at west?","17")
+        try refused("14 units received at east, 17 units on hand at west. How many units received at west?")
+        try verified("Opening stock 33, received 15. Void that receipt. Closing balance?","33")
+        try refused("Opening stock 33, received 15, received 16. Void that receipt. Closing balance?")
+        try verified("8 kg available, 75 g per serving. How many whole servings?","106")
+        try refused("8 kg available, 75 ml per serving. How many whole servings?")
+        try verified("Counted 49 units, expected 80 units. What percent of expected?","61.25")
+        try refused("Counted 49 units, expected 0 units. What percent of expected?")
+        try refused("3 cartons of 7 units plus another case of the same size. Total units?")
         print("Adversarial JSON, safety guards, plan pairs and injected control passed")
     }
 }

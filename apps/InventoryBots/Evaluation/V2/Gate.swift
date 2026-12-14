@@ -20,17 +20,22 @@ enum Gate {
         let status: String
         let partOf: Int?
         let correction: String?
+        var location: String? = nil
+        var event: String? = nil
     }
     struct Plan {
         let source: String
         let scope: String
         let facts: [Fact]
-        let operation: InventoryMath.Operation
+        let calculate: () throws -> InventoryMath.Result
         let unit: String
         var labels: [String] {
             [scope] + facts.enumerated().map { i, fact in
                 var label = fact.role
                 if fact.owner == "other" { label += ":other" }
+                if let event = fact.event { label += ":" + event }
+                if let location = fact.location { label += ":at=" + location }
+                if fact.status != "unknown" && fact.role == "physical" { label += ":" + fact.status }
                 if let parent = fact.partOf { label += ":partOf=q\(parent)" }
                 if let correction = fact.correction { label += ":\(correction)=q\(i - 1)" }
                 return "q\(i):" + (fact.implicit ? "implicit:" : "") + label
@@ -59,6 +64,7 @@ enum Gate {
         let s = try normalize(input)
         let ns = s as NSString
         let all = NSRange(location: 0, length: ns.length)
+        if let extra = try additional(s, index(s)) { return extra }
         let tokens = try NSRegularExpression(pattern: #"\b(?:\d+|a|another)\b"#).matches(in: s, range: all)
         for term in ["variance", "par", "maximum", "max", "days of supply", "kits", "kit"] {
             if s.range(of: "\\b" + term + "\\b", options: .regularExpression) != nil {
@@ -87,7 +93,7 @@ enum Gate {
             }
         }
         func make(_ scope: String, _ f: [Fact], _ op: InventoryMath.Operation, _ unit: String = "units") -> Plan {
-            Plan(source: s, scope: scope, facts: f, operation: op, unit: unit)
+            Plan(source: s, scope: scope, facts: f, calculate: { try InventoryMath.calculate(op) }, unit: unit)
         }
         if let m = try match(#"(\d+|a|another) (?:cases?|packs?|cartons?) of (\d+) (?:and|plus) (\d+) loose (cans|jars|units)\. (?:how many \4|total \4)\?"#) {
             let f = try facts(m, ["containerCount","packSize","loose"])
@@ -108,10 +114,6 @@ enum Gate {
             let f = try facts(m, ["physical","allocated","blocked","overlap"])
             return make("available", f, .available(physical: f[0].value, allocated: f[1].value,
                                                    blocked: f[2].value, overlap: f[3].value))
-        }
-        if let m = try match(#"physical stock (\d+) units, (\d+) of those belong to the vendor\. how many units do we own\?"#) {
-            let f = try facts(m, ["physical","otherOwner"])
-            return make("owned", f, .exclude(total: f[0].value, excluded: f[1].value))
         }
         if let m = try match(#"opening stock (\d+), sold (\d+), donated (\d+)( of those)?\. closing balance\?"#) {
             let subset = m.range(at: 4).location != NSNotFound
@@ -156,7 +158,7 @@ enum Gate {
                       let labels = try? JSONDecoder().decode([String].self, from: json),
                       labels == p.labels else { return .stop("Missing, conflicting or unverified model evidence.") }
             }
-            let result = try InventoryMath.calculate(p.operation)
+            let result = try p.calculate()
             var verified = result
             verified.unit = p.unit
             if path != .model {

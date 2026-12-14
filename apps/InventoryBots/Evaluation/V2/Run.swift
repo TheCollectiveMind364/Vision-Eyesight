@@ -17,6 +17,8 @@ import FoundationModels
         guard args.count == 7, let mode = Gate.Path(rawValue: args[1]),
               args[4].range(of: "^[a-f0-9]{40}$", options: .regularExpression) != nil,
               let index = Int(args[5]), (0...5).contains(index) else { throw Invalid.usage }
+        let cpu = ProcessInfo.processInfo.environment["VISION_ENGINE"] == "cpu"
+        let model = mode == .parser ? "none" : (cpu ? try await Device.identity() : "SystemLanguageModel.default (build ID unavailable)")
         let bytes = try Data(contentsOf: URL(fileURLWithPath: args[2]))
         guard bytes.count <= 1_000_000, let source = String(data: bytes, encoding: .utf8) else { throw Invalid.input }
         let output = URL(fileURLWithPath: args[3])
@@ -35,7 +37,10 @@ import FoundationModels
             var response: Data?
             if mode != .parser, let plan = try? Gate.plan(q.question) {
                 calls += 1
-                do { response = try await Local.read(plan.source) }
+                do {
+                    if cpu { response = try await Device.read(plan.source, count: plan.facts.count) }
+                    else { response = try await Local.read(plan.source) }
+                }
                 catch {
                     failures += 1
                     let issue = error as NSError
@@ -58,12 +63,16 @@ import FoundationModels
         var system = utsname()
         uname(&system)
         let hardware = withUnsafeBytes(of: system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
-        let metadata = [
+        let environment = ProcessInfo.processInfo.environment
+        let metadata: [String:String] = [
+            "weightsSHA256": mode == .parser ? "none" : (environment["VISION_WEIGHTS_SHA"] ?? "unavailable"),
+            "runtime": mode == .parser ? "Swift" : (environment["VISION_RUNTIME"] ?? "unavailable"),
+            "hardwareModel": environment["VISION_HARDWARE"] ?? "unavailable",
             "revision": args[4], "runIndex": String(index), "mode": mode.rawValue,
-            "model": mode == .parser ? "none" : "SystemLanguageModel.default (build ID unavailable)",
+            "model": model,
             "os": ProcessInfo.processInfo.operatingSystemVersionString, "machine": hardware,
-            "settings": "fresh session, greedy, max 256 response tokens",
-            "promptSHA256": digest(Data(Local.prompt.utf8)),
+            "settings": mode == .parser ? "none" : cpu ? "loopback llama.cpp CPU, temperature 0, seed 42, max 256" : "fresh session, greedy, max 256 response tokens",
+            "promptSHA256": mode == .parser ? "none" : digest(Data((cpu ? Device.prompt : Local.prompt).utf8)),
             "schemaSHA256": digest(try Data(contentsOf: URL(fileURLWithPath: args[6]))),
             "questionsSHA256": digest(bytes), "predictionsSHA256": digest(rows),
             "modelCalls": String(calls), "modelErrors": String(failures)

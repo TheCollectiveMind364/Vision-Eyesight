@@ -9,9 +9,9 @@ From apps/InventoryBots with the Swift 6.4 macOS 27 SDK:
 ```sh
 set -e
 dir=$(mktemp -d)
-swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Checks}.swift -o "$dir/checks"
+swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Checks}.swift -o "$dir/checks"
 "$dir/checks"
-swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Local,Run}.swift -o "$dir/run"
+swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Device,Local,Run}.swift -o "$dir/run"
 for mode in parser model both; do
   "$dir/run" "$mode" "$questions" "$dir/$mode.jsonl" "$(git rev-parse HEAD)" 0 Evaluation/INTERPRETATION_V2.md
 done
@@ -31,8 +31,35 @@ Parser and both additionally veto legacy clarifications. Model never calls
 the legacy solver. All three modes share InventoryMath. A failed model call
 in either model mode means clarify, even if the parser has a number.
 
-The narrow grammars cannot generalize to arbitrary clauses. The prototype
-has no general ledger for free-form corrections, labels, rounding, conversion
+The original prototype could not generalize to arbitrary clauses. The original prototype
+had no general ledger for free-form corrections, labels, rounding, conversion
 factors, grouping or location changes. It refuses unsupported forms. Full
 paired coverage, successful live inference, hardware identification beyond
 architecture and all three control passes per mode remain release conditions.
+
+## CPU evaluation revision
+
+Use the Ollama-bundled llama-server on loopback with the pinned Qwen2.5 3B
+GGUF. The script checks the weight digest, starts one CPU-only server with no
+GPU offload, verifies the model name and stops the server on exit. Use an
+external new output directory. Pass only synthetic questions.
+
+```sh
+bash Evaluation/V2/cpu-run.sh "$weights" "$probes/probes-and-controls.jsonl" "$out"
+python3 Evaluation/V2/compare.py "$probes" "$out"
+```
+
+For a new blind evaluation choose **both** in advance and run only that mode
+with index 0. Freeze with the independent harness before key release.
+Keep the first result. Use five separate output directories for stability
+indices 1–5. Never mix CPU and Apple results. The Apple path is still the
+default of the standalone Swift binary when VISION_ENGINE is unset.
+
+The model receives marked spans and a vocabulary, never the answer key.
+The validator checks exact roles and full clause coverage. Evidence.swift
+adds scoped subsets, location matching, unambiguous receipt cancellation,
+conversion factors, item groups, rounding and label recognition. Checks.swift
+uses injected evidence for logic tests. Live inference is measured separately.
+Unsupported clauses still stop before inference. Unknown wordings, locations
+outside the supported grammar and mixed operations can therefore be refused.
+Hardware or model metadata unavailable to the runtime is marked unavailable.
