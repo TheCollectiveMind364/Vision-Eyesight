@@ -70,10 +70,13 @@ struct ProductIdentificationTests {
         #expect(review.choices.first?.productId == water.uuidString.lowercased())
         #expect(review.choices.last?.productId == nil)
         var picked = IdentificationReview(result: result)
-        #expect(picked.pick(water.uuidString.lowercased()))
+        // #expect cannot call a mutating method on its captured copy, so call it first.
+        let pickedAccepted = picked.pick(water.uuidString.lowercased())
+        #expect(pickedAccepted)
         #expect(picked.result.status == .ambiguous)
         var missed = IdentificationReview(result: result)
-        #expect(!missed.pick("not-a-candidate"))
+        let missedAccepted = missed.pick("not-a-candidate")
+        #expect(!missedAccepted)
     }
 
     @Test func singleOcrCandidateStillNeedsAPerson() {
@@ -156,7 +159,8 @@ struct ProductIdentificationTests {
             rankedCandidates: [RankedCatalogCandidate(productId: water.uuidString.lowercased(), score: 1, reason: "barcode")],
             requiresHumanSelection: false, status: .matched, note: IdentificationCopy.barcodeMatched
         ))
-        #expect(!barcode.pick(water.uuidString.lowercased()))
+        let barcodeAccepted = barcode.pick(water.uuidString.lowercased())
+        #expect(!barcodeAccepted)
     }
 }
 
