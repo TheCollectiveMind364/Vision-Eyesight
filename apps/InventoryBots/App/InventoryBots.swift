@@ -120,6 +120,7 @@ struct Chat: View {
     @Query(sort: \MemoryEntry.time, order: .reverse) private var audit: [MemoryEntry]
     @Query private var routines: [Routine]
     @State private var name = "Coordinator"
+    @State private var companies = false
     @State private var input = ""
     @State private var pending: Command?
     @State private var busy = false
@@ -195,6 +196,8 @@ struct Chat: View {
             }
             .padding().disabled(busy)
             .navigationTitle("Inventory Bots")
+            .toolbar { Button("Company bots") { companies = true } }
+            .sheet(isPresented: $companies) { CompanyPicker() }
             .confirmationDialog("Allow once?", isPresented: Binding(
                 get: { pending != nil }, set: { if !$0 { pending = nil } }
             ), titleVisibility: .visible, presenting: pending) { command in
