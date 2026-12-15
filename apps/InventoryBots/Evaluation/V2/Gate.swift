@@ -199,7 +199,8 @@ enum Gate {
             let source = try normalize(input)
             let proposal = json.flatMap { try? JSONDecoder().decode([String].self,from:$0) }
             let p: Plan
-            if path != .parser, let labels = proposal, let verified = try proposed(source,labels) {
+            // Compose.swift adds movement and ownership families after the pack family.
+            if path != .parser, let labels = proposal, let verified = try proposed(source,labels) ?? composed(source,labels) {
                 p = verified
             } else { p = try plan(source) }
             let parser: InventorySolver.Decision = path == .model ? .unsupported : InventorySolver.solve(p.source)
@@ -217,7 +218,7 @@ enum Gate {
             if path != .model {
                 switch parser {
                 case .computed(let other):
-                    guard verified.answer == other.answer, verified.unit == other.unit else {
+                    guard verified.answer == other.answer, unitsAgree(verified.unit, other.unit) else {
                         return .stop("Parser and evidence disagree.")
                     }
                 case .unsupported, .clarify(.parseMiss, _):

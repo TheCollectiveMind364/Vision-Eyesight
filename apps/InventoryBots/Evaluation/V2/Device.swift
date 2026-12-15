@@ -18,6 +18,11 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     Incoming = received. Sales = sold. Write-offs and donations = discarded.
     Use implicit: for an implied one. Append :other for vendor stock,
     :partOf=qN for subsets, :replaceValue=qN or :reclassify=qN for corrections.
+    Comped, used or staff meal = issued. Sent or moved to another store = transferredOut.
+    A receipt later voided, cancelled or reversed = received:void.
+    A subset such as "of those" names the earlier quantity it belongs to with :partOf=qN.
+    A correction keeps the corrected quantity's role and adds :replaceValue=qN for the value it replaces.
+    Another owner's share of a total = physical:other:partOf=q0.
     Examples, independent training phrases:
     [q0:18] sleeves containing [q1:25] tags each, plus [q2:7] singles. Total?
     {"scope":"physical","q0":"containerCount","q1":"packSize","q2":"loose"}
@@ -75,6 +80,15 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
             roles += ["physical:held:partOf=q0","physical:damaged:partOf=q0","physical:committed:partOf=q0"]
         }
         if source.contains("that receipt") { roles.append("received:voidReceipt") }
+        // Compositional movement and ownership vocabulary (Compose.swift). The host
+        // verifies every label against local cues, so a wider vocabulary only adds refusals.
+        roles += ["issued", "transferredOut", "received:void"]
+        for j in 0..<count {
+            for r in ["sold", "issued", "discarded", "transferredOut"] { roles.append("\(r):partOf=q\(j)") }
+            for r in ["opening", "received", "sold", "issued", "discarded", "transferredOut"] { roles.append("\(r):replaceValue=q\(j)") }
+            roles.append("physical:other:partOf=q\(j)")
+        }
+        roles = Array(NSOrderedSet(array: roles)) as! [String]
         if source.contains(" at ") {
             for name in source.split(separator:" ").map({ $0.trimmingCharacters(in:.punctuationCharacters) }) {
                 roles += ["received:at=" + name,"physical:at=" + name]
