@@ -1,0 +1,56 @@
+{
+  "subject": "replenishment",
+  "fingerprint": "c207705a81a9c25133e6f48257faa4235c34a014690cd515c8feb483483b3174",
+  "utc": "2026-12-15T06:42:32.100443+00:00",
+  "path": "Gate.practice",
+  "results": [
+    {
+      "question": "Our target is 90 rolls and 54 are usable. No commitments or receipts due. How many rolls below target are we?",
+      "industry": "restaurant",
+      "expected": "36",
+      "unit": "rolls",
+      "feedback": "The target gap is 90 minus 54, before order multiples.",
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "missed"
+    },
+    {
+      "question": "We issue 12 filters daily and have 72 free. How many full days will those filters cover?",
+      "industry": "warehouse",
+      "expected": "6",
+      "unit": "days",
+      "feedback": "Divide free units by daily use.",
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "missed"
+    },
+    {
+      "question": "We have 27 pens ready to sell. How many days of supply is that?",
+      "industry": "convenience",
+      "expected": null,
+      "unit": null,
+      "feedback": "Ask for the usage rate in pens per day.",
+      "response": {
+        "status": "clarify",
+        "explanation": "Unsupported target or constraint: days of supply"
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "question": "We need 31 more apples. The supplier only ships trays of 8. How many whole trays must we buy?",
+      "industry": "grocery",
+      "expected": "4",
+      "unit": "trays",
+      "feedback": "Round the required 31 divided by eight up to four trays.",
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "missed"
+    }
+  ]
+}
