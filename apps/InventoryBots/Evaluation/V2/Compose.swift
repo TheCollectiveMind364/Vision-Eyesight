@@ -68,14 +68,24 @@ extension Gate {
     }
 
     /// Parser and proposal agree on units when they are identical, or when one is
-    /// the legacy parser's generic "units" and the other is a count noun. Measures
-    /// (weights, volumes, percentages) must still match exactly.
+    /// the legacy parser's generic "units" and the other is a plain item noun.
+    /// Measures (any spelling of weight, volume, percent, portions) and container
+    /// nouns (cases, packs, pallets…) never match "units": a container count and an
+    /// item count can coincide numerically while meaning different stock.
+    static let measureNoun = #"^(?:lbs?|pounds?|oz|ounces?|fl oz|fluid ounces?|kg|kilos?|kilograms?|g|grams?|mg|l|liters?|litres?|ml|milliliters?|millilitres?|gal|gallons?|qt|us qt|quarts?|us quarts?|pt|pints?|%|percent|portions?|servings?|batch(?:es)?)$"#
+    static let containerNoun = #"^(?:cases?|packs?|cartons?|pallets?|box(?:es)?|crates?|flats?|bundles?|sleeves?|trays?|rolls?|racks?|bins?|totes?|layers?|inners?|dozens?)$"#
+
     static func unitsAgree(_ a: String?, _ b: String?) -> Bool {
         if a == b { return true }
-        let measures: Set<String> = ["lb", "oz", "kg", "g", "mL", "ml", "L", "l", "fl oz", "gal", "qt", "us qt", "%", "portions"]
         guard let a, let b else { return false }
-        if a == "units" { return !measures.contains(b) }
-        if b == "units" { return !measures.contains(a) }
+        func itemNoun(_ u: String) -> Bool {
+            let w = u.lowercased()
+            return w.range(of: #"^[a-z]+$"#, options: .regularExpression) != nil &&
+                w.range(of: measureNoun, options: .regularExpression) == nil &&
+                w.range(of: containerNoun, options: .regularExpression) == nil
+        }
+        if a == "units" { return itemNoun(b) }
+        if b == "units" { return itemNoun(a) }
         return false
     }
 

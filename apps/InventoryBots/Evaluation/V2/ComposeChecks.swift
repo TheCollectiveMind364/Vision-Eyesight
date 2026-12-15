@@ -151,6 +151,16 @@ import Foundation
         reject("Opening stock 75 filters, received 20, did not sell 31. How many filters are left?",
                mv(["opening", "received", "sold"]), "negation")
 
+        // Unit agreement between the legacy parser and a verified plan.
+        for (a, b, ok) in [("units", "filters", true), ("filters", "units", true), ("cans", "cans", true),
+                           ("units", "lb", false), ("units", "pounds", false), ("units", "liters", false),
+                           ("units", "fl oz", false), ("units", "%", false), ("units", "portions", false),
+                           ("units", "cases", false), ("units", "pallets", false), ("units", "boxes", false),
+                           ("cans", "bottles", false), ("units", "kg", false), ("units", "mL", false)] {
+            if Gate.unitsAgree(a, b) != ok { fail("unitsAgree(\(a), \(b)) should be \(ok)") }
+        }
+        if Gate.unitsAgree(nil, "units") { fail("unitsAgree(nil, units) should be false") }
+
         // Exhaustive adversarial proposals: every labelling the vocabulary allows.
         // Whatever the model says, no question may produce a number other than its answer.
         exhaustive("We had 48 gaskets, sold 15, and comped 3 of those. How many gaskets are left?", "33")
