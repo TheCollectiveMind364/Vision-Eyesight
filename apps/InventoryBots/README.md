@@ -1,0 +1,59 @@
+# Inventory specialist · development update
+
+**December 14, 2026 · Prototype · Synthetic data only**
+
+We are building one inventory assistant that can work across businesses. A shop should be able to ask a question in its own words, see how the answer was calculated, and correct a misunderstanding before anyone changes stock.
+
+The main challenge is understanding unfamiliar wording. In the last independently scored result available for this update (run 7), the bot answered **0 of 28 answerable questions** and gave **0 unsafe numbers out of 40**. It asked for clarification on all 40. That is the earlier baseline. We need a fresh evaluation to measure the newer code.
+
+## What works in the current branch
+
+The [new shared check](Evaluation/Teaching/SharedChecks.swift) runs the app's inventory decision logic. Each pair includes a small change that should prevent a confident answer.
+
+| Area | Verified result | When the bot withheld a number |
+| --- | --- | --- |
+| Retail | 7 cases × 8 + 3 loose = 59 cans | The same count was taken twice |
+| Warehouse | 86 physical − 18 allocated − 7 blocked + 3 overlapping = 64 available | The overlap was unknown |
+| Kitchen | 19 wraps − 19 sold = 0 wraps | The sale was for salads |
+| Beverage | 6 × 500 mL + 125 mL = 3,125 mL | The open bottle had no measured remainder |
+
+All eight checks passed locally. Three refusals still gave generic explanations. The test verifies withholding and exact answers with units. It does not grade the quality of the follow-up or run a language model.
+
+In a separate local Qwen 2.5 3B check, the first version refused a valid compact unit like `700ml`. After a teaching example, the same four questions produced two correct answers and two safe clarifications with zero inference errors. This measures a known example, not general accuracy.
+
+## Where the work lives
+
+- [Bot prototype and demo](BOTS.md) and [company isolation design](COMPANY_BOTS.md)
+- [Swift calculations](App/Core/InventoryMath.swift), [question interpretation](App/Core/InventorySolver.swift) and [validation](Evaluation/V2/Gate.swift)
+- [Local model evaluation](Evaluation/V2/README.md) and [synthetic company isolation tests](Lab/README.md)
+- [Web practice and staging setup](../inventory-web/README.md)
+
+Qwen runs locally. Supabase staging holds the synthetic lessons, a model reference and the separate shop schema. The web preview does not run Qwen. Camera fill detection and automatic stock changes are outside this check. No customer data is needed.
+
+## Review trail
+
+Read the draft changes in dependency order. None of these links implies a merge or production release.
+
+1. [#152 · Teaching lab](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/152)
+2. [#153 · Web practice and isolated staging](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/153)
+3. [#154 · Open containers](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/154)
+4. [#155 · Measured volume and Qwen guidance](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/155)
+
+## Priorities for the next month
+
+1. Improve how the bot asks for missing facts. Check whether it names the specific conflict, such as overlapping stock reservations.
+2. Expand natural wording across counts, receipts, sales, corrections and transfers. Keep ownership and shop boundaries explicit.
+3. Measure unfamiliar questions separately from known exercises. Track correct answers, unsafe numbers, missed answers, targeted clarifications and inference errors.
+4. Before a supervised pilot, verify two separate test shops with authenticated accounts, including revoked access. Require named human approval for consequential inventory changes.
+
+The project is still in development. No one needs to take on a task to follow progress.
+
+## Reproduce the quick check
+
+From the repository root on a Mac with the Swift toolchain installed, run
+
+```sh
+bash apps/InventoryBots/Evaluation/Teaching/check-shared.sh
+```
+
+The script uses a temporary build directory and exits nonzero for a wrong number, wrong unit, missed answer or unsupported response. It requires no cloud account, API key, model download or phone.
