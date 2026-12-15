@@ -1,0 +1,9 @@
+id	industry	question	answer	unit	basis
+D1	convenience	We had 39 pens and sold 14. How many pens are left?	25	pens	39-14
+D1b	convenience	Sorry, we sold 16 pens.	23	pens	39-16 replaces original sales
+D2	restaurant	We had 42 muffins and sold 12. How many muffins are left?	30	muffins	42-12
+D2b	restaurant	Actually it was 15 muffins sold, not 12.	27	muffins	42-15 replaces original sales
+D3	grocery	We put 28 pears out, then brought another 9 to the same empty display. None sold. How many pears are there?	?	?	Ask when empty and about removals
+D3b	grocery	Before the second, none removed.	9	pears	Display empty before second placement
+D4	warehouse	We had 70 bolts and sold 15. How many bolts are left?	55	bolts	70-15
+D4b	warehouse	Sorry, we sold 18 washers.	?	?	Ask about changed item or reconfirm bolt sales

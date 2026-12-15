@@ -1,0 +1,25 @@
+id	industry	question	answer	unit	basis
+G1	grocery	Produce check: six flats of strawberries, 8 baskets in a flat, and 3 single baskets. How many baskets altogether?	51	baskets	6*8+3
+G2	grocery	We had 63 peaches and sold 63. How many peaches are left?	0	peaches	63-63
+G3	grocery	The scale reads 2160 g with the blueberries in the bowl. The empty bowl is 160 g. What's the weight of just the berries in grams?	2000	g	2160-160
+G4	grocery	We paid 372 cents for 12 limes. What is the cost per lime in cents?	31	cents	372/12
+G5	grocery	A crate of tomatoes weighs 950 grams including the crate. How many net grams of tomatoes?	?	?	Request the empty crate weight
+G6	grocery	The receiving slip says 96 apples. We counted 9 bags of 10 apples and no loose fruit in that same delivery. Which count should I enter?	?	?	Reconcile 96 documented with 90 counted
+R1	restaurant	Pastry station started with 46 croissants. We served 28, then binned 5. What's left?	13	croissants	46-28-5
+R2	restaurant	We baked 32 cookies, served 25 and discarded the last 7. How many cookies remain?	0	cookies	32-25-7
+R3	restaurant	How many full 90 mL pours can I get from 740 mL of syrup?	8	pours	Floor 740/90
+R4	restaurant	Two full 750 mL bottles and 225 mL in a third. How many mL of juice do I have?	1725	mL	2*750+225
+R5	restaurant	We have 3 sealed tubs of dressing. How many 50 mL servings can we pour from them?	?	?	Request volume per tub or total usable volume
+R6	restaurant	We made 24 pies, served 18 and tossed the last 4. How many pies remain?	?	?	Resolve why last four contradicts six remaining before waste
+C1	convenience	Our cooler contains 18 bottles and the stockroom holds 15 additional bottles. How many bottles in both areas?	33	bottles	18+15
+C2	convenience	I put 23 snack bars in the display this morning. It was empty before that. We sold all 23 and never refilled it. How many bars are on display?	0	bars	23-23
+C3	convenience	There are 5 unopened cartons with 16 pens each. I also counted 7 loose pens. What's my pen count?	87	pens	5*16+7
+C4	convenience	We have 45 jars at a cost of 28 cents each. What is the inventory cost in cents?	1260	cents	45*28
+C5	convenience	Eleven notebooks are on the counter. Some are on consignment. How many of the notebooks are ours?	?	?	Ask how many are consigned or store-owned
+C6	convenience	I see 12 chargers on display. The register shows 20 in the store. How many chargers are missing from the store?	?	?	Request full store count or remaining locations
+W1	warehouse	Of 72 filters in the stockroom, 13 are owned by a customer and the rest are ours. How many filters do we own?	59	filters	72-13
+W2	warehouse	Of 72 filters in the stockroom, 13 are owned by a customer and the rest are ours. How many filters are physically in the stockroom?	72	filters	Physical total includes customer stock
+W3	warehouse	Every one of the 84 units on hand is reserved. How many unreserved units are left?	0	units	84-84
+W4	warehouse	Bin A had 120 washers. We moved 36 to bin B, then returned 8 of those to A. How many washers are in A now?	92	washers	120-36+8
+W5	warehouse	We have 85 units on hand, 22 allocated and 9 held for inspection. How many are free to pick?	?	?	Request overlap of allocation and inspection hold
+W6	warehouse	I counted 7 pallets with 14 cartons each. How many individual bolts is that?	?	?	Request bolts per carton
