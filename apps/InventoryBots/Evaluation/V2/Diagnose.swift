@@ -3,6 +3,17 @@ import Foundation
 // Specific clarification text for questions Gate refuses. Diagnosis only changes
 // the wording of a refusal: it can never produce or alter a number.
 extension Gate {
+    // Only diagnose a complete clause without a stated remainder. Never
+    // infer whether the open container was included in the original count.
+    static func openContainerQuestion(_ s: String) -> String? {
+        let pattern = #"(?:^|[.,;] | and | plus )(?:one|1|a|an|the) (?:(case|pack|box|carton|crate|bag) (?:is|was|has been) (?:open|opened|partly used|partially used|partly full|partially full)|(?:open|opened|partly used|partially used) (case|pack|box|carton|crate|bag))(?=[.,;] how many |[.?!]?$)"#
+        guard let range = s.range(of:pattern, options:.regularExpression),
+              let noun = s[range].split(separator:" ").first(where: {
+                  ["case","pack","box","carton","crate","bag"].contains($0)
+              }) else { return nil }
+        return "How many individual items are left in the open \(noun)? Were they already counted elsewhere?"
+    }
+
     static func diagnose(_ s: String) -> String? {
         func first(_ pattern: String) -> [String]? {
             guard let re = try? NSRegularExpression(pattern: pattern),
@@ -24,6 +35,7 @@ extension Gate {
            n <= 1_000_000, size <= 1_000_000, n * size != stated {
             return "Conflicting counts: \(n) \(g[2]) of \(size) give \(n * size) \(g[6]), but the stated count is \(stated). Which is right?"
         }
+        if let question = openContainerQuestion(s) { return question }
         // Ask for demand only when the request explicitly calls for a forecast.
         if first(#"\b(?:forecast|projected demand|expected sales|anticipated usage|expected demand)\b"#) != nil,
            first(#"\b(?:order|reorder|restock|need|buy|prepare|stock up|bring in)\b"#) != nil,

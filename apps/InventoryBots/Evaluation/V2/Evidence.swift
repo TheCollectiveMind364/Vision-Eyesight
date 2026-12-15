@@ -243,7 +243,7 @@ extension Gate {
             let extra = String(residual).replacingOccurrences(of:#"\b(?:and|plus|then|also|we|with)\b|[ .,;:]"#,
                                                               with:"",options:.regularExpression)
             guard extra.isEmpty, records.count == spans.count else {
-                throw Failure("Confirm the unbound quantity or scope in this count.")
+                throw Failure(Gate.openContainerQuestion(source) ?? "Confirm the unbound quantity or scope in this count.")
             }
             return Plan(source:source,scope:scope,facts:spans.indices.compactMap { records[$0] },
                         calculate:{ try InventoryMath.calculate(op) },unit:unit)

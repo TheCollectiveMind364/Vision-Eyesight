@@ -169,7 +169,7 @@ enum Gate {
             (#"\b(?:sold out|depleted)\b"#, "Confirm remaining stock after depletion."),
             (#"\b(?:returned|returns)\b"#, "Confirm whether returns are included in the closing stock."),
             (#"\b(?:in transit|on the truck)\b"#, "Confirm the quantity actually received at this location."),
-            (#"\b(?:open|opened)\b"#, "Confirm full containers separately from the open remainder."),
+            (#"\b(?:open|opened)\b"#, openContainerQuestion(s) ?? "Confirm full containers separately from the open remainder."),
             (#"\b(?:actually|corrected|instead)\b"#, "Confirm the corrected quantity and its target."),
             (#"\bhow many (?:cases|packs|cartons)\b"#, "Confirm whether to count containers or individual items.")
         ]

@@ -40,6 +40,22 @@ import Foundation
         for q in ["4 bundles of 19 ties, that's 76 ties.", "4 bundles of 19 ties, so 8 sold.", "4 bundles of 19 ties, that's 6 rolls."] {
             precondition(Gate.diagnose(q) == nil)
         }
+        for (text,container) in [
+            ("7 cases of 10 jars plus 3 loose jars. A case is partially full. How many jars?", "case"),
+            ("5 packs of 9 cans and 4 loose cans, one pack has been opened. How many cans?", "pack"),
+            ("2 cartons of 17 rolls plus an open carton. How many rolls?", "carton")
+        ] {
+            for path in Gate.Path.allCases {
+                guard case .clarify(_,let reason) = Gate.evaluate(text,path:path,json:nil),
+                      reason.contains("left in the open " + container + "?") else { fatalError(text) }
+            }
+        }
+        guard case .clarify(_,let duplicate) = Gate.practice("2 cartons of 17 rolls counted twice plus an open carton. How many rolls?"),
+              duplicate.contains("duplicate") else { fatalError("Duplicate warning lost") }
+        for text in ["one pack is open with 8 left.", "a case was opened yesterday.",
+                     "one carton is open. 4 remain.", "the case is unopened."] {
+            precondition(Gate.openContainerQuestion(text) == nil)
+        }
         let corrections: [(String,Int,[String])] = [
             ("We began with 48 lids and sold 15, sorry, 19. How many lids are left?",29,["opening","sold","sold:replaceValue=q1"]),
             ("How many lids are left if we opened with 37 lids, received 8, make that 5, and sold 20?",22,["opening","received","received:replaceValue=q1","sold"]),
