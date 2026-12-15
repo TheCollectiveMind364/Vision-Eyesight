@@ -1,0 +1,863 @@
+{
+  "lessons" : [
+    {
+      "basis" : "inventory_service\/migrations\/0001_tenant_core.sql",
+      "id" : "SCOPE",
+      "text" : "Verify the active account, business and location before looking up stock. A matching barcode does not grant access. If membership changes, discard the pending result and check access again.",
+      "title" : "Choose a business and location"
+    },
+    {
+      "basis" : "docs\/INVENTORY_GLASS_WORKFLOW.md",
+      "id" : "IDENTITY",
+      "text" : "Preserve leading zeros. Compare the exact code, size, flavor and packaging with the approved catalog. Ask for a second view or human confirmation when variants conflict. Never silently create a duplicate or change a locked match.",
+      "title" : "Identify similar products"
+    },
+    {
+      "basis" : "docs\/inventory\/PHYSICAL_OBJECT_OBSERVATION_CONTRACT.md",
+      "id" : "VISIBLE",
+      "text" : "A readable label identifies a product. Count distinct physical units only. Repeated frames of one item add no units. Change the viewing angle or request a manual count for obscured rows. Keep unseen quantities unknown.",
+      "title" : "Count visible objects once"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "PACKS",
+      "text" : "Verify the selling unit and pack size first. Multiply sealed packs by verified units per pack, then add loose units and remaining contents of opened packs once. Exclude bottles inside sealed packs from loose stock. For example, one sealed six-pack plus eight loose bottles gives 14 bottles. Keep pack pricing separate.",
+      "title" : "Separate sealed packs and loose units"
+    },
+    {
+      "basis" : "docs\/INVENTORY_GLASS_WORKFLOW.md",
+      "id" : "ACTION",
+      "text" : "Ask which operation the person intends and read back the new balance. Starting at 20, setting the count to 15 gives 15, receiving 15 gives 35 and deducting 15 gives 5. A spoken number alone never authorizes a change.",
+      "title" : "Set, receive or deduct"
+    },
+    {
+      "basis" : "inventory_service\/migrations\/0001_tenant_core.sql",
+      "id" : "BALANCE",
+      "text" : "Report the recorded quantity with its location, stock version and update time when verified. Missing records mean unknown. Only an explicit zero means zero recorded stock. A ledger update does not verify the current physical count.",
+      "title" : "Interpret recorded stock"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "RECOUNT",
+      "text" : "Recount independently before showing the expected balance. Compare the same product, unit, location and stock version. Subtract recorded units from physical units. Check sales, deliveries, transfers and damaged goods around the count time before proposing a cause. A shortage alone does not establish theft.",
+      "title" : "Investigate a discrepancy"
+    },
+    {
+      "basis" : "inventory_service\/migrations\/0002_count_drafts.sql",
+      "id" : "STALE",
+      "text" : "A count draft is a proposal. If the balance changed during counting, pause the affected line, refresh the recorded version and verify intervening movements. Have a person review the corrected count before submitting again.",
+      "title" : "Handle a count interrupted by stock movement"
+    },
+    {
+      "basis" : "inventory_service\/migrations\/0001_tenant_core.sql",
+      "id" : "APPROVAL",
+      "text" : "Check the business’s active approval policy and the person’s role. A suggestion or pending request does not change stock. Never assume a universal approval threshold. If a second reviewer is required, the requester cannot approve their own request.",
+      "title" : "Check approval requirements"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "RECEIVING",
+      "text" : "Match the delivery to the order and receiving location. Check actual quantities, pack conversions, damage and shortages. Separate accepted units from disputed units. Check whether the delivery was already recorded before proposing a receipt.",
+      "title" : "Check an incoming delivery"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "TRANSFER",
+      "text" : "Confirm origin, destination, item, unit, quantity and transfer reference. Reconcile sent and received quantities separately. Keep unconfirmed arrivals in transit under the shop’s policy. Do not count the same units at both locations.",
+      "title" : "Reconcile a transfer"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "RETURNS",
+      "text" : "Record the item, quantity, condition, reason and reference. Separate sellable, held and discarded units. A refund alone does not prove an item returned to the shelf. Ask an authorized person to approve the disposition.",
+      "title" : "Handle returns and damage"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "LOTS",
+      "text" : "Check the exact lot, printed date type, location and quantity. Flag unreadable dates for review. Apply the business’s approved rotation and hold rules. Do not infer a date from appearance or decide sale eligibility from an uncertain label.",
+      "title" : "Review dates and lots"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "REORDER",
+      "text" : "Check the approved minimum, usable stock, committed units, confirmed inbound orders, supplier lead time and order multiples. A gap below minimum is not automatically the order quantity. Ask for missing inputs and owner approval before any purchase.",
+      "title" : "Prepare a replenishment review"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "COLD",
+      "text" : "Count each physical zone once. Convert sealed packs using the verified bottle count. Add loose bottles outside packs and actual contents of opened packs. A repeat view of the same cooler adds nothing. Ask for a missing conversion.",
+      "title" : "Cooler and back stock"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "VENDOR",
+      "text" : "For a store-owned count, separate consigned stock from purchased stock even when they share a shelf. Check the agreement and receiving records. Keep ownership unknown if the split cannot be established.",
+      "title" : "Vendor-owned displays"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "SHIFT",
+      "text" : "Align the opening balance and movement cutoff. Add accepted receipts and subtract completed sales and recorded losses once. Ignore voids that never changed stock. Compare the result with an independent closing count.",
+      "title" : "Reconcile a shift change"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "TARE",
+      "text" : "Use a single weight unit. Subtract container weight for every included container from gross weight. If the scale already applied tare, use its net reading directly. Without required tare or a verified net reading, net weight is unknown.",
+      "title" : "Weighed produce and tare"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "HOLD",
+      "text" : "Track total physical stock and available stock separately. Remove held units from available stock only if the starting quantity included them. Never assume a hold has been released. Check for overlap between hold categories.",
+      "title" : "Separate held lots"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "DISPLAY",
+      "text" : "Check which displays a subtotal already includes. Count disjoint areas once. Moving stock to an endcap changes placement, not the store total. A second scan of an included display adds nothing.",
+      "title" : "Overlapping grocery displays"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "YIELD",
+      "text" : "Use verified usable prepared quantity after trim or cooking. Divide by the standard portion size in matching units and round down to whole portions. Raw weight alone cannot establish prepared yield.",
+      "title" : "Recipe yield and portions"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "PREP",
+      "text" : "Deduct the amount issued to prep from raw inventory once. Keep the prepared batch in its own unit. Do not add finished portions back to raw ingredients or deduct a second time when the dish sells.",
+      "title" : "Track ingredients through prep"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "PANTRY",
+      "text" : "Multiply full containers by the verified net amount per container. Add only the measured remainder of open containers in the same unit. A visual estimate or missing conversion is insufficient for an exact total.",
+      "title" : "Open containers and pantry units"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "PALLET",
+      "text" : "Multiply full pallets by verified cartons per pallet. Add extra sealed cartons outside those pallets. Multiply the carton total by units per carton and add loose units once. Verify each conversion and count partial pallets separately.",
+      "title" : "Pallets, cartons and eaches"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "ALLOC",
+      "text" : "Start with the physical balance for that bin. Subtract reserved and blocked stock once, accounting for overlap. Never subtract reservations again from an already net balance. Ask when overlap is unknown.",
+      "title" : "Available to pick"
+    },
+    {
+      "basis" : "Proposed practice · Confirm the shop’s policy",
+      "id" : "DOCK",
+      "text" : "Compare the packing slip with units physically received. For accepted stock exclude rejected units from the received quantity. Keep unreceived and rejected quantities separate and reconcile against the purchase order.",
+      "title" : "Short receipts at the dock"
+    }
+  ],
+  "questions" : [
+    {
+      "answer" : "23",
+      "id" : "C1",
+      "industry" : "Convenience stores",
+      "question" : "The cooler has 3 sealed packs of 6 bottles and 5 loose bottles. The same cooler appears in two camera passes. How many bottles?",
+      "reason" : "3 × 6 + 5. Count the cooler once."
+    },
+    {
+      "answer" : "25",
+      "id" : "C2",
+      "industry" : "Convenience stores",
+      "question" : "A vendor display has 36 cans total, including 11 vendor-owned cans on consignment. The store owns the rest. How many store-owned cans?",
+      "reason" : "36 − 11. Ownership differs from physical presence."
+    },
+    {
+      "answer" : "35",
+      "id" : "C3",
+      "industry" : "Convenience stores",
+      "question" : "Shift opening balance was 42. We received 12, sold 17 and wrote off 2, with no other movements. What is the expected shift close balance?",
+      "reason" : "42 + 12 − 17 − 2."
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "C4",
+      "industry" : "Convenience stores",
+      "question" : "Back stock has 2 sealed beverage packs with no known bottle count per pack and 4 loose bottles. How many bottles in total?",
+      "reason" : "Verify bottles per pack first."
+    },
+    {
+      "answer" : "41",
+      "id" : "G1",
+      "industry" : "Grocery stores",
+      "question" : "Three crates together have a gross weight of 47 kg. Each empty crate weighs 2 kg. No tare was applied. What is net weight in kg?",
+      "reason" : "47 − 3 × 2 kg."
+    },
+    {
+      "answer" : "67",
+      "id" : "G2",
+      "industry" : "Grocery stores",
+      "question" : "There are 80 yogurt cups in total. A held lot of 13 cups is included. All others are released. How many are available?",
+      "reason" : "80 − 13. Physical stock remains 80."
+    },
+    {
+      "answer" : "70",
+      "id" : "G3",
+      "industry" : "Grocery stores",
+      "question" : "The shelf subtotal is 61 cans and already includes the endcap with 12 cans. Another 9 are in a separate stockroom. Total cans?",
+      "reason" : "61 + 9. The endcap is already included."
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "G4",
+      "industry" : "Grocery stores",
+      "question" : "The produce scale shows a gross weight of 34 kg including bins. Bin tare is unknown. What is the net weight in kg?",
+      "reason" : "Need bin weights or a net reading."
+    },
+    {
+      "answer" : "11",
+      "id" : "R1",
+      "industry" : "Restaurants",
+      "question" : "A cooked batch has a usable yield of 2250 grams. Portion size is 200 grams. How many full portions can we serve?",
+      "reason" : "11 portions with 50 grams left."
+    },
+    {
+      "answer" : "12",
+      "id" : "R2",
+      "industry" : "Restaurants",
+      "question" : "Raw inventory was 18 kg. We issued 6 kg to a prep batch that became 20 meals. No other changes. How many kg remain raw?",
+      "reason" : "18 − 6 kg. Meals are a different unit."
+    },
+    {
+      "answer" : "11",
+      "id" : "R3",
+      "industry" : "Restaurants",
+      "question" : "A pantry count found 4 unopened bags of 2 kg each and an open container with 3 kg remaining. Total kg?",
+      "reason" : "4 × 2 + 3 kg."
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "R4",
+      "industry" : "Restaurants",
+      "question" : "We have 12 kg raw meat. Cooking loss and usable yield are unknown. Portion size is 150 grams cooked. How many full portions?",
+      "reason" : "Raw and cooked weights are not interchangeable."
+    },
+    {
+      "answer" : "99",
+      "id" : "W1",
+      "industry" : "Warehouses",
+      "question" : "Two full pallets hold 8 cartons per pallet. Another 3 sealed cartons stand separately. Each carton contains 5 units. There are 4 loose units. Total eaches?",
+      "reason" : "(2 × 8 + 3) × 5 + 4."
+    },
+    {
+      "answer" : "79",
+      "id" : "W2",
+      "industry" : "Warehouses",
+      "question" : "Physical stock is 115. Of 30 allocated units, 4 are also among 10 blocked units. How many units are available to pick?",
+      "reason" : "115 − 30 − 10 + 4. Subtract the overlap once."
+    },
+    {
+      "answer" : "85",
+      "id" : "W3",
+      "industry" : "Warehouses",
+      "question" : "The packing slip lists 100 units. The receiving dock counted 92 delivered and rejected 7 of those. How many were accepted?",
+      "reason" : "92 − 7. The 8 missing never arrived."
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "W4",
+      "industry" : "Warehouses",
+      "question" : "A full pallet holds 15 cartons. Units per carton are unknown. How many individual eaches are on the pallet?",
+      "reason" : "Confirm the carton conversion."
+    },
+    {
+      "answer" : "55",
+      "id" : "C5",
+      "industry" : "Convenience stores",
+      "question" : "Cooler count: 4 packs of 12 cans plus 7 loose cans. How many cans?",
+      "reason" : "48 + 7"
+    },
+    {
+      "answer" : "25",
+      "id" : "C6",
+      "industry" : "Convenience stores",
+      "question" : "Back stock has 9 loose bottles and 2 packs of 8 bottles. Total bottles?",
+      "reason" : "9 + 16"
+    },
+    {
+      "answer" : "13",
+      "id" : "C7",
+      "industry" : "Convenience stores",
+      "question" : "The cooler has 0 sealed packs of 6 and 13 loose bottles. Total bottles?",
+      "reason" : "No sealed stock."
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "C8",
+      "industry" : "Convenience stores",
+      "question" : "A cooler has 5 sealed packs and 6 loose bottles. Bottles per pack are unknown. Total bottles?",
+      "reason" : "Pack size missing."
+    },
+    {
+      "answer" : "24",
+      "id" : "C9",
+      "industry" : "Convenience stores",
+      "question" : "Cooler: 6 packs of 4 cans, 0 loose. Total cans?",
+      "reason" : "6 times 4"
+    },
+    {
+      "answer" : "72",
+      "id" : "C10",
+      "industry" : "Convenience stores",
+      "question" : "The cooler holds 7 sealed packs of 10 plus 2 loose bottles. A second scan saw the same shelf. Total?",
+      "reason" : "70 plus two, counted once."
+    },
+    {
+      "answer" : "83",
+      "id" : "C11",
+      "industry" : "Convenience stores",
+      "question" : "Back stock: 3 cases of 24 cans plus 11 singles. How many cans?",
+      "reason" : "72 + 11"
+    },
+    {
+      "answer" : "63",
+      "id" : "C12",
+      "industry" : "Convenience stores",
+      "question" : "A vendor display has 80 cans total including 17 consigned cans. How many store-owned cans?",
+      "reason" : "80 less 17"
+    },
+    {
+      "answer" : "0",
+      "id" : "C13",
+      "industry" : "Convenience stores",
+      "question" : "Of 46 bottles, 46 are vendor-owned. How many store-owned bottles?",
+      "reason" : "All belong to the vendor."
+    },
+    {
+      "answer" : "58",
+      "id" : "C14",
+      "industry" : "Convenience stores",
+      "question" : "Store-owned count needed. Of 58 units, 0 are on consignment. How many are ours?",
+      "reason" : "No consignment deduction."
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "C15",
+      "industry" : "Convenience stores",
+      "question" : "The vendor display has 100 cans total. Ownership split unknown. How many store-owned cans?",
+      "reason" : "Need ownership records."
+    },
+    {
+      "answer" : "32",
+      "id" : "C16",
+      "industry" : "Convenience stores",
+      "question" : "We have 7 consigned items among 39 items total. What is store-owned?",
+      "reason" : "39 less 7"
+    },
+    {
+      "answer" : "77",
+      "id" : "C17",
+      "industry" : "Convenience stores",
+      "question" : "A shelf holds 105 units including 28 vendor-owned units. Store-owned units?",
+      "reason" : "105 less 28"
+    },
+    {
+      "answer" : "9",
+      "id" : "C18",
+      "industry" : "Convenience stores",
+      "question" : "Of 12 cans, 3 are on consignment. What is our store-owned count?",
+      "reason" : "12 less 3"
+    },
+    {
+      "answer" : "69",
+      "id" : "C19",
+      "industry" : "Convenience stores",
+      "question" : "Shift opening 90, sold 35, received 15, wrote off 1. Shift close?",
+      "reason" : "90 + 15 − 35 − 1"
+    },
+    {
+      "answer" : "0",
+      "id" : "C20",
+      "industry" : "Convenience stores",
+      "question" : "Shift opening was 0. Received 20, sold 20, wrote off 0. Closing balance?",
+      "reason" : "Receipts equal sales."
+    },
+    {
+      "answer" : "17",
+      "id" : "C21",
+      "industry" : "Convenience stores",
+      "question" : "Shift opening 26, received 0, sold 5, wrote off 4. Expected shift close?",
+      "reason" : "26 less 9"
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "C22",
+      "industry" : "Convenience stores",
+      "question" : "Shift opening 78. Received 5. Sales unknown. Shift close?",
+      "reason" : "Need sales."
+    },
+    {
+      "answer" : "188",
+      "id" : "C23",
+      "industry" : "Convenience stores",
+      "question" : "Shift opening balance 200. Wrote off 3, sold 51 and received 42. Closing balance?",
+      "reason" : "242 less 54"
+    },
+    {
+      "answer" : "37",
+      "id" : "C24",
+      "industry" : "Convenience stores",
+      "question" : "Opening stock 32, received 11, sold 6, no other movements. Expected shift close?",
+      "reason" : "43 less 6"
+    },
+    {
+      "answer" : "125",
+      "id" : "C25",
+      "industry" : "Convenience stores",
+      "question" : "Shift opening 150, received 40, sold 56, wrote off 9. Shift close?",
+      "reason" : "190 less 65"
+    },
+    {
+      "answer" : "48",
+      "id" : "G5",
+      "industry" : "Grocery stores",
+      "question" : "Gross weight 63 kg across 5 crates. Tare is 3 kg per crate. Net weight in kg?",
+      "reason" : "63 less 15"
+    },
+    {
+      "answer" : "19",
+      "id" : "G6",
+      "industry" : "Grocery stores",
+      "question" : "Produce scale shows 19 kg net after tare. The crate weighs 2 kg. Net weight in kg?",
+      "reason" : "Do not subtract twice."
+    },
+    {
+      "answer" : "28",
+      "id" : "G7",
+      "industry" : "Grocery stores",
+      "question" : "4 bins have a gross weight of 32 kg. Each empty bin weighs 1 kg. Net weight in kg?",
+      "reason" : "32 less 4"
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "G8",
+      "industry" : "Grocery stores",
+      "question" : "Gross weight 16 kg. Tare is 2 kg per crate. Crate count is unknown. Net weight in kg?",
+      "reason" : "Need the number of crates."
+    },
+    {
+      "answer" : "8",
+      "id" : "G9",
+      "industry" : "Grocery stores",
+      "question" : "2 crates gross weight 12 kg. Tare 2 kg each. Net weight in kg?",
+      "reason" : "12 less 4"
+    },
+    {
+      "answer" : "2375",
+      "id" : "G10",
+      "industry" : "Grocery stores",
+      "question" : "Produce scale gross weight 2500 grams, total tare 125 grams. Net weight in grams?",
+      "reason" : "2500 less 125"
+    },
+    {
+      "answer" : "18",
+      "id" : "G11",
+      "industry" : "Grocery stores",
+      "question" : "A gross weight of 30 kg includes 6 bins. Each empty bin weighs 2 kg. Net weight in kg?",
+      "reason" : "30 less 12"
+    },
+    {
+      "answer" : "30",
+      "id" : "G12",
+      "industry" : "Grocery stores",
+      "question" : "50 units total including 20 held units. How many available?",
+      "reason" : "50 less 20"
+    },
+    {
+      "answer" : "0",
+      "id" : "G13",
+      "industry" : "Grocery stores",
+      "question" : "All 9 cups are on hold. How many are available?",
+      "reason" : "Entire lot held."
+    },
+    {
+      "answer" : "65",
+      "id" : "G14",
+      "industry" : "Grocery stores",
+      "question" : "A held lot of 8 is included in 73 units total. How many available?",
+      "reason" : "73 less 8"
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "G15",
+      "industry" : "Grocery stores",
+      "question" : "Total stock 98. Count on hold is unknown. How many available?",
+      "reason" : "Held quantity missing."
+    },
+    {
+      "answer" : "25",
+      "id" : "G16",
+      "industry" : "Grocery stores",
+      "question" : "25 available units already exclude the 6 held units. How many available?",
+      "reason" : "Already net."
+    },
+    {
+      "answer" : "90",
+      "id" : "G17",
+      "industry" : "Grocery stores",
+      "question" : "Of 101 cartons, 11 are on hold. How many available?",
+      "reason" : "101 less 11"
+    },
+    {
+      "answer" : "75",
+      "id" : "G18",
+      "industry" : "Grocery stores",
+      "question" : "Physical stock 75, including 0 held units. Available units?",
+      "reason" : "Nothing held."
+    },
+    {
+      "answer" : "45",
+      "id" : "G19",
+      "industry" : "Grocery stores",
+      "question" : "Shelf subtotal 40 includes an endcap with 9 units. Another 5 in the stockroom. Total units?",
+      "reason" : "40 + 5"
+    },
+    {
+      "answer" : "54",
+      "id" : "G20",
+      "industry" : "Grocery stores",
+      "question" : "Shelf subtotal 40 excludes the endcap with 9 units. Another 5 in the stockroom. Total units?",
+      "reason" : "40 + 9 + 5"
+    },
+    {
+      "answer" : "103",
+      "id" : "G21",
+      "industry" : "Grocery stores",
+      "question" : "Shelf subtotal 103 includes 12 on the endcap. Stockroom has 0. Total?",
+      "reason" : "Display already included."
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "G22",
+      "industry" : "Grocery stores",
+      "question" : "Shelf subtotal 40. Endcap has 9. Overlap unknown. Total units?",
+      "reason" : "Check inclusion."
+    },
+    {
+      "answer" : "112",
+      "id" : "G23",
+      "industry" : "Grocery stores",
+      "question" : "Stockroom has 19. Shelf subtotal 93 includes the endcap with 17. Total?",
+      "reason" : "19 + 93"
+    },
+    {
+      "answer" : "52",
+      "id" : "G24",
+      "industry" : "Grocery stores",
+      "question" : "Shelf subtotal 36 excludes the endcap with 12. Stockroom has 4. Total?",
+      "reason" : "36 + 12 + 4"
+    },
+    {
+      "answer" : "29",
+      "id" : "G25",
+      "industry" : "Grocery stores",
+      "question" : "Shelf subtotal 21 includes 7 on the endcap. Another 8 in back. Total?",
+      "reason" : "21 + 8"
+    },
+    {
+      "answer" : "12",
+      "id" : "R5",
+      "industry" : "Restaurants",
+      "question" : "Usable yield 1800 grams. Portion size 150 grams. How many full portions?",
+      "reason" : "1800 divided by 150"
+    },
+    {
+      "answer" : "7",
+      "id" : "R6",
+      "industry" : "Restaurants",
+      "question" : "Portion size 250 grams. Usable yield 1999 grams. Full portions?",
+      "reason" : "One gram short of eight."
+    },
+    {
+      "answer" : "0",
+      "id" : "R7",
+      "industry" : "Restaurants",
+      "question" : "Usable yield 80 grams with a portion size of 100 grams. Full portions?",
+      "reason" : "Not enough for one."
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "R8",
+      "industry" : "Restaurants",
+      "question" : "Usable yield 600 grams. Portion size unknown. Full portions?",
+      "reason" : "Need a portion standard."
+    },
+    {
+      "answer" : "24",
+      "id" : "R9",
+      "industry" : "Restaurants",
+      "question" : "Usable yield 3 kg. Portion size 125 grams. Full portions?",
+      "reason" : "3000 divided by 125"
+    },
+    {
+      "answer" : "20",
+      "id" : "R10",
+      "industry" : "Restaurants",
+      "question" : "Usable yield 2050 g. Portion size 100 g. Full portions?",
+      "reason" : "50 g remain."
+    },
+    {
+      "answer" : "21",
+      "id" : "R11",
+      "industry" : "Restaurants",
+      "question" : "Portion size is 45 g. Usable yield is 950 g. Full portions?",
+      "reason" : "5 g remain."
+    },
+    {
+      "answer" : "36",
+      "id" : "R12",
+      "industry" : "Restaurants",
+      "question" : "Raw inventory 60 kg. Issued 24 kg to a prep batch. Remaining raw kg?",
+      "reason" : "60 less 24"
+    },
+    {
+      "answer" : "12",
+      "id" : "R13",
+      "industry" : "Restaurants",
+      "question" : "A prep batch used 7 kg from raw inventory of 19 kg. How many kg remain raw?",
+      "reason" : "19 less 7"
+    },
+    {
+      "answer" : "0",
+      "id" : "R14",
+      "industry" : "Restaurants",
+      "question" : "Raw inventory 9 kg. Issued 9 kg to prep. The batch produced 45 meals. Remaining raw kg?",
+      "reason" : "All raw stock issued."
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "R15",
+      "industry" : "Restaurants",
+      "question" : "Raw inventory 24 kg. A prep batch made 50 meals. Raw amount issued unknown. Remaining raw kg?",
+      "reason" : "Meals do not specify raw consumption."
+    },
+    {
+      "answer" : "2000",
+      "id" : "R16",
+      "industry" : "Restaurants",
+      "question" : "Raw inventory 3500 grams. Issued 1500 grams to prep. Remaining raw grams?",
+      "reason" : "3500 less 1500"
+    },
+    {
+      "answer" : "11",
+      "id" : "R17",
+      "industry" : "Restaurants",
+      "question" : "Raw inventory was 11 kg. Issued 0 kg. Remaining raw kg?",
+      "reason" : "No change."
+    },
+    {
+      "answer" : "7500",
+      "id" : "R18",
+      "industry" : "Restaurants",
+      "question" : "Raw inventory 8 kg. Issued 500 g to prep. Remaining raw grams?",
+      "reason" : "8000 less 500"
+    },
+    {
+      "answer" : "17",
+      "id" : "R19",
+      "industry" : "Restaurants",
+      "question" : "Pantry count 3 unopened bags of 5 kg each and 2 kg remaining in an open container. Total kg?",
+      "reason" : "15 + 2"
+    },
+    {
+      "answer" : "8",
+      "id" : "R20",
+      "industry" : "Restaurants",
+      "question" : "Pantry count 8 unopened bags of 1 kg each and 0 kg remaining. Total kg?",
+      "reason" : "8 + 0"
+    },
+    {
+      "answer" : "16",
+      "id" : "R21",
+      "industry" : "Restaurants",
+      "question" : "An open container has 4 kg remaining. Add 2 unopened bags of 6 kg each. Total kg?",
+      "reason" : "4 + 12"
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "R22",
+      "industry" : "Restaurants",
+      "question" : "Pantry count 6 unopened bags of 2 kg each. Open container quantity unknown. Total kg?",
+      "reason" : "Need the open remainder."
+    },
+    {
+      "answer" : "2700",
+      "id" : "R23",
+      "industry" : "Restaurants",
+      "question" : "Pantry count 5 unopened bags of 500 g each and 200 g remaining. Total grams?",
+      "reason" : "2500 + 200"
+    },
+    {
+      "answer" : "2350",
+      "id" : "R24",
+      "industry" : "Restaurants",
+      "question" : "Pantry count 2 unopened bags of 1 kg each and 350 g remaining. Total grams?",
+      "reason" : "2000 + 350"
+    },
+    {
+      "answer" : "22",
+      "id" : "R25",
+      "industry" : "Restaurants",
+      "question" : "Pantry count 7 unopened bags of 3 kg each, 1 kg remaining. Total kg?",
+      "reason" : "21 + 1"
+    },
+    {
+      "answer" : "142",
+      "id" : "W5",
+      "industry" : "Warehouses",
+      "question" : "3 pallets with 5 cartons per pallet. Another 2 sealed cartons. Each carton contains 8 units. 6 loose units. Total eaches?",
+      "reason" : "17 times 8 plus 6"
+    },
+    {
+      "answer" : "288",
+      "id" : "W6",
+      "industry" : "Warehouses",
+      "question" : "4 pallets with 6 cartons per pallet. Each carton contains 12 units. No extras. Total eaches?",
+      "reason" : "24 times 12"
+    },
+    {
+      "answer" : "16",
+      "id" : "W7",
+      "industry" : "Warehouses",
+      "question" : "0 full pallets with 10 cartons per pallet. Another 5 sealed cartons. Each carton contains 3 units. 1 loose unit. Total eaches?",
+      "reason" : "15 + 1"
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "W8",
+      "industry" : "Warehouses",
+      "question" : "2 full pallets. Cartons per pallet unknown. Each carton contains 9 units. Total eaches?",
+      "reason" : "Missing pallet conversion."
+    },
+    {
+      "answer" : "120",
+      "id" : "W9",
+      "industry" : "Warehouses",
+      "question" : "5 pallets with 4 cartons per pallet, 6 units per carton and no extras. Total eaches?",
+      "reason" : "20 times 6"
+    },
+    {
+      "answer" : "104",
+      "id" : "W10",
+      "industry" : "Warehouses",
+      "question" : "6 units per carton. 2 pallets with 7 cartons per pallet. Another 3 sealed cartons. 2 loose units. Total eaches?",
+      "reason" : "17 times 6 plus 2"
+    },
+    {
+      "answer" : "1000",
+      "id" : "W11",
+      "industry" : "Warehouses",
+      "question" : "10 pallets with 10 cartons per pallet and 10 units per carton. No extras. Total eaches?",
+      "reason" : "10 cubed"
+    },
+    {
+      "answer" : "50",
+      "id" : "W12",
+      "industry" : "Warehouses",
+      "question" : "Physical stock 70. 12 allocated and 8 blocked, no overlap. Available to pick?",
+      "reason" : "70 less 20"
+    },
+    {
+      "answer" : "51",
+      "id" : "W13",
+      "industry" : "Warehouses",
+      "question" : "Physical stock 80. 25 allocated, 9 blocked, overlap 5. Available to pick?",
+      "reason" : "80 less 34 plus 5"
+    },
+    {
+      "answer" : "0",
+      "id" : "W14",
+      "industry" : "Warehouses",
+      "question" : "Physical stock 10. 10 allocated and 0 blocked. Available to pick?",
+      "reason" : "Everything reserved."
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "W15",
+      "industry" : "Warehouses",
+      "question" : "Physical stock 100. 20 allocated and 11 blocked. Overlap unknown. Available to pick?",
+      "reason" : "The groups could intersect."
+    },
+    {
+      "answer" : "138",
+      "id" : "W16",
+      "industry" : "Warehouses",
+      "question" : "Physical stock 150. 0 allocated and 12 blocked. Available to pick?",
+      "reason" : "150 less 12"
+    },
+    {
+      "answer" : "32",
+      "id" : "W17",
+      "industry" : "Warehouses",
+      "question" : "Physical stock 40. 8 blocked and 8 allocated, overlap 8. Available to pick?",
+      "reason" : "The groups coincide."
+    },
+    {
+      "answer" : "82",
+      "id" : "W18",
+      "industry" : "Warehouses",
+      "question" : "Physical stock 95. 11 allocated, 3 blocked, overlap 1. Available to pick?",
+      "reason" : "95 less 14 plus 1"
+    },
+    {
+      "answer" : "50",
+      "id" : "W19",
+      "industry" : "Warehouses",
+      "question" : "Packing slip 55. Receiving dock counted 52 delivered and rejected 2. Accepted units?",
+      "reason" : "52 less 2"
+    },
+    {
+      "answer" : "0",
+      "id" : "W20",
+      "industry" : "Warehouses",
+      "question" : "Receiving dock counted 40 delivered. Rejected 40. Accepted units?",
+      "reason" : "Full rejection."
+    },
+    {
+      "answer" : "83",
+      "id" : "W21",
+      "industry" : "Warehouses",
+      "question" : "Receiving dock counted 83 delivered and rejected 0. Accepted units?",
+      "reason" : "All delivered units accepted."
+    },
+    {
+      "answer" : "UNKNOWN",
+      "id" : "W22",
+      "industry" : "Warehouses",
+      "question" : "Packing slip lists 70. Receiving dock rejected 4. Actual delivery count unknown. Accepted units?",
+      "reason" : "Planned quantity is not evidence of delivery."
+    },
+    {
+      "answer" : "30",
+      "id" : "W23",
+      "industry" : "Warehouses",
+      "question" : "Receiving dock rejected 3 of 33 delivered. Accepted units?",
+      "reason" : "33 less 3"
+    },
+    {
+      "answer" : "104",
+      "id" : "W24",
+      "industry" : "Warehouses",
+      "question" : "Packing slip 120. Receiving dock counted 110 delivered and rejected 6. How many accepted?",
+      "reason" : "110 less 6"
+    },
+    {
+      "answer" : "883",
+      "id" : "W25",
+      "industry" : "Warehouses",
+      "question" : "Receiving dock counted 900 delivered and rejected 17. Accepted units?",
+      "reason" : "900 less 17"
+    }
+  ],
+  "version" : "0.2"
+}
