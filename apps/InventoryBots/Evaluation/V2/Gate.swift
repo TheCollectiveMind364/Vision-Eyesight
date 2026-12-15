@@ -66,10 +66,33 @@ enum Gate {
     // Full-clause recognizers double as a cue ledger. There is no wildcard
     // for trailing sentences. Every literal is required and each number
     // capture must match the corresponding independently indexed occurrence.
+    // Verify the same labels against the complete evidence grammar. Rebase
+    // every fact to the original, normalized question before returning a plan.
+    static func leadingPlan(_ source: String) throws -> Plan? {
+        guard let front = InventorySolver.leadingRequest(source),
+              let reading = InventorySolver.spoken(source) else { return nil }
+        guard let p = try proposed(front.suffixForm,reading.labels) ?? composed(front.suffixForm,reading.labels),
+              p.unit == reading.noun, p.labels == reading.labels else {
+            throw Failure("Confirm one item, its starting count and the quantities that change it.")
+        }
+        let original = try index(source)
+        guard original.count == p.facts.count else { throw Failure("Check the quantities in the request.") }
+        let facts = try zip(original,p.facts).map { span,f -> Fact in
+            guard span.location == f.span.location + front.offset, span.length == f.span.length,
+                  Int((source as NSString).substring(with:span)) == f.value else {
+                throw Failure("Confirm each quantity and its role.")
+            }
+            return Fact(span:span,value:f.value,implicit:f.implicit,role:f.role,owner:f.owner,
+                        status:f.status,partOf:f.partOf,correction:f.correction,location:f.location,event:f.event)
+        }
+        return Plan(source:source,scope:p.scope,facts:facts,calculate:p.calculate,unit:p.unit)
+    }
+
     static func plan(_ input: String) throws -> Plan {
         let s = try normalize(input)
         let ns = s as NSString
         let all = NSRange(location: 0, length: ns.length)
+        if let front = try leadingPlan(s) { return front }
         if let extra = try additional(s, index(s)) { return extra }
         let tokens = try NSRegularExpression(pattern: #"\b(?:\d+|a|another)\b"#).matches(in: s, range: all)
         for term in ["variance", "par", "maximum", "max", "days of supply", "kits", "kit"] {
@@ -235,7 +258,9 @@ enum Gate {
             let proposal = json.flatMap { try? JSONDecoder().decode([String].self,from:$0) }
             let p: Plan
             // Compose.swift adds movement and ownership families after the pack family.
-            if path != .parser, let labels = proposal, let verified = try proposed(source,labels) ?? composed(source,labels) {
+            if path != .parser, let front = try leadingPlan(source) {
+                p = front
+            } else if path != .parser, let labels = proposal, let verified = try proposed(source,labels) ?? composed(source,labels) {
                 p = verified
             } else { p = try plan(source) }
             stage = .parserVeto

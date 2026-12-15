@@ -124,7 +124,33 @@ enum InventorySolver {
         }
     }
 
-    static func spoken(_ text: String) -> SpokenReading? {
+    // A leading request may contain no numbers. Move only that request for
+    // matching. Keep every clause in the body in its original order.
+    static func leadingRequest(_ source: String) -> (suffixForm:String, offset:Int)? {
+        guard source.utf8.count <= 500, source.first?.isLetter == true,
+              source.contains("how many") || source.contains("what's left") || source.contains("what is left") else { return nil }
+        let start = #"^(?:(?:can|could) you (?:tell me |work out )|please tell me )?"#
+        let request = #"(how many [a-z ]{1,66}|what's left|what is left)"#
+        let boundary = #"(?: (?:if|given that) (.+)\?|(?:\?|:) (.+?)\.?)$"#
+        guard let re = try? NSRegularExpression(pattern:start + request + boundary),
+              let m = re.firstMatch(in:source,range:NSRange(source.startIndex...,in:source)) else { return nil }
+        let ns = source as NSString
+        let span = m.range(at:m.range(at:2).location == NSNotFound ? 3 : 2)
+        let body = ns.substring(with:span)
+        var target = ns.substring(with:m.range(at:1))
+        guard !body.contains("?"), !body.contains("how many"), !body.contains("what "),
+              !body.contains("what's"), !body.hasSuffix(".") else { return nil }
+        // A pronoun can only refer to the item explicitly named in the
+        // opening. The complete movement grammar below checks all later nouns.
+        if ["what's left","what is left","how many are left","how many do we have left"].contains(target) {
+            guard let item = body.range(of:#"(?<=\d )[a-z]+\b"#,options:.regularExpression) else { return nil }
+            target = "how many " + body[item] + " are left"
+        }
+        return (body + ". " + target + "?", span.location)
+    }
+
+    static func spoken(_ source: String) -> SpokenReading? {
+        let text = leadingRequest(source)?.suffixForm ?? source
         guard text.utf8.count <= 500, text.hasSuffix("?"), text.contains("how many "),
               text.range(of: #"[^a-z0-9 ',.?!;-]|[0-9][.,][0-9]"#, options:.regularExpression) == nil else { return nil }
         func fields(_ source: String, _ pattern: String) -> [String]? {
@@ -144,7 +170,9 @@ enum InventorySolver {
             for (plural,singular) in [("packs","pack"),("cases","case"),("boxes","box"),("cartons","carton")] {
                 let compound = amount + "[- ]" + noun.dropLast() + " " + plural
                 let rate = plural + ",? " + amount + " " + noun + " (?:each|a " + singular + "|per " + singular + ")"
-                guard let v = fields(body,start + compound + end) ?? fields(body,start + rate + end),
+                let contents = plural + " (?:of|with) " + amount + "(?: " + noun + ")?"
+                guard let v = fields(body,start + compound + end) ?? fields(body,start + rate + end)
+                        ?? fields(body,start + contents + end),
                       let size = Int(v[1]), size > 0 else { continue }
                 return SpokenReading(canonical:"\(v[0]) packs of \(v[1]) plus \(v[2]) loose \(noun). How many \(noun)?",
                                      noun:noun,roles:["containerCount","packSize","loose"])

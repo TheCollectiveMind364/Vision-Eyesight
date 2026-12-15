@@ -100,3 +100,17 @@ reads the complete utterance and validates a canonical calculation. Gate
 separately binds the original words and quantities, including item and
 target. Model-enabled paths still require the model's exact role sequence.
 The original question is never rewritten for the model or for Gate.
+
+### Requests before the count
+
+For a single-item movement balance or pack count, a request can precede
+the facts as a separate question, a colon heading, or an "if" or "given
+that" clause. A shorthand balance request requires an item named in the
+opening. No quantity may be part of the movable request.
+
+Only the grammar matcher changes the position of the request. The model
+gets the original normalized text with indexed quantities. Gate verifies
+the number, order, offsets, values, units and roles against the original
+source, and records the original source in the equation. The comparison
+with the model and the legacy solver is unchanged. The new checks pair
+each supported example with a trailing request and test altered scope.
