@@ -110,10 +110,14 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     If the speaker says sorry, make that, or I mean to fix the immediately preceding
     number, keep its original role. Label the NEXT number correctOpening, correctReceipt,
     correctSale or correctDiscard according to the action being corrected.
+    Tossed, binned, threw out, scrapped and wrote off are discarded. A change
+    to the amount thrown away uses correctDiscard, even after other transactions.
     Started with [q0:96] bolts, sold [q1:27], I mean [q2:29]. Balance?
     {"scope":"physical","q0":"opening","q1":"sold","q2":"correctSale"}
     We had [q0:84] tags, sorry [q1:86] tags, received [q2:11]. Closing count?
     {"scope":"physical","q0":"opening","q1":"correctOpening","q2":"received"}
+    Started with [q0:115] tags and wrote off [q1:17], sorry [q2:11]. Balance?
+    {"scope":"physical","q0":"opening","q1":"discarded","q2":"correctDiscard"}
     Had [q0:33] bolts, got in [q1:5], make that [q2:6], scrapped [q3:3]. Balance?
     {"scope":"physical","q0":"opening","q1":"received","q2":"correctReceipt","q3":"discarded"}
     """
