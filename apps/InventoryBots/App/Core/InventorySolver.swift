@@ -355,6 +355,10 @@ enum InventorySolver {
             case .portions: return "portions"
             case .net: return wantsGrams ? "g" : "kg"
             default:
+                if has("held lot|on hold") {
+                    if has(#"\b\d+ (?:yogurt )?cups (?:in total|are on hold)\b"#) { return "cups" }
+                    if has(#"\bof \d+ cartons,"#) { return "cartons" }
+                }
                 if has("raw inventory|unopened bags|pantry count") { return wantsGrams ? "g" : "kg" }
                 if has(#"\bbottles?\b"#) { return "bottles" }
                 if has(#"\bcans?\b"#) { return "cans" }

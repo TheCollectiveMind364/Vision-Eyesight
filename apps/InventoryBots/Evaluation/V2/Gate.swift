@@ -134,6 +134,7 @@ enum Gate {
             return make("physical", f, .exclude(total: subset ? f[0].value : f[1].value,
                                                 excluded: subset ? f[1].value : 0))
         }
+        if let bound = try boundPlan(s) { return bound }
         let objections = [
             (#"\b(?:twice|same shelf|duplicate)\b"#, "Confirm a single count without duplicate observations."),
             (#"\b(?:cancelled|canceled|voided)\b"#, "Confirm active allocations and overlap after cancellation."),

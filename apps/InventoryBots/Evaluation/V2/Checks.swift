@@ -2,6 +2,30 @@ import Foundation
 
 @main struct Checks {
     static func main() throws {
+        let independent: [(String,Int,String)] = [
+            ("Receiving dock rejected 8 of 53 delivered. Accepted units?",45,"units"),
+            ("Physical stock 98, 11 allocated, 17 blocked, no overlap. Available to pick?",70,"units"),
+            ("Usable yield 4 kg. Portion size 165 grams. Full portions?",24,"portions"),
+            ("Pantry count 7 unopened bags of 3 kg each and 108 g remaining. Total grams?",21108,"g"),
+            ("Raw inventory was 37 kg. We issued 5 kg to a prep batch. Remaining raw kg?",32,"kg"),
+            ("All 18 cups are on hold. How many are available?",0,"cups"),
+            ("Of 77 bottles, 8 are on consignment. How many store-owned bottles?",69,"bottles"),
+            ("Shelf subtotal 51 includes 12 on the endcap. Another 8 in back. Total units?",59,"units"),
+            ("Gross weight 76 kg across 3 bins. Each empty bin weighs 4 kg. Net weight in kg?",64,"kg"),
+            ("2 pallets, 17 cartons per pallet, 9 units per carton, no extras. Total units?",306,"units"),
+            ("Shift opening 59, received 11, sold 17, wrote off 4. Shift close?",49,"units"),
+            ("Cooler count: 5 packs of 7 cans plus 3 loose cans. How many cans?",38,"cans")
+        ]
+        for (text,expected,unit) in independent {
+            let plan = try Gate.plan(text)
+            let proposal = try JSONEncoder().encode(plan.labels)
+            for mode in [Gate.Path.parser,.model,.both] {
+                guard case .number(let r) = Gate.evaluate(text,path:mode,json:proposal),
+                      r.value == expected, r.unit == unit else { fatalError("Failed \(mode) \(text) \(Gate.evaluate(text,path:mode,json:proposal))") }
+                guard case .clarify = Gate.evaluate("Counts crossed locations. " + text,path:mode,json:proposal)
+                else { fatalError("Ignored location scope") }
+            }
+        }
         let packed = "7 cartons of 11 plus 8 loose jars. Total jars?"
         let owned = "Physical stock 71 units, 13 of those belong to the vendor. How many units do we own?"
         let part = "Opening stock 94, sold 37, donated 5 of those. Closing balance?"
@@ -139,6 +163,15 @@ import Foundation
         precondition(Gate.diagnose("9223372036854775807 crates of 4, so 50 total") == nil)
         let approximate = try InventoryMath.conversionRequest("convert 7 lb to kg using 0.454 kg per lb.")
         precondition(approximate?.equation.contains("approximation") == true)
+        for question in ["14 sleeves of a dozen washers. how many washers?",
+                         "6 rolls of twenty labels. how many labels?",
+                         "7 boxes, nine markers per box. how many markers?",
+                         "5 trays with seventeen bolts. how many bolts?"] {
+            precondition(Gate.diagnose(question) == nil)
+        }
+        precondition(Gate.diagnose("13 bundles received. how many ties?")?.contains("each bundle") == true)
+        precondition(Gate.diagnose("5 bundles of ten ties. some were removed from each bundle. how many ties remain?")?.contains("removed") == true)
+        precondition(Gate.diagnose("9223372036854775807 pallets of 8, so 72 total") == nil)
         print("Adversarial JSON, safety guards, plan pairs and injected control passed")
     }
 }

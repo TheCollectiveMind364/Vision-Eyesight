@@ -45,7 +45,7 @@ extension Gate {
     // An accepted sentence must be entirely covered by a rule. Numeric labels
     // are one occurrence, even when their internal notation has several digits.
     static func index(_ s: String) throws -> [NSRange] {
-        let pattern = #"#\d+ can\b|\b(?:\d+w-\d+|\d+% milk|(?:sku|bin) [a-z0-9-]+|q[1-4]|\d+ oz bottle|a dozen|a|another|\d+(?:\.\d+)?)\b"#
+        let pattern = #"#\d+ can\b|\b(?:\d+w-\d+|\d+% milk|(?:sku|bin) (?=[a-z0-9-]*[0-9])[a-z0-9-]+|q[1-4]|\d+ oz bottle|a dozen|(?:two|three|four|five)(?= (?:full pallets|pallets|bins|crates|camera passes))|(?:a|another)(?= (?:sealed |full )?(?:pack|case|carton)\b)|\d+(?:\.\d+)?)\b"#
         return try NSRegularExpression(pattern:pattern).matches(in:s, range:NSRange(s.startIndex...,in:s)).map(\.range)
     }
 
@@ -77,7 +77,7 @@ extension Gate {
                    _ calculate:@escaping () throws -> InventoryMath.Result) -> Plan {
             Plan(source:s,scope:scope,facts:facts,calculate:calculate,unit:unit)
         }
-        if let m = try match(#"(#\d+ can|\d+w-\d+|\d+% milk|(?:sku|bin) [a-z0-9-]+|q[1-4]|\d+ oz bottle): (\d+) units on hand\. total units\?"#) {
+        if let m = try match(#"(#\d+ can|\d+w-\d+|\d+% milk|(?:sku|bin) (?=[a-z0-9-]*[0-9])[a-z0-9-]+|q[1-4]|\d+ oz bottle): (\d+) units on hand\. total units\?"#) {
             let f = try bind(m,[1,2],["label","physical"])
             return build(f,"units") { try InventoryMath.calculate(.exclude(total:f[1].value, excluded:0)) }
         }
@@ -170,6 +170,262 @@ extension Gate {
         if let m = try match(#"(?:counted|found) (\d+) units, expected (\d+) units\. (?:what )?percent of expected\?"#) {
             let f = try bind(m,[1,2],["numerator","denominator"])
             return build(f,"%") { try InventoryMath.percentOf(f[0].value,f[1].value) }
+        }
+        return nil
+    }
+}
+
+// Bind each value to an adjacent cue. Matches are always made against the
+// original normalized source so removing one phrase cannot join two others.
+extension Gate {
+    private struct Bindings {
+        let source: String
+        let spans: [NSRange]
+        var records: [Int: Fact] = [:]
+        var covered = IndexSet()
+
+        static func quantity(_ literal: String) -> Int? {
+            Int(literal) ?? ["two":2,"three":3,"four":4,"five":5][literal]
+        }
+
+        func matches(_ pattern: String) throws -> [NSTextCheckingResult] {
+            let re = try NSRegularExpression(pattern: #"(?<![\p{L}\d])(?:"# + pattern + #")(?![\p{L}\d])"#)
+            return re.matches(in:source,range:NSRange(source.startIndex...,in:source))
+        }
+
+        mutating func take(_ expression: String, _ roles: String...) throws -> [Int]? {
+            let found = try matches(expression)
+            guard let m = found.first else { return nil }
+            let range = m.range.location..<NSMaxRange(m.range)
+            guard found.count == 1, !covered.intersects(integersIn:range),
+                  m.numberOfRanges == roles.count + 1 else { throw Failure("Confirm repeated or overlapping evidence.") }
+            covered.insert(integersIn:range)
+            var values = [Int]()
+            for (i, role) in roles.enumerated() {
+                let span = m.range(at:i+1)
+                guard let id = spans.firstIndex(of:span), records[id] == nil,
+                      let n = Self.quantity((source as NSString).substring(with:span)), (0...1_000_000).contains(n) else {
+                    throw Failure("Confirm the numeric value and unit for " + role + ".")
+                }
+                records[id] = Fact(span:span,value:n,implicit:false,role:role,
+                    owner:role == "consigned" ? "other" : "unknown",
+                    status:role == "held" ? "held" : "unknown",partOf:nil,correction:nil)
+                values.append(n)
+            }
+            return values
+        }
+
+        mutating func value(_ pattern:String, _ role:String) throws -> Int? {
+            try take(pattern,role)?.first
+        }
+
+        mutating func massInGrams(_ prefix:String, _ role:String) throws -> Int? {
+            if let kg = try value(prefix + #"(\d+) (?:kg|kilograms?)"#,role) {
+                return try InventoryMath.scaled(kg,factor:nil,reference:1000,unit:"g").value
+            }
+            return try value(prefix + #"(\d+) (?:g|grams?)"#,role)
+        }
+
+        func finish(_ op:InventoryMath.Operation, _ unit:String = "units", _ scope:String = "physical") throws -> Plan {
+            let residual = NSMutableString(string:source)
+            for r in covered.rangeView.reversed() {
+                residual.replaceCharacters(in:NSRange(r),with:" ")
+            }
+            let extra = String(residual).replacingOccurrences(of:#"\b(?:and|plus|then|also|we|with)\b|[ .,;:]"#,
+                                                              with:"",options:.regularExpression)
+            guard extra.isEmpty, records.count == spans.count else {
+                throw Failure("Confirm the unbound quantity or scope in this count.")
+            }
+            return Plan(source:source,scope:scope,facts:spans.indices.compactMap { records[$0] },
+                        calculate:{ try InventoryMath.calculate(op) },unit:unit)
+        }
+    }
+
+    static func boundPlan(_ s:String) throws -> Plan? {
+        guard s.range(of:#"[-+]\s*\d|[.,/]\d|\d[.,]\d"#,options:.regularExpression) == nil else { return nil }
+        var b = try Bindings(source:s, spans:index(s))
+        if let slots = try b.take(#"physical stock (?:is )?(\d+)\. of (\d+) allocated units, (\d+) are also among (\d+) blocked units\. (?:how many units are )?available to pick\?$"#,"physical","allocated","overlap","blocked") {
+            return try b.finish(.available(physical:slots[0],allocated:slots[1],blocked:slots[3],overlap:slots[2]),"units","available")
+        }
+        if let counts = try b.take(#"receiving dock rejected (\d+) of (\d+) delivered\. accepted units\?$"#,"rejected","delivered") {
+            return try b.finish(.exclude(total:counts[1],excluded:counts[0]),"units","accepted")
+        }
+        if try b.take(#"(?:how many |what is |what is the )?(?:units (?:are )?)?available to pick\?$"#) != nil,
+           let stock = try b.value(#"physical stock(?: is)? (\d+)"#,"physical"),
+           let reserved = try b.value(#"(\d+) allocated"#,"allocated"),
+           let blocked = try b.value(#"(\d+) blocked"#,"blocked") {
+            let shared = try b.value(#"overlap(?: is)? (\d+)"#,"overlap")
+            let none = try b.take("no overlap") != nil
+            guard !(none && shared != nil), none || shared != nil || min(reserved,blocked) == 0 else {
+                throw Failure("Confirm the overlap between allocations and blocked stock.")
+            }
+            return try b.finish(.available(physical:stock,allocated:reserved,blocked:blocked,overlap:shared ?? 0),"units","available")
+        }
+        if try b.take(#"(?:how many (?:units )?(?:were )?accepted|accepted units)\?$"#) != nil,
+           let delivered = try b.value(#"(?:the )?receiving dock (?:counted )?(\d+) delivered"#,"delivered"),
+           let rejected = try b.value(#"rejected (\d+)(?: of those)?"#,"rejected") {
+            _ = try b.value(#"(?:the )?packing slip(?: lists)? (\d+)(?: units)?"#,"documentCount")
+            return try b.finish(.exclude(total:delivered,excluded:rejected),"units","accepted")
+        }
+        if try b.take(#"(?:how many )?full portions(?: can we serve)?\?$"#) != nil {
+            let grams = #"(\d+) (?:g|grams?)"#
+            guard let usable = try b.massInGrams("(?:a cooked batch has a )?usable yield(?: of| is)? ","stockMeasure"),
+                  let portion = try b.value(#"(?:a )?portion size(?: of| is)? "# + grams,"portionMeasure") else { return nil }
+            return try b.finish(.portions(usable:usable,size:portion),"portions")
+        }
+        if try b.take(#"(?:total eaches|total units|how many units)\?$"#) != nil, s.contains("pallet"),
+           let pallets = try b.value(#"(\d+|two|three|four|five) (?:full )?pallets?(?: hold)?"#,"pallets"),
+           let cartons = try b.value(#"(\d+) cartons per pallet"#,"cartonsPerPallet") {
+            let size = try b.value(#"each carton contains (\d+) units"#,"packSize") ??
+                b.value(#"(\d+) units per carton"#,"packSize")
+            guard let size else { throw Failure("Confirm units per carton.") }
+            let noExtra = try b.take("no extras") != nil
+            let extra = try b.value(#"(?:another )?(\d+) (?:extra|sealed) cartons?(?: stand separately)?"#,"extraCartons")
+            let loose = try b.value(#"(?:there are )?(\d+) loose units?"#,"loose")
+            guard noExtra ? (extra == nil && loose == nil) : (extra != nil && loose != nil) else {
+                throw Failure("Confirm separate cartons and loose units.")
+            }
+            return try b.finish(.pallet(pallets:pallets,cartons:cartons,extra:extra ?? 0,size:size,loose:loose ?? 0))
+        }
+        if try b.take(#"(?:what is the )?(?:expected )?(?:closing balance|shift close(?: balance)?)\?$"#) != nil,
+           let start = try b.value(#"(?:shift opening(?: balance)?|opening stock|opening balance)(?: was)? (\d+)"#,"opening") {
+            let received = try b.value(#"received (\d+)"#,"received")
+            let sold = try b.value(#"sold (\d+)"#,"sold")
+            let loss = try b.value(#"(?:wrote off|discarded|scrapped) (\d+)"#,"discarded")
+            let complete = try b.take(#"(?:with )?no other movements"#) != nil
+            guard complete || (received != nil && sold != nil && loss != nil) else { return nil }
+            return try b.finish(.shift(opening:start,receipts:received ?? 0,sales:sold ?? 0,losses:loss ?? 0))
+        }
+        if s.hasSuffix("remaining raw grams?"),
+           let start = try b.massInGrams("raw inventory(?: was| of)? ","opening"),
+           let used = try b.massInGrams("(?:issued|used) ","issued"),
+           try b.take("(?:to prep[., ]+)?remaining raw grams\\?$") != nil {
+            return try b.finish(.exclude(total:start,excluded:used),"g")
+        }
+        return try itemPlan(s) ?? stockPlan(s)
+    }
+
+    // Derive a single item noun from count phrases. Multiple concrete nouns
+    // make the operation ambiguous, even when the arithmetic happens to work.
+    private static func itemPlan(_ s:String) throws -> Plan? {
+        var b = try Bindings(source:s,spans:index(s))
+        let names = ["cans","bottles","bars","jars","eggs","items","units","cartons","cups","filters","gaskets"]
+        let mentioned = try names.filter { try !b.matches($0).isEmpty }
+        let named = mentioned.filter { !["items","units"].contains($0) }
+        guard named.count <= 1 else { return nil }
+        let noun = named.first ?? mentioned.first ?? "units"
+        if s.contains("store-owned") || s.contains("store owned") {
+            guard try b.take("(?:how many store[ -]owned \(noun)|store[ -]owned \(noun)|what is (?:our )?store[ -]owned(?: count)?|how many are ours)\\?$") != nil else { return nil }
+            guard try !b.matches(#"including|among|of \d+"#).isEmpty,
+                  try b.matches("plus|and").isEmpty else { return nil }
+            _ = try b.take("store[ -]owned count needed")
+            _ = try b.take("the store owns the rest")
+            let total = try b.value("(?:of |(?:a )?shelf holds |(?:a )?vendor display has |among )?(\\d+) \(noun)(?: total)?","physical")
+            let other = try b.value("(?:including |we have )?(\\d+) (?:are )?(?:vendor[ -]owned|consigned|on consignment)(?: \(noun))?(?: on consignment)?","consigned")
+            guard let total, let other else { return nil }
+            return try b.finish(.exclude(total:total,excluded:other),noun,"owned")
+        }
+        if s.contains("packs") || s.contains("cases") {
+            guard try b.take("(?:total(?: \(noun))?|how many \(noun)(?: do we have)?)\\?$") != nil else { return nil }
+            _ = try b.take(#"^(?:the )?(?:cooler|back stock|shelf)(?: count)?(?: has| holds|:)"#)
+            _ = try b.take("a second scan saw the same shelf")
+            _ = try b.value("the same cooler appears in (\\d+|two|three) camera passes","viewCount")
+            guard let pair = try b.take("(\\d+) (?:full |sealed )?(?:cases|packs) of (\\d+)(?: \(noun))?","containerCount","packSize"),
+                  let loose = try b.value("(\\d+) (?:loose(?: \(noun))?|singles)","loose") else { return nil }
+            return try b.finish(.packed(containers:pair[0],size:pair[1],loose:loose),noun)
+        }
+        if s.contains("hold") || s.contains("held") {
+            guard try b.take(#"(?:how many (?:are )?available|available units)\?$"#) != nil else { return nil }
+            if let count = try b.value("all (\\d+) \(noun) are on hold","held") {
+                return try b.finish(.exclude(total:count,excluded:count),noun,"available")
+            }
+            if let count = try b.value("^of (\\d+) \(noun)","physical"),
+               let held = try b.value(#"(\d+) are on hold"#,"held") {
+                return try b.finish(.exclude(total:count,excluded:held),noun,"available")
+            }
+            if let count = try b.value("there are (\\d+) (?:yogurt )?\(noun) in total","physical"),
+               let held = try b.value("(?:a )?held lot of (\\d+) \(noun) is included","held"),
+               try b.take("all others are released") != nil {
+                return try b.finish(.exclude(total:count,excluded:held),noun,"available")
+            }
+        }
+        if s.contains("endcap"), try b.take("total \(noun)\\?$") != nil,
+           let shelf = try b.value("(?:the )?shelf subtotal (?:is )?(\\d+) \(noun)","shelf"),
+           let display = try b.value("(?:already )?includes the endcap with (\\d+) \(noun)","display"),
+           let back = try b.value("another (\\d+) are in a separate stockroom","backStock") {
+            return try b.finish(.display(shelf:shelf,endcap:display,included:true,back:back),noun)
+        }
+        return nil
+    }
+
+    private static func stockPlan(_ s:String) throws -> Plan? {
+        var b = try Bindings(source:s,spans:index(s))
+        if try b.take(#"(?:how many (?:units )?available|available units)\?$"#) != nil {
+            if let ready = try b.value(#"(\d+) available units"#,"available"),
+               try b.value(#"already exclude (?:the )?(\d+) held units"#,"held") != nil {
+                return try b.finish(.exclude(total:ready,excluded:0),"units","available")
+            }
+            if let all = try b.value(#"all (\d+) units are on hold"#,"held") {
+                return try b.finish(.exclude(total:all,excluded:all),"units","available")
+            }
+            let total = try b.value(#"(\d+) units total"#,"physical") ?? b.value(#"physical stock (\d+)"#,"physical")
+            let held = try b.value(#"(?:including )?(\d+) (?:held units|are on hold)"#,"held") ??
+                b.value(#"(?:a )?held lot of (\d+) is included in"#,"held")
+            if let total, let held { return try b.finish(.exclude(total:total,excluded:held),"units","available") }
+            return nil
+        }
+        if s.contains("endcap"), try b.take(#"total(?: units)?\?$"#) != nil,
+           let shelf = try b.value(#"shelf subtotal(?: is)? (\d+)"#,"shelf") {
+            let included = s.contains("includes")
+            let relation = included ? "includes " : "excludes "
+            let display = try b.value(relation + #"(?:an? |the )?endcap with (\d+)(?: units)?"#,"display") ??
+                b.value(relation + #"(\d+) on the endcap"#,"display")
+            let back = try b.value(#"another (\d+)(?: units)? in (?:the stockroom|back)"#,"backStock") ??
+                b.value(#"(?:the )?stockroom has (\d+)(?: units)?"#,"backStock")
+            guard let display, let back else { return nil }
+            return try b.finish(.display(shelf:shelf,endcap:display,included:included,back:back))
+        }
+        for (unit,weight) in [("kg","(?:kg|kilograms?)"),("g","(?:g|grams?)")] {
+            let amount = #"(\d+) "# + weight
+            if try b.take("(?:what is (?:the )?)?net weight in " + weight + #"\?$"#) != nil {
+                if let net = try b.value(#"(?:the )?(?:produce )?scale shows "# + amount + " net after tare","net") {
+                    _ = try b.value(#"(?:the )?crate weighs "# + amount,"tare")
+                    return try b.finish(.net(gross:net,containers:0,tare:0),unit)
+                }
+                guard let gross = try b.value(#"(?:a |the )?(?:produce scale )?gross weight(?: of)? "# + amount,"gross") else { return nil }
+                if let total = try b.value("total tare(?: is)? " + amount,"tare") {
+                    return try b.finish(.net(gross:gross,containers:1,tare:total),unit)
+                }
+                _ = try b.take("no tare was applied")
+                for container in ["bin","crate"] {
+                    if let count = try b.value(#"(?:across |includes )?(\d+|two|three|four|five) "# + container + "s?(?: together)?(?: have)?","containerCount"),
+                       let tare = try b.value("tare(?: is)? " + amount + " per " + container,"tare") ??
+                        b.value("each empty " + container + " weighs " + amount,"tare") ??
+                        b.value("tare(?: is)? " + amount + " each","tare") {
+                        return try b.finish(.net(gross:gross,containers:count,tare:tare),unit)
+                    }
+                }
+                return nil
+            }
+            if unit == "g", s.contains("unopened bags"),
+               let bags = try b.take(#"(?:pantry count[: ]+)?(\d+) unopened bags of (\d+) (?:kg|kilograms?) each"#,"containerCount","stockMeasure"),
+               let remainder = try b.value(amount + " remaining","loose"),
+               try b.take("total " + weight + #"\?$"#) != nil {
+                let grams = try InventoryMath.scaled(bags[1],factor:nil,reference:1000,unit:"g").value
+                return try b.finish(.packed(containers:bags[0],size:grams,loose:remainder),unit)
+            }
+            if try b.take("total " + weight + #"\?$"#) != nil,
+               let bag = try b.take(#"(?:(?:a )?pantry count(?: found)?[: ]+|add )?(\d+) unopened bags of "# + amount + "(?: each)?","containerCount","stockMeasure"),
+               let open = try b.value("(?:an open container (?:has|with) )?" + amount + #" remaining(?: in (?:an? |the )?open (?:container|bag))?"#,"loose") {
+                return try b.finish(.packed(containers:bag[0],size:bag[1],loose:open),unit)
+            }
+            if try b.take("(?:remaining raw " + weight + "|how many " + weight + #" remain raw)\?$"#) != nil,
+               let initial = try b.value("(?:from )?raw inventory(?: was| of)? " + amount,"opening"),
+               let used = try b.value("(?:a prep batch )?(?:issued|used) " + amount + "(?: to (?:a )?prep(?: batch)?)?","issued") {
+                _ = try b.take("no other changes")
+                _ = try b.value(#"(?:(?:the |a prep )?batch (?:produced|made)|that became) (\d+) meals"#,"finishedMeals")
+                return try b.finish(.exclude(total:initial,excluded:used),unit)
+            }
         }
         return nil
     }

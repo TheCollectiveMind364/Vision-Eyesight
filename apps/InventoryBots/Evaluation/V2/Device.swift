@@ -99,6 +99,17 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
         if source.contains("sellable") || source.contains(" at ") {
             fields["scope"] = ["type":"string","enum":["physical","available","owned","sellable","receivedAt","atLocation","missing","conflict"]] as [String:Any]
         }
+        if source.contains("pallet") { roles += ["pallets","cartonsPerPallet","extraCartons"] }
+        if source.contains("accepted") {
+            roles += ["delivered","rejected","documentCount"]
+            fields["scope"] = ["type":"string","enum":["accepted","missing","conflict"]] as [String:Any]
+        }
+        if source.contains("store-owned") || source.contains("store owned") { roles.append("consigned:other") }
+        if source.contains("camera passes") { roles.append("viewCount") }
+        if source.contains("meals") { roles.append("finishedMeals") }
+        if source.contains("held") || source.contains("hold") { roles += ["held","available"] }
+        if source.contains("endcap") { roles += ["display","shelf","backStock"] }
+        if source.contains("weight") { roles += ["gross","tare","net"] }
         for k in keys.dropFirst() { fields[k] = ["type":"string", "enum":roles] as [String:Any] }
         let format: [String:Any] = ["type":"object","properties":fields,"required":keys,"additionalProperties":false]
         let data = try await request("chat/completions", [

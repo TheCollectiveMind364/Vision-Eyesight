@@ -26,6 +26,12 @@ extension Gate {
 
     /// Parse "q<i>:<role>[:other][:void][:partOf=q<j>][:replaceValue=q<j>]".
     /// Returns nil when a label is outside this vocabulary.
+    /// A reference index: ASCII digits only, so "+3", "-1" and "03x" are rejected.
+    static func referenceIndex(_ text: Substring) -> Int? {
+        guard !text.isEmpty, text.count <= 3, text.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+        return Int(text)
+    }
+
     static func parseProposal(_ labels: [String], count: Int) -> [Proposal]? {
         guard labels.count == count + 1 else { return nil }
         var result = [Proposal]()
@@ -38,10 +44,13 @@ extension Gate {
             for attribute in parts.dropFirst() {
                 if attribute == "other", !p.other { p.other = true }
                 else if attribute == "void", !p.void { p.void = true }
-                else if attribute.hasPrefix("partOf=q"), p.partOf == nil, let j = Int(attribute.dropFirst(8)) { p.partOf = j }
-                else if attribute.hasPrefix("replaceValue=q"), p.replaces == nil, let j = Int(attribute.dropFirst(14)) { p.replaces = j }
+                else if attribute.hasPrefix("partOf=q"), p.partOf == nil, let j = referenceIndex(attribute.dropFirst(8)) { p.partOf = j }
+                else if attribute.hasPrefix("replaceValue=q"), p.replaces == nil, let j = referenceIndex(attribute.dropFirst(14)) { p.replaces = j }
                 else { return nil }
             }
+            // References must point strictly backwards inside the question, checked
+            // before any proposal is indexed (q99, negative or self references fail).
+            for j in [p.partOf, p.replaces].compactMap({ $0 }) where !(0..<i).contains(j) { return nil }
             result.append(p)
         }
         return result
@@ -61,35 +70,27 @@ extension Gate {
         }
         let roles = Set(props.map(\.role))
         if scope == "physical", roles.isSubset(of: movementRoles), roles.contains("opening") {
+            // Mass operations require measured evidence, never a unitless shift.
+            if s.contains("raw inventory") { return nil }
             return try movement(s, spans, values, props)
         }
         if roles == ["physical"] { return try ownership(s, scope, spans, values, props) }
         return nil
     }
 
-    /// Parser and proposal agree on units when they are identical, or when one is
-    /// the legacy parser's generic "units" and the other is a plain item noun.
-    /// Measures (any spelling of weight, volume, percent, portions) and container
-    /// nouns (cases, packs, pallets…) never match "units": a container count and an
-    /// item count can coincide numerically while meaning different stock.
-    static let measureNoun = #"^(?:lbs?|pounds?|oz|ounces?|fl oz|fluid ounces?|kg|kilos?|kilograms?|g|grams?|mg|l|liters?|litres?|ml|milliliters?|millilitres?|gal|gallons?|qt|us qt|quarts?|us quarts?|pt|pints?|%|percent|portions?|servings?|batch(?:es)?)$"#
-    static let containerNoun = #"^(?:cases?|packs?|cartons?|pallets?|box(?:es)?|crates?|flats?|bundles?|sleeves?|trays?|rolls?|racks?|bins?|totes?|layers?|inners?|dozens?)$"#
+    /// Positive list: only these plain item nouns may match the legacy parser's
+    /// generic "units". Unknown words never match, so an unrecognised measurement
+    /// (drams, cl, bushels…) can't pass as a count.
+    static let countNouns: Set<String> = ["units", "items", "pieces", "eaches", "cans", "bottles", "jars", "bars",
+        "widgets", "lids", "loaves", "pies", "muffins", "doughnuts", "bagels", "eggs", "apples", "lemons", "limes",
+        "avocados", "steaks", "orders", "plates", "filters", "gaskets", "valves", "spools", "tiles",
+        "hoses", "cartridges", "reels", "sprockets", "sodas", "candles", "lighters", "chargers", "batteries"]
 
     static func unitsAgree(_ a: String?, _ b: String?) -> Bool {
         guard let a, let b, !a.isEmpty, !b.isEmpty else { return false }
         if a == b { return true }
-        func itemNoun(_ u: String) -> Bool {
-            let w = u.lowercased()
-            // Generic counts cannot vouch for a previously unseen dimension.
-            let each: Set<String> = ["items","cans","bottles","jars","bars","eggs","filters","tiles",
-                                     "sodas","muffins","cartridges","valves","sprockets","gaskets",
-                                     "reels","hoses","spools","widgets","pieces"]
-            return each.contains(w) &&
-                w.range(of: measureNoun, options: .regularExpression) == nil &&
-                w.range(of: containerNoun, options: .regularExpression) == nil
-        }
-        if a == "units" { return itemNoun(b) }
-        if b == "units" { return itemNoun(a) }
+        if a == "units" { return countNouns.contains(b.lowercased()) }
+        if b == "units" { return countNouns.contains(a.lowercased()) }
         return false
     }
 
@@ -159,7 +160,7 @@ extension Gate {
     // MARK: - Movement balance
 
     static let cueBefore: [String: String] = [
-        "opening": "(?:(?:the |our )?PLACE (?:had|held|started with)|opening stock|opening balance|opening count|opening|we had|had|started with|started the day with|at open we had)(?: was| of| at)? T(?: this morning| at open| to start)?",
+        "opening": "(?:(?:the |our )?PLACE (?:had|held|started with)|shift opening(?: balance)?|opening stock|opening balance|opening count|opening|we had|had|started with|started the day with|at open we had)(?: was| of| at)? T(?: this morning| at open| to start)?",
         "received": "(?:received|got in|took in|unloaded|a delivery of|(?:the |a )?(?:[a-z]+ )?truck (?:dropped off|dropped|delivered|brought)) T",
         "sold": "(?:sold|rang up) T",
         "issued": "(?:comped|issued|used|gave away|sampled) T",
