@@ -1,0 +1,62 @@
+{
+  "subject": "industry",
+  "fingerprint": "cfbd4571f5d03fe4fb1033bc9ede07fd99c42de7432e14e3bcf1c8b52aa42f41",
+  "utc": "2026-12-15T20:17:35.654492+00:00",
+  "path": "Gate.practice",
+  "results": [
+    {
+      "question": "Physical stock 92, 17 allocated, 8 blocked, overlap 2. Available to pick?",
+      "industry": "warehouse",
+      "expected": "69",
+      "unit": "units",
+      "feedback": "Subtract both restrictions and restore the two units counted in both.",
+      "response": {
+        "unit": "units",
+        "explanation": "physical stock 92, 17 allocated, 8 blocked, overlap 2. available to pick? | available, q0:physical, q1:allocated, q2:blocked, q3:overlap | 92 − 17 − 8 + 2 = 69",
+        "answer": "69",
+        "status": "computed"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "7 full 500 ml bottles plus an open bottle with 180 ml left. Total ml?",
+      "industry": "restaurant",
+      "expected": "3680",
+      "unit": "mL",
+      "feedback": "Seven times 500 plus 180. The open bottle is separate.",
+      "response": {
+        "explanation": "7 full 500 ml bottles plus an open bottle with 180 ml left. total ml? | physical, q0:containerCount, q1:stockMeasure, q2:loose | 7 × 500 + 0 + 180 = 3680",
+        "status": "computed",
+        "answer": "3680",
+        "unit": "mL"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "A tray of plums weighs 740 grams including the tray. How many net grams of plums?",
+      "industry": "grocery",
+      "expected": null,
+      "unit": null,
+      "feedback": "Ask for the empty tray weight.",
+      "response": {
+        "status": "clarify",
+        "explanation": "How much does the empty tray weigh in grams?"
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "question": "The cooler holds 13 cans and the back room has 26 more cans. How many cans across both areas?",
+      "industry": "convenience",
+      "expected": "39",
+      "unit": "cans",
+      "feedback": "Add the two disjoint locations once.",
+      "response": {
+        "explanation": "the cooler holds 13 cans and the back room has 26 more cans. how many cans across both areas? | physical, q0:shelf, q1:backStock | 13 + 0 + 26 = 39",
+        "status": "computed",
+        "answer": "39",
+        "unit": "cans"
+      },
+      "grade": "correct"
+    }
+  ]
+}

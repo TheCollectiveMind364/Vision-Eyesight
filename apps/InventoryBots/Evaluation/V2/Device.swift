@@ -29,6 +29,8 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     for actual arrival, refusals and paperwork respectively, even if refusals come first.
     Hold questions use scope available. Entire held lot = held, total including it = physical.
     For scope owned use physical for total and consigned:other for vendor consignment.
+    For separate sales and storage counts use physical with shelf and backStock.
+    For a single produce container use physical with gross and tare, or missing if tare is absent.
     For a display use shelf for subtotal, display for endcap and backStock for storage.
     "Sorry", "make that", or "I mean" immediately before a new value can
     correct the preceding quantity. Label both. Keep the first label unchanged.
@@ -194,6 +196,8 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
         if source.contains("camera passes") { roles.append("viewCount") }
         if source.contains("meals") { roles.append("finishedMeals") }
         if source.contains("held") || source.contains("hold") { roles += ["held","available"] }
+        if source.contains("both") && !source.contains("endcap") { roles += ["shelf","backStock"] }
+        if source.contains(" net ") && !source.contains("weight") { roles += ["gross","tare"] }
         if source.contains("endcap") { roles += ["display","shelf","backStock"] }
         if source.contains("weight") { roles += ["gross","tare","net"] }
         let correction = source.range(of:#"\b(?:sorry|make that|i mean)\b"#,options:.regularExpression) != nil

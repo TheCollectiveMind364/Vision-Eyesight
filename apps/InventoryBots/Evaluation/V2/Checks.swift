@@ -112,6 +112,47 @@ import Foundation
         }
         guard case .clarify(_,let partial) = Gate.practice("We expect 80 jars and counted 25 on one shelf. How many jars are missing from our store?"),
               partial.contains("back stock") else { fatalError("Partial count") }
+        let areaText = "Our shelf contains 11 jars and the stockroom holds 7 additional jars. How many jars in both locations?"
+        let grossText = "The basket of cherries weighs 850 grams including the basket. The empty basket weighs 50 grams. How many net grams of cherries?"
+        let areaLabels = ["physical","q0:shelf","q1:backStock"]
+        let massLabels = ["physical","q0:gross","q1:tare"]
+        for (text,roles,value,unit) in [
+            (areaText,areaLabels,18,"jars"),
+            (areaText.replacingOccurrences(of:"11",with:"0"),areaLabels,7,"jars"),
+            (grossText,massLabels,800,"g"),
+            (grossText.replacingOccurrences(of:"grams",with:"kilograms").replacingOccurrences(of:"850",with:"50"),massLabels,0,"kg")
+        ] {
+            let good = try JSONEncoder().encode(roles)
+            let swapped = try JSONEncoder().encode(roles == areaLabels ?
+                ["physical","q0:backStock","q1:shelf"] : ["physical","q0:tare","q1:gross"])
+            for path in Gate.Path.allCases {
+                guard case .number(let r) = Gate.evaluate(text,path:path,json:good),
+                      r.value == value, r.unit == unit else { fatalError(text) }
+                if path != .parser {
+                    guard case .clarify = Gate.evaluate(text,path:path,json:swapped) else { fatalError(text) }
+                }
+            }
+        }
+        for (text,old,new,roles) in [
+            (areaText,"additional jars","additional cans",areaLabels),
+            (areaText,"additional jars","more jars than the shelf",areaLabels),
+            (areaText,"the stockroom","the other store",areaLabels),
+            (areaText,"additional jars.","additional jars already counted.",areaLabels),
+            (areaText,"11","1000001",areaLabels),
+            (grossText,"weighs 50","weighs 900",massLabels),
+            (grossText,"50 grams.","50 kilograms.",massLabels),
+            (grossText,"empty basket","empty tray",massLabels),
+            (grossText,"of cherries?","of apples?",massLabels),
+            (grossText,"including","excluding",massLabels)
+        ] {
+            let bad = text.replacingOccurrences(of:old,with:new)
+            let json = try JSONEncoder().encode(roles)
+            for path in Gate.Path.allCases {
+                guard case .clarify = Gate.evaluate(bad,path:path,json:json) else { fatalError(bad) }
+            }
+        }
+        guard case .clarify(_,let tareQuestion) = Gate.practice("A crate of apples weighs 19 kilograms including the crate. How many net kilograms of apples?"),
+              tareQuestion.contains("empty crate"), tareQuestion.contains("kilograms") else { fatalError("Missing tare") }
         let supplyCases = [
             ("The target is 17 jars and 17 are usable. No commitments or receipts due. How many jars below target are we?", "shortfall","target","usable",0,"jars"),
             ("We use 8 bolts per day and have 23 free. How many complete days will that cover?", "fullDays","dailyUse","freeStock",2,"days"),

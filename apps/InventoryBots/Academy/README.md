@@ -104,3 +104,7 @@ python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ### 2026-12-15 · Losses
 
 [Baseline, replay and review instructions](records/2026-12-15/losses/README.md).
+
+### 2026-12-15 · Industry practice
+
+[Industry rules, baseline, replay and review instructions](records/2026-12-15/industry/README.md).

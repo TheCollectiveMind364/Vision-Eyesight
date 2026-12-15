@@ -35,6 +35,7 @@ enum InventorySolver {
     /// Unknown words (time, location, negation, ownership phrasing it cannot bind)
     /// refuse instead of being silently ignored.
     static func solve(_ question: String) -> Decision {
+        if let stock = areaOrProduce(question) { return stock }
         if let loss = lossBalance(question) { return loss }
         if let supply = replenishment(question) { return supply }
         if let receipt = acceptedReceipt(question) { return receipt }
@@ -46,6 +47,35 @@ enum InventorySolver {
             return .clarify(kind: .parseMiss, "Confirm the meaning of: " + unknown.prefix(4).joined(separator: ", ") + ".")
         }
         return decision
+    }
+
+    static let produceNames = "plums|pears|apples|grapes|lemons|limes|peaches|tomatoes|potatoes|oranges|berries|cherries|peppers|strawberries"
+
+    private static func areaOrProduce(_ input: String) -> Decision? {
+        guard input.utf8.count <= 500 else { return nil }
+        let s = input.lowercased()
+        let ns = s as NSString
+        let net = s.contains(" net ")
+        guard net || s.contains("both") else { return nil }
+        let pattern = net
+            ? #"^(?:a|the) (tray|basket|crate|bin) of ([a-z]+) weighs (\d+) (grams|kilograms) including the \1\. (?:the empty \1 weighs (\d+) \4\. )?how many net \4 of \2\?\z"#
+            : #"^(?:the |our )?(?:cooler|shelf|front display|sales floor) (?:holds|has|contains) (\d+) ([a-z]+) and (?:the |our )?(?:back room|stockroom) (?:has|holds|contains) (\d+) (?:more|additional) \2\. how many \2 (?:across|in) both (?:areas|locations)\?\z"#
+        guard let re = try? NSRegularExpression(pattern:pattern),
+              let m = re.firstMatch(in:s,range:NSRange(location:0,length:ns.length)) else { return nil }
+        func field(_ i:Int) -> String { ns.substring(with:m.range(at:i)) }
+        guard (net ? produceNames : countedProducts).split(separator:"|").contains(Substring(field(2))) else {
+            return .clarify("Confirm the product.")
+        }
+        if net && m.range(at:5).location == NSNotFound {
+            return .clarify("How much does the empty \(field(1)) weigh in \(field(4))?")
+        }
+        guard let a = Int(field(net ? 3 : 1)), let b = Int(field(net ? 5 : 3)),
+              var r = try? InventoryMath.calculate(net ? .net(gross:a,containers:1,tare:b) :
+                    .display(shelf:a,endcap:0,included:false,back:b)) else {
+            return .clarify("Verify both measurements or counts.")
+        }
+        r.unit = net ? (field(4) == "grams" ? "g" : "kg") : field(2)
+        return .computed(r)
     }
 
     private static func lossBalance(_ input: String) -> Decision? {

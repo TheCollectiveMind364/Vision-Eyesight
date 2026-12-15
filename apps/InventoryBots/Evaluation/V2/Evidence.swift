@@ -87,6 +87,24 @@ extension Gate {
             Plan(source:s,scope:scope,facts:facts,calculate:calculate,unit:unit)
         }
         let product = "(" + InventorySolver.countedProducts + ")"
+        if s.contains("both"),
+           let m = try match(#"(?:(?:our|the) )?(?:sales floor|front display|shelf|cooler) (?:has|holds|contains) (\d+) "# + product + #" and (?:(?:our|the) )?(?:stockroom|back room) (?:contains|holds|has) (\d+) (?:additional|more) \2\. how many \2 (?:in|across) both (?:locations|areas)\?"#) {
+            let f = try bind(m,[1,3],["shelf","backStock"])
+            return build(f,field(m,2)) {
+                try InventoryMath.calculate(.display(shelf:f[0].value,endcap:0,included:false,back:f[1].value))
+            }
+        }
+        if s.contains(" net "),
+           let m = try match(#"(?:the|a) (bin|crate|basket|tray) of ("# + InventorySolver.produceNames + #") weighs (\d+) (kilograms|grams) including the \1\. (?:the empty \1 weighs (\d+) \4\. )?how many net \4 of \2\?"#) {
+            guard m.range(at:5).location != NSNotFound else {
+                _ = try bind(m,[3],["gross"])
+                throw Failure("How much does the empty \(field(m,1)) weigh in \(field(m,4))?")
+            }
+            let f = try bind(m,[3,5],["gross","tare"])
+            return build(f,field(m,4) == "grams" ? "g" : "kg") {
+                try InventoryMath.calculate(.net(gross:f[0].value,containers:1,tare:f[1].value))
+            }
+        }
         if s.contains("expected"),
            let m = try match(#"(?:(?:our|the) )?(?:complete|full) count was (\d+) "# + product + #" against (\d+) expected\. how many \2 short are we\?"#) {
             let f = try bind(m,[1,3],["counted","expected"])
