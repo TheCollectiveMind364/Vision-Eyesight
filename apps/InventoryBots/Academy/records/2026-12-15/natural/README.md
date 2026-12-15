@@ -75,3 +75,12 @@ Independent review pending. Try new wording for inter-store moves, overlapping
 waste, mixed products, changing the corrected field, and purchases expressed
 as sales. Record date, revision, paths and findings. Keep the draft unmerged
 to retain previous behavior.
+
+## 2026-12-15 MST · Extended check
+
+ComposeChecks compiled at 271965d passed 120,888 exhaustive synthetic
+proposals. Its combined controls gave six numbers and 14 refusals. This
+long run preceded the final per-container modifier and depletion edits.
+The final dba18ce revision passed Checks, 13 external safety cases, both
+regression sets, package tests and app type-checking. The exhaustive run
+was not repeated on that revision.
