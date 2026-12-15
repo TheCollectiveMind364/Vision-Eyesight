@@ -6,14 +6,32 @@ import CoreImage
 import os
 import UIKit
 
+/// Capture-queue epoch. Bumping it drops frames already in flight.
+private final class FrameEpoch: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+
+    func current() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return value
+    }
+
+    func bump() {
+        lock.lock()
+        defer { lock.unlock() }
+        value += 1
+    }
+}
+
 @MainActor
 final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutputSampleBufferDelegate {
     let capabilities = GlassesCapabilitySnapshot(
         availability: [.cameraStream: .available]
     )
 
-    var onSessionStabilityChanged: (@MainActor (Bool) -> Void)?
     var onFrame: (@MainActor (UIImage) -> Void)?
+    var onSessionStabilityChanged: (@MainActor (Bool) -> Void)?
     private(set) var problemDetail: String?
 
     private nonisolated let extraTurns = OSAllocatedUnfairLock(initialState: 0)
@@ -30,7 +48,7 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
     private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
     private var rotationObservation: NSKeyValueObservation?
     private var sessionObservers: [NSObjectProtocol] = []
-    nonisolated private let frameEpoch = OSAllocatedUnfairLock(initialState: 0)
+    nonisolated private let frameEpoch = FrameEpoch()
     private var appliedAngle: CGFloat?
 
     func connect() async throws {
@@ -144,9 +162,9 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
         didOutput sampleBuffer: CMSampleBuffer,
         from connection: AVCaptureConnection
     ) {
-        let epoch = frameEpoch.withLock { $0 }
+        let epoch = frameEpoch.current()
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        guard frameEpoch.withLock({ $0 }) == epoch else { return }
+        guard frameEpoch.current() == epoch else { return }
         // #93 keeps a portrait-only interface and a fixed rear camera. The connection
         // angle comes from AVCaptureDevice.RotationCoordinator. This does not unlock
         // landscape. Rotate 90° applies one extra quarter-turn when that angle is wrong
@@ -160,7 +178,7 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
         let seen = epoch
         // Raw ingress only. VisionViewModel.attach submits this image to FramePrivacyGate.
         Task { @MainActor [weak self] in
-            guard let self, self.frameEpoch.withLock({ $0 }) == seen else { return }
+            guard let self, self.frameEpoch.current() == seen else { return }
             self.onFrame?(image)
         }
     }
@@ -186,7 +204,7 @@ final class PhoneCameraAdapter: NSObject, GlassesAdapter, AVCaptureVideoDataOutp
     }
 
     private func suspendCapture() {
-        frameEpoch.withLock { $0 += 1 }
+        frameEpoch.bump()
         onSessionStabilityChanged?(false)
     }
 

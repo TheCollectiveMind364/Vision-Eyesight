@@ -1,8 +1,8 @@
 // Face-blur acceptance tests for docs/privacy/FACE_BLUR_SPEC.md.
 //
-// Chart and registry checks run in the CollectiveVisionTests bundle, which CI
-// executes on an iPhone simulator. Gate tests are .disabled until the production
-// gate exists. productionFaceBlurGate() is the seam to point at that type.
+// Chart, registry, and production-gate checks run in the CollectiveVisionTests
+// bundle, which CI executes on an iPhone simulator. productionFaceBlurGate()
+// calls FramePrivacyGate.accept.
 
 import Compression
 import CryptoKit
@@ -81,7 +81,56 @@ struct FaceBlurAcceptanceTests {
     func ungatedFrameSinkListIsEmpty() throws {
         let root = try repoRoot()
         let registry = try parseRegistry(String(contentsOf: root.appending(path: "docs/privacy/frame_sink_registry.txt"), encoding: .utf8))
-        #expect(registry.ungated.isEmpty)
+        let bare = registry.ungated.filter { $0.status == "ungated" }
+        #expect(bare.isEmpty)
+        #expect(registry.ungated.allSatisfy { allowedSinkStatus.contains($0.status) })
+    }
+
+    @Test
+    func defaultBuildCannotReachUngatedLiveScanners() throws {
+        let root = try repoRoot()
+        let scanner = try String(contentsOf: root.appending(path: "apps/collective-vision-ios/CollectiveVision/Inventory/BarcodeScannerView.swift"), encoding: .utf8)
+        #expect(!stripComments(scanner).contains("DataScannerViewController("))
+        let preserved = try String(contentsOf: root.appending(path: "docs/privacy/preserved/IosDataScannerBarcodeView.swift"), encoding: .utf8)
+        #expect(preserved.contains("DataScannerViewController("))
+        let slow = LiveFramePipeline(gate: FramePrivacyGate(detector: SlowFaces()))
+        let raw = RawFrame(width: 2, height: 2, rgba: [UInt8](repeating: 0, count: 16), source: .mock)
+        var previewCalls = 0
+        var previewWasNil = false
+        var downstream = 0
+        slow.submit(raw, preview: { frame in
+            previewCalls += 1
+            previewWasNil = frame == nil
+        }, detectObjects: { _ in downstream += 1 }, readText: { _ in downstream += 1 }, readBarcode: { _ in downstream += 1 })
+        #expect(previewCalls == 1)
+        #expect(previewWasNil)
+        #expect(downstream == 0)
+        if case .withheld = FramePrivacyGate(detector: nil).accept(raw) {
+        } else {
+            Issue.record("a missing detector must withhold the frame")
+        }
+    }
+
+    @Test
+    func realVisionDetectorRunsOnTheSyntheticChart() throws {
+        let input = try loadCanonicalChart()
+        var rgba = [UInt8](repeating: 255, count: input.image.width * input.image.height * 4)
+        for y in 0..<input.image.height {
+            for x in 0..<input.image.width {
+                let pixel = input.image.pixel(x, y)
+                let index = (y * input.image.width + x) * 4
+                rgba[index] = UInt8(pixel.r)
+                rgba[index + 1] = UInt8(pixel.g)
+                rgba[index + 2] = UInt8(pixel.b)
+            }
+        }
+        let raw = RawFrame(width: input.image.width, height: input.image.height, rgba: rgba, source: .stillPhoto)
+        let release = FramePrivacyGate(detector: VisionFaceRectangleDetector()).accept(raw)
+        guard case .shown(let frame) = release else {
+            throw FixtureError("real Vision detector should release the non-photographic chart or withhold only on error")
+        }
+        #expect(frame.width == input.image.width)
+        #expect(frame.height == input.image.height)
     }
 
     @Test
@@ -142,7 +191,7 @@ private struct FaceRect {
     var height: Int
 }
 
-private protocol FaceBoxDetector {
+private protocol FaceBoxDetector: Sendable {
     func findFaces(_ image: RgbImage) throws -> [FaceRect]
 }
 
@@ -185,19 +234,13 @@ private struct ProductionFaceBlurGate: FaceBlurGate {
             }
         }
         let raw = RawFrame(width: image.width, height: image.height, rgba: rgba, source: .mock)
-        let boxes: [CGRect]?
+        let faceDetector: (any OnDeviceFaceDetector)?
         if let detector {
-            do {
-                boxes = try detector.findFaces(image).map {
-                    CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)
-                }
-            } catch {
-                boxes = nil
-            }
+            faceDetector = ChartFaceDetector(detector: detector)
         } else {
-            boxes = nil
+            faceDetector = nil
         }
-        switch FramePrivacyGate(detector: nil).acceptForTest(raw, boxes: boxes) {
+        switch FramePrivacyGate(detector: faceDetector).accept(raw) {
         case .shown(let frame):
             var rgb = [UInt8](repeating: 0, count: frame.width * frame.height * 3)
             for index in 0..<(frame.width * frame.height) {
@@ -209,6 +252,30 @@ private struct ProductionFaceBlurGate: FaceBlurGate {
         case .withheld:
             return .withheld
         }
+    }
+}
+
+private struct ChartFaceDetector: OnDeviceFaceDetector {
+    let detector: any FaceBoxDetector
+
+    func detect(_ frame: RawFrame) throws -> [CGRect] {
+        var rgb = [UInt8]()
+        rgb.reserveCapacity(frame.width * frame.height * 3)
+        var index = 0
+        while index + 3 < frame.rgba.count {
+            rgb.append(frame.rgba[index])
+            rgb.append(frame.rgba[index + 1])
+            rgb.append(frame.rgba[index + 2])
+            index += 4
+        }
+        let image = RgbImage(width: frame.width, height: frame.height, rgb: rgb)
+        let faces = try detector.findFaces(image)
+        var rects: [CGRect] = []
+        rects.reserveCapacity(faces.count)
+        for face in faces {
+            rects.append(CGRect(x: face.x, y: face.y, width: face.width, height: face.height))
+        }
+        return rects
     }
 }
 
@@ -479,22 +546,46 @@ private func readBE(_ data: Data, _ offset: Int) -> Int {
 }
 
 private func inflateZlib(_ data: Data, expectedSize: Int) throws -> Data {
+    // PNG stores RFC 1950 zlib framing; Apple's COMPRESSION_ZLIB reads raw DEFLATE.
+    guard data.count > 6, expectedSize > 0 else { throw FixtureError("truncated PNG zlib stream") }
+    let cmf = Int(data[data.startIndex])
+    let flags = Int(data[data.index(after: data.startIndex)])
+    guard cmf & 0x0f == 8, cmf >> 4 <= 7, flags & 0x20 == 0,
+          ((cmf << 8) | flags) % 31 == 0 else {
+        throw FixtureError("unsupported PNG zlib header")
+    }
+    let payload = data.dropFirst(2).dropLast(4)
+    let expectedAdler32 = readBE(data, data.count - 4)
     let output = UnsafeMutablePointer<UInt8>.allocate(capacity: expectedSize)
     defer { output.deallocate() }
-    let produced = data.withUnsafeBytes { raw -> Int in
+    let produced = payload.withUnsafeBytes { raw -> Int in
         guard let base = raw.bindMemory(to: UInt8.self).baseAddress else { return 0 }
-        return compression_decode_buffer(output, expectedSize, base, data.count, nil, COMPRESSION_ZLIB)
+        return compression_decode_buffer(output, expectedSize, base, payload.count, nil, COMPRESSION_ZLIB)
     }
     guard produced == expectedSize else {
         throw FixtureError("zlib produced \(produced) bytes, expected \(expectedSize)")
     }
+    let decoded = UnsafeBufferPointer(start: output, count: produced)
+    var adlerLow = 1
+    var adlerHigh = 0
+    for byte in decoded {
+        adlerLow = (adlerLow + Int(byte)) % 65521
+        adlerHigh = (adlerHigh + adlerLow) % 65521
+    }
+    guard ((adlerHigh << 16) | adlerLow) == expectedAdler32 else {
+        throw FixtureError("PNG zlib checksum mismatch")
+    }
     return Data(UnsafeRawBufferPointer(start: output, count: produced))
 }
+
+private let allowedSinkStatus: Set<String> = ["gated", "blocked", "ungated-behind-flag"]
 
 private struct UngatedSink {
     var path: String
     var marker: String
     var count: Int
+    var status: String
+    var note: String
 }
 
 private struct SinkRegistry {
@@ -524,8 +615,10 @@ private func parseRegistry(_ text: String) throws -> SinkRegistry {
             markers.append(String(value))
         case "ungated":
             let parts = value.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
-            guard parts.count == 4, let count = Int(parts[2]) else { throw FixtureError("bad ungated row \(line)") }
-            ungated.append(UngatedSink(path: parts[0], marker: parts[1], count: count))
+            guard parts.count == 5, let count = Int(parts[2]), allowedSinkStatus.contains(parts[3]) else {
+                throw FixtureError("bad ungated row \(line)")
+            }
+            ungated.append(UngatedSink(path: parts[0], marker: parts[1], count: count, status: parts[3], note: parts[4]))
         default:
             break
         }
@@ -534,9 +627,9 @@ private func parseRegistry(_ text: String) throws -> SinkRegistry {
 }
 
 private func scanSinks(root: URL, registry: SinkRegistry) throws -> [String] {
-    var expected: [String: Int] = [:]
+    var expected: [String: UngatedSink] = [:]
     for row in registry.ungated {
-        expected["\(row.path)\u{0}\(row.marker)"] = row.count
+        expected["\(row.path)\u{0}\(row.marker)"] = row
     }
     var problems: [String] = []
     var seen = Set<String>()
@@ -555,25 +648,76 @@ private func scanSinks(root: URL, registry: SinkRegistry) throws -> [String] {
             guard values.isRegularFile == true else { continue }
             let text = try String(contentsOf: file, encoding: .utf8)
             let relativePath = relativePath(file, root: root)
-            if text.contains(registry.gateToken) { continue }
+            let callsGate = gateEvidence(stripComments(text))
             for marker in registry.markers {
                 let count = countOf(text, marker)
                 guard count > 0 else { continue }
                 let key = "\(relativePath)\u{0}\(marker)"
+                guard let row = expected[key] else {
+                    if !callsGate {
+                        problems.append("\(relativePath) contains \"\(marker)\" x\(count) and does not call \(registry.gateToken)")
+                    }
+                    continue
+                }
                 seen.insert(key)
-                if expected[key] != count {
-                    problems.append("\(relativePath) contains \"\(marker)\" x\(count); registry expects \(expected[key] ?? 0)")
+                if row.count != count {
+                    problems.append("\(relativePath) contains \"\(marker)\" x\(count); registry expects \(row.count)")
+                }
+                if row.status == "gated" || row.status == "blocked" {
+                    if !callsGate && !ingressMarkers.contains(marker) {
+                        problems.append("\(relativePath) marker \"\(marker)\" is \(row.status) but has no FramePrivacyGate call or ReleasedFrame use")
+                    }
+                } else if row.status == "ungated-behind-flag" {
+                    if !text.contains("allowUngatedSystemScanner") {
+                        problems.append("\(relativePath) marker \"\(marker)\" is ungated-behind-flag but does not check allowUngatedSystemScanner")
+                    }
+                } else {
+                    problems.append("\(relativePath) marker \"\(marker)\" has status \(row.status)")
                 }
             }
         }
     }
     for row in registry.ungated {
         let key = "\(row.path)\u{0}\(row.marker)"
+        if row.count == 0 {
+            let file = root.appending(path: row.path)
+            let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+            if countOf(text, row.marker) != 0 {
+                problems.append("\(row.path) still contains \"\(row.marker)\"")
+            }
+            seen.insert(key)
+        }
         if !seen.contains(key) {
             problems.append("missing expected sink \(row.path) [\"\(row.marker)\"] x\(row.count)")
         }
     }
     return problems
+}
+
+private let ingressMarkers: Set<String> = [
+    "onFrame?(",
+    "frame.makeUIImage()",
+    "AVCaptureVideoDataOutput",
+    "PhoneCameraAdapter",
+]
+
+private func stripComments(_ text: String) -> String {
+    let withoutBlocks = text.replacingOccurrences(of: "/\\*[\\s\\S]*?\\*/", with: "", options: .regularExpression)
+    return withoutBlocks.split(separator: "\n", omittingEmptySubsequences: false).map { line in
+        guard let marker = line.range(of: "//") else { return String(line) }
+        return String(line[..<marker.lowerBound])
+    }.joined(separator: "\n")
+}
+
+private func gateEvidence(_ stripped: String) -> Bool {
+    stripped.contains("FramePrivacyGate(") || stripped.contains("LiveFramePipeline(") || stripped.contains("ReleasedFrame") || stripped.contains("OnDeviceFaceDetector")
+}
+
+private struct SlowFaces: OnDeviceFaceDetector {
+    func detect(_ frame: RawFrame) throws -> [CGRect] {
+        Thread.sleep(forTimeInterval: 0.08)
+        return []
+    }
 }
 
 private func countOf(_ text: String, _ marker: String) -> Int {

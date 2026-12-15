@@ -54,7 +54,7 @@ internal class EfficientDetLiteObjectDetector(
         }
     }
 
-    fun detect(bitmap: Bitmap, timestampMs: Long = SystemClock.uptimeMillis()): List<DetectedObjectBox> {
+    private fun detect(bitmap: Bitmap, timestampMs: Long = SystemClock.uptimeMillis()): List<DetectedObjectBox> {
         require(!bitmap.isRecycled) { "Cannot detect on a recycled camera frame." }
         require(timestampMs >= 0L) { "Frame timestamp must be non-negative." }
         val image = BitmapImageBuilder(bitmap).build()

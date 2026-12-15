@@ -41,7 +41,7 @@
     <string>com.meta.ar.wearable</string>
   </array>
   <key>NSCameraUsageDescription</key>
-  <string>Collective Vision uses the iPhone camera for on-device product recognition and live inventory assistance. Frames are processed on the device and are not uploaded.</string>
+  <string>Collective Vision uses the iPhone camera for on-device product recognition and live inventory assistance. Faces are blurred on this device before a frame is shown or processed. Frames are not stored or uploaded.</string>
   <key>NSBluetoothAlwaysUsageDescription</key>
   <string>Collective Vision uses Bluetooth to discover and manage your Meta glasses connection.</string>
   <key>NSBluetoothPeripheralUsageDescription</key>

@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- INTERNET is required only for Meta DAT wearables connectivity and Square inventory sync.
-         Preview frames and face-blurred imagery never leave the device. -->
+         Faces are blurred on this device before a frame is shown or processed. Frames are not uploaded. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application

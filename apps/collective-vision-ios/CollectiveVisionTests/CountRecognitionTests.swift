@@ -42,9 +42,13 @@ struct CountRecognitionTests {
         return UIImage(cgImage: cg)
     }
 
+    private struct NoFaces: OnDeviceFaceDetector {
+        func detect(_ frame: RawFrame) throws -> [CGRect] { [] }
+    }
+
     private func detector(frame: UIImage, products: [InventoryProduct]) -> RealInventoryDetector {
         let released: ReleasedFrame? = FramePixels.rawFrame(from: frame, source: .stillPhoto).flatMap { raw in
-            if case .shown(let frame) = FramePrivacyGate(detector: nil).acceptForTest(raw, boxes: []) {
+            if case .shown(let frame) = FramePrivacyGate(detector: NoFaces()).accept(raw) {
                 return frame
             }
             return nil

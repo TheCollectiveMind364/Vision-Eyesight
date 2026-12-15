@@ -158,7 +158,7 @@ struct ShopWorkspace: View {
         catalog = inventory
         vision = camera
         count = CountSessionViewModel(detector: RealInventoryDetector(
-            frameProvider: {
+            frameProvider: { () -> (Int, ReleasedFrame)? in
                 guard let released = camera.latestFrame else { return nil }
                 return (camera.frameSequence, released)
             },

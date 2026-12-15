@@ -457,8 +457,8 @@ class InventoryActivity : Activity() {
     }
 
     /**
-     * Barcodes are read from a still photo after FramePrivacyGate. The Play
-     * services live scanner owns its own camera and cannot be blurred first.
+     * Barcodes are read from a still photo after FramePrivacyGate.
+     * The Play services live scanner is preserved, not compiled, under docs/privacy/preserved/.
      */
     private fun startBarcodeScan() {
         val intent = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }

@@ -98,7 +98,7 @@ final class VisionViewModel {
                 self.previewHoldText = FaceBlurBudget.withheldText
             }
         }
-        adapter.onFrame = { [weak self] frame in
+        adapter.onFrame = { [weak self] rawImage in
             guard let self, self.state == .previewActive, self.transitionHold == 0, self.sessionStable else { return }
             let source: FrameSource = if self.usesPhoneCamera {
                 .phoneCamera
@@ -107,31 +107,29 @@ final class VisionViewModel {
             } else {
                 .mock
             }
-            guard let raw = FramePixels.rawFrame(from: frame, source: source) else {
+            guard let raw = FramePixels.rawFrame(from: rawImage, source: source) else {
                 self.latestFrame = nil
                 self.previewHoldText = FaceBlurBudget.withheldText
                 return
             }
-            self.pipeline.submit(
+            FramePrivacyDispatch.submitOffMain(
                 raw,
-                preview: { [weak self] released in
+                pipeline: self.pipeline,
+                preview: { [weak self] frame in
                     guard let self, self.state == .previewActive, self.transitionHold == 0, self.sessionStable else { return }
-                    if let released {
+                    if let frame {
                         if self.frameSequence == 0 && self.usesPhoneCamera {
-                            NSLog("[CollectiveVision] Rear preview %d x %d", released.width, released.height)
+                            NSLog("[CollectiveVision] Rear preview %d x %d", frame.width, frame.height)
                         }
                         self.frameSequence += 1
-                        self.latestFrame = released
+                        self.latestFrame = frame
                         self.previewHoldText = nil
-                        self.recordFrameStats(width: released.width, height: released.height)
+                        self.recordFrameStats(width: frame.width, height: frame.height)
                     } else {
                         self.latestFrame = nil
                         self.previewHoldText = FaceBlurBudget.withheldText
                     }
-                },
-                detectObjects: { _ in },
-                readText: { _ in },
-                readBarcode: { _ in }
+                }
             )
         }
     }

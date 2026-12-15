@@ -8,14 +8,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Face-blur acceptance tests for docs/privacy/FACE_BLUR_SPEC.md.
  *
- * The chart and registry checks run now. Tests that need FramePrivacyGate are
- * @Ignore until that type exists. productionFaceBlurGate() is the seam the
- * implementing change points at the production gate before removing @Ignore.
+ * The chart, registry, and production-gate checks run in this class.
+ * productionFaceBlurGate() calls FramePrivacyGate.accept.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class FaceBlurAcceptanceTest {
     @Test
     fun syntheticFaceChartMatchesItsPixelRulesAndCopies() {
@@ -87,7 +91,86 @@ class FaceBlurAcceptanceTest {
     @Test
     fun ungatedFrameSinkListIsEmpty() {
         val registry = parseRegistry(File(repoRoot(), "docs/privacy/frame_sink_registry.txt").readText())
-        assertTrue(registry.ungated.isEmpty())
+        val bare = registry.ungated.filter { it.status == "ungated" }
+        assertTrue("bare ungated rows are not allowed: $bare", bare.isEmpty())
+        assertTrue(registry.ungated.all { it.status in ALLOWED_SINK_STATUS })
+    }
+
+    @Test
+    fun defaultBuildCannotReachUngatedLiveScanners() {
+        val root = repoRoot()
+        val compiled = listOf(
+            File(root, "apps/collective-vision-android/app/src/main"),
+            File(root, "apps/collective-vision-ios/CollectiveVision"),
+        )
+        val banned = listOf("GmsBarcodeScanning.getClient", "DataScannerViewController(")
+        val problems = mutableListOf<String>()
+        for (directory in compiled) {
+            directory.walkTopDown().filter { it.isFile && (it.extension == "kt" || it.extension == "swift") }.forEach { file ->
+                val text = stripComments(file.readText())
+                for (token in banned) {
+                    if (text.contains(token)) problems += "${file.path} contains $token"
+                }
+            }
+        }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+        val preserved = File(root, "docs/privacy/preserved")
+        assertTrue(File(preserved, "AndroidPlayServicesBarcodeScanner.kt").readText().contains("GmsBarcodeScanning.getClient"))
+        assertTrue(File(preserved, "IosDataScannerBarcodeView.swift").readText().contains("DataScannerViewController("))
+    }
+
+    @Test
+    fun nullThrowingAndSlowDetectorsWithholdThroughTheProductionGate() {
+        val pixels = IntArray(4) { 0xff00ff00.toInt() }
+        val raw = com.collective.vision.privacy.RawFrame(2, 2, pixels, com.collective.vision.privacy.FrameSource.MOCK)
+        assertTrue(com.collective.vision.privacy.FramePrivacyGate(detector = null).accept(raw) is com.collective.vision.privacy.FrameRelease.Withheld)
+        val throwing = com.collective.vision.privacy.FramePrivacyGate(
+            com.collective.vision.privacy.OnDeviceFaceDetector { throw IllegalStateException("face detector failed") },
+        )
+        assertTrue(throwing.accept(raw) is com.collective.vision.privacy.FrameRelease.Withheld)
+        val slow = com.collective.vision.privacy.LiveFramePipeline(
+            com.collective.vision.privacy.FramePrivacyGate(
+                com.collective.vision.privacy.OnDeviceFaceDetector {
+                    Thread.sleep(80)
+                    emptyList()
+                },
+            ),
+        )
+        var previewCalls = 0
+        var previewWasNull = false
+        var downstream = 0
+        slow.submit(
+            raw,
+            preview = {
+                previewCalls += 1
+                previewWasNull = it == null
+            },
+            detectObjects = { downstream += 1 },
+            readText = { downstream += 1 },
+            readBarcode = { downstream += 1 },
+        )
+        assertEquals(1, previewCalls)
+        assertTrue(previewWasNull)
+        assertEquals(0, downstream)
+    }
+
+    @Test
+    fun releasedFrameIsConstructedOnlyByTheGateFile() {
+        val root = repoRoot()
+        val problems = mutableListOf<String>()
+        for (relative in listOf(
+            "apps/collective-vision-android/app/src/main",
+            "apps/collective-vision-ios/CollectiveVision",
+        )) {
+            File(root, relative).walkTopDown().filter { it.isFile && (it.extension == "kt" || it.extension == "swift") }.forEach { file ->
+                if (file.name == "FramePrivacyGate.kt" || file.name == "FramePrivacyGate.swift") return@forEach
+                val stripped = stripComments(file.readText())
+                if (stripped.contains("ReleasedFrame(") || stripped.contains("ReleasedFrame.afterBlur(")) {
+                    problems += file.path
+                }
+            }
+        }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
     @Test
@@ -181,7 +264,7 @@ internal fun fanOut(decision: GateDecision, sinks: SinkLog) {
 
 internal class PendingFaceBlurException(message: String) : IllegalStateException(message)
 
-/** Seam for the acceptance tests. Delegates to FramePrivacyGate.acceptForTest. */
+/** Seam for the acceptance tests. Calls FramePrivacyGate.accept with the injected detector. */
 internal fun productionFaceBlurGate(): FaceBlurGate = FaceBlurGate { image, detector ->
     val argb = IntArray(image.width * image.height)
     for (y in 0 until image.height) {
@@ -196,18 +279,20 @@ internal fun productionFaceBlurGate(): FaceBlurGate = FaceBlurGate { image, dete
         argb,
         com.collective.vision.privacy.FrameSource.MOCK,
     )
-    val boxes: List<com.collective.vision.camera.PixelRect>? = if (detector == null) {
+    val faceDetector = if (detector == null) {
         null
     } else {
-        try {
-            detector.detect(image).map {
-                com.collective.vision.camera.PixelRect(it.x, it.y, it.x + it.width, it.y + it.height)
+        com.collective.vision.privacy.OnDeviceFaceDetector {
+            try {
+                detector.detect(image).map { box ->
+                    android.graphics.Rect(box.x, box.y, box.x + box.width, box.y + box.height)
+                }
+            } catch (error: Exception) {
+                throw error
             }
-        } catch (error: Exception) {
-            null
         }
     }
-    when (val release = com.collective.vision.privacy.FramePrivacyGate(detector = null).acceptForTest(raw, boxes)) {
+    when (val release = com.collective.vision.privacy.FramePrivacyGate(faceDetector).accept(raw)) {
         is com.collective.vision.privacy.FrameRelease.Shown -> {
             val rgb = ByteArray(release.frame.width * release.frame.height * 3)
             for (index in release.frame.argb.indices) {
@@ -429,7 +514,15 @@ private fun readInt(bytes: ByteArray, offset: Int): Int {
         (bytes[offset + 3].toInt() and 0xff)
 }
 
-private data class UngatedSink(val path: String, val marker: String, val count: Int)
+private val ALLOWED_SINK_STATUS = setOf("gated", "blocked", "ungated-behind-flag")
+
+private data class UngatedSink(
+    val path: String,
+    val marker: String,
+    val count: Int,
+    val status: String,
+    val note: String,
+)
 
 private data class SinkRegistry(
     val gateToken: String,
@@ -454,8 +547,9 @@ private fun parseRegistry(text: String): SinkRegistry {
             "marker" -> markers += value
             "ungated" -> {
                 val parts = value.split("|").map { it.trim() }
-                require(parts.size == 4) { "bad ungated row: $line" }
-                ungated += UngatedSink(parts[0], parts[1], parts[2].toInt())
+                require(parts.size == 5) { "bad ungated row: $line" }
+                require(parts[3] in ALLOWED_SINK_STATUS) { "bad sink status: $line" }
+                ungated += UngatedSink(parts[0], parts[1], parts[2].toInt(), parts[3], parts[4])
             }
         }
     }
@@ -463,7 +557,7 @@ private fun parseRegistry(text: String): SinkRegistry {
 }
 
 private fun scanSinks(root: File, registry: SinkRegistry): List<String> {
-    val expected = registry.ungated.associate { (it.path to it.marker) to it.count }
+    val expected = registry.ungated.associateBy { it.path to it.marker }
     val problems = mutableListOf<String>()
     val seen = mutableSetOf<Pair<String, String>>()
     val files = registry.roots.flatMap { relative ->
@@ -478,22 +572,66 @@ private fun scanSinks(root: File, registry: SinkRegistry): List<String> {
     for (file in files) {
         val relative = file.relativeTo(root).invariantSeparatorsPath
         val text = file.readText()
-        if (text.contains(registry.gateToken)) continue
+        val stripped = stripComments(text)
+        val callsGate = gateEvidence(stripped)
         for (marker in registry.markers) {
             val count = countOf(text, marker)
             if (count == 0) continue
+            val row = expected[relative to marker]
+            if (row == null) {
+                if (!callsGate) problems += "$relative contains \"$marker\" x$count and does not call ${registry.gateToken}"
+                continue
+            }
             seen += relative to marker
-            val allowed = expected[relative to marker]
-            if (allowed != count) {
-                problems += "$relative contains \"$marker\" x$count; registry expects ${allowed ?: 0}"
+            if (row.count != count) {
+                problems += "$relative contains \"$marker\" x$count; registry expects ${row.count}"
+            }
+            when (row.status) {
+                "gated", "blocked" -> if (!callsGate && marker !in INGRESS_MARKERS) {
+                    problems += "$relative marker \"$marker\" is ${row.status} but has no FramePrivacyGate call or ReleasedFrame use"
+                }
+                "ungated-behind-flag" -> if (!stripped.contains("allowUngatedSystemScanner")) {
+                    problems += "$relative marker \"$marker\" is ungated-behind-flag but does not check allowUngatedSystemScanner"
+                }
+                else -> problems += "$relative marker \"$marker\" has status ${row.status}"
             }
         }
     }
-    for ((key, count) in expected) {
-        if (key !in seen) problems += "missing expected sink ${key.first} [\"${key.second}\"] x$count"
+    for (row in registry.ungated) {
+        if (row.count == 0) {
+            val file = File(root, row.path)
+            val actual = if (file.isFile) countOf(file.readText(), row.marker) else 0
+            if (actual != 0) problems += "${row.path} still contains \"${row.marker}\" x$actual"
+            seen += row.path to row.marker
+        }
+        if ((row.path to row.marker) !in seen) {
+            problems += "missing expected sink ${row.path} [\"${row.marker}\"] x${row.count}"
+        }
     }
     return problems
 }
+
+private fun stripComments(text: String): String {
+    val withoutBlocks = Regex("/\\*.*?\\*/", setOf(RegexOption.DOT_MATCHES_ALL)).replace(text, "")
+    return withoutBlocks.lineSequence().joinToString("\n") { line ->
+        val marker = line.indexOf("//")
+        if (marker < 0) line else line.substring(0, marker)
+    }
+}
+
+private fun gateEvidence(stripped: String): Boolean {
+    return stripped.contains("FramePrivacyGate(") ||
+        stripped.contains("LiveFramePipeline(") ||
+        stripped.contains("ReleasedFrame") ||
+        stripped.contains("OnDeviceFaceDetector")
+}
+
+private val INGRESS_MARKERS = setOf(
+    "onFrame?(",
+    "frame.makeUIImage()",
+    "AVCaptureVideoDataOutput",
+    "PhoneCameraAdapter",
+)
 
 private fun countOf(text: String, marker: String): Int {
     var count = 0

@@ -46,7 +46,21 @@ class MlKitFaceRegionDetector : OnDeviceFaceDetector, Closeable {
     }
 
     private companion object {
-        const val MIN_FACE_SIZE = 0.05f
-        const val DETECT_TIMEOUT_MS = 50L
+        /**
+         * Below the previous 0.05 setting so smaller faces are eligible.
+         * FAST is the live-path mode: Google describes ACCURATE as the slower
+         * alternative, and a detection that misses the 50 ms budget withholds
+         * the frame. No device timing of ACCURATE versus FAST has been recorded.
+         * Recall still has to be measured on a licensed photographic fixture
+         * before any distribution.
+         */
+        const val MIN_FACE_SIZE = 0.03f
+        /**
+         * Gives one detection time to return boxes. The 50 ms live budget is
+         * enforced by LiveFramePipeline, which withholds the frame when accept
+         * runs long. Cutting the detector off at 50 ms turns a slow success
+         * into an exception before those boxes exist.
+         */
+        const val DETECT_TIMEOUT_MS = 2_000L
     }
 }

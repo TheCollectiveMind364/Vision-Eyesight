@@ -1,9 +1,11 @@
+import ImageIO
 import PhotosUI
 import SwiftUI
+import UIKit
 import Vision
 
-/// Still-photo barcode read. DataScannerViewController owns a live camera and
-/// never yields a buffer, so it cannot pass through FramePrivacyGate.
+/// Barcodes are read from a still photo after FramePrivacyGate.
+/// The system live scanner is preserved, not compiled, under docs/privacy/preserved/.
 struct BarcodeScannerView: View {
     let onScan: (String) -> Void
     let onCancel: () -> Void
@@ -50,18 +52,27 @@ struct BarcodeScannerView: View {
                 message = FaceBlurBudget.withheldText
                 return
             }
-            var payload: String?
-            LiveFramePipeline(gate: FramePrivacyGate()).submit(
-                raw,
-                preview: { released in
-                    if released == nil { message = FaceBlurBudget.withheldText }
-                },
-                detectObjects: { _ in },
-                readText: { _ in },
-                readBarcode: { frame in
-                    payload = Self.barcode(in: frame)
+            let payload: String? = await withCheckedContinuation { continuation in
+                var resumed = false
+                func finish(_ value: String?) {
+                    guard !resumed else { return }
+                    resumed = true
+                    continuation.resume(returning: value)
                 }
-            )
+                FramePrivacyDispatch.submitOffMain(
+                    raw,
+                    pipeline: LiveFramePipeline(gate: FramePrivacyGate()),
+                    preview: { released in
+                        if released == nil {
+                            message = FaceBlurBudget.withheldText
+                            finish(nil)
+                        }
+                    },
+                    readBarcode: { frame in
+                        finish(Self.barcode(in: frame))
+                    }
+                )
+            }
             if let payload, !payload.isEmpty {
                 onScan(payload)
             } else if message != FaceBlurBudget.withheldText {

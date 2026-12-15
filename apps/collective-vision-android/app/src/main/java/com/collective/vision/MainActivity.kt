@@ -136,7 +136,7 @@ class MainActivity : ComponentActivity() {
             if (granted) startPhoneCamera() else {
                 cameraStartInProgress = false
                 cameraLabel = "Phone camera permission denied"
-                statusMessage = "Allow camera access in Android Settings to use the built-in phone camera."
+                statusMessage = "Allow camera access in Android Settings to use the built-in phone camera. Faces are blurred on this device before a frame is shown or processed."
             }
         }
 

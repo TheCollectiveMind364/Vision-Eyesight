@@ -32,7 +32,14 @@ class ReleasedFrame private constructor(
     fun toBitmap(): Bitmap = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888)
 
     companion object {
-        internal fun fromGate(width: Int, height: Int, argb: IntArray) = ReleasedFrame(width, height, argb)
+        /**
+         * Kotlin private constructors are visible only inside this class.
+         * [FramePrivacyGate] is the only caller. The architecture test rejects
+         * this function outside this file.
+         */
+        internal fun afterBlur(width: Int, height: Int, argb: IntArray): ReleasedFrame {
+            return ReleasedFrame(width, height, argb)
+        }
     }
 }
 
@@ -43,6 +50,7 @@ sealed class FrameRelease {
 
 const val PREVIEW_WITHHELD_TEXT = "Preview withheld until on-device face blur succeeds."
 const val FACE_BLUR_BUDGET_MS = 50L
+private const val DETECT_LONG_SIDE = 640
 
 /**
  * The only type that may publish camera or still-photo pixels.
@@ -56,17 +64,53 @@ class FramePrivacyGate(
     fun accept(raw: RawFrame): FrameRelease {
         val detector = this.detector ?: return FrameRelease.Withheld
         val boxes = try {
-            detector.detect(raw).map { PixelRect(it.left, it.top, it.right, it.bottom) }
-        } catch (error: Exception) {
+            detectMapped(raw, detector)
+        } catch (error: Throwable) {
             return FrameRelease.Withheld
         }
         return obscure(raw, boxes)
     }
 
-    /** Chart tests pass integer boxes so JVM android.graphics.Rect stubs are not required. */
-    internal fun acceptForTest(raw: RawFrame, boxes: List<PixelRect>?): FrameRelease {
-        if (boxes == null) return FrameRelease.Withheld
-        return obscure(raw, boxes)
+    /**
+     * Still photos can be up to 2048 px. Detect on a copy whose long side is at
+     * most 640, then map boxes back onto the full frame before blurring it.
+     */
+    private fun detectMapped(raw: RawFrame, detector: OnDeviceFaceDetector): List<PixelRect> {
+        val longSide = maxOf(raw.width, raw.height)
+        if (longSide <= DETECT_LONG_SIDE) {
+            return detector.detect(raw).map { PixelRect(it.left, it.top, it.right, it.bottom) }
+        }
+        val scale = DETECT_LONG_SIDE.toDouble() / longSide.toDouble()
+        val scaledWidth = maxOf(1, (raw.width * scale).toInt())
+        val scaledHeight = maxOf(1, (raw.height * scale).toInt())
+        val scaled = RawFrame(
+            scaledWidth,
+            scaledHeight,
+            downscale(raw.argb, raw.width, raw.height, scaledWidth, scaledHeight),
+            raw.source,
+        )
+        val scaleX = raw.width.toDouble() / scaledWidth.toDouble()
+        val scaleY = raw.height.toDouble() / scaledHeight.toDouble()
+        return detector.detect(scaled).map { box ->
+            PixelRect(
+                left = (box.left * scaleX).toInt().coerceIn(0, raw.width - 1),
+                top = (box.top * scaleY).toInt().coerceIn(0, raw.height - 1),
+                right = (box.right * scaleX).toInt().coerceIn(1, raw.width),
+                bottom = (box.bottom * scaleY).toInt().coerceIn(1, raw.height),
+            )
+        }
+    }
+
+    private fun downscale(source: IntArray, sourceWidth: Int, sourceHeight: Int, destWidth: Int, destHeight: Int): IntArray {
+        val dest = IntArray(destWidth * destHeight)
+        for (y in 0 until destHeight) {
+            val sourceY = y * sourceHeight / destHeight
+            for (x in 0 until destWidth) {
+                val sourceX = x * sourceWidth / destWidth
+                dest[y * destWidth + x] = source[sourceY * sourceWidth + sourceX]
+            }
+        }
+        return dest
     }
 
     private fun obscure(raw: RawFrame, boxes: List<PixelRect>): FrameRelease {
@@ -80,7 +124,7 @@ class FramePrivacyGate(
             val block = maxOf(16, expanded.right - expanded.left, expanded.bottom - expanded.top)
             blurrer.blurPixelRegions(output, raw.width, raw.height, listOf(expanded), block)
         }
-        return FrameRelease.Shown(ReleasedFrame.fromGate(raw.width, raw.height, output))
+        return FrameRelease.Shown(ReleasedFrame.afterBlur(raw.width, raw.height, output))
     }
 
     private fun expandFace(box: PixelRect, width: Int, height: Int): PixelRect? {

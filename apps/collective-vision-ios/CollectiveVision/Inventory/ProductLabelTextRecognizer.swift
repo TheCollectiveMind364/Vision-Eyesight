@@ -31,7 +31,7 @@ struct ProductLabelTextRecognizer {
         return try recognize(cgImage: cgImage, orientation: .up)
     }
 
-    func recognize(cgImage: CGImage, orientation: CGImagePropertyOrientation = .up) throws -> [RecognizedProductLabelLine] {
+    fileprivate func recognize(cgImage: CGImage, orientation: CGImagePropertyOrientation = .up) throws -> [RecognizedProductLabelLine] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
