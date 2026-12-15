@@ -81,6 +81,8 @@ import FoundationModels
             "modelCalls": String(calls), "modelErrors": String(failures)
         ]
         if cpu && mode != .parser {
+            metadata["packPromptSHA256"] = digest(Data(Device.packPrompt.utf8))
+            metadata["packCue"] = Device.packCue
             metadata["correctionPromptSHA256"] = digest(Data(Device.correctionPrompt.utf8))
         }
         for stage in Gate.Stage.allCases { metadata["stage." + stage.rawValue] = String(stages[stage,default:0]) }
