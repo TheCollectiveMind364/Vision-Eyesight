@@ -74,3 +74,40 @@ It never places orders or changes stock. It records a local conversation entry
 against the approved snapshot revision, just like the existing company queries.
 An exact product name takes precedence over a typed brief question. The button
 always selects the report. No live shop or authenticated data is involved.
+
+## Usage and replenishment · fictional exercise
+
+Create an empty practice company, choose **Prepare replenishment example**,
+preview the import and approve it. Choose **Usage and replenishment** or ask
+“What should we reorder?” The report uses the latest approved snapshot and
+saves a local conversation entry. It cannot place orders.
+
+The example has 14 filters, 2 committed and 12 free. Usage rose from 14 to
+21 units across two seven-day periods. At 3 units per day, free stock covers
+4 full days. A five-day lead time implies 15 units of demand. With an approved
+arrival reserve of 16 and 6 inbound, the gap is 15 + 16 − 12 − 6 = 13.
+The supplier sells multiples of six, so the proposed quantity is 18.
+Delivery dates within the lead period are unknown. Check timing before
+assuming the inbound shipment prevents a stockout.
+
+### Optional planning fields on each stock line
+
+- Set `planning.revision` to the same number as the snapshot. The next draft
+  clears prior planning data. Enter new inputs before approving it.
+- `recentWeek` and `previousWeek` are adjacent seven-day arrays of whole
+  units consumed, oldest first. Exclude transfers, losses and adjustments.
+  A missing day is null. Zero means confirmed no usage. Missing history
+  prevents a trend comparison. Missing recent usage blocks projections.
+- `usable` excludes blocked units. `committedFromUsable` is the portion
+  already promised, separate from future demand. Both must be confirmed.
+- `leadDays` is the supplier delay in calendar days. Include only confirmed
+  units due by then in `confirmedInboundByArrival`. Enter zero if none.
+- `orderMultiple` is the supplier increment in individual units, independent
+  of shelf pack size. Set `minimumIsReserve` to true only if the approved
+  minimum is a reserve to retain after lead-time demand.
+
+Demand uses the exact weekly total and rounds up once. Days of supply
+round down and exclude deliveries. No usage means coverage is unknown.
+A stock discrepancy blocks order estimates pending a recount. These are
+manual practice inputs. The app does not verify dates, forecast seasonality,
+or sync point-of-sale transactions or supplier orders.

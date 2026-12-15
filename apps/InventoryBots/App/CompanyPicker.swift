@@ -84,19 +84,36 @@ private struct CompanyChat: View {
                     }
                     Button("Cancel") { preview = nil; editing = false; draft = ""; error = "" }
                 } else {
+                    if snapshot == nil {
+                        Button("Prepare replenishment example") {
+                            attempt {
+                                draft = try StockSnapshot.usageExample(company:desk.company.id).json()
+                                editing = true
+                            }
+                        }
+                    }
                     Button(snapshot == nil ? "Prepare fictional inventory" : "Prepare next snapshot") {
                         attempt {
                             let prior = try desk.current()
                             let revision = prior?.revision ?? 0
                             guard revision < Int.max else { throw BotError.invalid }
+                            // Never carry a prior demand window or inbound balance into a new revision.
+                            let nextItems = prior?.items.map { item -> StockLine in
+                                var copy = item
+                                copy.planning = nil
+                                return copy
+                            }
                             draft = try StockSnapshot(company: desk.company.id, revision: revision + 1,
-                                items: prior?.items ?? [StockLine(barcode: "00123", product: "Demo bottle",
+                                items: nextItems ?? [StockLine(barcode: "00123", product: "Demo bottle",
                                 sealed: 1, perPack: 6, loose: 8, expected: 15, minimum: 16)]).json()
                             editing = true
                         }
                     }
                     if let snapshot {
                         Text("Approved snapshot \(snapshot.revision) · \(snapshot.items.count) products · Offline")
+                        Button("Usage and replenishment") {
+                            attempt { turns.append(try desk.usageReport()) }
+                        }
                         Button("Manager brief") {
                             attempt {
                                 _ = try desk.managerBrief()
@@ -109,7 +126,7 @@ private struct CompanyChat: View {
                             }
                         }
                         HStack {
-                            TextField("Exact barcode or product name", text: $input)
+                            TextField("Barcode, product or report question", text: $input)
                             Button("Ask") { ask(input) }.disabled(input.isEmpty)
                         }
                     }
