@@ -72,5 +72,6 @@ import Foundation
         print("Support ·",status)
         print("Passed",tests,"synthetic checks")
         ShelfChecks.run()
+        StockChecks.run()
     }
 }

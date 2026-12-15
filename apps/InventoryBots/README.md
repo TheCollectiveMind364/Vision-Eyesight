@@ -109,3 +109,10 @@ iPhone capture provider feeding this detector still needs verification or implem
 ## Company Ember · standalone visual inventory lab
 
 [Run the synthetic demonstration](../../tools/company-ember-lab/README.md) to see how a future company assistant could request a visible count from the specialists. The lab checks company boundaries, source changes, duplicate observations and sealed packs without connecting to a camera or customer account.
+
+## Visible versus recorded inventory
+
+The [company lab](../../tools/company-ember-lab/README.md#visible-versus-recorded-stock)
+now distinguishes a current view from a location's recorded quantity and answers
+a comparison question without declaring a shortage. Its 107 synthetic checks
+include repeated views, camera changes, missing records and shop boundaries.

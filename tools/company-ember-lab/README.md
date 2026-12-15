@@ -50,3 +50,26 @@ It reports a current view, never a sum across frames. Losing confirmed evidence
 requires a new scan. Confidence minimums (0.8 object and 0.9 identity) and the
 64-object cap are uncalibrated lab choices. No device, detector, permission,
 privacy filter, customer login or live assistant is exercised.
+
+## Visible versus recorded stock
+
+The worker can ask three kinds of questions about the product selected by the
+fictional host. The deterministic router in StockQuestions.swift accepts a
+limited set of phrases. It does not interpret arbitrary speech.
+
+| Worker question | Source |
+| --- | --- |
+| How many can you see? | Latest verified view within five seconds |
+| What's on record? | One matching company, location and product fixture, with revision |
+| How does that compare to the system? | Both sources, displayed separately |
+
+A view with two units and a record of twelve does not prove ten are missing.
+The lab cannot establish complete location coverage. It never computes a
+shortage from partial visibility. A blank or ambiguous view clears the previous
+answer. A newer record requires a fresh observation before comparison. A zero
+record is valid. Absent, conflicting or invalid records provide no quantity.
+
+Run the same check script for 29 company, 51 frame and 27 stock question
+checks. Six frame checks exercise the question router with the tracker. These
+are known synthetic examples. The records are fixed in memory for each desk.
+No app database, microphone, model or real camera is connected.

@@ -115,16 +115,20 @@ final class CompanyDesk {
     private enum Input { case frames, tracks }
     private var input: Input?
     private var evidence = ShelfEvidence()
+    private let records: [StockFixture]
+    private var currentView: (product: UUID, captured: Date, count: Int)?
     private var revoked = false
     private(set) var health = Health.idle
 
-    init(scope: Scope, catalog: [UUID:Int]) {
+    init(scope: Scope, catalog: [UUID:Int], records: [StockFixture] = []) {
+        self.records = records.filter { $0.company == scope.company && $0.location == scope.location }
         self.scope = scope
         self.catalog = catalog
     }
     func start(_ feed: Feed) -> Session? {
         guard !revoked else { return nil }
         let session = Session(scope:scope,feed:feed)
+        currentView = nil
         active = session
         input = nil
         latest = 0
@@ -132,12 +136,41 @@ final class CompanyDesk {
         health = .ready
         return session
     }
-    func stop() { evidence = ShelfEvidence(); active = nil; health = .paused }
+    func stop() { currentView = nil; evidence = ShelfEvidence(); active = nil; health = .paused }
     func revoke() { stop(); revoked = true }
+    // The selected product and session come from the host, never the words.
+    func ask(_ text: String, in session: Session, product: UUID, now: Date = Date()) -> StockAnswer {
+        guard !revoked, active == session, catalog[product] != nil else { return .denied }
+        guard let intent = StockQuestion.parse(text) else { return .chooseSource }
+        if intent != .visible {
+            let rows = records.filter { $0.product == product }
+            guard rows.count == 1, let row = rows.first, row.units >= 0,
+                  row.revision >= 0, row.updated <= now else { return .missingRecord }
+            if intent == .recorded { return .recorded(row.units,revision:row.revision) }
+            guard let view = currentView, (0...5).contains(now.timeIntervalSince(view.captured)),
+                  row.updated <= view.captured else { return .needView }
+            guard view.product == product else { return .unclearProduct }
+            return .comparison(visible:view.count,recorded:row.units,revision:row.revision)
+        }
+        guard let view = currentView, (0...5).contains(now.timeIntervalSince(view.captured))
+        else { return .needView }
+        guard view.product == product else { return .unclearProduct }
+        return .visible(view.count)
+    }
+
+    private func suggest(_ view: ViewSnapshot, capacity: Int) -> Reply {
+        let answer = InventorySpecialist.suggest(view,capacity:capacity)
+        if case .suggestion(_,_,_,let count) = answer {
+            currentView = (view.product,view.capturedAt,count)
+        }
+        return answer
+    }
+
     func observe(_ frame: ShelfFrame, product: UUID, now: Date = Date()) -> Reply {
         guard !revoked, frame.session.scope == scope else { return .denied }
         guard let active else { return .review(.noView) }
         guard frame.session == active else { return .review(.switchFeed) }
+        currentView = nil
         guard let size = catalog[product] else { return .denied }
         guard frame.sequence > latest, (0...5).contains(now.timeIntervalSince(frame.capturedAt))
         else { return .review(.noView) }
@@ -147,7 +180,7 @@ final class CompanyDesk {
         switch evidence.read(frame,product:product) {
         case .failure(let reason): return .review(reason)
         case .success(let tracks):
-            return InventorySpecialist.suggest(ViewSnapshot(session:active,sequence:latest,
+            return suggest(ViewSnapshot(session:active,sequence:latest,
                 capturedAt:frame.capturedAt,product:product,tracks:tracks),capacity:size)
         }
     }
@@ -155,11 +188,12 @@ final class CompanyDesk {
         guard !revoked, view.session.scope == scope else { return .denied }
         guard let active else { return .review(.noView) }
         guard view.session == active else { return .review(.switchFeed) }
+        currentView = nil
         guard (0...5).contains(now.timeIntervalSince(view.capturedAt)), view.sequence > latest else { return .review(.noView) }
         guard let size = catalog[view.product] else { return .denied }
         guard input != .frames else { return .review(.restart) }
         input = .tracks
         latest = view.sequence
-        return InventorySpecialist.suggest(view,capacity:size)
+        return suggest(view,capacity:size)
     }
 }

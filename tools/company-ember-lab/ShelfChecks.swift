@@ -6,8 +6,10 @@ enum ShelfChecks {
         typealias Label = ShelfFrame.Label
         let scope = Scope(company:UUID(),location:UUID(),worker:UUID())
         let sku = UUID(), other = UUID()
-        let desk = CompanyDesk(scope:scope,catalog:[sku:6,other:12])
         let start = Date(timeIntervalSince1970:1000)
+        let row = StockFixture(company:scope.company,location:scope.location,product:sku,
+                               units:12,revision:7,updated:start)
+        let desk = CompanyDesk(scope:scope,catalog:[sku:6,other:12],records:[row])
         func object(_ x: Double, _ score: Double = 0.95, _ kind: ObjectBox.Kind = .single) -> ObjectBox {
             ObjectBox(bounds:.init(x:x,y:0.1,width:0.3,height:0.7),confidence:score,kind:kind)
         }
@@ -26,22 +28,33 @@ enum ShelfChecks {
             guard actual == expected else { fatalError("Line \(line): \(actual) instead of \(expected)") }
             tests += 1
         }
+        func compare(_ session:Session,_ time:Double,_ expected:StockAnswer,line:Int = #line) {
+            let actual = desk.ask("Compare the two",in:session,product:sku,now:start.addingTimeInterval(time))
+            guard actual == expected else { fatalError("Frame comparison failed at line \(line)") }
+            tests += 1
+        }
         let glasses = desk.start(.glasses)!
         let one = Reply.suggestion(sealed:0,size:6,singles:1,visible:1)
         let two = Reply.suggestion(sealed:0,size:6,singles:2,visible:2)
         check(glasses,1,[left,right],[a,b],.review(.steady))
+        compare(glasses,1,.needView)
         check(glasses,1,[left,right],[a,b],.review(.noView))
         check(glasses,2,[right,left],[a,b],two)
+        compare(glasses,2,.comparison(visible:2,recorded:12,revision:7))
         check(glasses,3,[left,right],[b,a],two)
         check(glasses,4,[left],[a],.review(.restart))
+        compare(glasses,4,.needView)
         check(glasses,5,[left,right],[a,b],.review(.restart))
         print("Glasses ·",two.spoken)
         let phone = desk.start(.phone)!
+        compare(glasses,4,.denied)
         check(glasses,6,[left],[a],.review(.switchFeed))
         check(phone,1,[left],[a],.review(.steady))
         check(phone,2,[object(0.12)],[a],one)
         check(phone,3,[left],[a],one)
+        compare(phone,3,.comparison(visible:1,recorded:12,revision:7))
         check(phone,4,[],[],.review(.noView))
+        compare(phone,4,.needView)
         check(phone,5,[left],[a],.review(.restart))
         print("Phone ·",one.spoken)
         let fresh = desk.start(.phone)!
