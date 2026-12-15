@@ -55,3 +55,18 @@ against ai/codex/inventory-cloud-preview while PR 153 is open.
 - GitHub repository permissions, Supabase organization access, shop membership
   and Vercel preview access are independent. Use a personal account for each.
   Never use a real shop as a test tenant.
+
+### Running the exact Qwen practice check on another Mac
+
+Use a clean checkout with Xcode command line tools, Python 3 and Ollama for Mac
+(including the bundled llama-server). Run `ollama pull qwen2.5:3b` after reviewing
+the model terms and allowing about 2 GB for the download. From apps/inventory-web
+run `bash qwen-check.sh` or pass an existing GGUF path. The CPU runner rejects a
+different digest, starts a loopback-only server, uses combined mode and shuts
+down the server. Expect 20 bottles for the first question and a clarification
+for the opened case. These are synthetic training controls, not blind results.
+
+The staging maintainer applies db/model.sql after loading the original teaching
+release. This pins the model identity and compatible validator revision. Supabase
+does not execute the weights. The web preview does not call the local server.
+The workflow example requires GitHub workflow permissions before activation.
