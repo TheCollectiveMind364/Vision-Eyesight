@@ -79,3 +79,7 @@ architecture and integrations. Review priorities after each topic.
 - [Original curriculum](../CURRICULUM.md), [counter lesson](../Evaluation/Teaching/README.md) and [shared checks](../Evaluation/Teaching/SharedChecks.swift)
 - [Interpreter](../App/Core/InventorySolver.swift), [evidence](../Evaluation/V2/Evidence.swift), [arithmetic](../App/Core/InventoryMath.swift) and [clarifications](../Evaluation/V2/Diagnose.swift)
 - [Project workflow](../../../docs/AI_COLLABORATION_WORKFLOW.md) and [repository instructions](../../../AGENTS.md)
+
+## December 14, 2026 · Packaging
+
+[First answers, correction, safety tests and reviewer handoff](records/2026-12-14/packaging/README.md)

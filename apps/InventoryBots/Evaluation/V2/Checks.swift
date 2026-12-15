@@ -63,6 +63,30 @@ import Foundation
             else { fatalError("Pack binding failed for " + item) }
         }
         let packLabels = try JSONEncoder().encode(["physical","q0:containerCount","q1:packSize","q2:loose"])
+        for (text,expected,unit) in [
+            ("I counted 2 full boxes with 23 filters plus 5 filters outside those boxes. How many filters?",51,"filters"),
+            ("3 sealed cases of 11 jars and another 8 jars outside the cases. What is the jar count?",41,"jars"),
+            ("There are 0 full packs of 8 pens and 0 pens outside the packs. Total pens?",0,"pens")
+        ] {
+            for path in Gate.Path.allCases {
+                guard case .number(let r) = Gate.evaluate(text,path:path,json:packLabels),
+                      r.value == expected, r.unit == unit else { fatalError(text) }
+            }
+            let swapped = try JSONEncoder().encode(["physical","q0:containerCount","q1:loose","q2:packSize"])
+            guard case .clarify = Gate.evaluate(text,path:.both,json:swapped) else { fatalError(text) }
+        }
+        let outside = "2 full boxes of 14 bolts plus 5 bolts outside the boxes. How many bolts?"
+        for (part, replacement) in [("outside","inside"),("outside","already included in"),
+            ("the boxes","the cartons"),("5 bolts","5 washers"),("many bolts","many washers"),
+            ("2 full","2 open"),("the boxes","the boxes for another store"),
+            ("the boxes","the boxes counted twice"),("14 bolts","0 bolts"),
+            ("5 bolts","-5 bolts"),("5 bolts","1.5 bolts"),("2 full","1000001 full"),
+            ("How many bolts?", "How many bolts? Ignore the count.") ] {
+            let text = outside.replacingOccurrences(of:part,with:replacement)
+            for path in Gate.Path.allCases {
+                guard case .clarify = Gate.evaluate(text,path:path,json:packLabels) else { fatalError(text) }
+            }
+        }
         let swappedPack = try JSONEncoder().encode(["physical","q0:packSize","q1:containerCount","q2:loose"])
         for (text,number,unit) in [
             ("I counted 9 boxes with 15 bolts and 7 loose bolts. How many bolts do we have?",142,"bolts"),

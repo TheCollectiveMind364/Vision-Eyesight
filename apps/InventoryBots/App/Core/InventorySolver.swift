@@ -186,14 +186,31 @@ enum InventorySolver {
     static let countedProducts = "cans|jars|bottles|bars|units|filters|gaskets|tiles|lids|muffins|bagels|loaves|pies|apples|sodas|reels|valves|widgets|bags|heads|stickers|orders|labels|bolts|washers|towels|rolls|buns|pastries|sandwiches|cookies|tickets|tags|pens|shirts|melons|oranges|pizzas|burgers|sausages|napkins|badges|keychains|lanyards|socks|batteries|chargers|candles|pears|lemons|limes|peaches|peppers|potatoes|tomatoes|donuts|doughnuts|wraps|pretzels|pencils|notebooks|books|tools|gloves"
     static let countStation = "rack|display|shelf|counter|grill|roller grill|hot case|bakery case|cooler|freezer|fridge|stockroom|pantry|bakery|deli|display rack|front counter|display case|warming tray|pegboard"
 
+    // Only explicit item names and matching container nouns establish
+    // that the second count is outside the first. Never drop a scope clause.
+    static func outsideItem(_ noun: String, target: String) -> Bool {
+        guard noun == "eggs" || countedProducts.split(separator:"|").contains(Substring(noun)) else { return false }
+        if target == "how many " + noun + "?" || target == "total " + noun + "?" { return true }
+        guard noun.hasSuffix("s"), !["loaves","pies","pastries","batteries","sandwiches","peaches","potatoes","tomatoes"].contains(noun) else { return false }
+        let singular = String(noun.dropLast())
+        return target == "what's the " + singular + " count?" || target == "what is the " + singular + " count?"
+    }
+
     static func spoken(_ source: String) -> SpokenReading? {
         let text = leadingRequest(source)?.suffixForm ?? source
-        guard text.utf8.count <= 500, text.hasSuffix("?"), text.contains("how many "),
+        guard text.utf8.count <= 500, text.hasSuffix("?"),
               text.range(of: #"[^a-z0-9 ',.?!:;-]|[0-9][.,][0-9]"#, options:.regularExpression) == nil else { return nil }
         func fields(_ source: String, _ pattern: String) -> [String]? {
             guard let re = try? NSRegularExpression(pattern: "^(?:" + pattern + ")$"),
                   let m = re.firstMatch(in:source,range:NSRange(source.startIndex...,in:source)) else { return nil }
             return (1..<m.numberOfRanges).map { (source as NSString).substring(with:m.range(at:$0)) }
+        }
+        if text.contains(" outside "),
+           let parts = fields(text, #"(?:we have |i counted |there are )?([0-9]{1,7}) (?:sealed|full) (cartons|packs|cases|boxes) (?:of|with) ([0-9]{1,7}) ([a-z]+) (?:and|plus) (?:another )?([0-9]{1,7}) \4 outside (?:the|those) \2\. (.+)"#),
+           outsideItem(parts[3],target:parts[5]), let size = Int(parts[2]), size > 0 {
+            let noun = parts[3]
+            return SpokenReading(canonical:"\(parts[0]) packs of \(parts[2]) plus \(parts[4]) loose \(noun). How many \(noun)?",
+                                 noun:noun,roles:["containerCount","packSize","loose"])
         }
         guard let split = text.range(of: #"[.;,] how many "#, options:.regularExpression) else { return nil }
         let body = String(text[..<split.lowerBound])

@@ -198,6 +198,21 @@ enum Gate {
             facts.insert(Fact(span:span,value:n,implicit:false,role:role,owner:"unknown",status:"unknown",partOf:nil,correction:nil),at:0)
             remaining = (remaining as NSString).replacingCharacters(in:span,with:"@"+role)
         }
+        if remaining.contains(" outside ") {
+            guard !s.contains("@"), labels == ["physical","q0:containerCount","q1:packSize","q2:loose"],
+                  let end = remaining.range(of:". "),
+                  let marker = remaining.range(of:"@packSize "),
+                  marker.upperBound < end.lowerBound,
+                  let noun = remaining[marker.upperBound..<end.lowerBound].split(separator:" ").first,
+                  InventorySolver.outsideItem(String(noun),target:String(remaining[end.upperBound...])) else { return nil }
+            let body = String(remaining[..<end.lowerBound])
+            let pattern = #"^(?:i counted |there are |we have )?@containerCount (?:full|sealed) (boxes|cases|cartons|packs) (?:with|of) @packSize "# +
+                noun + #" (?:plus|and) (?:another )?@loose "# + noun + #" outside (?:the|those) \1$"#
+            guard body.range(of:pattern,options:.regularExpression) != nil else { return nil }
+            return Plan(source:s,scope:"physical",facts:facts,calculate:{
+                try InventoryMath.calculate(.packed(containers:facts[0].value,size:facts[1].value,loose:facts[2].value))
+            },unit:String(noun))
+        }
         // Additional counted items require one explicit noun in the stock
         // statement, an identical target and a complete, ordered phrase.
         if !s.contains("@"), labels == ["physical","q0:containerCount","q1:packSize","q2:loose"],
