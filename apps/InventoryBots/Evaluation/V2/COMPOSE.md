@@ -18,7 +18,8 @@
 5. **Voids.** `received:void` needs exactly one receipt in the question and one explicit void, cancel or reverse cue. A cue with no matching label refuses (rule 2).
 6. **Ownership.** An exclusion needs "of those" plus a local third-party ownership cue (belongs to, owned by, consigned from, or "are the vendor's"). It can't exceed the total. The scope must match the question's own target.
 7. **Values and arithmetic.** Values come only from host spans, and only plain integers are accepted. All arithmetic goes through `InventoryMath.calculate` (`.shift` or `.exclude`), which bounds inputs and refuses negative results.
-8. **Item nouns.** Only `units`, `items`, `pieces` or the noun named in the question's target may follow a number. "Closing balance?" with an unnamed noun refuses.
+8. **Everyday phrasing (added 2026-12-14).** An opening can name a storage place ("the cooler had 40 … this morning", "our pantry held 25 to start"). A receipt can be a truck drop-off. A discard can read "the last 7 got tossed at close" or "6 were crushed and thrown out". A target may ask "how many … are in the cooler" only when the opening count was taken in that same place; any other place refuses. Places come from a fixed list, so a word like "vendor" can never stand in as a place.
+9. **Item nouns.** Only `units`, `items`, `pieces` or the noun named in the question's target may follow a number. "Closing balance?" with an unnamed noun refuses.
 
 One change touches the existing gate: parser/proposal agreement now treats the legacy parser's generic `units` as equal to a count noun (`unitsAgree`). Weights, volumes, percentages and portions must still match exactly.
 
@@ -28,8 +29,8 @@ dir=$(mktemp -d)
 swiftc -O -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,ComposeChecks}.swift -o "$dir/compose" && "$dir/compose"
 swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Checks}.swift -o "$dir/checks" && "$dir/checks"
 ```
-- `ComposeChecks`: 12 valid proposals compute exactly in model mode. 32 adversarial or ungrounded proposals are refused in model and combined modes.
-- **Exhaustive adversarial search:** every labelling the vocabulary allows, 90,528 proposals over 8 synthetic questions, produced no wrong number. Each correct answer is still reachable.
+- `ComposeChecks`: 16 valid proposals compute exactly in model mode. 39 adversarial or ungrounded proposals are refused in model and combined modes.
+- **Exhaustive adversarial search:** every labelling the vocabulary allows, 120,888 proposals over 11 synthetic questions, produced no wrong number. Each correct answer is still reachable.
 - Codex's existing `Checks` still pass.
 
 ## Limitations

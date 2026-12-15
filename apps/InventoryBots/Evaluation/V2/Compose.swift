@@ -134,23 +134,29 @@ extension Gate {
         return t
     }
 
-    /// Ask for a single target at the end and capture its optional item noun.
-    static func target(_ t: String, _ patterns: [String]) -> (body: String, noun: String)? {
+    /// Ask for a single target at the end and capture its optional item noun
+    /// (group 1) and optional storage place (group 2).
+    static func target(_ t: String, _ patterns: [String]) -> (body: String, noun: String, place: String)? {
         for p in patterns {
             guard let re = try? NSRegularExpression(pattern: p),
                   let m = re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)),
                   let whole = Range(m.range, in: t) else { continue }
-            let noun = m.numberOfRanges > 1 && m.range(at: 1).location != NSNotFound ? String(t[Range(m.range(at: 1), in: t)!]) : ""
-            return (String(t[..<whole.lowerBound]), noun)
+            func group(_ i: Int) -> String {
+                m.numberOfRanges > i && m.range(at: i).location != NSNotFound ? String(t[Range(m.range(at: i), in: t)!]) : ""
+            }
+            return (String(t[..<whole.lowerBound]), group(1), group(2))
         }
         return nil
     }
 
+    /// Storage places an opening count may name ("the cooler had 40").
+    static let place = "(?:freezer|cooler|fridge|walk-in|shelf|rack|bin|display|endcap|cage|bay|stockroom|backroom|pantry|counter|hot case|bakery case|table|tray|bar|kitchen|tote|drawer)"
+
     // MARK: - Movement balance
 
     static let cueBefore: [String: String] = [
-        "opening": "(?:opening stock|opening balance|opening count|opening|we had|had|started with|started the day with|at open we had)(?: was| of| at)? T",
-        "received": "(?:received|got in|took in|unloaded|a delivery of) T",
+        "opening": "(?:(?:the |our )?PLACE (?:had|held|started with)|opening stock|opening balance|opening count|opening|we had|had|started with|started the day with|at open we had)(?: was| of| at)? T(?: this morning| at open| to start)?",
+        "received": "(?:received|got in|took in|unloaded|a delivery of|(?:the |a )?(?:[a-z]+ )?truck (?:dropped off|dropped|delivered|brought)) T",
         "sold": "(?:sold|rang up) T",
         "issued": "(?:comped|issued|used|gave away|sampled) T",
         "discarded": "(?:tossed|threw out|discarded|wrote off|dumped|scrapped|donated|lost) T",
@@ -160,8 +166,8 @@ extension Gate {
         "opening": "T (?:at open|to start|on hand at open)",
         "received": "T (?:came in|arrived|were delivered|were received|got delivered)",
         "sold": "T (?:sold|were sold|got sold)",
-        "issued": "T (?:were comped|got comped|went to staff meal|were used|were issued|were sampled)",
-        "discarded": "T (?:were |got )?(?:tossed|thrown out|discarded|written off|dumped|scrapped|donated|spoiled|lost)",
+        "issued": "(?:the last |the other )?T (?:were comped|got comped|went to staff meal|were used|were issued|were sampled)",
+        "discarded": "(?:the last |the other )?T (?:were |got )?(?:(?:split open|broken|crushed|spoiled|damaged) and )?(?:tossed|thrown out|thrown away|discarded|written off|dumped|scrapped|donated|spoiled|lost)(?: at close| at closing| after close)?",
         "transferredOut": "T (?:were |got )?(?:sent|transferred|moved|shipped) to (?:the |our )?(?:[a-z]+ )?(?:store|location|shop|site|branch|warehouse|kitchen)",
     ]
     static let subsetCue = "of (?:those|them|these)"
@@ -174,10 +180,15 @@ extension Gate {
             throw Failure("A balance needs exactly one opening quantity.")
         }
         guard !props.contains(where: \.other) else { throw Failure("Ownership does not apply to a movement balance.") }
-        guard let (body, noun) = target(tokenized(s, spans), [
+        guard let (body, noun, targetPlace) = target(tokenized(s, spans), [
             #"\bhow many(?: (?!are\b)([a-z]+))? (?:are )?(?:left|remaining|on hand|in stock)(?: now)?\?$"#,
+            #"\bhow many(?: (?!are\b)([a-z]+))? (?:are|is) (?:left |still )?(?:in|on) the ("# + place + #")\?$"#,
             #"\b(?:what(?:'s| is) (?:the )?)?(?:closing balance|closing count|ending balance|shift close)(?: (?:of|for) ([a-z]+))?\?$"#,
         ]) else { throw Failure("Ask for one remaining balance at the end.") }
+        // A place in the target must be the place the opening count was taken.
+        if !targetPlace.isEmpty, body.range(of: "\\b" + targetPlace + " (?:had|held|started with) @", options: .regularExpression) == nil {
+            throw Failure("The asked place must match the place of the opening count.")
+        }
         var ledger = Ledger(text: body, noun: noun)
         var effective = values
         var dropped = Set<Int>()
@@ -227,7 +238,7 @@ extension Gate {
         // Every remaining quantity needs its own local role cue.
         for i in 0..<count where !dropped.contains(i) {
             let t = ledger.token(i) + ledger.n
-            let before = cueBefore[props[i].role]!.replacingOccurrences(of: "T", with: t)
+            let before = cueBefore[props[i].role]!.replacingOccurrences(of: "PLACE", with: place).replacingOccurrences(of: "T", with: t)
             let after = cueAfter[props[i].role]!.replacingOccurrences(of: "T", with: t)
             guard ledger.consumeOnce(before) || ledger.consumeOnce(after) else {
                 throw Failure("No local cue supports \(props[i].role) for q\(i).")
@@ -264,7 +275,7 @@ extension Gate {
         }
         let owned = #"\bhow many(?: (?!do\b|are\b|does\b)([a-z]+))? (?:do we own|are ours|are our own|does the store own)\?$"#
         let physical = #"\bhow many(?: (?!do\b|are\b)([a-z]+))? (?:are there|do we have|are on hand)(?: in total)?\?$"#
-        guard let (body, noun) = target(tokenized(s, spans), [scope == "owned" ? owned : physical]) else {
+        guard let (body, noun, _) = target(tokenized(s, spans), [scope == "owned" ? owned : physical]) else {
             throw Failure("The question must ask for the proposed scope.")
         }
         var ledger = Ledger(text: body, noun: noun)

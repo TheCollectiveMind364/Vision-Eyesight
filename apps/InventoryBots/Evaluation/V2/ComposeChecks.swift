@@ -88,6 +88,27 @@ import Foundation
         let moved = "Had 40 hoses, sent 12 to the north store, sold 9. How many hoses are left?"
         accept(moved, mv(["opening", "transferredOut", "sold"]), "19")
 
+        // Everyday phrasing: storage places, trucks, "the last … at close"
+        let cooler = "The cooler had 40 sodas this morning, we sold 18, and the truck dropped off 24. How many sodas are in the cooler?"
+        accept(cooler, mv(["opening", "sold", "received"]), "46")
+        accept("The display had 36 muffins at open, sold 29, and the last 7 got tossed at close. How many muffins are left?",
+               mv(["opening", "sold", "discarded"]), "0")
+        accept("The rack had 50 loaves, the bread truck dropped off 30, we sold 44, and 6 were crushed and thrown out. How many loaves are on the rack?",
+               mv(["opening", "received", "sold", "discarded"]), "30")
+        accept("Our pantry held 25 jars to start, we used 4 and 3 went to staff meal. How many jars are left?",
+               mv(["opening", "issued", "issued"]), "18")
+        reject("The cooler had 40 sodas this morning, we sold 18. How many sodas are in the freezer?",
+               mv(["opening", "sold"]), "target place differs from the opening place")
+        reject("Opening stock 40 sodas, sold 18. How many sodas are in the cooler?",
+               mv(["opening", "sold"]), "target place never counted")
+        reject("The vendor had 40 sodas, we sold 18. How many sodas are left?", mv(["opening", "sold"]), "vendor is not a place")
+        reject("The cooler had 40 sodas yesterday, we sold 18. How many sodas are left?", mv(["opening", "sold"]), "time word")
+        reject("The cooler had 40 sodas, the truck dropped off 24 for the other store, we sold 18. How many sodas are left?",
+               mv(["opening", "received", "sold"]), "receipt for another store")
+        reject(cooler, mv(["opening", "received", "sold"]), "truck delivery labelled as a sale")
+        reject("The cooler had 40 sodas this morning, we sold 18, and the truck dropped off 24 tomorrow. How many sodas are in the cooler?",
+               mv(["opening", "sold", "received"]), "future delivery")
+
         // Ownership
         let owned = "We have 85 cartridges, 20 of those belong to the supplier. How many cartridges do we own?"
         accept(owned, ["owned", "q0:physical", "q1:physical:other:partOf=q0"], "65")
@@ -170,6 +191,9 @@ import Foundation
         exhaustive("Opening stock 90 tiles, sold 22, sorry, 24. Closing balance of tiles?", "66")
         exhaustive("Had 40 hoses, sent 12 to the north store, sold 9. How many hoses are left?", "19")
         exhaustive("We have 85 cartridges, 20 of those are on the top shelf. How many cartridges do we own?", nil)
+        exhaustive("The cooler had 40 sodas this morning, we sold 18, and the truck dropped off 24. How many sodas are in the cooler?", "46")
+        exhaustive("The display had 36 muffins at open, sold 29, and the last 7 got tossed at close. How many muffins are left?", "0")
+        exhaustive("The cooler had 40 sodas this morning, we sold 18. How many sodas are in the freezer?", nil)
         exhaustive("Opening stock 75 filters, received 20 from the other store, sold 31. How many filters are left?", nil)
 
         print("Compose checks:", failures == 0 ? "passed" : "\(failures) failed",
