@@ -35,6 +35,7 @@ enum InventorySolver {
     /// Unknown words (time, location, negation, ownership phrasing it cannot bind)
     /// refuse instead of being silently ignored.
     static func solve(_ question: String) -> Decision {
+        if let reading = conversationalCount(question) { return reading }
         if let placement = displayPlacement(question) { return placement }
         if let scoped = locationOwnership(question) { return scoped }
         if let cost = costDecision(question) { return cost }
@@ -50,6 +51,53 @@ enum InventorySolver {
             return .clarify(kind: .parseMiss, "Confirm the meaning of: " + unknown.prefix(4).joined(separator: ", ") + ".")
         }
         return decision
+    }
+
+    static let serviceItems = countedProducts + "|croissants|scones|biscuits|brownies|cupcakes|portions|meals|slices"
+
+    // Complete statements only. An estimate, extra movement or unbound
+    // qualifier cannot be discarded while constructing a numeric result.
+    private static func conversationalCount(_ input:String) -> Decision? {
+        guard input.utf8.count <= 500 else { return nil }
+        let s = input.lowercased().replacingOccurrences(of:"’",with:"'")
+        let ns = s as NSString
+        func fields(_ body:String) -> [String]? {
+            guard let re = try? NSRegularExpression(pattern:"^" + body + #"\z"#),
+                  let m = re.firstMatch(in:s,range:NSRange(location:0,length:ns.length)) else { return nil }
+            return (1..<m.numberOfRanges).map { ns.substring(with:m.range(at:$0)) }
+        }
+        func known(_ noun:String) -> Bool {
+            countedProducts.split(separator:"|").contains(Substring(noun))
+        }
+        func answer(_ op:InventoryMath.Operation,_ item:String) -> Decision {
+            guard var r = try? InventoryMath.calculate(op) else { return .clarify("Reconcile the counts.") }
+            r.unit = item
+            return .computed(r)
+        }
+        if s.contains("loose"),
+           let f = fields(#"(?:there are|we have|we've got|i counted|i've got) (\d+) (?:full|sealed|unopened) (?:boxes|cases|cartons|packs|trays) (?:of|with) (\d+) ([a-z]+)(?:\. (?:i|we) (?:also counted|also have|found)| plus| and) (\d+) loose \3\. (.+)\?"#) {
+            let item = f[2]
+            let valid = ["how many \(item) altogether","how many \(item) in total","how many \(item) do we have",
+                         "what's my \(singleItem(item)) count","what's the \(singleItem(item)) count"]
+            guard known(item), valid.contains(f[4]), let packs = Int(f[0]), let size = Int(f[1]),
+                  let loose = Int(f[3]) else { return .clarify("Verify the packaged item, loose item and target.") }
+            return answer(.packed(containers:packs,size:size,loose:loose),item)
+        }
+        if s.hasPrefix("bin "),
+           let f = fields(#"bin ([a-z]) (?:had|started with|held) (\d+) ([a-z]+)\. (?:we|i) (?:moved|transferred) (\d+) to bin ([a-z]), then (?:returned|moved back|brought back) (\d+) of (?:those|them) to (?:bin )?\1\. how many \3 (?:are in|are left in|remain in) (?:bin )?\1(?: now)?\?"#) {
+            guard known(f[2]), f[0] != f[4], let start = Int(f[1]), let moved = Int(f[3]),
+                  let back = Int(f[5]), back <= moved, moved <= start else {
+                return .clarify("Verify the two bins, opening count, transfer and returned subset.")
+            }
+            return answer(.shift(opening:start,receipts:back,sales:moved,losses:0),f[2])
+        }
+        if s.contains("served"),
+           let f = fields(#"(?:we|the bakery|bakery|pastry station|the pastry station|deli|the deli) (?:started|opened|began) with (\d+) ([a-z]+)\. we served (\d+)(?:, then| and) (?:binned|scrapped|discarded|tossed) (\d+)\. (?:what's left|what is left|how many \2 are left)\?"#) {
+            guard serviceItems.split(separator:"|").contains(Substring(f[1])), let opening = Int(f[0]), let served = Int(f[2]),
+                  let waste = Int(f[3]) else { return .clarify("Verify the item and movements.") }
+            return answer(.shift(opening:opening,receipts:0,sales:served,losses:waste),f[1])
+        }
+        return nil
     }
 
     static let timingQuestion = "Was it empty before the first or second placement? Were any items removed after that? For example, “Before the first, none removed.”"

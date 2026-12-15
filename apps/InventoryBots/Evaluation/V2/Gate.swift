@@ -278,6 +278,10 @@ enum Gate {
         private var last: (String, Pending)?
         mutating func reset() { last = nil }
 
+        private static func saleUpdate(_ s:String) -> Bool {
+            ["sorry","i mean","make that","actually","correction"].contains { s.hasPrefix($0) }
+        }
+
         mutating func answer(_ input:String, bot:String) -> InventorySolver.Decision {
             let pending = last
             reset()
@@ -289,23 +293,36 @@ enum Gate {
                         return Gate.practice(original + " " + s)
                     }
                 case .sale(let original,let noun):
-                    if s.hasPrefix("sorry") || s.hasPrefix("i mean") || s.hasPrefix("make that") {
+                    if Self.saleUpdate(s) {
                         let ns = s as NSString
-                        let pattern = #"^(?:sorry,?|i mean,?|make that) (?:we )?sold (\d+)(?: "# + noun + #")?\.?\z"#
-                        guard let re = try? NSRegularExpression(pattern:pattern),
-                              let m = re.firstMatch(in:s,range:NSRange(location:0,length:ns.length)),
-                              let split = original.range(of:". how many ") else {
-                            return .clarify("Restate the opening count and corrected sales for the same item.")
+                        // "Not N" must point to the previous sale, never the opening count.
+                        let marker = #"(?:sorry,?|i mean,?|make that|actually,?|correction[:,]?) "#
+                        let patterns = [
+                            marker + #"(?:we )?sold (\d+)(?: "# + noun + #")?"#,
+                            marker + #"(?:it was )?(\d+) "# + noun + #" (?:were )?sold"#,
+                            marker + #"sales were (\d+)(?: "# + noun + #")?"#
+                        ]
+                        for pattern in patterns {
+                            guard let re = try? NSRegularExpression(pattern:"^" + pattern + #"(?:,? not (\d+))?\.?\z"#),
+                                  let m = re.firstMatch(in:s,range:NSRange(location:0,length:ns.length)),
+                                  let split = original.range(of:". how many ") else { continue }
+                            let body = String(original[..<split.lowerBound])
+                            if m.range(at:2).location != NSNotFound {
+                                let old = ns.substring(with:m.range(at:2))
+                                guard body.hasSuffix(" sold " + old) else {
+                                    return .clarify("The prior sale differs from the one you corrected. Confirm both sale counts.")
+                                }
+                            }
+                            let revised = body + ", sorry, " + ns.substring(with:m.range(at:1)) + original[split.lowerBound...]
+                            return Gate.practice(String(revised))
                         }
-                        let corrected = original[..<split.lowerBound] + ", sorry, " + ns.substring(with:m.range(at:1)) + original[split.lowerBound...]
-                        return Gate.practice(String(corrected))
+                        return .clarify("Restate the opening count and corrected sales for the same item.")
                     }
                 }
             }
             // Never pass an orphaned reply to the language model with older history.
             if s.hasPrefix("before the first") || s.hasPrefix("before the second") ||
-               s.hasPrefix("it was empty before") || s.hasPrefix("sorry, we sold") ||
-               s.hasPrefix("i mean sold") || s.hasPrefix("make that sold") {
+               s.hasPrefix("it was empty before") || (Self.saleUpdate(s) && (s.contains("sold") || s.contains("sales"))) {
                 return .clarify("Please restate the item and counts together with this update.")
             }
             let decision = Gate.practice(input)

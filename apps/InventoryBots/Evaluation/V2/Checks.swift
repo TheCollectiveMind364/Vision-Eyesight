@@ -1,7 +1,74 @@
 import Foundation
 
 @main struct Checks {
+    static func naturalCounts() throws {
+        let packs = "I've got 4 sealed trays of 9 jars. We also have 5 loose jars. What's the jar count?"
+        let bins = "Bin R held 54 bolts. I transferred 21 to bin T, then brought back 6 of them to bin R. How many bolts remain in bin R?"
+        let kitchen = "The deli opened with 50 sandwiches. We served 37 and tossed 4. What is left?"
+        let packRoles = ["physical","q0:containerCount","q1:packSize","q2:loose"]
+        let binRoles = ["sourceBalance","q0:opening","q1:transferredOut","q2:returnedToSource"]
+        let foodRoles = ["physical","q0:opening","q1:served","q2:discarded"]
+        for (text,labels,value,unit) in [
+            (packs,packRoles,41,"jars"),
+            ("We have 2 full boxes with 21 lids plus 3 loose lids. How many lids altogether?",packRoles,45,"lids"),
+            (bins,binRoles,39,"bolts"),
+            (bins.replacingOccurrences(of:"back 6",with:"back 21"),binRoles,54,"bolts"),
+            (kitchen,foodRoles,9,"sandwiches"),
+            ("We began with 17 scones. We served 15, then scrapped 2. What’s left?",foodRoles,0,"scones")
+        ] {
+            let json = try JSONEncoder().encode(labels)
+            let swapped = try JSONEncoder().encode([labels[0],labels[1],
+                "q1:" + labels[3].dropFirst(3),"q2:" + labels[2].dropFirst(3)])
+            for path in Gate.Path.allCases {
+                let result = Gate.evaluate(text,path:path,json:json)
+                guard case .number(let r) = result, r.value == value, r.unit == unit
+                    else { fatalError("Unexpected result: \(path) \(result) \(text)") }
+                if path != .parser {
+                    guard case .clarify = Gate.evaluate(text,path:path,json:swapped) else { fatalError(text) }
+                }
+                guard case .clarify = Gate.evaluate(text+" Some belong to a vendor.",path:path,json:json)
+                    else { fatalError("Unconsumed scope") }
+            }
+        }
+        for (text,labels,old,new) in [
+            (packs,packRoles,"9 jars","0 jars"),(packs,packRoles,"loose jars","loose cans"),
+            (packs,packRoles,"sealed","opened"),(packs,packRoles,"5 loose","5 of those loose"),
+            (packs,packRoles,"jar count","tray count"),(packs,packRoles,"4 sealed","1000001 sealed"),
+            (bins,binRoles,"back 6","back 22"),(bins,binRoles,"held 54","held 18"),
+            (bins,binRoles,"bin T","bin R"),(bins,binRoles,"to bin R.","to bin J."),
+            (bins,binRoles,"remain in bin R","remain in bin T"),(bins,binRoles,"of them","from another order"),
+            (bins,binRoles,"transferred","planned to transfer"),(bins,binRoles,"back 6","back -1"),
+            (kitchen,foodRoles,"served 37","served 49"),(kitchen,foodRoles,"tossed 4","tossed 4 of those"),
+            (kitchen,foodRoles,"served 37","served 37 drinks"),(kitchen,foodRoles,"and tossed","and never tossed")
+        ] {
+            let bad = text.replacingOccurrences(of:old,with:new)
+            precondition(bad != text)
+            let json = try JSONEncoder().encode(labels)
+            for path in Gate.Path.allCases {
+                guard case .clarify = Gate.evaluate(bad,path:path,json:json) else { fatalError(bad) }
+            }
+        }
+        var chat = Gate.PracticeConversation()
+        let start = "We had 61 shirts and sold 13. How many shirts are left?"
+        for (reply,want) in [("Correction: sales were 20, not 13.",41),
+                             ("Actually, 61 shirts were sold, not 13.",0),
+                             ("Sorry, we sold 0 shirts not 13.",61)] {
+            _ = chat.answer(start,bot:"A")
+            guard case .computed(let r) = chat.answer(reply,bot:"A"),
+                  r.value == want, r.unit == "shirts" else { fatalError(reply) }
+            guard case .clarify = chat.answer(reply,bot:"A") else { fatalError("Stale reply") }
+        }
+        for reply in ["Actually, 4 shirts sold, not 61.", "Actually, 4 hats sold, not 13.",
+                      "Correction: sales were 14, not 3.", "Actually, 4 shirts sold tomorrow.",
+                      "Actually we sold 8 more.", "Sorry, we sold 12, not 13, not 8.",
+                      "Correction: sales were 62, not 13."] {
+            _ = chat.answer(start,bot:"A")
+            guard case .clarify = chat.answer(reply,bot:"A") else { fatalError(reply) }
+        }
+    }
+
     static func main() throws {
+        try naturalCounts()
         for (text,expected,open) in [
             ("We have 4 sealed 750 mL bottles plus one open bottle with 225 mL left. How many mL?", "3225",true),
             ("2 full bottles of 700ml each and an open bottle containing 90ml. Total ml?", "1490",true),

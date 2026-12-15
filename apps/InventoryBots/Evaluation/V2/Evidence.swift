@@ -87,6 +87,35 @@ extension Gate {
             Plan(source:s,scope:scope,facts:facts,calculate:calculate,unit:unit)
         }
         let product = "(" + InventorySolver.countedProducts + ")"
+        if s.contains("loose"),
+           let m = try match(#"(?:we've got|i've got|we have|i counted|there are) (\d+) (?:sealed|unopened|full) (?:cartons|trays|cases|boxes|packs) (?:with|of) (\d+) "# + product + #"(?: plus| and|\. (?:we|i) (?:found|also have|also counted)) (\d+) loose \3\. (?:how many \3 (?:altogether|in total|do we have)|what's (?:the|my) ([a-z]+) count)\?"#) {
+            let item = field(m,3)
+            guard field(m,5).isEmpty || field(m,5) == InventorySolver.singleItem(item) else {
+                throw Failure("Which product should I count?")
+            }
+            let f = try bind(m,[1,2,4],["containerCount","packSize","loose"])
+            return build(f,item) {
+                try InventoryMath.calculate(.packed(containers:f[0].value,size:f[1].value,loose:f[2].value))
+            }
+        }
+        if s.hasPrefix("bin "),
+           let m = try match(#"bin ([a-z]) (?:held|started with|had) (\d+) "# + product + #"\. (?:i|we) (?:transferred|moved) (\d+) to bin ([a-z]), then (?:brought back|returned|moved back) (\d+) of (?:them|those) to (?:bin )?\1\. how many \3 (?:remain in|are left in|are in) (?:bin )?\1(?: now)?\?"#) {
+            let f = try bind(m,[2,4,6],["opening","transferredOut","returnedToSource"])
+            guard field(m,1) != field(m,5) else { throw Failure("Confirm distinct source and destination bins.") }
+            guard f[1].value <= f[0].value, f[2].value <= f[1].value else {
+                throw Failure("Check the opening count, transfer and quantity returned from that transfer.")
+            }
+            return build(f,field(m,3),"sourceBalance") {
+                try InventoryMath.calculate(.shift(opening:f[0].value,receipts:f[2].value,sales:f[1].value,losses:0))
+            }
+        }
+        if s.contains("served"),
+           let m = try match(#"(?:we|(?:the )?(?:bakery|deli|pastry station)) (?:began|opened|started) with (\d+) ("# + InventorySolver.serviceItems + #")\. we served (\d+)(?: and|, then) (?:tossed|discarded|scrapped|binned) (\d+)\. (?:how many \2 are left|what is left|what's left)\?"#) {
+            let f = try bind(m,[1,3,4],["opening","served","discarded"])
+            return build(f,field(m,2)) {
+                try InventoryMath.calculate(.shift(opening:f[0].value,receipts:0,sales:f[1].value,losses:f[2].value))
+            }
+        }
         if s.contains("same empty"),
            let m = try match(#"(?:we|i) put (\d+) "# + product + #" out, then (?:added|brought) another (\d+) to the same empty (?:shelf|display|stand|rack)\. none sold\. how many \2 are there\?(?: (?:it was empty )?before the (first|second)(?: placement)?, (?:nothing|none) (?:was )?removed\.?)?"#) {
             let timing = field(m,4)
