@@ -105,3 +105,7 @@ iPhone capture provider feeding this detector still needs verification or implem
 5. Require human review before posting. Test the same shelf on both devices,
    including glare, hidden labels and interrupted streams. A lost feed means
    unknown quantity, never zero.
+
+## Company Ember · standalone visual inventory lab
+
+[Run the synthetic demonstration](../../tools/company-ember-lab/README.md) to see how a future company assistant could request a visible count from the specialists. The lab checks company boundaries, source changes, duplicate observations and sealed packs without connecting to a camera or customer account.

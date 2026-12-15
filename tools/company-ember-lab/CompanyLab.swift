@@ -1,0 +1,138 @@
+import Foundation
+
+// Standalone simulation. Inputs represent a trusted tracker's current view,
+// never raw frames, OCR instructions, or accumulated historical stock.
+enum Feed { case glasses, phone }
+struct Scope: Equatable {
+    let company, location, worker: UUID
+}
+struct Session: Equatable {
+    let scope: Scope
+    let feed: Feed
+    let id = UUID()
+}
+enum Observation {
+    case identifiedOnly, uncertain, openPack
+    case single(UUID)
+    case sealedPack(UUID)
+    case insidePack(UUID, parent: UUID)
+}
+struct Track {
+    let product: UUID?
+    let observation: Observation
+}
+struct ViewSnapshot {
+    let session: Session
+    let sequence: Int
+    let capturedAt: Date
+    let product: UUID
+    let tracks: [Track]
+}
+enum Review: String {
+    case noView = "I need a current view of the shelf."
+    case identity = "I can identify the label. How many separate items can you see?"
+    case mixed = "Please isolate one product and check the unidentified items."
+    case unclear = "Please check which items are separate and which belong to a pack."
+    case opened = "How many individual items remain in the opened pack?"
+    case switchFeed = "The camera changed. Start a new view and check for overlap."
+}
+enum Reply: Equatable {
+    case denied
+    case review(Review)
+    case suggestion(sealed: Int, size: Int, singles: Int, visible: Int)
+    var spoken: String {
+        switch self {
+        case .denied: return "I can't access that request."
+        case .review(let reason): return reason.rawValue
+        case .suggestion(let packs, let size, let singles, let visible):
+            let detail = packs > 0 ? "Sealed packs: \(packs) × \(size). Loose items: \(singles)." : "Loose items: \(singles)."
+            return "\(detail) I see \(visible) units in this view. Please verify before recording."
+        }
+    }
+}
+
+private enum VisionSpecialist {
+    struct Breakdown { let packs, singles: Int }
+    static func separate(_ observations: [Observation]) -> Result<Breakdown, Review> {
+        guard !observations.isEmpty else { return .failure(.noView) }
+        guard observations.count <= 1000 else { return .failure(.unclear) }
+        var packs = Set<UUID>(), singles = Set<UUID>(), parents = [UUID:UUID]()
+        for item in observations {
+            switch item {
+            case .identifiedOnly: return .failure(.identity)
+            case .uncertain: return .failure(.unclear)
+            case .openPack: return .failure(.opened)
+            case .single(let id): singles.insert(id)
+            case .sealedPack(let id): packs.insert(id)
+            case .insidePack(let id, let parent):
+                if let previous = parents[id], previous != parent { return .failure(.unclear) }
+                parents[id] = parent
+            }
+        }
+        guard packs.isDisjoint(with: singles), packs.isDisjoint(with: parents.keys),
+              singles.isDisjoint(with: parents.keys), Set(parents.values).isSubset(of: packs)
+        else { return .failure(.unclear) }
+        return .success(Breakdown(packs:packs.count, singles:singles.count))
+    }
+}
+extension Review: Error {}
+
+private enum InventorySpecialist {
+    static func suggest(_ view: ViewSnapshot, capacity: Int) -> Reply {
+        guard view.tracks.count <= 1000 else { return .review(.unclear) }
+        guard view.tracks.allSatisfy({ $0.product == view.product }) else { return .review(.mixed) }
+        let observations = view.tracks.map(\.observation)
+        switch VisionSpecialist.separate(observations) {
+        case .failure(let reason): return .review(reason)
+        case .success(let count):
+            let children = observations.compactMap { item -> (UUID,UUID)? in
+                if case .insidePack(let id,let parent) = item { return (parent,id) }
+                return nil
+            }
+            let groups = Dictionary(grouping:children,by: { $0.0 })
+            guard (1...1000).contains(capacity),
+                  groups.values.allSatisfy({ Set($0.map { $0.1 }).count <= capacity }),
+                  let result = try? InventoryMath.calculate(.packed(containers:count.packs,size:capacity,loose:count.singles))
+            else { return .review(.unclear) }
+            return .suggestion(sealed:count.packs,size:capacity,singles:count.singles,visible:result.value)
+        }
+    }
+}
+
+// Monitoring receives only operational state, never a transcript or product.
+enum Health: String, Codable { case idle, ready, paused }
+
+// One desk per simulated authenticated worker and location. The catalog is
+// supplied by the fixture, never by a camera or by the user's question.
+final class CompanyDesk {
+    private let scope: Scope
+    private let catalog: [UUID:Int]
+    private var active: Session?
+    private var latest = 0
+    private var revoked = false
+    private(set) var health = Health.idle
+
+    init(scope: Scope, catalog: [UUID:Int]) {
+        self.scope = scope
+        self.catalog = catalog
+    }
+    func start(_ feed: Feed) -> Session? {
+        guard !revoked else { return nil }
+        let session = Session(scope:scope,feed:feed)
+        active = session
+        latest = 0
+        health = .ready
+        return session
+    }
+    func stop() { active = nil; health = .paused }
+    func revoke() { stop(); revoked = true }
+    func askVisible(_ view: ViewSnapshot, now: Date = Date()) -> Reply {
+        guard !revoked, view.session.scope == scope else { return .denied }
+        guard let active else { return .review(.noView) }
+        guard view.session == active else { return .review(.switchFeed) }
+        guard (0...5).contains(now.timeIntervalSince(view.capturedAt)), view.sequence > latest else { return .review(.noView) }
+        latest = view.sequence
+        guard let size = catalog[view.product] else { return .denied }
+        return InventorySpecialist.suggest(view,capacity:size)
+    }
+}

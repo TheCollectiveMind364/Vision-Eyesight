@@ -1,0 +1,34 @@
+# Company Ember · visual inventory lab
+
+**Proposed workflow, December 14, 2026.** The worker asks their company's Ember what is visible. A vision specialist separates objects and packs. An inventory specialist uses the company's pack definition and the shared [InventoryMath](../../apps/InventoryBots/App/Core/InventoryMath.swift) calculator. Ember would present a suggestion for human review.
+
+Run the standalone simulation from the repo root with a Swift toolchain.
+
+```sh
+bash tools/company-ember-lab/check.sh
+```
+
+The printed conversation is scripted. This lab does not invoke Ember, Qwen, speech, a camera, a network service or a database. The fictional records exist only for the duration of the run. There is no stock update operation.
+
+## What the demo checks
+
+| Scenario | Expected behavior |
+| --- | --- |
+| Two shops, same fictional key, different packaging | One sealed pack and two singles give 8 units at shop A and 14 at shop B |
+| A barcode without a tracked object | Ask for a count |
+| Same tracked item repeated, or a bottle visible inside a sealed pack | Count once, without adding the contents again |
+| Overfull pack, contradictory parent, mixed or unknown product | Request review |
+| Replayed frame, camera change, pause or lost view | Discard outdated evidence. Do not accumulate counts across views |
+| Foreign company, worker, location or revoked session | Deny the request |
+| Support status | Only idle, ready or paused can be serialized through the health field |
+
+The 29 checks are synthetic. They exercise typed inputs **after** tracking. They cannot tell whether a real camera assigned the right identity. Each view is a separate estimate. Switching sources starts a new session and no totals are combined. The five-second window and 1,000-track cap are lab choices.
+
+## Before connecting devices
+
+1. Follow the [observation contract](../../docs/inventory/PHYSICAL_OBJECT_OBSERVATION_CONTRACT.md). Test physical bounding boxes, identity confidence, ambiguous reacquisition and parent associations on both devices. Keep raw frames and label text out of the assistant.
+2. Replace fixture scopes with verified server-side worker membership and location permissions. Check revocation on every request. Resolve catalog and packaging on the server. Local UUID checks do not establish authentication or database isolation.
+3. Review a separate integration plan under [Ember boundaries](../../Ember/architecture/BOUNDARIES.md). Keep the public website assistant separate. Decide consent, frame lifetime, voice output and access logging before enabling a connector. Require named human confirmation for inventory changes.
+4. Keep support diagnostics separate from company content. No support impersonation, customer inspection or remote repair is implemented. Define audited, expiring access before handling customer-specific incidents.
+
+This lab leaves the app, Ember service and live systems unchanged.
