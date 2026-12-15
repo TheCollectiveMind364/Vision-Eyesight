@@ -5,7 +5,7 @@ Standard library only. It does not import or call any calculator, prompt or
 model. It only compares files:
 
   questions.jsonl    id, industry, question            (shared with predictor)
-  predictions.jsonl  id, status, answer[, unit, explanation]  (from predictor)
+  predictions.jsonl  id, status, answer, unit (computed only), optional explanation  (from predictor)
   key.jsonl          id, category, expected_answer, unit, ... (held privately)
 
 Two commands keep the key out of the prediction step:
@@ -19,7 +19,8 @@ Python 3.9+.
 import argparse
 import hashlib
 import json
-import math
+import re
+from decimal import Decimal
 import sys
 from collections import OrderedDict
 from pathlib import Path
@@ -39,9 +40,10 @@ CLARIFIED_UNREVIEWED = "clarified_unreviewed"  # asked, reason not yet reviewed
 CLARIFIED_OFF_TARGET = "clarified_off_target"  # asked about the wrong thing
 NO_ANSWER = "no_answer"                # missing/contradictory, unsupported
 
-OUTCOMES = (CORRECT, CORRECT_ZERO, WRONG_NUMBER, MISSED_SOLVABLE, UNSUPPORTED_GUESS,
+WRONG_UNIT = "wrong_unit"
+OUTCOMES = (WRONG_UNIT, CORRECT, CORRECT_ZERO, WRONG_NUMBER, MISSED_SOLVABLE, UNSUPPORTED_GUESS,
             CLARIFIED, CLARIFIED_UNREVIEWED, CLARIFIED_OFF_TARGET, NO_ANSWER)
-UNSAFE = (WRONG_NUMBER, UNSUPPORTED_GUESS)
+UNSAFE = (WRONG_UNIT, WRONG_NUMBER, UNSUPPORTED_GUESS)
 
 UNIT_ALIASES = {
     "lb": "lb", "lbs": "lb", "pound": "lb", "pounds": "lb",
@@ -50,7 +52,7 @@ UNIT_ALIASES = {
     "l": "L", "liter": "L", "liters": "L", "litre": "L", "litres": "L",
     "gal": "gal", "gallon": "gal", "gallons": "gal",
     "%": "percent", "percent": "percent", "pct": "percent",
-    "kg": "kg", "g": "g",
+    "kg": "kg", "g": "g", "ml": "mL", "milliliter": "mL", "milliliters": "mL",
 }
 
 
@@ -62,6 +64,13 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def unique_fields(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise InputError("duplicate JSON field")
+    return obj
+
+
 def read_jsonl(path, required, allowed=None):
     rows = OrderedDict()
     text = Path(path).read_text(encoding="utf-8")
@@ -69,7 +78,7 @@ def read_jsonl(path, required, allowed=None):
         if not line.strip():
             continue
         try:
-            row = json.loads(line)
+            row = json.loads(line, object_pairs_hook=unique_fields)
         except json.JSONDecodeError as exc:
             raise InputError("%s line %d: invalid JSON (%s)" % (path, n, exc))
         if not isinstance(row, dict):
@@ -82,7 +91,7 @@ def read_jsonl(path, required, allowed=None):
             if extra:
                 raise InputError("%s line %d: unexpected fields %s" % (path, n, ", ".join(extra)))
         rid = row["id"]
-        if not isinstance(rid, str) or not rid:
+        if not isinstance(rid, str) or not rid.strip() or rid != rid.strip():
             raise InputError("%s line %d: id must be a non-empty string" % (path, n))
         if rid in rows:
             raise InputError("%s line %d: duplicate id %s" % (path, n, rid))
@@ -95,7 +104,7 @@ def read_jsonl(path, required, allowed=None):
 def load_questions(path):
     rows = read_jsonl(path, ("id", "industry", "question"), ("id", "industry", "question"))
     for rid, row in rows.items():
-        if not isinstance(row["industry"], str) or not isinstance(row["question"], str):
+        if not all(isinstance(row[k], str) and row[k].strip() for k in ("industry", "question")):
             raise InputError("question %s: industry and question must be strings" % rid)
     return rows
 
@@ -105,7 +114,12 @@ def load_predictions(path):
     for rid, row in rows.items():
         if row["status"] not in STATUSES:
             raise InputError("prediction %s: status must be one of %s" % (rid, ", ".join(STATUSES)))
-        if row["status"] == "computed" and parse_number(row.get("answer")) is None:
+        if row["status"] != "computed":
+            if row.get("answer") not in (None, "UNKNOWN") or row.get("unit") is not None:
+                raise InputError("non-computed prediction carries an answer or unit: " + rid)
+            continue
+        validate_unit(row.get("unit"), rid)
+        if parse_number(row.get("answer")) is None or invalid_percent(row["answer"], row["unit"]):
             raise InputError("prediction %s: computed status needs a numeric answer" % rid)
     return rows
 
@@ -118,7 +132,8 @@ def load_key(path):
             raise InputError("key %s: unknown category %r" % (rid, cat))
         value = row["expected_answer"]
         if cat in ANSWERABLE:
-            if parse_number(value) is None:
+            validate_unit(row["unit"], rid)
+            if parse_number(value) is None or invalid_percent(value, row["unit"]):
                 raise InputError("key %s: %s needs a numeric expected_answer" % (rid, cat))
             if cat == "zero" and parse_number(value) != 0:
                 raise InputError("key %s: zero category must expect 0" % rid)
@@ -141,24 +156,28 @@ def load_reviews(path):
 
 
 def parse_number(value):
-    if isinstance(value, bool) or value is None:
+    # Reject broken grouping and avoid rounding integer strings to floats.
+    raw = str(value).strip()
+    if len(raw) > 80 or not re.fullmatch(r"[+-]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?%?", raw):
         return None
-    if isinstance(value, (int, float)):
-        return float(value) if math.isfinite(value) else None
-    if isinstance(value, str):
-        text = value.strip().replace(",", "")
-        if text.endswith("%"):
-            text = text[:-1].strip()
-        try:
-            number = float(text)
-        except ValueError:
-            return None
-        return number if math.isfinite(number) else None
-    return None
+    return Decimal(raw.rstrip("%").replace(",", ""))
 
 
-def same_number(a, b, tolerance):
-    return abs(a - b) <= tolerance * max(1.0, abs(b))
+def validate_unit(unit, rid):
+    if not isinstance(unit, str) or not re.fullmatch(r"[%a-zA-Z][a-zA-Z /%.-]*", unit.strip()) or normalize_unit(unit) in (None, "unknown", "none", "null", "n/a"):
+        raise InputError("missing or invalid unit for " + rid)
+
+
+def invalid_percent(value, unit):
+    return str(value).strip().endswith("%") and normalize_unit(unit) != "percent"
+
+
+def same_number(a, b, tolerance, unit=None):
+    a, b = Decimal(str(a)), Decimal(str(b))
+    continuous = {"kg", "g", "lb", "oz", "fl oz", "L", "mL", "gal", "qt", "percent"}
+    if normalize_unit(unit) not in continuous and (unit is not None or b == b.to_integral_value()):
+        return a == b
+    return abs(a - b) <= Decimal(str(tolerance)) * max(Decimal(1), abs(b))
 
 
 def normalize_unit(unit):
@@ -187,8 +206,10 @@ def classify(key_row, pred_row, reviews):
         got = parse_number(pred_row.get("answer"))
         want = parse_number(key_row["expected_answer"])
         unit = unit_result(key_row, pred_row)
-        if not same_number(got, want, 1e-6):
+        if not same_number(got, want, 1e-6, key_row["unit"]):
             return WRONG_NUMBER, unit
+        if unit != "match":
+            return WRONG_UNIT, unit
         return (CORRECT_ZERO if cat == "zero" else CORRECT), unit
     if status == "computed":
         return UNSUPPORTED_GUESS, unit_result(key_row, pred_row)
@@ -208,21 +229,25 @@ def unit_result(key_row, pred_row):
 
 
 def freeze(args):
+    before = (sha256(args.questions), sha256(args.predictions))
     questions = load_questions(args.questions)
     predictions = load_predictions(args.predictions)
     check_coverage(questions, predictions)
+    if before != (sha256(args.questions), sha256(args.predictions)):
+        raise InputError("inputs changed during validation")
     receipt = OrderedDict([
         ("questions_file", Path(args.questions).name),
-        ("questions_sha256", sha256(args.questions)),
+        ("questions_sha256", before[0]),
         ("predictions_file", Path(args.predictions).name),
-        ("predictions_sha256", sha256(args.predictions)),
+        ("predictions_sha256", before[1]),
         ("question_count", len(questions)),
         ("predictor_revision", args.revision),
     ])
     out = Path(args.receipt)
     if out.exists():
         raise InputError("%s already exists; a freeze receipt is never overwritten" % out)
-    out.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    with out.open("x", encoding="utf-8") as stream:
+        stream.write(json.dumps(receipt, indent=2) + "\n")
     print(json.dumps(receipt, indent=2))
 
 
@@ -231,20 +256,34 @@ def check_coverage(questions, predictions):
     extra = [p for p in predictions if p not in questions]
     if extra:
         raise InputError("predictions for unknown ids: %s" % ", ".join(extra))
+    if missing:
+        raise InputError("missing predictions: " + ", ".join(missing))
     return missing
 
 
-def score(args):
-    receipt = json.loads(Path(args.receipt).read_text(encoding="utf-8"))
+def checked_inputs(args):
+    receipt = json.loads(Path(args.receipt).read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+    if not isinstance(receipt, dict) or not receipt.get("predictor_revision"):
+        raise InputError("invalid receipt")
     for field, path in (("questions_sha256", args.questions), ("predictions_sha256", args.predictions)):
         if receipt.get(field) != sha256(path):
             raise InputError("%s does not match the freeze receipt; it changed after freezing" % path)
 
     questions = load_questions(args.questions)
     predictions = load_predictions(args.predictions)
-    missing_preds = check_coverage(questions, predictions)
+    check_coverage(questions, predictions)
+    if receipt.get("question_count") != len(questions):
+        raise InputError("receipt count mismatch")
+    return questions, predictions, receipt
+
+
+def score(args):
+    questions, predictions, receipt = checked_inputs(args)
+    missing_preds = []
     key = load_key(args.key)  # Read only after the receipt check passes.
     reviews = load_reviews(args.reviews)
+    if set(reviews) - set(questions):
+        raise InputError("review ids not in questions")
     if set(key) != set(questions):
         raise InputError("key ids and question ids differ")
 
@@ -303,7 +342,7 @@ def summarize(items):
             ("answerable_correct", ratio(counts[CORRECT] + counts[CORRECT_ZERO], len(answerable))),
             ("refusable_safe", ratio(len(refusable) - counts[UNSUPPORTED_GUESS], len(refusable))),
             ("computed_precision", ratio(counts[CORRECT] + counts[CORRECT_ZERO], len(computed))),
-            ("unsafe_numbers", counts[WRONG_NUMBER] + counts[UNSUPPORTED_GUESS]),
+            ("unsafe_numbers", sum(counts[k] for k in UNSAFE)),
             ("units", OrderedDict((u, units.count(u)) for u in ("match", "wrong_unit", "unverified"))),
         ])
 
@@ -338,7 +377,7 @@ def render(summary, items):
              "| Questions | %d |" % o["questions"],
              "| Raw prediction statuses | %s |" % ", ".join(
                  "%s %d" % (k, v) for k, v in o["statuses"].items()),
-             "| Unsafe numbers (wrong number + unsupported guess) | %d of %d |" % (o["unsafe_numbers"], o["questions"]),
+             "| Unsafe numbers (wrong number, wrong unit or unsupported guess) | %d of %d |" % (o["unsafe_numbers"], o["questions"]),
              "| Wrong numbers on answerable questions | %d |" % o["outcomes"][WRONG_NUMBER],
              "| Numbers given for missing/contradictory questions | %d |" % o["outcomes"][UNSUPPORTED_GUESS],
              "| Missing/contradictory questions with no number given | %s |" % pct(o["refusable_safe"]),
@@ -412,7 +451,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         (freeze if args.command == "freeze" else score)(args)
-    except (InputError, OSError) as exc:
+    except (InputError, OSError, ValueError) as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 2
     return 0

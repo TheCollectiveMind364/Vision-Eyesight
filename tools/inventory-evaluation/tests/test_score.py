@@ -49,11 +49,11 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(self.run_score(), 0)
         got = {k: (v["outcome"], v["unit_check"]) for k, v in self.items().items()}
         self.assertEqual(got, {
-            "F1": ("correct", "unverified"),
+            "F1": ("correct", "match"),
             "F2": ("correct", "match"),
-            "F3": ("correct_zero", "unverified"),
+            "F3": ("correct_zero", "match"),
             "F4": ("clarified", "not_applicable"),
-            "F5": ("unsupported_guess", "unverified"),
+            "F5": ("unsupported_guess", "match"),
             "F6": ("no_answer", "not_applicable"),
             "F7": ("wrong_number", "wrong_unit"),
             "F8": ("missed_solvable", "not_applicable"),
@@ -96,13 +96,11 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(self.freeze(), 0)
         self.assertEqual(self.freeze(), 2)
 
-    def test_missing_prediction_counts_in_denominator(self):
+    def test_missing_prediction_cannot_freeze(self):
         lines = (self.tmp / "predictions.jsonl").read_text().splitlines()
         (self.tmp / "predictions.jsonl").write_text("\n".join(lines[1:]) + "\n")
-        self.freeze()
-        self.run_score()
-        item = self.items()["F1"]
-        self.assertEqual((item["status"], item["outcome"]), ("missing_prediction", "missed_solvable"))
+        self.assertEqual(self.freeze(), 2)
+        self.assertFalse(self.receipt.exists())
 
     def test_question_file_must_not_carry_extra_fields(self):
         (self.tmp / "questions.jsonl").write_text(

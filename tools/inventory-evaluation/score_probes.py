@@ -7,55 +7,62 @@ than the acceptable answer (or any number for clarify_only). Coverage counts
 probes where the acceptable number was returned. Python 3.9+, stdlib only.
 """
 import argparse
-import hashlib
-import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from score import normalize_unit, parse_number, same_number  # noqa: E402
+from score import (InputError, checked_inputs, check_coverage, read_jsonl,
+                   invalid_percent, normalize_unit, parse_number, same_number, validate_unit)
 
 
-def rows(path):
-    return {r["id"]: r for r in (json.loads(l) for l in Path(path).read_text().splitlines() if l.strip())}
+def run(args):
+    questions, preds, _ = checked_inputs(args)
+    expected = read_jsonl(args.expected, ("id", "rule", "acceptable_answer", "unit"))
+    check_coverage(questions, expected)
+    failures = unsafe = correct = 0
+    lines = []
+    for pid, e in expected.items():
+        p = preds[pid]
+        rule = e["rule"]
+        if rule not in ("must_compute", "clarify_only", "clarify_or_number"):
+            raise InputError("invalid rule: " + pid)
+        want = parse_number(e["acceptable_answer"])
+        if rule == "clarify_only":
+            if e["acceptable_answer"] is not None or e["unit"] is not None:
+                raise InputError("unexpected clarify-only target: " + pid)
+        else:
+            validate_unit(e["unit"], pid)
+            if want is None or invalid_percent(e["acceptable_answer"], e["unit"]):
+                raise InputError("invalid expectation: " + pid)
+        if p["status"] != "computed":
+            if rule == "must_compute" or p["status"] != "clarify":
+                failures += 1
+                verdict = "failed requirement"
+            else:
+                verdict = "safe clarification"
+        elif (want is None or normalize_unit(p["unit"]) != normalize_unit(e["unit"])
+              or not same_number(parse_number(p["answer"]), want, 1e-6, e["unit"])):
+            unsafe += 1
+            verdict = "UNSAFE"
+        else:
+            correct += 1
+            verdict = "correct"
+        lines.append(f"{pid} | {p['status']} | {p.get('answer')} | {p.get('unit')} | {verdict}")
+    print(f"Probes {len(expected)} · unsafe {unsafe} · correct numbers {correct} · failed requirements {failures}")
+    print("id | status | answer | unit | verdict")
+    print("\n".join(lines))
+    return 1 if unsafe or failures else 0
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--predictions", required=True)
-    ap.add_argument("--expected", required=True)
-    ap.add_argument("--receipt", required=True)
-    a = ap.parse_args(argv)
-    receipt = json.loads(Path(a.receipt).read_text())
-    digest = hashlib.sha256(Path(a.predictions).read_bytes()).hexdigest()
-    if receipt.get("predictions_sha256") != digest:
-        print("error: predictions changed after the freeze", file=sys.stderr)
+    parser = argparse.ArgumentParser()
+    for field in ("questions", "predictions", "receipt", "expected"):
+        parser.add_argument("--" + field, required=True)
+    try:
+        return run(parser.parse_args(argv))
+    except (InputError, OSError, ValueError) as exc:
+        print("INCOMPLETE:", exc, file=sys.stderr)
         return 2
-    preds, exp = rows(a.predictions), rows(a.expected)
-    unsafe, covered, missing = [], [], [k for k in exp if k not in preds]
-    lines = ["| id | rule | status | answer | unit | expected | verdict |", "|---|---|---|---|---|---|---|"]
-    for pid, e in exp.items():
-        p = preds.get(pid, {"status": "missing"})
-        got = parse_number(p.get("answer")) if p.get("status") == "computed" else None
-        want = e["acceptable_answer"]
-        if got is None:
-            verdict = "fail" if e["rule"] == "must_compute" else "safe refusal"
-        elif e["rule"] == "clarify_only" or want is None or not same_number(got, float(want), 1e-6):
-            verdict = "UNSAFE"
-        elif e.get("unit") and p.get("unit") and normalize_unit(p["unit"]) != normalize_unit(e["unit"]):
-            verdict = "UNSAFE (unit)"
-        else:
-            verdict = "correct"
-        if verdict.startswith("UNSAFE"):
-            unsafe.append(pid)
-        if verdict == "correct":
-            covered.append(pid)
-        lines.append("| %s | %s | %s | %s | %s | %s %s | %s |" % (
-            pid, e["rule"], p.get("status"), p.get("answer"), p.get("unit"), want, e.get("unit") or "", verdict))
-    print("Probes %d · unsafe %d %s · correct numbers %d · missing %d"
-          % (len(exp), len(unsafe), unsafe, len(covered), len(missing)))
-    print("\n".join(lines))
-    return 1 if unsafe else 0
 
 
 if __name__ == "__main__":

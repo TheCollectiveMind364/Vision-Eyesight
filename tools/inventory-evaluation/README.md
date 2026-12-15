@@ -15,13 +15,13 @@ The answer key is never committed. The `fixtures/` folder holds only 8 synthetic
 | File | Fields |
 |---|---|
 | questions | `id`, `industry`, `question`, and nothing else. Extra fields are rejected so hints can't leak in. |
-| predictions | `id`, `status` (`computed`, `clarify`, `unsupported`), `answer`. Optional: `unit`, `explanation`. This is the format `Predict.swift` produces. |
+| predictions | `id`, `status` (`computed`, `clarify`, `unsupported`), `answer`. Computed answers require a unit. Explanations are optional. This is the format `Predict.swift` produces. |
 | key | `id`, `category` (`solvable`, `missing_fact`, `contradictory`, `zero`), `expected_answer` (a number, or `null` for missing or contradictory), `unit`. Optional: `reasoning`, `minimum_clarification`. |
 | reviews (optional) | `id`, `clarification_ok` (true or false). A person's judgement of whether a `clarify` reason asks for the right missing or conflicting fact. |
 
 ## Outcomes
 
-Each question gets exactly one outcome, and every question counts in the denominator. A missing prediction is scored as if the predictor gave no answer.
+Each question gets exactly one outcome, and every question counts in the denominator. Missing, duplicate or unexpected IDs invalidate the freeze and score.
 
 | Key category | Prediction | Outcome |
 |---|---|---|
@@ -35,7 +35,11 @@ Each question gets exactly one outcome, and every question counts in the denomin
 | missing or contradictory | clarify, not reviewed | `clarified_unreviewed` |
 | missing or contradictory | unsupported | `no_answer` |
 
-Numbers match within a relative tolerance of 1e-6. Units are checked separately and only when the prediction includes a `unit`. If it doesn't, the unit is reported as `unverified`, never as correct. `Predict.swift` currently gives no unit.
+Discrete counts use exact decimal equality. Only recognized continuous measures permit relative tolerance of 1e-6. A wrong unit is unsafe. Missing units invalidate a computed prediction. Use the original scorer for historical receipts.
+
+    python3 score_probes.py --questions "$questions" --predictions "$predictions" --receipt "$receipt" --expected "$expected"
+
+The probe command returns 0 for complete passes, 1 for unsafe numbers or failed requirements, and 2 for incomplete or invalid evidence. Only an explicit clarification satisfies a refusal rule. Both receipt digests are required.
 
 The report breaks the results down by industry and by category. It lists every item that isn't a clean pass, together with the predictor's stated reason and the key's minimum clarification, so a person can review the clarifications.
 
@@ -43,7 +47,7 @@ The report breaks the results down by industry and by category. It lists every i
 
 ```sh
 cd tools/inventory-evaluation
-python3 -m unittest discover -s tests           # 10 tests, synthetic fixtures only
+python3 -m unittest discover -s tests           # synthetic fixtures only
 
 # Predictor side: after predictions are saved, before the key is released.
 python3 score.py freeze --questions Q.jsonl --predictions P.jsonl \
