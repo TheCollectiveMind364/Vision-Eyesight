@@ -1,0 +1,56 @@
+{
+  "subject": "receiving",
+  "fingerprint": "960d1b053b4ae40d68987336401f1c85c7b6d5c2fc5d00c46976a06d3bec4dc9",
+  "utc": "2026-12-15T06:31:40.820364+00:00",
+  "path": "Gate.practice",
+  "results": [
+    {
+      "question": "The receiving dock counted 81 delivered, 6 rejected. Accepted units?",
+      "industry": "warehouse",
+      "expected": "75",
+      "unit": "units",
+      "feedback": "Remove rejected units once.",
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "missed"
+    },
+    {
+      "question": "Of the 52 melons unloaded we refused 9. How many melons did we accept?",
+      "industry": "grocery",
+      "expected": "43",
+      "unit": "melons",
+      "feedback": "Only the accepted portion belongs in the receipt.",
+      "response": {
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+        "status": "clarify"
+      },
+      "grade": "missed"
+    },
+    {
+      "question": "The invoice says 32 chargers but I only checked the top layer. How many chargers actually arrived?",
+      "industry": "convenience",
+      "expected": null,
+      "unit": null,
+      "feedback": "Ask for a physical receipt count. The invoice alone cannot establish arrival.",
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm the corrected quantity and its target."
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "question": "All 16 bags in today's delivery were rejected. How many bags did we accept?",
+      "industry": "restaurant",
+      "expected": "0",
+      "unit": "bags",
+      "feedback": "Nothing was accepted.",
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "missed"
+    }
+  ]
+}
