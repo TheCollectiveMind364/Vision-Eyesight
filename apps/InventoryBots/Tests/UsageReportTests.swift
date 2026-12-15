@@ -107,3 +107,85 @@ struct UsageReportTests {
         #expect(new.revision == 2 && !new.answer.contains("For review"))
     }
 }
+
+extension UsageReportTests {
+    @Test func sameQuantityDifferentTiming() throws {
+        var p = UsageInputs.example
+        p.inboundAtDayEnd = [0,0,0,0,6]
+        let late = try fixture(p).usageReport(for:id)
+        #expect(late.contains("shortfall on day 5"))
+        #expect(late.contains("Up to 3 units"))
+        p.inboundAtDayEnd = [0,0,0,6,0]
+        let early = try fixture(p).usageReport(for:id)
+        #expect(early.contains("covered through day 5"))
+        #expect(!early.contains("shortfall"))
+        for report in [early,late] {
+            #expect(report.contains("Gap 13 units"))
+            #expect(report.contains("3 × 6 = 18 units"))
+        }
+    }
+
+    @Test func noOrderCanStillMeanExpedite() throws {
+        var p = UsageInputs.example
+        p.confirmedInboundByArrival = 22
+        p.inboundAtDayEnd = [0,0,0,0,22]
+        let report = try fixture(p).usageReport(for:id)
+        #expect(report.contains("shortfall on day 5"))
+        #expect(report.contains("Gap 0 units"))
+        p.orderMultiple = nil
+        let incomplete = try fixture(p).usageReport(for:id)
+        #expect(incomplete.contains("shortfall on day 5"))
+        #expect(!incomplete.contains("For review"))
+        #expect(try !fixture(p,expected:10).usageReport(for:id).contains("shortfall"))
+    }
+
+    @Test func invalidSchedulesRejected() throws {
+        for days in [[0,6], [0,0,0,0,5], [-1,1,0,0,6], [Int.max,0,0,0,6]] {
+            var p = UsageInputs.example
+            p.inboundAtDayEnd = days
+            let snapshot = fixture(p)
+            #expect(throws:BotError.self) { _ = try snapshot.usageReport(for:id) }
+        }
+        var p = UsageInputs.example
+        p.inboundAtDayEnd = [0,0,0,0,6]
+        p.confirmedInboundByArrival = nil
+        let snapshot = fixture(p)
+        #expect(throws:BotError.self) { try snapshot.validate(for:id) }
+    }
+
+    @Test func boundariesAndPartialReceipts() throws {
+        var p = UsageInputs.example
+        p.leadDays = 0
+        p.inboundAtDayEnd = []
+        p.confirmedInboundByArrival = 0
+        #expect(try !fixture(p).usageReport(for:id).contains("shortfall"))
+        p.leadDays = 7
+        p.recentWeek = [1,0,0,0,0,0,0]
+        p.usable = 3
+        p.committedFromUsable = 2
+        p.inboundAtDayEnd = nil
+        #expect(try fixture(p).usageReport(for:id).contains("covered through day 7"))
+        p.recentWeek = [3,3,3,3,3,3,3]
+        p.inboundAtDayEnd = [0,4,0,0,5,0,0]
+        p.confirmedInboundByArrival = 9
+        let report = try fixture(p).usageReport(for:id)
+        #expect(report.contains("shortfall on day 1"))
+        #expect(report.contains("Up to 11 units"))
+        #expect(report.contains("day 2 (+4), day 5 (+5)"))
+    }
+
+    @Test func unknownScheduleIsConditional() throws {
+        var p = UsageInputs.example
+        let report = try fixture(p).usageReport(for:id)
+        #expect(report.contains("Without receipts, the first uncovered day is day 5"))
+        #expect(!report.contains("First projected shortfall"))
+        p.confirmedInboundByArrival = 0
+        let none = try fixture(p).usageReport(for:id)
+        #expect(none.contains("First projected shortfall on day 5"))
+        #expect(!none.contains("Without receipts"))
+        p.recentWeek = [0,0,0,0,0,0,0]
+        let idle = try fixture(p).usageReport(for:id)
+        #expect(!idle.contains("shortfall"))
+        #expect(!idle.contains("covered through"))
+    }
+}

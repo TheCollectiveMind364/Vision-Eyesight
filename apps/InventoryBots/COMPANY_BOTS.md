@@ -87,8 +87,11 @@ The example has 14 filters, 2 committed and 12 free. Usage rose from 14 to
 4 full days. A five-day lead time implies 15 units of demand. With an approved
 arrival reserve of 16 and 6 inbound, the gap is 15 + 16 − 12 − 6 = 13.
 The supplier sells multiples of six, so the proposed quantity is 18.
-Delivery dates within the lead period are unknown. Check timing before
-assuming the inbound shipment prevents a stockout.
+The demo now puts the six inbound units at the end of day five. That leaves
+three units of demand uncovered during day five. Moving the delivery to the
+end of day four removes the projected shortage without changing the order
+estimate. When dates are unknown, check timing before assuming a shipment
+prevents a stockout.
 
 ### Optional planning fields on each stock line
 
@@ -111,3 +114,20 @@ round down and exclude deliveries. No usage means coverage is unknown.
 A stock discrepancy blocks order estimates pending a recount. These are
 manual practice inputs. The app does not verify dates, forecast seasonality,
 or sync point-of-sale transactions or supplier orders.
+
+
+### Delivery timing
+
+Optionally set `planning.inboundAtDayEnd` to a list of confirmed units becoming
+usable **after** each day's demand. Day one is the first planning day after the
+snapshot. For five days, `[0,0,0,0,6]` puts six units at the end of day five.
+Enter exactly one nonnegative integer per lead day. The entries must add up to
+`confirmedInboundByArrival`. The import rejects inconsistent schedules.
+Omit the list if timing is unknown. The report then gives a conditional
+warning when free stock alone cannot cover the delay.
+
+The manager compares cumulative projected use, rounded up once per checkpoint,
+against free stock plus receipts from earlier days. The first shortfall and
+largest temporary gap describe timing risk. Do not add the gap to a purchase
+estimate. Check whether existing deliveries can arrive earlier. This model
+assumes steady usage and does not predict within-day demand or shipment delays.

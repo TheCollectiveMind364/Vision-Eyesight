@@ -12,6 +12,9 @@ struct UsageInputs: Codable, Equatable {
     var confirmedInboundByArrival: Int?
     var orderMultiple: Int?
     var minimumIsReserve: Bool?
+    // Each entry becomes usable after that day's demand. The schedule
+    // explains the confirmed total and must never be added to it again.
+    var inboundAtDayEnd: [Int]? = nil
 
     static let example = UsageInputs(revision:1, recentWeek:[2,3,4,3,2,4,3],
         previousWeek:[2,2,2,2,2,2,2], usable:14, committedFromUsable:2,
@@ -27,12 +30,43 @@ struct UsageInputs: Codable, Equatable {
         if let committedFromUsable, !(0...(usable ?? count)).contains(committedFromUsable) { throw BotError.invalid }
         if let leadDays, !(0...365).contains(leadDays) { throw BotError.invalid }
         if let confirmedInboundByArrival, !(0...1_000_000).contains(confirmedInboundByArrival) { throw BotError.invalid }
+        if let inboundAtDayEnd {
+            guard let leadDays, let confirmedInboundByArrival,
+                  inboundAtDayEnd.count == leadDays,
+                  inboundAtDayEnd.allSatisfy({ (0...1_000_000).contains($0) }),
+                  inboundAtDayEnd.reduce(0,+) == confirmedInboundByArrival
+            else { throw BotError.invalid }
+        }
         if let orderMultiple, !(1...1_000_000).contains(orderMultiple) { throw BotError.invalid }
     }
 
     private func total(_ week: [Int?]?) -> Int? {
         guard let week, week.count == 7, !week.contains(nil) else { return nil }
         return week.compactMap { $0 }.reduce(0,+)
+    }
+
+    // Use cumulative consumption so fractional daily rates round only once.
+    // This is the largest temporary deficit, not additional purchase demand.
+    private func timing(week: Int, free: Int, days: Int) -> String? {
+        guard days > 0, week > 0 else { return nil }
+        if inboundAtDayEnd == nil && confirmedInboundByArrival != 0 {
+            guard (week * days + 6) / 7 > free else { return nil }
+            return "Stock may run out before arrival. Without receipts, the first uncovered day is day \(free * 7 / week + 1). Confirm when deliveries become usable."
+        }
+        var available = free
+        var first: Int?
+        var peak = 0
+        for day in 1...days {
+            let shortage = (week * day + 6) / 7 - available
+            if shortage > 0 {
+                if first == nil { first = day }
+                peak = max(peak,shortage)
+            }
+            available += inboundAtDayEnd?[day - 1] ?? 0
+        }
+        guard let first else { return "Projected demand is covered through day \(days) at this rate." }
+        let noun = peak == 1 ? "unit" : "units"
+        return "First projected shortfall on day \(first). Up to \(peak) \(noun) would be needed earlier. Check delivery timing before ordering."
     }
 
     fileprivate func summary(count: Int, expected: Int, minimum: Int) -> String {
@@ -63,6 +97,15 @@ struct UsageInputs: Codable, Equatable {
             } else {
                 lines.append("No recent usage. Days of supply unknown.")
             }
+            if let schedule = inboundAtDayEnd, schedule.contains(where: { $0 > 0 }) {
+                let deliveries = schedule.enumerated().compactMap { index, units in
+                    units == 0 ? nil : "day \(index + 1) (+\(units))"
+                }
+                lines.append("Confirmed receipts after daily usage · " + deliveries.joined(separator:", "))
+            }
+            if let leadDays, let alert = timing(week:used,free:free,days:leadDays) {
+                lines.append(alert)
+            }
         }
         if !missing.isEmpty { lines.append("Before estimating an order, confirm " + missing.joined(separator:", ") + ".") }
         guard missing.isEmpty, let usable, let committedFromUsable, let leadDays,
@@ -74,9 +117,6 @@ struct UsageInputs: Codable, Equatable {
         let gap = max(0, demand + minimum - free - inbound)
         let lots = (gap + multiple - 1) / multiple
         lines.append("Projected use · \(leadDays) days · Rounded-up units: \(demand)")
-        if demand > free {
-            lines.append("Stock may run out before arrival. Verify delivery timing and consider an earlier supply.")
-        }
         lines.append("Target \(demand) + reserve \(minimum) − free \(free) − confirmed inbound \(inbound) · Gap \(gap) units")
         lines.append("For review · \(lots) × \(multiple) = \(lots * multiple) units")
         return lines.joined(separator:"\n")
@@ -85,9 +125,11 @@ struct UsageInputs: Codable, Equatable {
 
 extension StockSnapshot {
     static func usageExample(company: UUID) -> StockSnapshot {
-        StockSnapshot(company:company,revision:1,items:[
+        var plan = UsageInputs.example
+        plan.inboundAtDayEnd = [0,0,0,0,6]
+        return StockSnapshot(company:company,revision:1,items:[
             StockLine(barcode:"00421",product:"Practice filters",sealed:2,perPack:6,loose:2,
-                      expected:14,minimum:16,planning:.example)
+                      expected:14,minimum:16,planning:plan)
         ])
     }
 
