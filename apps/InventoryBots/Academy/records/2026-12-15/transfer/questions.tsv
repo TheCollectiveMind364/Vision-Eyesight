@@ -1,0 +1,21 @@
+id	question	answer	unit	basis
+G1	I've got 7 sealed cartons of 14 jars each and 6 loose jars. How many jars do we have?	104	jars	7*14+6
+G2	The pears and their tub weigh 1340 g together. Take off 95 g for the tub. How many grams of pears are there?	1245	g	1340-95
+G3	Five crates of grapes, 6 baskets in each crate and 2 loose baskets. How many baskets in total?	32	baskets	5*6+2
+G4	The bag of onions weighs 920 g including the mesh. How much do just the onions weigh in grams?	?	g	mesh weight missing
+G5	I've got 7 sealed cartons of 14 jars each and 6 loose jars. Some jars belong to the supplier. How many jars are ours?	?	jars	supplier quantity missing
+R1	How many whole 45 mL shots can I make from 724 mL of coffee?	16	shots	floor(724/45)
+R2	There are 724 mL of coffee left. At 45 mL a shot, how many complete shots is that?	16	shots	floor(724/45)
+R3	Three full 600 mL bottles plus 85 mL in another bottle. How many mL altogether?	1885	mL	3*600+85
+R4	Three full 600 mL bottles plus 85 mL in another bottle. One full bottle belongs to catering. How many mL are ours if everything else is ours?	1285	mL	2*600+85
+R5	How many whole shots can I make from 724 mL of coffee?	?	shots	shot volume missing
+C1	How many cans are left? We started with 71 cans and sold 26.	45	cans	71-26
+C2	We started with 71 cans and sold 26, sorry, 29. How many cans are left?	42	cans	71-29
+C3	The stand was bare. I stocked it with 18 muffins and sold every last one. Nothing else came in. How many muffins are left?	0	muffins	18-18
+C4	I counted 5 packs of 9 pens and 4 loose pens. My count for those same pens was 44. How many pens are there?	?	pens	49 conflicts with 44
+C5	I put 17 cans in the display. It was empty before that. We sold all 17 and never refilled it. How many cans are on display?	0	cans	17-17
+W1	All 68 boxes on hand are reserved. How many unreserved boxes remain?	0	boxes	68-68
+W2	Of the 68 boxes in stock, all but 3 are reserved. How many boxes are free?	3	boxes	68-(68-3)
+W3	We received 5 pallets with 16 cartons apiece. We shipped 9 cartons from that delivery. How many cartons from it are still here?	71	cartons	5*16-9
+W4	Physical stock 184, 35 allocated, 12 blocked. What is available to pick?	?	units	overlap unknown
+W5	Physical stock 184, 35 allocated, 12 blocked, overlap 7. What is available to pick?	144	units	184-35-12+7
