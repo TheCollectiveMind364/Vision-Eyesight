@@ -80,6 +80,9 @@ import FoundationModels
             "questionsSHA256": digest(bytes), "predictionsSHA256": digest(rows),
             "modelCalls": String(calls), "modelErrors": String(failures)
         ]
+        if cpu && mode != .parser {
+            metadata["correctionPromptSHA256"] = digest(Data(Device.correctionPrompt.utf8))
+        }
         for stage in Gate.Stage.allCases { metadata["stage." + stage.rawValue] = String(stages[stage,default:0]) }
         try rows.write(to: output, options: .withoutOverwriting)
         try encoder.encode(metadata).write(to: manifest, options: .withoutOverwriting)
