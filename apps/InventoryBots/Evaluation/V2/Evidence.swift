@@ -45,7 +45,7 @@ extension Gate {
     // An accepted sentence must be entirely covered by a rule. Numeric labels
     // are one occurrence, even when their internal notation has several digits.
     static func index(_ s: String) throws -> [NSRange] {
-        let pattern = #"#\d+ can\b|\b(?:\d+w-\d+|\d+% milk|(?:sku|bin) (?=[a-z0-9-]*[0-9])[a-z0-9-]+|q[1-4]|\d+ oz bottle|a dozen|(?:two|three|four|five)(?= (?:full pallets|pallets|bins|crates|camera passes))|(?:a|another)(?= (?:sealed |full )?(?:pack|case|carton)\b)|\d+(?:\.\d+)?)\b"#
+        let pattern = #"#\d+ can\b|\b(?:\d+w-\d+|\d+% milk|(?:sku|bin) (?=[a-z0-9-]*[0-9])[a-z0-9-]+|q[1-4]|\d+ oz bottle|a dozen|(?:two|three|four|five)(?= (?:full pallets|pallets|bins|crates|camera passes))|(?:a|another)(?= (?:sealed |full )?(?:pack|case|carton)\b)|\d+(?:\.\d+)?)\b|\b\d+(?:\.\d+)?(?=ml\b)"#
         let spans = try NSRegularExpression(pattern:pattern).matches(in:s, range:NSRange(s.startIndex...,in:s)).map(\.range)
         // In "N items a carton" the article marks a rate, not another container.
         // Keep articles on their own, after "plus", and before "full" or "sealed".
@@ -85,6 +85,25 @@ extension Gate {
         func build(_ facts:[Fact], _ unit:String, _ scope:String = "physical",
                    _ calculate:@escaping () throws -> InventoryMath.Result) -> Plan {
             Plan(source:s,scope:scope,facts:facts,calculate:calculate,unit:unit)
+        }
+        // Bind full bottles, capacity and the separately measured remainder.
+        if s.contains("bottles"), s.contains("ml") {
+            let start = #"(?:i have |we have )?(\d+) (?:sealed|full|unopened) "#
+            let sizes = [#"(\d+) ?ml bottles"#, #"bottles (?:at |of )?(\d+) ?ml each"#]
+            let extra = #"(?: (?:plus|and) (?:an|one) open bottle (?:containing|with) (\d+) ?ml(?: remaining| left)?)?"#
+            let request = #"\. (?:total ml|how many milliliters|how many ml(?: in total)?)\?"#
+            for size in sizes {
+                if let m = try match(start + size + extra + request) {
+                    let open = m.range(at:3).location != NSNotFound
+                    let f = try bind(m,open ? [1,2,3] : [1,2],open ? ["containerCount","stockMeasure","loose"] : ["containerCount","stockMeasure"])
+                    return build(f,"mL") {
+                        try InventoryMath.calculate(.packed(containers:f[0].value,size:f[1].value,loose:0,openedRemainder:open ? f[2].value : 0))
+                    }
+                }
+            }
+            if s.range(of:#"\b(?:one|an) open bottle\. (?:total ml|how many ml(?: in total)?|how many milliliters)\?"#,options:.regularExpression) != nil {
+                throw Failure("How many mL remain in the open bottle?")
+            }
         }
         if let m = try match(#"(#\d+ can|\d+w-\d+|\d+% milk|(?:sku|bin) (?=[a-z0-9-]*[0-9])[a-z0-9-]+|q[1-4]|\d+ oz bottle): (\d+) units on hand\. total units\?"#) {
             let f = try bind(m,[1,2],["label","physical"])

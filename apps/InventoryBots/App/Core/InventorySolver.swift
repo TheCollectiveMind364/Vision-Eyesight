@@ -35,6 +35,7 @@ enum InventorySolver {
     /// Unknown words (time, location, negation, ownership phrasing it cannot bind)
     /// refuse instead of being silently ignored.
     static func solve(_ question: String) -> Decision {
+        if let bottles = bottleVolume(question) { return bottles }
         let decision = interpret(question)
         guard case .computed = decision else { return decision }
         let unknown = unverifiedWords(spoken(question.lowercased())?.canonical ?? question)
@@ -42,6 +43,38 @@ enum InventorySolver {
             return .clarify(kind: .parseMiss, "Confirm the meaning of: " + unknown.prefix(4).joined(separator: ", ") + ".")
         }
         return decision
+    }
+
+    // The entire request must be one volume calculation in mL. A pack count
+    // or a fill percentage cannot stand in for measured remaining liquid.
+    private static func bottleVolume(_ question: String) -> Decision? {
+        guard question.utf8.count <= 500 else { return nil }
+        let text = question.lowercased()
+        guard text.contains("bottles"), text.contains("ml") else { return nil }
+        let parts = text.components(separatedBy: ". ")
+        guard parts.count == 2, ["how many ml?", "how many ml in total?", "total ml?", "how many milliliters?"].contains(parts[1]) else { return nil }
+        let clauses = parts[0].replacingOccurrences(of:" and ",with:" plus ").components(separatedBy:" plus ")
+        guard clauses.count == 1 || clauses.count == 2 else { return nil }
+        func numbers(_ pattern:String,_ input:String) -> [Int]? {
+            guard let re = try? NSRegularExpression(pattern:"^"+pattern+"\\z"),
+                  let m = re.firstMatch(in:input,range:NSRange(input.startIndex...,in:input)) else { return nil }
+            return (1..<m.numberOfRanges).compactMap { index -> Int? in
+                let r = m.range(at:index)
+                guard r.location != NSNotFound else { return nil }
+                return Int((input as NSString).substring(with:r))
+            }
+        }
+        guard let pair = numbers(#"(?:we have |i have )?([0-9]{1,7}) (?:full|sealed|unopened) (?:([0-9]{1,7}) ?ml bottles|bottles (?:of |at )?([0-9]{1,7}) ?ml each)"#, clauses[0]), pair.count == 2 else { return nil }
+        var left = 0
+        if clauses.count == 2 {
+            guard let amount = numbers(#"(?:one|an) open bottle (?:with|containing) ([0-9]{1,7}) ?ml(?: left| remaining)?"#,clauses[1])?.first else { return nil }
+            left = amount
+        }
+        do {
+            var result = try InventoryMath.calculate(.packed(containers:pair[0],size:pair[1],loose:0,openedRemainder:left))
+            result.unit = "mL"
+            return .computed(result)
+        } catch { return .clarify("Check the bottle size and the amount left in the open bottle.") }
     }
 
     /// Words of the curriculum questions this calculator answered exactly at

@@ -14,6 +14,7 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     is not a receipt. If an item or location changes, use conflict.
     Rang up or through the register = sold. Binned or chucked = discarded.
     For N M-item packs, N = containerCount and M = packSize. Singles = loose.
+    Full bottle count = containerCount, capacity in mL = stockMeasure, separate open bottle contents in mL = loose.
     For bags by weight, bag count = containerCount, individual mass = stockMeasure,
     open remainder = loose. Usable yield = stockMeasure, serving size = portionMeasure.
     Raw starting mass = opening, raw material used = issued, finished output = finishedMeals.

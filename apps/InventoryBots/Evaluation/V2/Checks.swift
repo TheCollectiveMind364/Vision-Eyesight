@@ -2,6 +2,33 @@ import Foundation
 
 @main struct Checks {
     static func main() throws {
+        for (text,expected,open) in [
+            ("We have 4 sealed 750 mL bottles plus one open bottle with 225 mL left. How many mL?", "3225",true),
+            ("2 full bottles of 700ml each and an open bottle containing 90ml. Total ml?", "1490",true),
+            ("0 unopened 500 ml bottles. How many milliliters?", "0",false),
+            ("11 sealed bottles at 330 ml each. How many ml in total?", "3630",false)
+        ] {
+            let roles = ["physical","q0:containerCount","q1:stockMeasure"] + (open ? ["q2:loose"] : [])
+            let labels = try JSONEncoder().encode(roles)
+            for path in Gate.Path.allCases {
+                guard case .number(let r) = Gate.evaluate(text,path:path,json:labels),
+                      r.answer == expected, r.unit == "mL" else { fatalError(text) }
+            }
+            let bad = try JSONEncoder().encode(["physical","q0:stockMeasure","q1:containerCount"])
+            guard case .clarify = Gate.evaluate(text,path:.both,json:bad) else { fatalError("swapped bottle roles") }
+        }
+        for text in ["3 full 750 ml bottles plus one open bottle. How many ml?",
+                     "3 full 750 ml bottles plus one open bottle with 900 ml left. How many ml?",
+                     "3 full 750 ml bottles plus one open bottle with 40% left. How many ml?",
+                     "3 full 750 ml bottles at another store. How many ml?",
+                     "3 full 750 ml bottles plus one open bottle with 100 oz left. How many ml?",
+                     "3 full 750 ml bottles counted twice. How many ml?",
+                     "3 full 750 ml bottles plus 2 full 500 ml bottles. How many ml?"] {
+            let labels = try JSONEncoder().encode(["physical","q0:containerCount","q1:stockMeasure","q2:loose"])
+            for path in Gate.Path.allCases {
+                guard case .clarify = Gate.evaluate(text,path:path,json:labels) else { fatalError(text) }
+            }
+        }
         let contexts: [(String,Int,String,[String])] = [
             ("Deli: we opened with 29 wraps, added 13 more at midday and sold 16. How many wraps are left?",26,"wraps",["opening","received","sold"]),
             ("We had 63 badges hanging on the pegboard and sold 17. How many badges are left?",46,"badges",["opening","sold"]),
