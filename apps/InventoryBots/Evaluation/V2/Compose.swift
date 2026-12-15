@@ -89,6 +89,28 @@ extension Gate {
         return false
     }
 
+    /// Legacy objections a verified composed plan may answer. Each cue-specific
+    /// objection is released only when the plan bound that same kind of cue.
+    static func releasable(_ reason: String, _ p: Plan) -> Bool {
+        switch reason {
+        case "Confirm which quantities are already included in another count.":
+            return p.facts.contains { $0.partOf != nil }
+        case "Confirm which movements still apply after the reversal.":
+            return p.facts.contains { $0.event == "void" }
+        case "Confirm the corrected quantities and which earlier entries they replace.":
+            return p.facts.contains { $0.correction != nil }
+        case "Confirm which stock belongs here and which movements or allocations still apply.":
+            return p.facts.contains { $0.owner == "other" }
+        case "Verify every quantity and unit before calculating.",
+             "Confirm whether the requested result is the closing balance.",
+             "Confirm opening stock.", "Confirm discarded quantity.", "Confirm received quantity.",
+             "Confirm sold quantity.", "Confirm sales.", "Confirm receipts.", "Confirm losses.":
+            return true
+        default:
+            return false
+        }
+    }
+
     // MARK: - Shared text ledger
 
     struct Ledger {

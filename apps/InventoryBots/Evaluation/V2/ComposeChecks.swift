@@ -53,8 +53,10 @@ import Foundation
         var seen = Set<String>()
         for scope in ["physical", "owned"] {
             for c in combos {
-                exhaustiveProposals += 1
-                if case .number(let r) = Gate.evaluate(text, path: .model, json: json([scope] + c)) { seen.insert(r.answer) }
+                for path in [Gate.Path.model, .both] {
+                    exhaustiveProposals += 1
+                    if case .number(let r) = Gate.evaluate(text, path: path, json: json([scope] + c)) { seen.insert(r.answer) }
+                }
             }
         }
         let allowed: Set<String> = expected.map { [$0] } ?? []

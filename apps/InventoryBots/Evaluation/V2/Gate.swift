@@ -199,11 +199,21 @@ enum Gate {
             let source = try normalize(input)
             let proposal = json.flatMap { try? JSONDecoder().decode([String].self,from:$0) }
             let p: Plan
+            var fromComposed = false
             // Compose.swift adds movement and ownership families after the pack family.
-            if path != .parser, let labels = proposal, let verified = try proposed(source,labels) ?? composed(source,labels) {
+            if path != .parser, let labels = proposal, let verified = try proposed(source,labels) {
                 p = verified
+            } else if path != .parser, let labels = proposal, let verified = try composed(source,labels) {
+                p = verified
+                fromComposed = true
             } else { p = try plan(source) }
-            let parser: InventorySolver.Decision = path == .model ? .unsupported : InventorySolver.solve(p.source)
+            var parser: InventorySolver.Decision = path == .model ? .unsupported : InventorySolver.solve(p.source)
+            // Proposed for human decision (VETO_RELEASE.md): a legacy objection about a cue
+            // that the composed ledger explicitly bound, or a pure legacy capture failure,
+            // no longer vetoes a fully verified composed plan. All other objections stand.
+            if fromComposed, case .clarify(.safetyObjection, let reason) = parser, releasable(reason, p) {
+                parser = .clarify(kind: .parseMiss, reason)
+            }
             // Only a classified wording miss can yield to a verified proposal.
             if case .clarify(.safetyObjection, let reason) = parser { return .stop(reason) }
             if path != .parser {
