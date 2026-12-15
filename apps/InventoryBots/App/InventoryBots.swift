@@ -119,6 +119,8 @@ struct Chat: View {
     @Query(sort: \ConversationTurn.time) private var turns: [ConversationTurn]
     @Query(sort: \MemoryEntry.time, order: .reverse) private var audit: [MemoryEntry]
     @Query private var routines: [Routine]
+    @State private var practiceChat = Gate.PracticeConversation()
+    @Environment(\.scenePhase) private var chatPhase
     @State private var name = "Coordinator"
     @State private var companies = false
     @State private var guide = false
@@ -196,6 +198,10 @@ struct Chat: View {
                 }
             }
             .padding().disabled(busy)
+            .onChange(of: name) { _, _ in practiceChat.reset() }
+            .onChange(of: companies) { _, _ in practiceChat.reset() }
+            .onChange(of: chatPhase) { _, _ in practiceChat.reset() }
+            .onDisappear { practiceChat.reset() }
             .navigationTitle("Inventory Bots")
             .toolbar {
                 Button("Guide") { guide = true }
@@ -229,18 +235,22 @@ struct Chat: View {
     }
 
     private func run(_ command: Command, approved: Bool = false) {
+        practiceChat.reset()
         perform { try await memory.run(Connector(command: command), bot: name, approved: approved) }
     }
 
     private func send() {
         guard let bot = bots.first(where: { $0.name == name }) else { return }
         perform {
-            let decision = Gate.practice(input)
+            var next = practiceChat
+            practiceChat.reset()
+            let decision = next.answer(input, bot: name)
             let reference = InventoryGuide.reference(for: input)
             try memory.record(name, "You", input)
             input = ""
             if let explanation = decision.explanation {
                 try memory.record(name, "Calculation · check inputs", explanation)
+                practiceChat = next
                 return
             }
             let history = try memory.history(name)

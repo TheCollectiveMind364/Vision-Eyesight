@@ -268,6 +268,57 @@ enum Gate {
         return nil
     }
 
+    // Practice only. Hold at most one verified prompt for the immediately
+    // following reply. Never search history or carry context across bots.
+    struct PracticeConversation {
+        private enum Pending {
+            case timing(String)
+            case sale(String,String)
+        }
+        private var last: (String, Pending)?
+        mutating func reset() { last = nil }
+
+        mutating func answer(_ input:String, bot:String) -> InventorySolver.Decision {
+            let pending = last
+            reset()
+            guard let s = try? Gate.normalize(input) else { return Gate.practice(input) }
+            if let (previousBot,question) = pending, previousBot == bot {
+                switch question {
+                case .timing(let original):
+                    if s.hasPrefix("before ") || s.hasPrefix("it was empty ") {
+                        return Gate.practice(original + " " + s)
+                    }
+                case .sale(let original,let noun):
+                    if s.hasPrefix("sorry") || s.hasPrefix("i mean") || s.hasPrefix("make that") {
+                        let ns = s as NSString
+                        let pattern = #"^(?:sorry,?|i mean,?|make that) (?:we )?sold (\d+)(?: "# + noun + #")?\.?\z"#
+                        guard let re = try? NSRegularExpression(pattern:pattern),
+                              let m = re.firstMatch(in:s,range:NSRange(location:0,length:ns.length)),
+                              let split = original.range(of:". how many ") else {
+                            return .clarify("Restate the opening count and corrected sales for the same item.")
+                        }
+                        let corrected = original[..<split.lowerBound] + ", sorry, " + ns.substring(with:m.range(at:1)) + original[split.lowerBound...]
+                        return Gate.practice(String(corrected))
+                    }
+                }
+            }
+            // Never pass an orphaned reply to the language model with older history.
+            if s.hasPrefix("before the first") || s.hasPrefix("before the second") ||
+               s.hasPrefix("it was empty before") || s.hasPrefix("sorry, we sold") ||
+               s.hasPrefix("i mean sold") || s.hasPrefix("make that sold") {
+                return .clarify("Please restate the item and counts together with this update.")
+            }
+            let decision = Gate.practice(input)
+            if case .clarify(_,let reason) = decision, reason == InventorySolver.timingQuestion {
+                last = (bot,.timing(s))
+            } else if case .computed(let r) = decision,
+                      s.range(of:#"^we (?:had|opened with|began with) \d+ ([a-z]+) and sold \d+\. how many \1 are left\?\z"#,options:.regularExpression) != nil {
+                last = (bot,.sale(s,r.unit))
+            }
+            return decision
+        }
+    }
+
     // App entry point. Never fall through to a chat-generated answer for
     // a rejected count. Keep ordinary nonnumeric chat available.
     static func practice(_ input: String) -> InventorySolver.Decision {

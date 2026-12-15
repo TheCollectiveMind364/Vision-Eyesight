@@ -116,3 +116,7 @@ python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ### 2026-12-15 · Ambiguity and ownership
 
 [Baseline, failed checks, replays and review request](records/2026-12-15/ambiguity/README.md).
+
+### 2026-12-15 · Practice conversation
+
+[Disputed score, follow-up tests and review instructions](records/2026-12-15/conversation/README.md).

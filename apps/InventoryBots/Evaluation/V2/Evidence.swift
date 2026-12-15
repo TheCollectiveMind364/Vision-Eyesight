@@ -87,6 +87,16 @@ extension Gate {
             Plan(source:s,scope:scope,facts:facts,calculate:calculate,unit:unit)
         }
         let product = "(" + InventorySolver.countedProducts + ")"
+        if s.contains("same empty"),
+           let m = try match(#"(?:we|i) put (\d+) "# + product + #" out, then (?:added|brought) another (\d+) to the same empty (?:shelf|display|stand|rack)\. none sold\. how many \2 are there\?(?: (?:it was empty )?before the (first|second)(?: placement)?, (?:nothing|none) (?:was )?removed\.?)?"#) {
+            let timing = field(m,4)
+            let f = try bind(m,[1,3],[timing == "second" ? "priorPlacement" : "opening","received"])
+            guard !timing.isEmpty else { throw Failure(InventorySolver.timingQuestion) }
+            return build(f,field(m,2)) {
+                try InventoryMath.calculate(.shift(opening:timing == "first" ? f[0].value : 0,
+                                                   receipts:f[1].value,sales:0,losses:0))
+            }
+        }
         if s.contains("belong") || s.contains("owned by") {
             let place = #"(in|on) (?:the|this) (bin|stockroom|cooler|shelf|rack)"#
             let owner = #"(?:belong to|are owned by) (?:the|a) (vendor|supplier|customer)"#

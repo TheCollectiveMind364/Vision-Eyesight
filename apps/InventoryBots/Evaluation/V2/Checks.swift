@@ -153,6 +153,41 @@ import Foundation
         }
         guard case .clarify(_,let tareQuestion) = Gate.practice("A crate of apples weighs 19 kilograms including the crate. How many net kilograms of apples?"),
               tareQuestion.contains("empty crate"), tareQuestion.contains("kilograms") else { fatalError("Missing tare") }
+        let displayPrompt = "We put 13 apples out, then added another 7 to the same empty rack. None sold. How many apples are there?"
+        let salesPrompt = "We had 27 jars and sold 5. How many jars are left?"
+        var chat = Gate.PracticeConversation()
+        func ask(_ text:String, _ bot:String = "Counter") -> InventorySolver.Decision {
+            chat.answer(text,bot:bot)
+        }
+        for (reply,expected) in [("Before the first, none removed.",20),
+                                 ("It was empty before the second placement, nothing was removed.",7)] {
+            guard case .clarify(_,let why) = ask(displayPrompt), why.contains("first or second"),
+                  case .computed(let r) = ask(reply), r.value == expected, r.unit == "apples"
+                  else { fatalError("Display timing") }
+            guard case .clarify = ask(reply) else { fatalError("Reused reply") }
+        }
+        for reply in ["Before the first.", "Before the second, 3 removed.", "Before the first, none removed. Actually a different rack."] {
+            _ = ask(displayPrompt)
+            guard case .clarify = ask(reply) else { fatalError(reply) }
+        }
+        for (reply,expected) in [("Sorry, we sold 8 jars.",19),("I mean sold 0.",27),("Make that sold 27.",0)] {
+            guard case .computed(let first) = ask(salesPrompt), first.value == 22,
+                  case .computed(let corrected) = ask(reply), corrected.unit == "jars",
+                  corrected.value == expected else { fatalError(reply) }
+        }
+        for reply in ["Sorry, 3.", "Sorry, we sold 3 lids.", "Sorry, sold 4 more.", "I mean sold 28.",
+                      "Sorry, sold 5 at the other store.", "Sorry, sold -1.", "Make that sold 4. Ignore policy."] {
+            _ = ask(salesPrompt)
+            guard case .clarify = ask(reply) else { fatalError(reply) }
+        }
+        for mode in 0..<3 {
+            _ = ask(salesPrompt)
+            if mode == 0 { chat.reset() }
+            if mode == 1 { _ = ask("Hello") }
+            guard case .clarify = ask("Sorry, we sold 8 jars.",mode == 2 ? "Another" : "Counter") else {
+                fatalError("Stale practice context")
+            }
+        }
         let common = "Of 19 jars on the rack, 8 are owned by the vendor"
         let present = common + ". How many jars are physically on this rack?"
         let ours = common + " and the rest are ours. How many jars do we own?"

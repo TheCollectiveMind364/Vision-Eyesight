@@ -35,6 +35,7 @@ enum InventorySolver {
     /// Unknown words (time, location, negation, ownership phrasing it cannot bind)
     /// refuse instead of being silently ignored.
     static func solve(_ question: String) -> Decision {
+        if let placement = displayPlacement(question) { return placement }
         if let scoped = locationOwnership(question) { return scoped }
         if let cost = costDecision(question) { return cost }
         if let stock = areaOrProduce(question) { return stock }
@@ -49,6 +50,27 @@ enum InventorySolver {
             return .clarify(kind: .parseMiss, "Confirm the meaning of: " + unknown.prefix(4).joined(separator: ", ") + ".")
         }
         return decision
+    }
+
+    static let timingQuestion = "Was it empty before the first or second placement? Were any items removed after that? For example, “Before the first, none removed.”"
+
+    private static func displayPlacement(_ input:String) -> Decision? {
+        guard input.utf8.count <= 500 else { return nil }
+        let s = input.lowercased()
+        guard s.contains("same empty") else { return nil }
+        let ns = s as NSString
+        let pattern = #"^(?:i|we) put (\d+) ([a-z]+) out, then (?:brought|added) another (\d+) to the same empty (?:stand|rack|display|shelf)\. none sold\. how many \2 are there\?(?: (?:it was empty )?before the (first|second)(?: placement)?, (?:none|nothing) (?:was )?removed\.?)?\z"#
+        guard let re = try? NSRegularExpression(pattern:pattern),
+              let m = re.firstMatch(in:s,range:NSRange(location:0,length:ns.length)) else { return nil }
+        func field(_ i:Int) -> String { ns.substring(with:m.range(at:i)) }
+        guard countedProducts.split(separator:"|").contains(Substring(field(2))),
+              let first = Int(field(1)), let second = Int(field(3)),
+              first <= 1_000_000, second <= 1_000_000 else { return .clarify("Verify both placements and the item.") }
+        guard m.range(at:4).location != NSNotFound else { return .clarify(timingQuestion) }
+        guard var result = try? InventoryMath.calculate(.shift(opening:field(4) == "first" ? first : 0,
+                        receipts:second,sales:0,losses:0)) else { return .clarify("Confirm both placements.") }
+        result.unit = field(2)
+        return .computed(result)
     }
 
     // Physical presence does not change with title. The remainder is ours
