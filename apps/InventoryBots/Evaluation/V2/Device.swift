@@ -21,6 +21,8 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     Weight before packaging deduction = gross, empty packaging mass = tare, bin count = containerCount.
     Weight already adjusted = net. Pallet count = pallets, cartons on each = cartonsPerPallet,
     items per carton = packSize, separate cartons = extraCartons.
+    For fullDays label dailyUse and freeStock. For shortfall label target and usable.
+    For whole supplier packs to buy use orderPacks with netNeed and packSize.
     Receiving inspection asks for scope accepted. Use delivered, rejected and documentCount
     for actual arrival, refusals and paperwork respectively, even if refusals come first.
     Hold questions use scope available. Entire held lot = held, total including it = physical.
@@ -173,6 +175,10 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
             fields["scope"] = ["type":"string","enum":["physical","available","owned","sellable","receivedAt","atLocation","missing","conflict"]] as [String:Any]
         }
         if source.contains("pallet") { roles += ["pallets","cartonsPerPallet","extraCartons"] }
+        if source.contains("days") || source.contains("below target") || source.contains("supplier only ships") {
+            roles += ["dailyUse","freeStock","target","usable","netNeed"]
+            fields["scope"] = ["type":"string","enum":["fullDays","shortfall","orderPacks","missing","conflict"]] as [String:Any]
+        }
         if source.contains("accepted") {
             roles += ["delivered","rejected","documentCount"]
             fields["scope"] = ["type":"string","enum":["accepted","missing","conflict"]] as [String:Any]

@@ -76,6 +76,39 @@ import Foundation
             let swapped = try JSONEncoder().encode(["accepted","q0:rejected","q1:delivered"])
             guard case .clarify = Gate.evaluate(text,path:.both,json:swapped) else { fatalError(text) }
         }
+        let supplyCases = [
+            ("The target is 17 jars and 17 are usable. No commitments or receipts due. How many jars below target are we?", "shortfall","target","usable",0,"jars"),
+            ("We use 8 bolts per day and have 23 free. How many complete days will that cover?", "fullDays","dailyUse","freeStock",2,"days"),
+            ("We issue 5 lids daily and have 0 free. How many full days will those lids cover?", "fullDays","dailyUse","freeStock",0,"days"),
+            ("We need 20 more pears. Our supplier only ships boxes of 10. How many whole boxes should we order?", "orderPacks","netNeed","packSize",2,"boxes"),
+            ("We need 21 more pears. Our supplier only ships boxes of 10. How many whole boxes should we order?", "orderPacks","netNeed","packSize",3,"boxes")
+        ]
+        for (text,scope,a,b,value,unit) in supplyCases {
+            let labels = try JSONEncoder().encode([scope,"q0:"+a,"q1:"+b])
+            let swapped = try JSONEncoder().encode([scope,"q0:"+b,"q1:"+a])
+            for path in Gate.Path.allCases {
+                guard case .number(let r) = Gate.evaluate(text,path:path,json:labels),
+                      r.value == value, r.unit == unit else { fatalError(text) }
+                if path != .parser {
+                    guard case .clarify = Gate.evaluate(text,path:path,json:swapped) else { fatalError(text) }
+                }
+                for bad in [text + " Some belong to another store.", text + " Another 6 due."] {
+                    guard case .clarify = Gate.evaluate(bad,path:path,json:labels) else { fatalError(bad) }
+                }
+            }
+        }
+        for (i,old,new) in [(0,"17 are","19 are"),(0,"No commitments","Open commitments"),
+                            (1,"8 bolts","0 bolts"),(1,"23 free","1000001 free"),
+                            (2,"those lids","those jars"),(3,"of 10","of 0"),(4,"whole boxes","whole cases")] {
+            let (text,scope,a,b,_,_) = supplyCases[i]
+            let bad = text.replacingOccurrences(of:old,with:new)
+            let labels = try JSONEncoder().encode([scope,"q0:"+a,"q1:"+b])
+            for path in Gate.Path.allCases {
+                guard case .clarify = Gate.evaluate(bad,path:path,json:labels) else { fatalError(bad) }
+            }
+        }
+        guard case .clarify(_,let rate) = Gate.practice("We have 71 towels available. How many days of supply is that?"),
+              rate.contains("towels"), rate.contains("per day") else { fatalError("Missing usage") }
         let allReturned = "All 21 towels in this delivery were rejected. How many towels did we accept?"
         let single = try JSONEncoder().encode(["accepted","q0:rejected"])
         for path in Gate.Path.allCases {

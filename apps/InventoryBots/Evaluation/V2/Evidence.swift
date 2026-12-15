@@ -86,6 +86,35 @@ extension Gate {
                    _ calculate:@escaping () throws -> InventoryMath.Result) -> Plan {
             Plan(source:s,scope:scope,facts:facts,calculate:calculate,unit:unit)
         }
+        let product = "(" + InventorySolver.countedProducts + ")"
+        if s.contains("days") {
+            if let m = try match(#"we (?:use|issue) (\d+) "# + product + #" (?:per day|daily) and have (\d+) free\. how many (?:complete|full) days will (?:that|those \2) cover\?"#) {
+                let f = try bind(m,[1,3],["dailyUse","freeStock"])
+                guard f[0].value > 0 else { throw Failure("Confirm a positive daily usage rate.") }
+                return build(f,"days","fullDays") {
+                    try InventoryMath.calculate(.portions(usable:f[1].value,size:f[0].value))
+                }
+            }
+            if let m = try match(#"we have (\d+) "# + product + #" (?:ready to sell|available|free)\. how many days of supply is that\?"#) {
+                _ = try bind(m,[1],["freeStock"])
+                throw Failure("How many \(field(m,2)) are used or sold per day?")
+            }
+        }
+        if s.contains("target"),
+           let m = try match(#"(?:(?:the|our) )?target is (\d+) "# + product + #" and (\d+) are usable\. no commitments or receipts due\. how many \2 below target are we\?"#) {
+            let f = try bind(m,[1,3],["target","usable"])
+            return build(f,field(m,2),"shortfall") {
+                try InventoryMath.calculate(.exclude(total:f[0].value,excluded:f[1].value))
+            }
+        }
+        if s.contains("ships"),
+           let m = try match(#"we need (\d+) more "# + product + #"\. (?:(?:our|the) )?supplier only ships (boxes|packs|cartons|cases|trays) of (\d+)\. how many whole \3 (?:should|must) we (?:order|buy)\?"#) {
+            let f = try bind(m,[1,4],["netNeed","packSize"])
+            guard f[1].value > 0 else { throw Failure("Confirm a positive supplier pack size.") }
+            return build(f,field(m,3),"orderPacks") {
+                try InventoryMath.calculate(.orderPacks(needed:f[0].value,size:f[1].value))
+            }
+        }
         if s.contains("accept") {
             if let m = try match(#"(?:the )?receiving dock counted (\d+) delivered, (\d+) rejected\. accepted units\?"#) {
                 let f = try bind(m,[1,2],["delivered","rejected"])

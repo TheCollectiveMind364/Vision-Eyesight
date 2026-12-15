@@ -35,6 +35,7 @@ enum InventorySolver {
     /// Unknown words (time, location, negation, ownership phrasing it cannot bind)
     /// refuse instead of being silently ignored.
     static func solve(_ question: String) -> Decision {
+        if let supply = replenishment(question) { return supply }
         if let receipt = acceptedReceipt(question) { return receipt }
         if let bottles = bottleVolume(question) { return bottles }
         let decision = interpret(question)
@@ -44,6 +45,40 @@ enum InventorySolver {
             return .clarify(kind: .parseMiss, "Confirm the meaning of: " + unknown.prefix(4).joined(separator: ", ") + ".")
         }
         return decision
+    }
+
+    // A shortfall is not an order. Require explicit rounding and a net
+    // requirement before translating a shortage into supplier packs.
+    private static func replenishment(_ question: String) -> Decision? {
+        guard question.utf8.count <= 500 else { return nil }
+        let s = question.lowercased()
+        guard s.contains("target") || s.contains("days") || s.contains("ships") else { return nil }
+        let ns = s as NSString
+        let forms = [
+            #"^(?:our |the )?target is (\d+) ([a-z]+) and (\d+) are usable\. no commitments or receipts due\. how many \2 below target are we\?\z"#,
+            #"^we (?:issue|use) (\d+) ([a-z]+) (?:daily|per day) and have (\d+) free\. how many (?:full|complete) days will (?:those \2|that) cover\?\z"#,
+            #"^we need (\d+) more ([a-z]+)\. (?:the |our )?supplier only ships (trays|cases|cartons|packs|boxes) of (\d+)\. how many whole \3 (?:must|should) we (?:buy|order)\?\z"#
+        ]
+        for (i,form) in forms.enumerated() {
+            guard let re = try? NSRegularExpression(pattern:form),
+                  let m = re.firstMatch(in:s,range:NSRange(location:0,length:ns.length)) else { continue }
+            func field(_ j:Int) -> String { ns.substring(with:m.range(at:j)) }
+            guard countedProducts.split(separator:"|").contains(Substring(field(2))),
+                  let a = Int(field(1)), let b = Int(field(i == 2 ? 4 : 3)) else {
+                return .clarify("Verify the item and whole quantities.")
+            }
+            let op: InventoryMath.Operation
+            let unit: String
+            switch i {
+            case 0: op = .exclude(total:a,excluded:b); unit = field(2)
+            case 1: op = .portions(usable:b,size:a); unit = "days"
+            default: op = .orderPacks(needed:a,size:b); unit = field(3)
+            }
+            guard var r = try? InventoryMath.calculate(op) else { return .clarify("Check stock, target and rate or pack size.") }
+            r.unit = unit
+            return .computed(r)
+        }
+        return nil
     }
 
     // Only complete receipt clauses can establish acceptance. An invoice

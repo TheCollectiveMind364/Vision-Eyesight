@@ -96,3 +96,7 @@ subjects across revisions. Next untouched subject is `replenishment`.
 ```sh
 python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ```
+
+### 2026-12-14 · Replenishment
+
+[Baseline, replay, safety checks and review request](records/2026-12-14/replenishment/README.md). Next local batch uses `python3 Academy/practice.py --subject losses` from apps/InventoryBots.
