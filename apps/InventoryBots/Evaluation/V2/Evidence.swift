@@ -327,6 +327,7 @@ extension Gate {
         }
         if s.contains("packs") || s.contains("cases") {
             guard try b.take("(?:total(?: \(noun))?|how many \(noun)(?: do we have)?)\\?$") != nil else { return nil }
+            _ = try b.take(#"^we've got(?= \d+ (?:cases|packs) of )"#)
             _ = try b.take(#"^(?:the )?(?:cooler|back stock|shelf)(?: count)?(?: has| holds|:)"#)
             _ = try b.take("a second scan saw the same shelf")
             _ = try b.value("the same cooler appears in (\\d+|two|three) camera passes","viewCount")

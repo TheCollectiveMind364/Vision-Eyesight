@@ -26,6 +26,15 @@ import Foundation
                 else { fatalError("Ignored location scope") }
             }
         }
+        for intro in ["","We’ve got ","We've got "] {
+            let phrase = intro + "7 packs of 13 and 4 loose jars. How many jars do we have?"
+            guard case .computed(let answer) = Gate.practice(phrase), answer.value == 95,
+                  answer.unit == "jars" else { fatalError("Possession phrase failed") }
+            for change in ["do we have at another shop", "do we actually own", "do we have on hold"] {
+                guard case .clarify = Gate.practice(phrase.replacingOccurrences(of:"do we have",with:change))
+                    else { fatalError("Unbound ownership or location") }
+            }
+        }
         let packed = "7 cartons of 11 plus 8 loose jars. Total jars?"
         let owned = "Physical stock 71 units, 13 of those belong to the vendor. How many units do we own?"
         let part = "Opening stock 94, sold 37, donated 5 of those. Closing balance?"

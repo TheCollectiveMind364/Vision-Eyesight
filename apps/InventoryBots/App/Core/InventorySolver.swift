@@ -84,7 +84,12 @@ enum InventorySolver {
     static let restatement = #"\bthe (?:[a-z]+ )?(?:loose|sealed|full|cases?|packs?|cartons?|pallets?|bottles|cans|jars|units|items|bags|boxes|crates|bins)\b (?:are|were|is|was)\b"#
 
     static func unverifiedWords(_ question: String) -> [String] {
-        let text = question.lowercased()
+        // Allow possession only in a complete pack question. Never whitelist
+        // "do", "got" or apostrophe fragments as free-standing connectors.
+        var text = question.lowercased().replacingOccurrences(of:"’",with:"'")
+        if text.range(of:#"^(?:we've got )?\d+ (?:cases|packs) of \d+ (?:and|plus) \d+ loose (cans|bottles|jars|bars|units)\. how many \1(?: do we have)?\?$"#,options:.regularExpression) != nil {
+            text = text.replacingOccurrences(of:"we've got ",with:"").replacingOccurrences(of:" do we have?",with:"?")
+        }
         let words = text.components(separatedBy: CharacterSet.lowercaseLetters.inverted).filter { !$0.isEmpty }
         // The item noun the question asks for, if it also follows a number or a count word.
         var nouns = Set<String>()
