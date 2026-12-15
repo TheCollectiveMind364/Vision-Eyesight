@@ -172,12 +172,25 @@ import Foundation
         reject("Opening stock 75 filters, received 20, did not sell 31. How many filters are left?",
                mv(["opening", "received", "sold"]), "negation")
 
+        // Malformed references never reach an array index: they clarify, never crash.
+        for labels in [mv(["opening", "sold", "sold:replaceValue=q99"]), mv(["opening", "sold", "sold:replaceValue=q-1"]),
+                       mv(["opening", "sold", "sold:replaceValue=q2"]), mv(["opening", "sold", "issued:partOf=q99"]),
+                       mv(["opening", "sold", "issued:partOf=q+1"]), mv(["opening", "sold", "issued:partOf=q1:partOf=q1"]),
+                       mv(["opening", "sold", "issued:partOf=q1:replaceValue=q1"]),
+                       mv(["opening", "sold:partOf=q2", "issued:partOf=q1"]), mv(["opening:replaceValue=q0", "sold", "issued"])] {
+            if Gate.parseProposal(labels, count: 3) != nil, (try? Gate.composed(Gate.normalize(subset), labels)) != nil {
+                fail("malformed reference accepted: \(labels)")
+            }
+            reject(subset, labels, "malformed reference \(labels)")
+        }
+
         // Unit agreement between the legacy parser and a verified plan.
         for (a, b, ok) in [("units", "filters", true), ("filters", "units", true), ("cans", "cans", true),
                            ("units", "lb", false), ("units", "pounds", false), ("units", "liters", false),
                            ("units", "fl oz", false), ("units", "%", false), ("units", "portions", false),
                            ("units", "cases", false), ("units", "pallets", false), ("units", "boxes", false),
-                           ("cans", "bottles", false), ("units", "kg", false), ("units", "mL", false)] {
+                           ("cans", "bottles", false), ("units", "kg", false), ("units", "mL", false),
+                           ("units", "drams", false), ("units", "bushels", false), ("units", "cl", false)] {
             if Gate.unitsAgree(a, b) != ok { fail("unitsAgree(\(a), \(b)) should be \(ok)") }
         }
         if Gate.unitsAgree(nil, "units") { fail("unitsAgree(nil, units) should be false") }
