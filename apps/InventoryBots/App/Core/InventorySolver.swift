@@ -181,7 +181,25 @@ enum InventorySolver {
         let items = "(cans|jars|bottles|bars|units|filters|gaskets|tiles|lids|muffins|bagels|loaves|pies|apples|sodas|reels|valves|widgets)"
         guard let t = fields(target,items + #" (?:are |do we have |have we got |should we have )?(?:left|remaining|on hand|in stock)(?: now)?\?"#) else { return nil }
         let noun = t[0]
-        let parts = body.replacingOccurrences(of:#"(?:, |; |\. )(?:and |then )?| and | then "#,with:"|",options:.regularExpression)
+        // One adjacent, explicit restatement. Keep both source roles for Gate;
+        // only the independent arithmetic input uses the replacement value.
+        var movements = body
+        var correctedIndex: Int?
+        if body.contains("sorry") || body.contains("make that") || body.contains("i mean") {
+            let marker = #"(?:sorry,?|make that|i mean,?)"#
+            let pattern = #"\b([0-9]{1,7})(?: "# + noun + #")?(,? "# + marker + #" ([0-9]{1,7})(?: "# + noun + #")?)(?=$|, |; |\. | and | then )"#
+            let matches = Facts.matches(pattern,in:body)
+            guard matches.count == 1, let match = matches.first else { return nil }
+            let ns = body as NSString
+            let prior = ns.substring(with:match.range(at:1))
+            let replacement = ns.substring(with:match.range(at:3))
+            guard let old = Int(prior), let new = Int(replacement),
+                  old <= 1_000_000, new <= 1_000_000 else { return nil }
+            correctedIndex = Facts.matches("[0-9]+",in:ns.substring(to:match.range.location)).count
+            let withoutCorrection = ns.replacingCharacters(in:match.range(at:2),with:"")
+            movements = (withoutCorrection as NSString).replacingCharacters(in:match.range(at:1),with:replacement)
+        }
+        let parts = movements.replacingOccurrences(of:#"(?:, |; |\. )(?:and |then )?| and | then "#,with:"|",options:.regularExpression)
             .components(separatedBy:"|")
         guard (2...4).contains(parts.count) else { return nil }
         let opening = amount + " " + noun
@@ -207,6 +225,10 @@ enum InventorySolver {
                 break
             }
             guard matched else { return nil }
+        }
+        if let i = correctedIndex {
+            guard roles.indices.contains(i) else { return nil }
+            roles.insert(roles[i] + ":replaceValue=q\(i)",at:i+1)
         }
         return SpokenReading(canonical:ledger.joined(separator:", ") + ". Shift close?",noun:noun,roles:roles)
     }

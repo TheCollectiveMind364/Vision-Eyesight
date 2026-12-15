@@ -22,6 +22,10 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     Hold questions use scope available. Entire held lot = held, total including it = physical.
     For scope owned use physical for total and consigned:other for vendor consignment.
     For a display use shelf for subtotal, display for endcap and backStock for storage.
+    "Sorry", "make that", or "I mean" immediately before a new value can
+    correct the preceding quantity. Label both. Keep the first label unchanged.
+    For example, "received [q1:16], make that [q2:18]" gives q1 received and
+    q2 received:replaceValue=q1. Never treat "more" or "of those" as a correction.
     If uncertain keep missing or conflict. Never invent an input.
     """
     static let prompt = """

@@ -2,6 +2,33 @@ import Foundation
 
 @main struct Checks {
     static func main() throws {
+        let corrections: [(String,Int,[String])] = [
+            ("We began with 48 lids and sold 15, sorry, 19. How many lids are left?",29,["opening","sold","sold:replaceValue=q1"]),
+            ("How many lids are left if we opened with 37 lids, received 8, make that 5, and sold 20?",22,["opening","received","received:replaceValue=q1","sold"]),
+            ("We had 52 lids, I mean 47 lids, and sold 47. How many lids are left?",0,["opening","opening:replaceValue=q0","sold"]),
+            ("How many lids are left? We had 18 lids and tossed 3, sorry 0.",18,["opening","discarded","discarded:replaceValue=q1"])
+        ]
+        for (q,n,roles) in corrections {
+            let labels = ["physical"] + roles.enumerated().map { "q\($0.offset):\($0.element)" }
+            let data = try JSONEncoder().encode(labels)
+            for mode in [Gate.Path.parser,.model,.both] {
+                guard case .number(let result) = Gate.evaluate(q,path:mode,json:data),
+                      result.value == n, result.unit == "lids" else { fatalError("\(q) \(Gate.practice(q))") }
+                if mode != .parser {
+                    let wrong = labels.map { $0.components(separatedBy:":replaceValue")[0] }
+                    guard case .clarify = Gate.evaluate(q,path:mode,json:try JSONEncoder().encode(wrong))
+                    else { fatalError("Correction treated as new movement") }
+                }
+            }
+        }
+        for bad in ["sorry, 3 jars","sorry, 3 more","sorry, 3, sorry, 2","sorry, -4","sorry, 3 from the other store",
+                    "sorry, 3 of those","sorry, 3 tomorrow","sorry, 90","sorry, 1000001","sorry, 3.5","sorry, 3 on hold"] {
+            let q = "We had 40 lids and sold 8, " + bad + ". How many lids are left?"
+            let data = try JSONEncoder().encode(["physical","q0:opening","q1:sold","q2:sold:replaceValue=q1"])
+            for mode in [Gate.Path.parser,.model,.both] {
+                guard case .clarify = Gate.evaluate(q,path:mode,json:data) else { fatalError(q) }
+            }
+        }
         let leading: [(String,String,Int,String,[String])] = [
             ("How many valves are left","we started with 53 valves and sold 17",36,"valves",["opening","sold"]),
             ("How many pies do we have left","we had 32 pies, 12 sold and 20 got tossed",0,"pies",["opening","sold","discarded"]),

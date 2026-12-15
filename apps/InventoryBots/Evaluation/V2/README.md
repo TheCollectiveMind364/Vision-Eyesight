@@ -114,3 +114,11 @@ the number, order, offsets, values, units and roles against the original
 source, and records the original source in the equation. The comparison
 with the model and the legacy solver is unchanged. The new checks pair
 each supported example with a trailing request and test altered scope.
+
+### Spoken corrections
+
+The spoken movement parser accepts one explicit correction directly after a
+quantity using "sorry", "make that" or "I mean". Both original and replacement
+remain indexed. The independent calculation uses the replacement once. Gate
+checks the original phrase, same role and adjacent reference. Model-enabled
+runs must agree on both labels. This does not authorize changes to inventory.
