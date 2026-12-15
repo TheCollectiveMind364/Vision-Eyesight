@@ -55,6 +55,7 @@ def fingerprint():
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--progress', type=Path, default=HERE / '.progress')
+    cli.add_argument('--subject', choices=list(lessons()), help='Run only this subject if pending')
     cli.add_argument('--status', action='store_true')
     args = cli.parse_args()
     bank = lessons()
@@ -70,6 +71,11 @@ def main():
         if saved['fingerprint'] != digest or saved['subject'] != subject or len(saved['results']) != len(bank[subject]):
             raise ValueError('Incomplete progress file. Inspect it before continuing.')
         print(subject, dict(Counter(row['grade'] for row in saved['results'])))
+    if args.subject:
+        if args.subject not in pending:
+            print(args.subject, 'already saved. No run.')
+            return 0
+        pending = [args.subject]
     print('Next:', pending[0] if pending else 'complete')
     if args.status or not pending:
         return 0

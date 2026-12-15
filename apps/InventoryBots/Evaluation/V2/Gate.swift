@@ -162,6 +162,10 @@ enum Gate {
             return verified
         }
         if let bound = try boundPlan(s) { return bound }
+        if s.range(of:#"\b(?:invoice|packing slip|purchase order)\b"#,options:.regularExpression) != nil,
+           s.range(of:#"\bhow many [a-z]+ (?:actually )?(?:arrived|were delivered|were received)\?$"#,options:.regularExpression) != nil {
+            throw Failure("What was the full physical count at receiving? Paperwork alone cannot confirm arrivals.")
+        }
         let objections = [
             (#"\b(?:twice|same shelf|duplicate)\b"#, duplicateCountQuestion(s) ?? "Confirm a single count without duplicate observations."),
             (#"\b(?:cancelled|canceled|voided)\b"#, "Confirm active allocations and overlap after cancellation."),

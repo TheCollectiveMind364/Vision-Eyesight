@@ -86,6 +86,28 @@ extension Gate {
                    _ calculate:@escaping () throws -> InventoryMath.Result) -> Plan {
             Plan(source:s,scope:scope,facts:facts,calculate:calculate,unit:unit)
         }
+        if s.contains("accept") {
+            if let m = try match(#"(?:the )?receiving dock counted (\d+) delivered, (\d+) rejected\. accepted units\?"#) {
+                let f = try bind(m,[1,2],["delivered","rejected"])
+                return build(f,"units","accepted") {
+                    try InventoryMath.calculate(.exclude(total:f[0].value,excluded:f[1].value))
+                }
+            }
+            let item = "(" + InventorySolver.countedProducts + ")"
+            let target = #"\. how many \2 did we accept\?"#
+            if let m = try match(#"of (?:the )?(\d+) "# + item + #" (?:delivered|unloaded),? we (?:rejected|refused) (\d+)"# + target) {
+                let f = try bind(m,[1,3],["delivered","rejected"])
+                return build(f,field(m,2),"accepted") {
+                    try InventoryMath.calculate(.exclude(total:f[0].value,excluded:f[1].value))
+                }
+            }
+            if let m = try match(#"all (\d+) "# + item + #" in (?:this|the|today's) delivery were rejected"# + target) {
+                let f = try bind(m,[1],["rejected"])
+                return build(f,field(m,2),"accepted") {
+                    try InventoryMath.calculate(.exclude(total:f[0].value,excluded:f[0].value))
+                }
+            }
+        }
         // Bind full bottles, capacity and the separately measured remainder.
         if s.contains("bottles"), s.contains("ml") {
             let start = #"(?:i have |we have )?(\d+) (?:sealed|full|unopened) "#

@@ -35,6 +35,7 @@ enum InventorySolver {
     /// Unknown words (time, location, negation, ownership phrasing it cannot bind)
     /// refuse instead of being silently ignored.
     static func solve(_ question: String) -> Decision {
+        if let receipt = acceptedReceipt(question) { return receipt }
         if let bottles = bottleVolume(question) { return bottles }
         let decision = interpret(question)
         guard case .computed = decision else { return decision }
@@ -43,6 +44,33 @@ enum InventorySolver {
             return .clarify(kind: .parseMiss, "Confirm the meaning of: " + unknown.prefix(4).joined(separator: ", ") + ".")
         }
         return decision
+    }
+
+    // Only complete receipt clauses can establish acceptance. An invoice
+    // or an order is never a substitute for a delivery count.
+    private static func acceptedReceipt(_ question: String) -> Decision? {
+        guard question.utf8.count <= 500 else { return nil }
+        let s = question.lowercased().replacingOccurrences(of:"’",with:"'")
+        guard s.contains("accept") else { return nil }
+        let ns = s as NSString
+        let patterns = [
+            #"^(?:the )?receiving dock counted (\d+) delivered, (\d+) rejected\. accepted units\?\z"#,
+            #"^of (?:the )?(\d+) ([a-z]+) (?:unloaded|delivered),? we (?:refused|rejected) (\d+)\. how many \2 did we accept\?\z"#,
+            #"^all (\d+) ([a-z]+) in (?:today's|the|this) delivery were rejected\. how many \2 did we accept\?\z"#
+        ]
+        for (i,pattern) in patterns.enumerated() {
+            guard let re = try? NSRegularExpression(pattern:pattern),
+                  let m = re.firstMatch(in:s,range:NSRange(location:0,length:ns.length)) else { continue }
+            let unit = i == 0 ? "units" : ns.substring(with:m.range(at:2))
+            guard countedProducts.split(separator:"|").contains(Substring(unit)),
+                  let delivered = Int(ns.substring(with:m.range(at:1))),
+                  let rejected = Int(ns.substring(with:m.range(at:[2,3,1][i]))),
+                  var result = try? InventoryMath.calculate(.exclude(total:delivered,excluded:rejected))
+            else { return .clarify("Verify the delivered quantity, rejected quantity and item.") }
+            result.unit = unit
+            return .computed(result)
+        }
+        return nil
     }
 
     // The entire request must be one volume calculation in mL. A pack count

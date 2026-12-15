@@ -62,6 +62,42 @@ import Foundation
                   case .clarify = Gate.practice(prefix + item + " for another store" + target)
             else { fatalError("Pack binding failed for " + item) }
         }
+        let deliveryLabels = try JSONEncoder().encode(["accepted","q0:delivered","q1:rejected"])
+        for (text,answer,unit) in [
+            ("Receiving dock counted 36 delivered, 8 rejected. Accepted units?",28,"units"),
+            ("Of 47 apples delivered, we rejected 6. How many apples did we accept?",41,"apples"),
+            ("Of the 19 valves unloaded we refused 19. How many valves did we accept?",0,"valves"),
+            ("Of 9 filters delivered we refused 0. How many filters did we accept?",9,"filters")
+        ] {
+            for path in Gate.Path.allCases {
+                guard case .number(let r) = Gate.evaluate(text,path:path,json:deliveryLabels),
+                      r.value == answer, r.unit == unit else { fatalError(text) }
+            }
+            let swapped = try JSONEncoder().encode(["accepted","q0:rejected","q1:delivered"])
+            guard case .clarify = Gate.evaluate(text,path:.both,json:swapped) else { fatalError(text) }
+        }
+        let allReturned = "All 21 towels in this delivery were rejected. How many towels did we accept?"
+        let single = try JSONEncoder().encode(["accepted","q0:rejected"])
+        for path in Gate.Path.allCases {
+            guard case .number(let r) = Gate.evaluate(allReturned,path:path,json:single),
+                  r.value == 0, r.unit == "towels" else { fatalError(allReturned) }
+        }
+        for text in [
+            "Of 7 apples delivered we refused 9. How many apples did we accept?",
+            "Of 28 bolts delivered we rejected 4. How many washers did we accept?",
+            "Of 34 pens ordered we rejected 5. How many pens did we accept?",
+            "Of 21 pens delivered we refused 3 for another shop. How many pens did we accept?",
+            "Of 34 pens delivered we refused 5, then 3 more. How many pens did we accept?",
+            "Of 18 kg delivered we refused 5. How many kg did we accept?",
+            "All 13 jars in this delivery were not rejected. How many jars did we accept?",
+            "Of 1000001 shirts delivered we refused 1. How many shirts did we accept?"
+        ] {
+            for path in Gate.Path.allCases {
+                guard case .clarify = Gate.evaluate(text,path:path,json:deliveryLabels) else { fatalError(text) }
+            }
+        }
+        guard case .clarify(_,let receipt) = Gate.practice("The packing slip lists 18 tiles. How many tiles were received?"),
+              receipt.contains("physical count") else { fatalError("Missing receiving evidence") }
         let packLabels = try JSONEncoder().encode(["physical","q0:containerCount","q1:packSize","q2:loose"])
         for (text,expected,unit) in [
             ("I counted 2 full boxes with 23 filters plus 5 filters outside those boxes. How many filters?",51,"filters"),

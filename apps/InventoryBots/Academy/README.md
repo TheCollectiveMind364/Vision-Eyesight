@@ -83,3 +83,16 @@ architecture and integrations. Review priorities after each topic.
 ## December 14, 2026 · Packaging
 
 [First answers, correction, safety tests and reviewer handoff](records/2026-12-14/packaging/README.md)
+
+## December 14, 2026 · Receiving
+
+[First results, correction and safety review notes](records/2026-12-14/receiving/README.md).
+To avoid replaying earlier subjects when a source change creates a fresh
+progress folder, select one subject explicitly. The runner still stops after
+four questions and skips completed subjects in that folder. Default progress
+is scoped to the current fingerprint. Use the dated records to track prior
+subjects across revisions. Next untouched subject is `replenishment`.
+
+```sh
+python3 apps/InventoryBots/Academy/practice.py --subject replenishment
+```

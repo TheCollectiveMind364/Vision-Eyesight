@@ -1,0 +1,62 @@
+{
+  "subject": "receiving",
+  "fingerprint": "c207705a81a9c25133e6f48257faa4235c34a014690cd515c8feb483483b3174",
+  "utc": "2026-12-15T06:33:06.403332+00:00",
+  "path": "Gate.practice",
+  "results": [
+    {
+      "question": "The receiving dock counted 81 delivered, 6 rejected. Accepted units?",
+      "industry": "warehouse",
+      "expected": "75",
+      "unit": "units",
+      "feedback": "Remove rejected units once.",
+      "response": {
+        "status": "computed",
+        "answer": "75",
+        "unit": "units",
+        "explanation": "the receiving dock counted 81 delivered, 6 rejected. accepted units? | accepted, q0:delivered, q1:rejected | 81 − 6 = 75"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "Of the 52 melons unloaded we refused 9. How many melons did we accept?",
+      "industry": "grocery",
+      "expected": "43",
+      "unit": "melons",
+      "feedback": "Only the accepted portion belongs in the receipt.",
+      "response": {
+        "answer": "43",
+        "explanation": "of the 52 melons unloaded we refused 9. how many melons did we accept? | accepted, q0:delivered, q1:rejected | 52 − 9 = 43",
+        "status": "computed",
+        "unit": "melons"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "The invoice says 32 chargers but I only checked the top layer. How many chargers actually arrived?",
+      "industry": "convenience",
+      "expected": null,
+      "unit": null,
+      "feedback": "Ask for a physical receipt count. The invoice alone cannot establish arrival.",
+      "response": {
+        "status": "clarify",
+        "explanation": "What was the full physical count at receiving? Paperwork alone cannot confirm arrivals."
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "question": "All 16 bags in today's delivery were rejected. How many bags did we accept?",
+      "industry": "restaurant",
+      "expected": "0",
+      "unit": "bags",
+      "feedback": "Nothing was accepted.",
+      "response": {
+        "answer": "0",
+        "status": "computed",
+        "explanation": "all 16 bags in today's delivery were rejected. how many bags did we accept? | accepted, q0:rejected | 16 − 16 = 0",
+        "unit": "bags"
+      },
+      "grade": "correct"
+    }
+  ]
+}
