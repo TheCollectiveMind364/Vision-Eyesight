@@ -112,3 +112,13 @@ Every PR must state:
 ## 10. Communication Style
 
 Use plain language. Separate verified facts from assumptions, recommendations, and unresolved questions. Do not claim a connector, device, test, deployment, or integration works until it has been verified.
+
+## 11. Master Inventory Bot · December 14, 2026
+
+Prioritize [Inventory Academy](apps/InventoryBots/Academy/README.md) work.
+Use small, sequential offline batches by default. Document every change and
+test in a dated, reproducible [record](apps/InventoryBots/Academy/REVIEW.md),
+including failures and untested assumptions. Link the record from the PR.
+Prepare independent review handoffs for material decisions and safety or
+evaluation changes. Keep self-tests distinct from completed independent review.
+Preserve the separate approved curriculum and private evaluation sets.

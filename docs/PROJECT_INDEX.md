@@ -1,5 +1,7 @@
 # Project Collective — Master Information Index
 
+**Master Inventory Bot priority · December 14, 2026** — [Inventory Academy and review records](../apps/InventoryBots/Academy/README.md). Focus on unfamiliar questions, correct units, safety and useful follow-ups before expanding features.
+
 **Purpose:** A navigational map of the repository. This index organizes existing information; it does not replace, summarize away, or authorize deletion of source documents.
 
 **Preservation status:** Existing source files are to be retained. New organization is additive.

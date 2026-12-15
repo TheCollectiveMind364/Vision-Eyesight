@@ -1,5 +1,7 @@
 # Master Inventory Bot · development update
 
+**Master Inventory Bot priority · December 14, 2026** — [Inventory Academy and review records](Academy/README.md). Focus on unfamiliar questions, correct units, safety and useful follow-ups before expanding features.
+
 **December 14, 2026 · Prototype · Synthetic data only**
 
 We are building one inventory assistant that can work across businesses. A shop should be able to ask a question in its own words, see how the answer was calculated, and correct a misunderstanding before anyone changes stock.

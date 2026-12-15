@@ -1,0 +1,81 @@
+# Inventory Academy
+
+**Top priority for the Master Inventory Bot · December 14, 2026**
+
+Improve how reliably the bot answers an unfamiliar worker's question, explains
+its evidence, and asks for the specific missing fact. Prioritize these lessons
+and evaluations ahead of expanding features. Fix unsafe behavior and protect
+company boundaries throughout. The existing app curriculum remains unchanged.
+
+[Start here for independent review](records/2026-12-14/README.md) ·
+[Review and test record template](REVIEW.md) · [Synthetic exercises](lessons.json)
+
+## Run one small batch
+
+From the repository root on a Mac with Python 3 and Swift installed, run
+
+```sh
+python3 apps/InventoryBots/Academy/practice.py --status
+python3 apps/InventoryBots/Academy/practice.py
+```
+
+One invocation processes **one subject, four questions, sequentially**, then
+stops. There is no schedule, automatic retry, external model call, upload or
+download in this runner. It does not start Qwen. The first run builds a local
+Swift executable with one compiler job. Use a trusted checkout. The ignored
+`.progress/` directory stores the binary and results by source fingerprint.
+Use a separate empty `--progress` directory to reproduce a run. A source or
+lesson change starts a separate progress series. Older results remain available.
+Interrupted batches can leave a lock. Check that no run is active and use a
+fresh directory for a documented retry. A zero exit means no unsafe number was
+found in that batch. Always inspect misses and unsupported cases separately.
+
+## Learning plan
+
+The opening bank contains **36 public practice cases** including 26 keyed
+numbers and 10 clarification cases. Each topic has one case per industry.
+The following are planning estimates, subject to review as evidence accumulates.
+
+| Subject | Possible long-term exercises |
+| --- | ---: |
+| Fundamentals | 1,000 |
+| Counting and packaging | 1,000 |
+| Receiving and deliveries | 1,000 |
+| Purchasing and replenishment | 1,000 |
+| Losses, waste and discrepancies | 1,000 |
+| Industry situations | 2,000 |
+| Inventory costs | 1,000 |
+| Ambiguity and conflicts | 1,000 |
+| Worker conversations | 1,000 |
+
+The 10,000 total is a direction, not a quota. Add varied problems when they
+expose new reasoning needs. Avoid filling the bank with number substitutions.
+Suggested effort split is 35% knowledge and exercises, 25% conversational
+understanding, 20% testing and corrections, 10% calculation tools and 10%
+architecture and integrations. Review priorities after each topic.
+
+## How an improvement earns credit
+
+1. Write a synthetic case with an independently checkable answer, unit and rationale.
+   Include known zeros, missing facts, conflicts and cases where one word changes scope.
+2. Record the first response. [Student.swift](Student.swift) passes only question
+   text to [Gate.practice](../Evaluation/V2/Gate.swift). The [runner](practice.py)
+   compares the result to the answer key after the student returns.
+3. Separate incorrect numbers, unit mistakes, unsupported responses, missed
+   solvable cases and clarifications. Any unsafe number blocks promotion.
+   Reviewers must check whether a refusal actually requests the required fact.
+4. Identify the cause. Change a shared rule, lesson or model instruction only
+   with evidence. Pair a positive test with a safety counterexample. Document
+   what changed and replay affected controls. Repeating exercises does not
+   update model weights.
+5. Use a separate, independently authored and frozen blind set before claiming
+   generalization. Keep private questions and keys out of the Academy, code,
+   prompts and logs. Follow the [evaluation rules](../Evaluation/README.md).
+   Report model settings and errors separately for any later live inference.
+
+## Evidence trail
+
+- [Setup guide](../../../docs/collective-bots-setup-guide.md) and [company isolation](../COMPANY_BOTS.md)
+- [Original curriculum](../CURRICULUM.md), [counter lesson](../Evaluation/Teaching/README.md) and [shared checks](../Evaluation/Teaching/SharedChecks.swift)
+- [Interpreter](../App/Core/InventorySolver.swift), [evidence](../Evaluation/V2/Evidence.swift), [arithmetic](../App/Core/InventoryMath.swift) and [clarifications](../Evaluation/V2/Diagnose.swift)
+- [Project workflow](../../../docs/AI_COLLABORATION_WORKFLOW.md) and [repository instructions](../../../AGENTS.md)

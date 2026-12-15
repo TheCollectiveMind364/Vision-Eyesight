@@ -1,5 +1,7 @@
 # Collective Vision
 
+**Master Inventory Bot priority · December 14, 2026** — [Inventory Academy and review records](apps/InventoryBots/Academy/README.md). Focus on unfamiliar questions, correct units, safety and useful follow-ups before expanding features.
+
 **Start here:** [FOUNDATION.md](FOUNDATION.md) is the draft foundation and playbook.
 
 **One unified, human-governed platform for the Collective ecosystem.**
