@@ -134,6 +134,7 @@ extension InventoryMath {
         let (product, overflow) = n.multipliedReportingOverflow(by:numerator)
         guard !overflow else { throw Problem.invalid("Measurement exceeds bounds.") }
         let r = try ratio(product, denominator, unit:unit)
-        return Result(value:r.value,equation:"\(n) × \(raw) (supplied factor, verified) = \(r.answer)",unit:unit,divisor:r.divisor)
+        let note = exact[key] != nil || exact[inverse] != nil ? "verified" : "approximation"
+        return Result(value:r.value,equation:"\(n) × \(raw) (supplied factor, \(note)) = \(r.answer)",unit:unit,divisor:r.divisor)
     }
 }

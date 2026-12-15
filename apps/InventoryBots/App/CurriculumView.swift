@@ -91,7 +91,7 @@ struct CurriculumView: View {
             for problem in problems {
                 guard !Task.isCancelled else { return }
                 if useEngine {
-                    let decision = InventorySolver.solve(problem.question)
+                    let decision = Gate.practice(problem.question)
                     results[problem.id] = Trial(reply: decision.response, grade: problem.grade(decision.response),
                                                 explanation: decision.explanation ?? "Unsupported phrasing")
                     attempted += 1

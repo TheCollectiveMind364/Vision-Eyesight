@@ -128,6 +128,17 @@ import Foundation
         let dozen = "7 cartons of a dozen units plus another carton of the same size. Total units?"
         let dozenJSON = try JSONEncoder().encode(["physical","q0:containerCount","q1:implicit:packSize","q2:implicit:containerCount"])
         guard case .number(let dozenResult) = Gate.evaluate(dozen,path:.both,json:dozenJSON), dozenResult.value == 96 else { fatalError("parse miss veto") }
+        for text in ["Opening stock 72, sold 18, donated 4 of them. Closing balance?",
+                     "Opening stock 72, received 12. We sent that delivery back. Closing balance?",
+                     "7 cases of 14 plus 3 loose cans at the east store. How many at the west store?"] {
+            guard case .clarify = Gate.practice(text) else { fatalError("App accepted unbound text") }
+        }
+        guard case .computed(let r) = Gate.practice("7 cases of 14 plus 3 loose cans. Total cans?"),
+              r.value == 101, r.unit == "cans" else { fatalError("App control failed") }
+        precondition(!Gate.unitsAgree("units","milligrams") && !Gate.unitsAgree(nil,nil))
+        precondition(Gate.diagnose("9223372036854775807 crates of 4, so 50 total") == nil)
+        let approximate = try InventoryMath.conversionRequest("convert 7 lb to kg using 0.454 kg per lb.")
+        precondition(approximate?.equation.contains("approximation") == true)
         print("Adversarial JSON, safety guards, plan pairs and injected control passed")
     }
 }

@@ -12,7 +12,7 @@ extension Gate {
         // 1. A stated total that contradicts its own breakdown: "5 boxes of 88, so 400 total".
         if let g = first(#"(\d+) ([a-z]+) of (\d+)(?: [a-z]+)?,? (?:so |which is |which comes to |that's |that is |for )?(\d+)(?: [a-z]+)? total"#)
             ?? first(#"(\d+) ([a-z]+) of (\d+)(?: [a-z]+)?, so (\d+)"#),
-           let a = Int(g[1]), let b = Int(g[3]), let c = Int(g[4]), a * b != c {
+           let a = Int(g[1]), let b = Int(g[3]), let c = Int(g[4]), a <= 1_000_000, b <= 1_000_000, a * b != c {
             return "Conflicting counts: \(a) \(g[2]) of \(b) is \(a * b), but the question says \(c). Which is right?"
         }
         // 2. A vague amount where a count is needed.

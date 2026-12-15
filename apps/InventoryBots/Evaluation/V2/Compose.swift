@@ -76,11 +76,15 @@ extension Gate {
     static let containerNoun = #"^(?:cases?|packs?|cartons?|pallets?|box(?:es)?|crates?|flats?|bundles?|sleeves?|trays?|rolls?|racks?|bins?|totes?|layers?|inners?|dozens?)$"#
 
     static func unitsAgree(_ a: String?, _ b: String?) -> Bool {
+        guard let a, let b, !a.isEmpty, !b.isEmpty else { return false }
         if a == b { return true }
-        guard let a, let b else { return false }
         func itemNoun(_ u: String) -> Bool {
             let w = u.lowercased()
-            return w.range(of: #"^[a-z]+$"#, options: .regularExpression) != nil &&
+            // Generic counts cannot vouch for a previously unseen dimension.
+            let each: Set<String> = ["items","cans","bottles","jars","bars","eggs","filters","tiles",
+                                     "sodas","muffins","cartridges","valves","sprockets","gaskets",
+                                     "reels","hoses","spools","widgets","pieces"]
+            return each.contains(w) &&
                 w.range(of: measureNoun, options: .regularExpression) == nil &&
                 w.range(of: containerNoun, options: .regularExpression) == nil
         }

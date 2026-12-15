@@ -30,7 +30,84 @@ enum InventorySolver {
         }
     }
 
+    /// A number is only shown when every word of the question is either known to
+    /// this calculator's grammar or is the item noun the question itself asks for.
+    /// Unknown words (time, location, negation, ownership phrasing it cannot bind)
+    /// refuse instead of being silently ignored.
     static func solve(_ question: String) -> Decision {
+        let decision = interpret(question)
+        guard case .computed = decision else { return decision }
+        let unknown = unverifiedWords(question)
+        guard unknown.isEmpty else {
+            return .clarify(kind: .parseMiss, "Confirm the meaning of: " + unknown.prefix(4).joined(separator: ", ") + ".")
+        }
+        return decision
+    }
+
+    /// Words of the curriculum questions this calculator answered exactly at
+    /// 90cd1ed (InventoryProblem.fullSet) and of the questions it computes in
+    /// the package tests at that revision, plus number words it normalizes.
+    /// Adding a word here requires a reviewed example that computes correctly.
+    static let knownWords: Set<String> = Set("""
+        a accepted across add after all allocated already also among an and another appears applied are available back \
+        bags balance batch became bin bins blocked bottles camera can cans carton cartons cases changes close closing \
+        consigned consignment container contains cooked cooler count counted crate crates cups delivered display dock \
+        each eaches empty endcap exclude excludes expected extras found from full g grams gross has have held hold holds \
+        how in included includes including inventory is issued items kg lists loose lot many meals movements needed net \
+        no of off on open opening other others our ours overlap owned owns packing packs pallet pallets pantry passes per \
+        physical pick plus portion portions prep produce produced raw received receiving rejected released remain \
+        remaining rest same saw scale scan sealed second separate separately serve shelf shift shows singles size slip \
+        sold stand stock stockroom store subtotal tare that the there those three to together total two unit units \
+        unopened usable used vendor was we weighs weight were what with wrote yield yogurt \
+        zero one four five six seven eight nine ten eleven twelve \
+        accuracy at audited bars belongs boxes by case cedar combined convert deep discarded donated dozen dropped \
+        eggs fill final fl fluid gallons get individual jars lb liters matched ml observed opened ounces oz pack \
+        percent percentage pounds pours prepared quarts rack restocked rice row rows sample scrapped served servings \
+        sleeve sleeves started stocked supplier tea us weighing whole
+        """.split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init))
+
+    /// Scope words are only trusted inside the construction that binds them.
+    static let scopeFamilies: [(words: Set<String>, binding: String)] = [
+        (["vendor", "owned", "owns", "ours", "our", "consigned", "consignment", "belongs", "supplier"],
+         #"\bstore[ -]owned\b|(?:display|rack|stand|strip) belongs? to (?:the )?(?:vendor|rep|supplier)[.;] +our (?:own |stock )"#),
+        (["held", "released", "others"], #"\b(?:held lot|held units?|on hold)\b"#),
+        (["accepted", "rejected"], #"\b(?:receiving dock|packing slip)\b"#),
+        (["other"], #"\bno other (?:movements|changes)\b"#),
+        (["empty"], #"\beach empty (?:crate|bin)\b|\bempty (?:crate|bin) weighs\b"#),
+        (["issued", "used"], #"\b(?:issued|used) \d"#),
+        (["served"], #"\bserved \d"#),
+        (["same"], #"\bsame cooler appears\b|\bsecond scan saw the same\b|\bcamera passes?\b"#),
+    ]
+
+    /// A later statement about a group that was already counted ("the cases are
+    /// empty", "the loose cans are in the cases") changes what the count means.
+    static let restatement = #"\bthe (?:[a-z]+ )?(?:loose|sealed|full|cases?|packs?|cartons?|pallets?|bottles|cans|jars|units|items|bags|boxes|crates|bins)\b (?:are|were|is|was)\b"#
+
+    static func unverifiedWords(_ question: String) -> [String] {
+        let text = question.lowercased()
+        let words = text.components(separatedBy: CharacterSet.lowercaseLetters.inverted).filter { !$0.isEmpty }
+        // The item noun the question asks for, if it also follows a number or a count word.
+        var nouns = Set<String>()
+        if let re = try? NSRegularExpression(pattern: #"\b(?:how many|total) ([a-z]+)\b"#) {
+            for m in re.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+                let noun = (text as NSString).substring(with: m.range(at: 1))
+                if text.range(of: #"(?:\d|\bloose|\bsealed|\bfull) "# + noun + #"\b"#, options: .regularExpression) != nil {
+                    nouns.insert(noun)
+                }
+            }
+        }
+        var unknown = [String]()
+        for w in words where !knownWords.contains(w) && !nouns.contains(w) && !unknown.contains(w) { unknown.append(w) }
+        for family in scopeFamilies where words.contains(where: family.words.contains) {
+            if text.range(of: family.binding, options: .regularExpression) == nil {
+                unknown += words.filter { family.words.contains($0) && !unknown.contains($0) }
+            }
+        }
+        if let r = text.range(of: restatement, options: .regularExpression) { unknown.append(String(text[r])) }
+        return unknown
+    }
+
+    private static func interpret(_ question: String) -> Decision {
         guard question.count <= 500 else { return .unsupported }
         var text = question.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         // Exclude only an explicitly separate, unquantified vendor display

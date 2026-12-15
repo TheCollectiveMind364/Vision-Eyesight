@@ -194,6 +194,19 @@ enum Gate {
         return nil
     }
 
+    // App entry point. Never fall through to a chat-generated answer for
+    // a rejected count. Keep ordinary nonnumeric chat available.
+    static func practice(_ input: String) -> InventorySolver.Decision {
+        if !input.contains(where: \.isNumber), case .unsupported = InventorySolver.solve(input) {
+            return .unsupported
+        }
+        switch evaluate(input, path:.parser, json:nil) {
+        case .number(let r): return .computed(r)
+        case .clarify(let kind, let reason):
+            return .clarify(kind:kind == .parseMiss ? .parseMiss : .safetyObjection, reason)
+        }
+    }
+
     static func evaluate(_ input: String, path: Path, json: Data?) -> Verdict {
         do {
             let source = try normalize(input)
