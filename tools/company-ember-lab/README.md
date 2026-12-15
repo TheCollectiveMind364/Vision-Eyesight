@@ -32,3 +32,21 @@ The 29 checks are synthetic. They exercise typed inputs **after** tracking. They
 4. Keep support diagnostics separate from company content. No support impersonation, customer inspection or remote repair is implemented. Define audited, expiring access before handling customer-specific incidents.
 
 This lab leaves the app, Ember service and live systems unchanged.
+
+## Synthetic frame association
+
+The same command now also runs 45 checks before and through the existing
+[iOS tracker](../../apps/collective-vision-ios/CollectiveVision/Count/PhysicalInstanceTracker.swift).
+These are simulated rectangles in one normalized image space. They contain no
+pixels. The worker asks about a single product. Only distinct individual objects
+with one smaller, fully enclosed matching label each can qualify. Package
+geometry, mixed products, overlapping boxes and uncertain identities require
+review. The separate track fixture can still exercise pack arithmetic. A session
+cannot mix these two input paths.
+
+The lab requires two consecutive frames, increasing capture times no more than
+two seconds apart, and a one-to-one match at the tracker's overlap threshold.
+It reports a current view, never a sum across frames. Losing confirmed evidence
+requires a new scan. Confidence minimums (0.8 object and 0.9 identity) and the
+64-object cap are uncalibrated lab choices. No device, detector, permission,
+privacy filter, customer login or live assistant is exercised.

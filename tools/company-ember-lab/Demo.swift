@@ -71,5 +71,6 @@ import Foundation
         check(status == "\"paused\"" && second.health == .ready,"health data")
         print("Support ·",status)
         print("Passed",tests,"synthetic checks")
+        ShelfChecks.run()
     }
 }

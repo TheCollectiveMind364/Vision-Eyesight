@@ -29,6 +29,8 @@ struct ViewSnapshot {
     let tracks: [Track]
 }
 enum Review: String {
+    case steady = "Hold the camera steady so I can verify the items."
+    case restart = "The view changed. Start a new scan before counting again."
     case noView = "I need a current view of the shelf."
     case identity = "I can identify the label. How many separate items can you see?"
     case mixed = "Please isolate one product and check the unidentified items."
@@ -46,7 +48,8 @@ enum Reply: Equatable {
         case .review(let reason): return reason.rawValue
         case .suggestion(let packs, let size, let singles, let visible):
             let detail = packs > 0 ? "Sealed packs: \(packs) × \(size). Loose items: \(singles)." : "Loose items: \(singles)."
-            return "\(detail) I see \(visible) units in this view. Please verify before recording."
+            let noun = visible == 1 ? "unit" : "units"
+            return "\(detail) I see \(visible) \(noun) in this view. Please verify before recording."
         }
     }
 }
@@ -109,6 +112,9 @@ final class CompanyDesk {
     private let catalog: [UUID:Int]
     private var active: Session?
     private var latest = 0
+    private enum Input { case frames, tracks }
+    private var input: Input?
+    private var evidence = ShelfEvidence()
     private var revoked = false
     private(set) var health = Health.idle
 
@@ -120,19 +126,40 @@ final class CompanyDesk {
         guard !revoked else { return nil }
         let session = Session(scope:scope,feed:feed)
         active = session
+        input = nil
         latest = 0
+        evidence = ShelfEvidence()
         health = .ready
         return session
     }
-    func stop() { active = nil; health = .paused }
+    func stop() { evidence = ShelfEvidence(); active = nil; health = .paused }
     func revoke() { stop(); revoked = true }
+    func observe(_ frame: ShelfFrame, product: UUID, now: Date = Date()) -> Reply {
+        guard !revoked, frame.session.scope == scope else { return .denied }
+        guard let active else { return .review(.noView) }
+        guard frame.session == active else { return .review(.switchFeed) }
+        guard let size = catalog[product] else { return .denied }
+        guard frame.sequence > latest, (0...5).contains(now.timeIntervalSince(frame.capturedAt))
+        else { return .review(.noView) }
+        guard input != .tracks else { return .review(.restart) }
+        input = .frames
+        latest = frame.sequence
+        switch evidence.read(frame,product:product) {
+        case .failure(let reason): return .review(reason)
+        case .success(let tracks):
+            return InventorySpecialist.suggest(ViewSnapshot(session:active,sequence:latest,
+                capturedAt:frame.capturedAt,product:product,tracks:tracks),capacity:size)
+        }
+    }
     func askVisible(_ view: ViewSnapshot, now: Date = Date()) -> Reply {
         guard !revoked, view.session.scope == scope else { return .denied }
         guard let active else { return .review(.noView) }
         guard view.session == active else { return .review(.switchFeed) }
         guard (0...5).contains(now.timeIntervalSince(view.capturedAt)), view.sequence > latest else { return .review(.noView) }
-        latest = view.sequence
         guard let size = catalog[view.product] else { return .denied }
+        guard input != .frames else { return .review(.restart) }
+        input = .tracks
+        latest = view.sequence
         return InventorySpecialist.suggest(view,capacity:size)
     }
 }
