@@ -23,6 +23,8 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     A subset such as "of those" names the earlier quantity it belongs to with :partOf=qN.
     A correction keeps the corrected quantity's role and adds :replaceValue=qN for the value it replaces.
     Another owner's share of a total = physical:other:partOf=q0.
+    A count a storage place had at the start = opening. A truck drop-off or delivery = received.
+    Tossed, thrown out, or crushed and thrown out = discarded.
     Examples, independent training phrases:
     [q0:18] sleeves containing [q1:25] tags each, plus [q2:7] singles. Total?
     {"scope":"physical","q0":"containerCount","q1":"packSize","q2":"loose"}
