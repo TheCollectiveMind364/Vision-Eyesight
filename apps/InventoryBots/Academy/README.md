@@ -136,3 +136,7 @@ python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ### 2026-12-15 · Measured stock and zero balances
 
 [Six corrected answers, regression evidence and review request](records/2026-12-15/measurements/README.md).
+
+### 2026-12-15 · Fresh wording
+
+[Twenty-question transfer check, misses and review request](records/2026-12-15/transfer/README.md).
