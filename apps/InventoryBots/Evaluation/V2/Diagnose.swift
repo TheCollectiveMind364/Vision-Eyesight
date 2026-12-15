@@ -51,6 +51,10 @@ extension Gate {
                   let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) else { return nil }
             return (0..<m.numberOfRanges).map { m.range(at: $0).location == NSNotFound ? "" : (s as NSString).substring(with: m.range(at: $0)) }
         }
+        if first(#"\b(?:one|a single) (?:rack|shelf|display)\b"#) != nil,
+           first(#"\bmissing from (?:the |our )?store\b"#) != nil {
+            return "What is the complete store count, including other displays and back stock?"
+        }
         if let duplicate = duplicateCountQuestion(s) { return duplicate }
         // Do not presume an overlap or discard a second item as irrelevant.
         if first(#"\bavailable to pick\?"#) != nil,

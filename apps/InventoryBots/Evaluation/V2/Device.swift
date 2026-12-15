@@ -21,6 +21,8 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     Weight before packaging deduction = gross, empty packaging mass = tare, bin count = containerCount.
     Weight already adjusted = net. Pallet count = pallets, cartons on each = cartonsPerPallet,
     items per carton = packSize, separate cartons = extraCartons.
+    For shortage use counted and expected. For a prepared batch use physical
+    with opening, served and discarded. One display cannot establish store losses.
     For fullDays label dailyUse and freeStock. For shortfall label target and usable.
     For whole supplier packs to buy use orderPacks with netNeed and packSize.
     Receiving inspection asks for scope accepted. Use delivered, rejected and documentCount
@@ -175,6 +177,11 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
             fields["scope"] = ["type":"string","enum":["physical","available","owned","sellable","receivedAt","atLocation","missing","conflict"]] as [String:Any]
         }
         if source.contains("pallet") { roles += ["pallets","cartonsPerPallet","extraCartons"] }
+        if source.contains("served") { roles.append("served") }
+        if source.contains("short are we") {
+            roles += ["counted","expected"]
+            fields["scope"] = ["type":"string","enum":["shortage","missing","conflict"]] as [String:Any]
+        }
         if source.contains("days") || source.contains("below target") || source.contains("supplier only ships") {
             roles += ["dailyUse","freeStock","target","usable","netNeed"]
             fields["scope"] = ["type":"string","enum":["fullDays","shortfall","orderPacks","missing","conflict"]] as [String:Any]

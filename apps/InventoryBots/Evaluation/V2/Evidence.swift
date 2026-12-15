@@ -87,6 +87,23 @@ extension Gate {
             Plan(source:s,scope:scope,facts:facts,calculate:calculate,unit:unit)
         }
         let product = "(" + InventorySolver.countedProducts + ")"
+        if s.contains("expected"),
+           let m = try match(#"(?:(?:our|the) )?(?:complete|full) count was (\d+) "# + product + #" against (\d+) expected\. how many \2 short are we\?"#) {
+            let f = try bind(m,[1,3],["counted","expected"])
+            return build(f,field(m,2),"shortage") {
+                try InventoryMath.calculate(.exclude(total:f[1].value,excluded:f[0].value))
+            }
+        }
+        if s.contains("served"),
+           let m = try match(#"we (?:made|baked|prepared) (\d+) "# + product + #", served (\d+) and (?:tossed|discarded|scrapped) (the last )?(\d+)\. how many \2 (?:are left|remain)\?"#) {
+            let f = try bind(m,[1,3,5],["opening","served","discarded"])
+            let final = m.range(at:4).location != NSNotFound
+            return build(f,field(m,2),"physical") {
+                let r = try InventoryMath.calculate(.shift(opening:f[0].value,receipts:0,sales:f[1].value,losses:f[2].value))
+                guard !final || r.value == 0 else { throw Failure("Reconcile the last items with the batch total.") }
+                return r
+            }
+        }
         if s.contains("days") {
             if let m = try match(#"we (?:use|issue) (\d+) "# + product + #" (?:per day|daily) and have (\d+) free\. how many (?:complete|full) days will (?:that|those \2) cover\?"#) {
                 let f = try bind(m,[1,3],["dailyUse","freeStock"])

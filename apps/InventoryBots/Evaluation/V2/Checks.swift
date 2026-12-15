@@ -76,6 +76,42 @@ import Foundation
             let swapped = try JSONEncoder().encode(["accepted","q0:rejected","q1:delivered"])
             guard case .clarify = Gate.evaluate(text,path:.both,json:swapped) else { fatalError(text) }
         }
+        let batch = "We baked 20 muffins, served 16 and tossed the last 4. How many muffins remain?"
+        let shortage = "Our complete count was 47 jars against 52 expected. How many jars short are we?"
+        let batchRoles = ["physical","q0:opening","q1:served","q2:discarded"]
+        let countRoles = ["shortage","q0:counted","q1:expected"]
+        for (text,roles,answer,item) in [
+            (batch,batchRoles,0,"muffins"),
+            (batch.replacingOccurrences(of:"the last 4",with:"1"),batchRoles,3,"muffins"),
+            (shortage,countRoles,5,"jars"),
+            (shortage.replacingOccurrences(of:"47",with:"52"),countRoles,0,"jars")
+        ] {
+            let good = try JSONEncoder().encode(roles)
+            let bad = try JSONEncoder().encode(roles == batchRoles ?
+                ["physical","q0:opening","q1:discarded","q2:served"] : ["shortage","q0:expected","q1:counted"])
+            for path in Gate.Path.allCases {
+                guard case .number(let r) = Gate.evaluate(text,path:path,json:good),
+                      r.value == answer, r.unit == item else { fatalError(text) }
+                if path != .parser {
+                    guard case .clarify = Gate.evaluate(text,path:path,json:bad) else { fatalError(text) }
+                }
+            }
+        }
+        for (text,old,new,roles) in [
+            (batch,"last 4","last 3",batchRoles),(batch,"last 4","last 5",batchRoles),
+            (batch,"served","never served",batchRoles),(batch,"muffins remain","cookies remain",batchRoles),
+            (batch,"4.","4 of those served.",batchRoles),(shortage,"complete","shelf",countRoles),
+            (shortage,"47","53",countRoles),(shortage,"52","1000001",countRoles),
+            (shortage,"expected.","expected at another store.",countRoles)
+        ] {
+            let bad = text.replacingOccurrences(of:old,with:new)
+            let labels = try JSONEncoder().encode(roles)
+            for path in Gate.Path.allCases {
+                guard case .clarify = Gate.evaluate(bad,path:path,json:labels) else { fatalError(bad) }
+            }
+        }
+        guard case .clarify(_,let partial) = Gate.practice("We expect 80 jars and counted 25 on one shelf. How many jars are missing from our store?"),
+              partial.contains("back stock") else { fatalError("Partial count") }
         let supplyCases = [
             ("The target is 17 jars and 17 are usable. No commitments or receipts due. How many jars below target are we?", "shortfall","target","usable",0,"jars"),
             ("We use 8 bolts per day and have 23 free. How many complete days will that cover?", "fullDays","dailyUse","freeStock",2,"days"),

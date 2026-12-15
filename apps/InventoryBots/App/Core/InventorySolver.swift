@@ -35,6 +35,7 @@ enum InventorySolver {
     /// Unknown words (time, location, negation, ownership phrasing it cannot bind)
     /// refuse instead of being silently ignored.
     static func solve(_ question: String) -> Decision {
+        if let loss = lossBalance(question) { return loss }
         if let supply = replenishment(question) { return supply }
         if let receipt = acceptedReceipt(question) { return receipt }
         if let bottles = bottleVolume(question) { return bottles }
@@ -45,6 +46,34 @@ enum InventorySolver {
             return .clarify(kind: .parseMiss, "Confirm the meaning of: " + unknown.prefix(4).joined(separator: ", ") + ".")
         }
         return decision
+    }
+
+    private static func lossBalance(_ input: String) -> Decision? {
+        guard input.utf8.count <= 500 else { return nil }
+        let s = input.lowercased()
+        guard s.contains("served") || s.contains("expected") else { return nil }
+        let ns = s as NSString
+        let shortage = s.contains("expected")
+        let pattern = shortage
+            ? #"^(?:the |our )?(?:full|complete) count was (\d+) ([a-z]+) against (\d+) expected\. how many \2 short are we\?\z"#
+            : #"^we (?:prepared|made|baked) (\d+) ([a-z]+), served (\d+) and (?:scrapped|discarded|tossed) (the last )?(\d+)\. how many \2 (?:remain|are left)\?\z"#
+        guard let re = try? NSRegularExpression(pattern:pattern),
+              let m = re.firstMatch(in:s,range:NSRange(location:0,length:ns.length)) else { return nil }
+        func field(_ i:Int) -> String { ns.substring(with:m.range(at:i)) }
+        guard countedProducts.split(separator:"|").contains(Substring(field(2))),
+              let n = Int(field(1)), let k = Int(field(3)) else { return .clarify("Confirm counts and item.") }
+        var result: InventoryMath.Result?
+        if shortage {
+            result = try? InventoryMath.calculate(.exclude(total:k,excluded:n))
+        } else if let waste = Int(field(5)) {
+            result = try? InventoryMath.calculate(.shift(opening:n,receipts:0,sales:k,losses:waste))
+            if m.range(at:4).location != NSNotFound && result?.value != 0 {
+                return .clarify("Reconcile the last items with the prepared and served counts.")
+            }
+        }
+        guard var answer = result else { return .clarify("Reconcile the quantities.") }
+        answer.unit = field(2)
+        return .computed(answer)
     }
 
     // A shortfall is not an order. Require explicit rounding and a net

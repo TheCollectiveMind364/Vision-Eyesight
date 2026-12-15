@@ -100,3 +100,7 @@ python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ### 2026-12-14 · Replenishment
 
 [Baseline, replay, safety checks and review request](records/2026-12-14/replenishment/README.md). Next local batch uses `python3 Academy/practice.py --subject losses` from apps/InventoryBots.
+
+### 2026-12-15 · Losses
+
+[Baseline, replay and review instructions](records/2026-12-15/losses/README.md).
