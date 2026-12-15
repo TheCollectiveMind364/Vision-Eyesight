@@ -14,6 +14,9 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     is not a receipt. If an item or location changes, use conflict.
     Rang up or through the register = sold. Binned or chucked = discarded.
     For N M-item packs, N = containerCount and M = packSize. Singles = loose.
+    Count boxes, cartons, cases and packs as containerCount. An item count
+    per container (of, with, per, each) is packSize. Extra individual items
+    outside the containers are loose. A total across containers is physical.
     Full bottle count = containerCount, capacity in mL = stockMeasure, separate open bottle contents in mL = loose.
     For bags by weight, bag count = containerCount, individual mass = stockMeasure,
     open remainder = loose. Usable yield = stockMeasure, serving size = portionMeasure.
@@ -56,6 +59,8 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     \(vocabulary)
     Examples, independent training phrases:
     [q0:18] sleeves containing [q1:25] tags each, plus [q2:7] singles. Total?
+    {"scope":"physical","q0":"containerCount","q1":"packSize","q2":"loose"}
+    I have [q0:2] cases with [q1:32] tags and [q2:5] loose tags. How many tags?
     {"scope":"physical","q0":"containerCount","q1":"packSize","q2":"loose"}
     [q0:12] unopened bottles at [q1:250]ml each. How many milliliters?
     {"scope":"physical","q0":"containerCount","q1":"stockMeasure"}
