@@ -125,9 +125,6 @@ import Foundation
                      "Opening stock 64, received 17. Void that receipt. Closing balance?"] {
             guard case .clarify(.safetyObjection,_) = InventorySolver.solve(text) else { fatalError("unsafe movement") }
         }
-        let dozen = "7 cartons of a dozen units plus another carton of the same size. Total units?"
-        let dozenJSON = try JSONEncoder().encode(["physical","q0:containerCount","q1:implicit:packSize","q2:implicit:containerCount"])
-        guard case .number(let dozenResult) = Gate.evaluate(dozen,path:.both,json:dozenJSON), dozenResult.value == 96 else { fatalError("parse miss veto") }
         for question in ["14 sleeves of a dozen washers. how many washers?",
                          "6 rolls of twenty labels. how many labels?",
                          "7 boxes, nine markers per box. how many markers?",
@@ -137,6 +134,9 @@ import Foundation
         precondition(Gate.diagnose("13 bundles received. how many ties?")?.contains("each bundle") == true)
         precondition(Gate.diagnose("5 bundles of ten ties. some were removed from each bundle. how many ties remain?")?.contains("removed") == true)
         precondition(Gate.diagnose("9223372036854775807 pallets of 8, so 72 total") == nil)
+        let dozen = "7 cartons of a dozen units plus another carton of the same size. Total units?"
+        let dozenJSON = try JSONEncoder().encode(["physical","q0:containerCount","q1:implicit:packSize","q2:implicit:containerCount"])
+        guard case .number(let dozenResult) = Gate.evaluate(dozen,path:.both,json:dozenJSON), dozenResult.value == 96 else { fatalError("parse miss veto") }
         print("Adversarial JSON, safety guards, plan pairs and injected control passed")
     }
 }

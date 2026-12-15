@@ -172,6 +172,16 @@ import Foundation
         reject("Opening stock 75 filters, received 20, did not sell 31. How many filters are left?",
                mv(["opening", "received", "sold"]), "negation")
 
+        // Unit agreement between the legacy parser and a verified plan.
+        for (a, b, ok) in [("units", "filters", true), ("filters", "units", true), ("cans", "cans", true),
+                           ("units", "lb", false), ("units", "pounds", false), ("units", "liters", false),
+                           ("units", "fl oz", false), ("units", "%", false), ("units", "portions", false),
+                           ("units", "cases", false), ("units", "pallets", false), ("units", "boxes", false),
+                           ("cans", "bottles", false), ("units", "kg", false), ("units", "mL", false)] {
+            if Gate.unitsAgree(a, b) != ok { fail("unitsAgree(\(a), \(b)) should be \(ok)") }
+        }
+        if Gate.unitsAgree(nil, "units") { fail("unitsAgree(nil, units) should be false") }
+
         // Specific refusals name the missing or conflicting fact (never a number).
         for (text, phrase) in [
             ("6 crates of 30, so 170 total. How many melons came in?", "6 crates of 30 is 180, but the question says 170"),
@@ -191,16 +201,6 @@ import Foundation
         if let d = Gate.diagnose("6 crates of 30, so 180 total. how many melons came in?"), d.hasPrefix("Conflicting") {
             fail("consistent total reported as a conflict")
         }
-
-        // Unit agreement between the legacy parser and a verified plan.
-        for (a, b, ok) in [("units", "filters", true), ("filters", "units", true), ("cans", "cans", true),
-                           ("units", "lb", false), ("units", "pounds", false), ("units", "liters", false),
-                           ("units", "fl oz", false), ("units", "%", false), ("units", "portions", false),
-                           ("units", "cases", false), ("units", "pallets", false), ("units", "boxes", false),
-                           ("cans", "bottles", false), ("units", "kg", false), ("units", "mL", false)] {
-            if Gate.unitsAgree(a, b) != ok { fail("unitsAgree(\(a), \(b)) should be \(ok)") }
-        }
-        if Gate.unitsAgree(nil, "units") { fail("unitsAgree(nil, units) should be false") }
 
         // Exhaustive adversarial proposals: every labelling the vocabulary allows.
         // Whatever the model says, no question may produce a number other than its answer.
