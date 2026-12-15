@@ -134,6 +134,10 @@ enum Gate {
             return make("physical", f, .exclude(total: subset ? f[0].value : f[1].value,
                                                 excluded: subset ? f[1].value : 0))
         }
+        if let spoken = InventorySolver.spoken(s),
+           let verified = try proposed(s,spoken.labels) ?? composed(s,spoken.labels) {
+            return verified
+        }
         if let bound = try boundPlan(s) { return bound }
         let objections = [
             (#"\b(?:twice|same shelf|duplicate)\b"#, "Confirm a single count without duplicate observations."),
@@ -211,34 +215,54 @@ enum Gate {
         }
     }
 
+    // Only the evaluation runner records aggregate terminal stages. No text,
+    // raw proposals or identifiers in telemetry. Stages never affect decisions.
+    enum Stage: String, CaseIterable {
+        case input, evidence, parserVeto, modelUnavailable, modelMismatch
+        case arithmetic, disagreement, parserMiss, computed
+    }
+
     static func evaluate(_ input: String, path: Path, json: Data?) -> Verdict {
+        var stage = Stage.input
+        return evaluate(input,path:path,json:json,stage:&stage)
+    }
+
+    static func evaluate(_ input: String, path: Path, json: Data?, stage: inout Stage) -> Verdict {
+        stage = .input
         do {
             let source = try normalize(input)
+            stage = .evidence
             let proposal = json.flatMap { try? JSONDecoder().decode([String].self,from:$0) }
             let p: Plan
             // Compose.swift adds movement and ownership families after the pack family.
             if path != .parser, let labels = proposal, let verified = try proposed(source,labels) ?? composed(source,labels) {
                 p = verified
             } else { p = try plan(source) }
+            stage = .parserVeto
             let parser: InventorySolver.Decision = path == .model ? .unsupported : InventorySolver.solve(p.source)
             // Only a classified wording miss can yield to a verified proposal.
             if case .clarify(.safetyObjection, let reason) = parser { return .stop(reason) }
             if path != .parser {
+                stage = .modelUnavailable
                 guard let json else { return .stop("On-device model inference failed. No interpretation available.") }
+                stage = .modelMismatch
                 guard json.count <= 4096,
                       let labels = try? JSONDecoder().decode([String].self, from: json),
                       labels == p.labels else { return .stop("Missing, conflicting or unverified model evidence.") }
             }
+            stage = .arithmetic
             let result = try p.calculate()
             var verified = result
             verified.unit = p.unit
             if path != .model {
                 switch parser {
                 case .computed(let other):
+                    stage = .disagreement
                     guard verified.answer == other.answer, unitsAgree(verified.unit, other.unit) else {
                         return .stop("Parser and evidence disagree.")
                     }
                 case .unsupported, .clarify(.parseMiss, _):
+                    stage = .parserMiss
                     if path == .parser { return .clarify(kind: .parseMiss, reason: "Parser cannot bind this wording.") }
                 case .clarify(.safetyObjection, let reason): return .stop(reason)
                 }
@@ -246,6 +270,7 @@ enum Gate {
             verified = .init(value: verified.value,
                 equation: p.source + " | " + p.labels.joined(separator: ", ") + " | " + verified.equation,
                 unit: verified.unit, divisor: verified.divisor)
+            stage = .computed
             return .number(verified)
         } catch let failure as Failure { return .stop(failure.reason) }
         catch { return .stop("Check stock limits and arithmetic constraints.") }

@@ -46,7 +46,16 @@ extension Gate {
     // are one occurrence, even when their internal notation has several digits.
     static func index(_ s: String) throws -> [NSRange] {
         let pattern = #"#\d+ can\b|\b(?:\d+w-\d+|\d+% milk|(?:sku|bin) (?=[a-z0-9-]*[0-9])[a-z0-9-]+|q[1-4]|\d+ oz bottle|a dozen|(?:two|three|four|five)(?= (?:full pallets|pallets|bins|crates|camera passes))|(?:a|another)(?= (?:sealed |full )?(?:pack|case|carton)\b)|\d+(?:\.\d+)?)\b"#
-        return try NSRegularExpression(pattern:pattern).matches(in:s, range:NSRange(s.startIndex...,in:s)).map(\.range)
+        let spans = try NSRegularExpression(pattern:pattern).matches(in:s, range:NSRange(s.startIndex...,in:s)).map(\.range)
+        // In "N items a carton" the article marks a rate, not another container.
+        // Keep articles on their own, after "plus", and before "full" or "sealed".
+        let text = s as NSString
+        return spans.filter { span in
+            guard text.substring(with:span) == "a",
+                  text.substring(from:NSMaxRange(span)).range(of:#"^ (?:case|pack|carton)\b"#,options:.regularExpression) != nil
+            else { return true }
+            return text.substring(to:span.location).range(of:#"\b\d+ (?:cans|jars|bars|units|bottles) $"#,options:.regularExpression) == nil
+        }
     }
 
     static func additional(_ s: String, _ spans: [NSRange]) throws -> Plan? {

@@ -28,6 +28,7 @@ import FoundationModels
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         var rows = Data(), ids = Set<String>(), calls = 0, failures = 0
+        var stages = [Gate.Stage:Int]()
         for line in source.split(whereSeparator: \.isNewline) {
             let data = Data(line.utf8)
             guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -48,7 +49,8 @@ import FoundationModels
                 }
             }
             let row: Row
-            switch Gate.evaluate(q.question, path: mode, json: response) {
+            var stage = Gate.Stage.input
+            switch Gate.evaluate(q.question, path: mode, json: response, stage: &stage) {
             case .number(let result):
                 row = Row(id: q.id, status: "computed", path: mode.rawValue, answer: result.answer,
                           unit: result.unit, explanation: result.equation)
@@ -56,6 +58,7 @@ import FoundationModels
                 row = Row(id: q.id, status: "clarify", path: mode.rawValue, answer: "UNKNOWN",
                           unit: nil, explanation: kind.rawValue + " · " + reason)
             }
+            stages[stage,default:0] += 1
             rows.append(try encoder.encode(row))
             rows.append(10)
         }
@@ -64,7 +67,7 @@ import FoundationModels
         uname(&system)
         let hardware = withUnsafeBytes(of: system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
         let environment = ProcessInfo.processInfo.environment
-        let metadata: [String:String] = [
+        var metadata: [String:String] = [
             "weightsSHA256": mode == .parser ? "none" : (environment["VISION_WEIGHTS_SHA"] ?? "unavailable"),
             "runtime": mode == .parser ? "Swift" : (environment["VISION_RUNTIME"] ?? "unavailable"),
             "hardwareModel": environment["VISION_HARDWARE"] ?? "unavailable",
@@ -77,6 +80,7 @@ import FoundationModels
             "questionsSHA256": digest(bytes), "predictionsSHA256": digest(rows),
             "modelCalls": String(calls), "modelErrors": String(failures)
         ]
+        for stage in Gate.Stage.allCases { metadata["stage." + stage.rawValue] = String(stages[stage,default:0]) }
         try rows.write(to: output, options: .withoutOverwriting)
         try encoder.encode(metadata).write(to: manifest, options: .withoutOverwriting)
         print("Rows", ids.count, "model calls", calls, "model errors", failures)

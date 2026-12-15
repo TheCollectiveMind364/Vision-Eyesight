@@ -76,3 +76,27 @@ This revision is experimental. Do not treat model calls as successful answers.
 Fixed unit definitions reject any mismatched factor. For lb and kg or US
 fluid ounces and mL only, accept a stated approximation within 1% and disclose
 it. See [NIST Handbook 44, Appendix C](https://www.nist.gov/system/files/documents/2024/01/14/NIST%20HB%2044%202024%20Appendix%20C%20General%20Tables%20of%20Units%20of%20Measurement.pdf).
+
+### Interpreting refusal counts
+
+Each new run manifest includes one terminal stage per row, aggregated as
+`stage.*` counts. These counts sum to the question count. The predictions
+format is unchanged. No model response text is logged.
+
+- `input` means normalization refused the input.
+- `evidence` means the host could not verify a complete interpretation. A
+  missing grammar rule, an invalid proposed relationship, or an ambiguous
+  question can all stop here. This alone does not identify a model error.
+- `parserVeto` is an explicit calculator objection. `parserMiss` means a
+  parser-only run lacked an independent calculation.
+- `modelUnavailable` means no response reached the comparison.
+  `modelMismatch` includes malformed responses or roles different from the
+  host's independently bound plan.
+- `arithmetic` indicates a failed calculation. `disagreement` indicates
+  conflicting answers or units. `computed` still needs independent scoring.
+
+For a narrowly recognized spoken balance or pack count, InventorySolver
+reads the complete utterance and validates a canonical calculation. Gate
+separately binds the original words and quantities, including item and
+target. Model-enabled paths still require the model's exact role sequence.
+The original question is never rewritten for the model or for Gate.

@@ -2,6 +2,41 @@ import Foundation
 
 @main struct Checks {
     static func main() throws {
+        let spoken: [(String,Int,String)] = [
+            ("We started the shift with 73 tiles, rang up 16 and binned 5. How many tiles have we got left?",52,"tiles"),
+            ("28 lids at open, 11 came in, 39 sold. How many lids are left?",0,"lids"),
+            ("We had 67 bagels and tossed 12. How many bagels do we have left?",55,"bagels"),
+            ("I counted 4 cases, 15 jars a case plus 6 single jars. How many jars do we have in all?",66,"jars"),
+            ("We've got 3 sealed 12-can packs plus 8 singles. How many cans in all?",44,"cans")
+        ]
+        for (question,n,unit) in spoken {
+            let source = try Gate.normalize(question)
+            guard let reading = InventorySolver.spoken(source) else { fatalError(question) }
+            let data = try JSONEncoder().encode(reading.labels)
+            for mode in [Gate.Path.parser,.model,.both] {
+                guard case .number(let answer) = Gate.evaluate(question,path:mode,json:data),
+                      answer.value == n, answer.unit == unit else { fatalError("Failed \(mode) \(question)") }
+                for extra in [" Not ours.", " Stock was recalled.", " Sold out.", " Same shelf twice.", " Receipt cancelled."] {
+                    let tampered = question.replacingOccurrences(of:". How",with:"." + extra + " How")
+                    guard case .clarify = Gate.evaluate(tampered,path:mode,json:data) else { fatalError(tampered) }
+                }
+                if mode != .parser {
+                    var swapped = reading.labels
+                    swapped.swapAt(1,2)
+                    guard case .clarify = Gate.evaluate(question,path:mode,json:try JSONEncoder().encode(swapped))
+                        else { fatalError("Accepted shuffled references") }
+                }
+            }
+        }
+        let articleCount = try Gate.index("9 jars plus a carton").count
+        precondition(articleCount == 2)
+        for invalid in ["We had 44 cans and sold 4 bottles. How many cans are left?",
+                        "We had 44 cans, sold 7, sold 7. How many cans are left?",
+                        "We had 44 cans, sold 9 of those, tossed 5 of those. How many cans are left?",
+                        "We had 44 cans and sold 45. How many cans are left?",
+                        "I counted 4 cases, 15 jars a case plus a carton. How many jars do we have in all?"] {
+            guard case .clarify = Gate.practice(invalid) else { fatalError(invalid) }
+        }
         let independent: [(String,Int,String)] = [
             ("Receiving dock rejected 8 of 53 delivered. Accepted units?",45,"units"),
             ("Physical stock 98, 11 allocated, 17 blocked, no overlap. Available to pick?",70,"units"),

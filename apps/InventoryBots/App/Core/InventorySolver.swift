@@ -37,7 +37,7 @@ enum InventorySolver {
     static func solve(_ question: String) -> Decision {
         let decision = interpret(question)
         guard case .computed = decision else { return decision }
-        let unknown = unverifiedWords(question)
+        let unknown = unverifiedWords(spoken(question.lowercased())?.canonical ?? question)
         guard unknown.isEmpty else {
             return .clarify(kind: .parseMiss, "Confirm the meaning of: " + unknown.prefix(4).joined(separator: ", ") + ".")
         }
@@ -110,6 +110,77 @@ enum InventorySolver {
         }
         if let r = text.range(of: restatement, options: .regularExpression) { unknown.append(String(text[r])) }
         return unknown
+    }
+
+    // One independently parsed reading for a complete, single-item utterance.
+    // Use the original question again in Gate. Never consume a free-form prefix,
+    // infer an omitted target, or turn a source number into an arithmetic result.
+    struct SpokenReading {
+        let canonical: String
+        let noun: String
+        let roles: [String]
+        var labels: [String] {
+            ["physical"] + roles.enumerated().map { "q\($0.offset):\($0.element)" }
+        }
+    }
+
+    static func spoken(_ text: String) -> SpokenReading? {
+        guard text.utf8.count <= 500, text.hasSuffix("?"), text.contains("how many "),
+              text.range(of: #"[^a-z0-9 ',.?!;-]|[0-9][.,][0-9]"#, options:.regularExpression) == nil else { return nil }
+        func fields(_ source: String, _ pattern: String) -> [String]? {
+            guard let re = try? NSRegularExpression(pattern: "^(?:" + pattern + ")$"),
+                  let m = re.firstMatch(in:source,range:NSRange(source.startIndex...,in:source)) else { return nil }
+            return (1..<m.numberOfRanges).map { (source as NSString).substring(with:m.range(at:$0)) }
+        }
+        guard let split = text.range(of: #"[.;,] how many "#, options:.regularExpression) else { return nil }
+        let body = String(text[..<split.lowerBound])
+        let target = String(text[split.upperBound...])
+        let amount = #"([0-9]{1,7})"#
+        let products = "(cans|jars|bottles|bars|units)"
+        if let t = fields(target, products + #"(?: have we got| do we have(?: in all)?| in all| are there)?\?"#) {
+            let noun = t[0]
+            let start = "(?:i counted |i've got |we've got |we have |there are )?" + amount + " (?:sealed |full )?"
+            let end = "(?: plus | and )" + amount + " (?:singles|loose|(?:loose|individual|single) " + noun + ")"
+            for (plural,singular) in [("packs","pack"),("cases","case"),("boxes","box"),("cartons","carton")] {
+                let compound = amount + "[- ]" + noun.dropLast() + " " + plural
+                let rate = plural + ",? " + amount + " " + noun + " (?:each|a " + singular + "|per " + singular + ")"
+                guard let v = fields(body,start + compound + end) ?? fields(body,start + rate + end),
+                      let size = Int(v[1]), size > 0 else { continue }
+                return SpokenReading(canonical:"\(v[0]) packs of \(v[1]) plus \(v[2]) loose \(noun). How many \(noun)?",
+                                     noun:noun,roles:["containerCount","packSize","loose"])
+            }
+        }
+        let items = "(cans|jars|bottles|bars|units|filters|gaskets|tiles|lids|muffins|bagels|loaves|pies|apples|sodas|reels|valves|widgets)"
+        guard let t = fields(target,items + #" (?:are |do we have |have we got |should we have )?(?:left|remaining|on hand|in stock)(?: now)?\?"#) else { return nil }
+        let noun = t[0]
+        let parts = body.replacingOccurrences(of:#"(?:, |; |\. )(?:and |then )?| and | then "#,with:"|",options:.regularExpression)
+            .components(separatedBy:"|")
+        guard (2...4).contains(parts.count) else { return nil }
+        let opening = amount + " " + noun
+        guard let first = fields(parts[0],"(?:we )?(?:opened with|started with|kicked off with|began with|started the shift with|had) " + opening)
+                ?? fields(parts[0],opening + " (?:when we opened|at opening|at open|to start)") else { return nil }
+        var ledger = ["shift opening " + first[0]]
+        var roles = ["opening"]
+        let value = amount + "(?: " + noun + ")?"
+        let actions = [
+            ("received","received|took delivery of|got in|took in","came in|arrived|were delivered|were received"),
+            ("sold","sold|rang up|sold off","sold|were sold|went through the register"),
+            ("discarded","binned|chucked|discarded|tossed|threw out|wrote off","(?:were |got )?(?:binned|chucked|tossed|discarded|thrown out)")
+        ]
+        for part in parts.dropFirst() {
+            var matched = false
+            for (role,before,after) in actions {
+                guard let v = fields(part,"(?:we )?(?:" + before + ") " + value)
+                        ?? fields(part,value + " (?:" + after + ")") else { continue }
+                guard !roles.contains(role) else { return nil }
+                roles.append(role)
+                ledger.append(role + " " + v[0])
+                matched = true
+                break
+            }
+            guard matched else { return nil }
+        }
+        return SpokenReading(canonical:ledger.joined(separator:", ") + ". Shift close?",noun:noun,roles:roles)
     }
 
     private static func interpret(_ question: String) -> Decision {
@@ -197,6 +268,14 @@ enum InventorySolver {
                 return .computed(try facts.share())
             }
             if facts.has(#"%|\bpercent(?:age)?\b"#) { return .computed(try facts.percent()) }
+            if let reading = spoken(text) {
+                let parsed = Facts(reading.canonical.lowercased())
+                guard let operation = try parsed.operation() else { return .unsupported }
+                try parsed.validate()
+                var result = try InventoryMath.calculate(operation)
+                result.unit = reading.noun
+                return .computed(result)
+            }
             guard let operation = try facts.operation() else { return .unsupported }
             if case .packed = operation, facts.numbers.contains(where: { !facts.used.contains($0.range.location) }) {
                 throw InventoryMath.Problem.invalid("Reconcile the stated total or extra quantities with the container breakdown.")
