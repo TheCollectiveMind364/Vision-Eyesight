@@ -132,3 +132,7 @@ python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ### 2026-12-15 · Clarification quality
 
 [Changed replies, safety checks and review instructions](records/2026-12-15/clarifications/README.md).
+
+### 2026-12-15 · Measured stock and zero balances
+
+[Six corrected answers, regression evidence and review request](records/2026-12-15/measurements/README.md).
