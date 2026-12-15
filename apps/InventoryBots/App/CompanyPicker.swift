@@ -97,6 +97,12 @@ private struct CompanyChat: View {
                     }
                     if let snapshot {
                         Text("Approved snapshot \(snapshot.revision) · \(snapshot.items.count) products · Offline")
+                        Button("Manager brief") {
+                            attempt {
+                                _ = try desk.managerBrief()
+                                try reload()
+                            }
+                        }
                         HStack {
                             ForEach(["All", "Low stock", "Discrepancies"], id: \.self) { query in
                                 Button(query) { ask(query) }

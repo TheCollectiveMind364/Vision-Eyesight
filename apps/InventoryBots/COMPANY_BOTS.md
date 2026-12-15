@@ -56,3 +56,21 @@ A result is the recorded on-hand balance at the supplied stock version. Its upda
 An optional ShelfObservation compares physical units against the same company, location, product and stock version. Enter only loose units outside sealed packs. For a positive pack count the caller must provide a verified pack size in the same unit as the balance. Difference is physical minus recorded. This operation neither changes stock nor submits a draft. Callers must verify observation provenance, reconcile intervening movements and refresh the version before acting.
 
 The practice UI still uses fixtures. Before enabling this connector, exercise the actual join against an isolated test deployment with synthetic records and confirm access rules and row shapes. The separate practice lookup continues to use its own example thresholds.
+
+## Inventory manager brief · offline practice
+
+Open a fictional company with an approved snapshot. Choose **Manager brief**
+or ask “What needs attention?” The report counts each barcode once, lists
+stockouts with positive minimums first, then other items below minimum, then
+remaining count discrepancies. Within each section it sorts by barcode.
+An item needing both a recount and a restock review appears once with both
+reasons. A minimum of zero and an expected balance of zero permit a zero count.
+
+For example, one sealed pack of six plus one loose item gives seven units.
+A minimum of twelve and expected count of fourteen mean the count is five
+below minimum and seven below expected. Recount before deciding what to buy.
+The report cannot see incoming deliveries, sales forecasts or the current shelf.
+It never places orders or changes stock. It records a local conversation entry
+against the approved snapshot revision, just like the existing company queries.
+An exact product name takes precedence over a typed brief question. The button
+always selects the report. No live shop or authenticated data is involved.
