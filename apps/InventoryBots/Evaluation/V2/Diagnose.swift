@@ -14,11 +14,55 @@ extension Gate {
         return "How many individual items are left in the open \(noun)? Were they already counted elsewhere?"
     }
 
+    // Used only after the evidence ledger has refused a calculation.
+    static func duplicateCountQuestion(_ s: String) -> String? {
+        guard s.range(of: #"\b(?:(?:counted|scanned|recorded|tallied) (?:it |them |the same (?:items|shelf) )?twice|same (?:shelf|items) twice|duplicate (?:scan|count))\b"#, options:.regularExpression) != nil else { return nil }
+        return "What was the count with each item counted once, excluding duplicate scans?"
+    }
+
+    // A leftover clause is never permission to recompute the plan.
+    static func residualQuestion(_ s: String) -> String? {
+        if let duplicate = duplicateCountQuestion(s) { return duplicate }
+        func has(_ pattern: String) -> Bool {
+            s.range(of:pattern, options:.regularExpression) != nil
+        }
+        if has(#"\b(?:allocation|reservation)s? (?:was |were |is |are )?(?:cancelled|canceled|voided)\b"#) {
+            return "How many units are still allocated after cancellation, and how many of those are blocked?"
+        }
+        if has(#"\b(?:returned by customers|customer returns?|customers? returned)\b"#) {
+            return "How many returned units went back into usable stock, and were they already included in the count?"
+        }
+        if has(#"\b(?:cases|boxes|cartons|packs) of \d+\b"#),
+           has(#"\b(?:case|box|carton|pack) (?:actually |really |now )?(?:holds|contains|fits) \d+\b"#) {
+            return "Which pack size applies to the containers you counted?"
+        }
+        if has(#"\b(?:cases|boxes|cartons|packs) of \d+\b"#),
+           has(#"\b(?:case|box|carton|pack) (?:is |was )?open(?:ed)? with \d+(?: [a-z]+)? (?:left|remaining)\b"#) {
+            return "Is the open container included in the container count? Are its contents already included in the loose count?"
+        }
+        return openContainerQuestion(s)
+    }
+
+    static let overlapQuestion = "How many units are both allocated and blocked? If none, confirm zero overlap."
+
     static func diagnose(_ s: String) -> String? {
         func first(_ pattern: String) -> [String]? {
             guard let re = try? NSRegularExpression(pattern: pattern),
                   let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) else { return nil }
             return (0..<m.numberOfRanges).map { m.range(at: $0).location == NSNotFound ? "" : (s as NSString).substring(with: m.range(at: $0)) }
+        }
+        if let duplicate = duplicateCountQuestion(s) { return duplicate }
+        // Do not presume an overlap or discard a second item as irrelevant.
+        if first(#"\bavailable to pick\?"#) != nil,
+           first(#"\b[1-9]\d* allocated\b"#) != nil,
+           first(#"\b[1-9]\d* blocked\b"#) != nil,
+           first(#"\boverlap\b"#) == nil ||
+           first(#"\boverlap(?: is)? (?:unknown|unclear|missing)\b"#) != nil {
+            return overlapQuestion
+        }
+        if let m = first(#"^(?:(?:we|i) (?:had|started with|opened with)|opening stock) \d+ ([a-z]{2,32})(?:,? and|,) (?:we )?(sold|used|discarded|shipped) \d+ ([a-z]{2,32})\. how many ([a-z]{2,32})(?: are)? (?:left|remaining)\?$"#),
+           m[1] == m[4], m[1] != m[3] {
+            return "You started with \(m[1]) but \(m[2]) \(m[3]). How many \(m[1]) were \(m[2])?"
         }
         // 1. A stated total that contradicts its own breakdown: "5 boxes of 88, so 400 total".
         if let g = first(#"(\d+) ([a-z]+) of (\d+)(?: [a-z]+)?,? (?:so |which is |which comes to |that's |that is |for )?(\d+)(?: [a-z]+)? total"#)

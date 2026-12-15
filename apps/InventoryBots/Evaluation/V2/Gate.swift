@@ -163,13 +163,13 @@ enum Gate {
         }
         if let bound = try boundPlan(s) { return bound }
         let objections = [
-            (#"\b(?:twice|same shelf|duplicate)\b"#, "Confirm a single count without duplicate observations."),
+            (#"\b(?:twice|same shelf|duplicate)\b"#, duplicateCountQuestion(s) ?? "Confirm a single count without duplicate observations."),
             (#"\b(?:cancelled|canceled|voided)\b"#, "Confirm active allocations and overlap after cancellation."),
             (#"\b(?:belongs?|consigned|other store|vendor)\b"#, "Confirm which quantities belong to this store."),
             (#"\b(?:sold out|depleted)\b"#, "Confirm remaining stock after depletion."),
             (#"\b(?:returned|returns)\b"#, "Confirm whether returns are included in the closing stock."),
             (#"\b(?:in transit|on the truck)\b"#, "Confirm the quantity actually received at this location."),
-            (#"\b(?:open|opened)\b"#, openContainerQuestion(s) ?? "Confirm full containers separately from the open remainder."),
+            (#"\b(?:open|opened(?! with\b))\b"#, openContainerQuestion(s) ?? "Confirm full containers separately from the open remainder."),
             (#"\b(?:actually|corrected|instead)\b"#, "Confirm the corrected quantity and its target."),
             (#"\bhow many (?:cases|packs|cartons)\b"#, "Confirm whether to count containers or individual items.")
         ]

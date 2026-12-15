@@ -29,6 +29,27 @@ import Foundation
                 guard case .clarify = Gate.evaluate(text,path:path,json:labels) else { fatalError(text) }
             }
         }
+        for (question, cue) in [
+            ("Physical stock 68, 14 allocated, 6 blocked, overlap 2. The reservation was voided. Available to pick?", "still allocated"),
+            ("Shift opening 26, received 5, sold 4, wrote off 1. Customers returned 2. What is the shift close?", "returned units"),
+            ("8 packs of 7 jars plus 2 loose jars. Each pack now holds 6. How many jars?", "Which pack size"),
+            ("6 cases of 8 plus 5 loose cans. A case is open with 4 remaining. How many cans?", "open container included"),
+            ("I started with 32 filters, shipped 4 gaskets. How many filters remaining?", "How many filters were shipped?"),
+            ("We opened with 8 rolls and used 2 buns. How many rolls are left?", "How many rolls were used?"),
+            ("Physical stock 55, 9 allocated, 6 blocked. Available to pick?", "both allocated and blocked"),
+            ("Available to pick? Physical stock 47, 8 allocated, 3 blocked, overlap unclear.", "both allocated and blocked"),
+            ("9 packs of 6 plus 5 loose bottles, scanned twice. How many bottles?", "each item counted once")
+        ] {
+            for path in Gate.Path.allCases {
+                guard case .clarify(_,let why) = Gate.evaluate(question,path:path,json:nil),
+                      why.contains(cue) else { fatalError(question) }
+            }
+        }
+        for clear in ["available to pick? physical stock 51, 9 allocated, 8 blocked, overlap 4.",
+                      "available to pick? physical stock 51, 9 allocated, 8 blocked, no overlap.",
+                      "we had 24 tags and sold 11 tags. how many tags are left?"] {
+            precondition(Gate.diagnose(clear) == nil)
+        }
         let contexts: [(String,Int,String,[String])] = [
             ("Deli: we opened with 29 wraps, added 13 more at midday and sold 16. How many wraps are left?",26,"wraps",["opening","received","sold"]),
             ("We had 63 badges hanging on the pegboard and sold 17. How many badges are left?",46,"badges",["opening","sold"]),

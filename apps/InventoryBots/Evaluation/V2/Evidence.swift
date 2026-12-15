@@ -262,7 +262,7 @@ extension Gate {
             let extra = String(residual).replacingOccurrences(of:#"\b(?:and|plus|then|also|we|with)\b|[ .,;:]"#,
                                                               with:"",options:.regularExpression)
             guard extra.isEmpty, records.count == spans.count else {
-                throw Failure(Gate.openContainerQuestion(source) ?? "Confirm the unbound quantity or scope in this count.")
+                throw Failure(Gate.residualQuestion(source) ?? "Confirm the unbound quantity or scope in this count.")
             }
             return Plan(source:source,scope:scope,facts:spans.indices.compactMap { records[$0] },
                         calculate:{ try InventoryMath.calculate(op) },unit:unit)
@@ -285,7 +285,8 @@ extension Gate {
             let shared = try b.value(#"overlap(?: is)? (\d+)"#,"overlap")
             let none = try b.take("no overlap") != nil
             guard !(none && shared != nil), none || shared != nil || min(reserved,blocked) == 0 else {
-                throw Failure("Confirm the overlap between allocations and blocked stock.")
+                if none && shared != nil { throw Failure("Please confirm a single overlap count for units that are both allocated and blocked.") }
+                throw Failure(overlapQuestion)
             }
             return try b.finish(.available(physical:stock,allocated:reserved,blocked:blocked,overlap:shared ?? 0),"units","available")
         }

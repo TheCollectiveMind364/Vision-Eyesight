@@ -57,3 +57,17 @@ bash apps/InventoryBots/Evaluation/Teaching/check-shared.sh
 ```
 
 The script uses a temporary build directory and exits nonzero for a wrong number, wrong unit, missed answer or unsupported response. It requires no cloud account, API key, model download or phone.
+
+## Follow-up update · December 14, 2026
+
+The earlier eight-case result above is the baseline. The shared check now also
+requires a specific phrase about the missing fact for each clarification. All
+four answered cases still match the expected quantity and unit. All four
+clarifications passed the new wording check. This measures known examples only.
+
+The original 13 safety controls were replayed separately through Gate.practice.
+All ten probes withheld numbers. The three controls returned 105 cans, 79 units
+and 41 units. Remaining uncertainties now get more specific questions about
+duplicates, allocation changes, usable returns, pack size or open stock.
+No numeric paths were added. The next evaluation should measure both answer
+coverage and follow-up quality on fresh wording.
