@@ -57,6 +57,8 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     Examples, independent training phrases:
     [q0:18] sleeves containing [q1:25] tags each, plus [q2:7] singles. Total?
     {"scope":"physical","q0":"containerCount","q1":"packSize","q2":"loose"}
+    [q0:12] unopened bottles at [q1:250]ml each. How many milliliters?
+    {"scope":"physical","q0":"containerCount","q1":"stockMeasure"}
     Pickable? Physical count [q0:230], allocated [q1:31], blocked [q2:17], overlap [q3:2].
     {"scope":"available","q0":"physical","q1":"allocated","q2":"blocked","q3":"overlap"}
     Shift opening [q0:62], received [q1:18], sold [q2:21], wrote off [q3:7]. Closing balance?
