@@ -50,6 +50,18 @@ import Foundation
                       "we had 24 tags and sold 11 tags. how many tags are left?"] {
             precondition(Gate.diagnose(clear) == nil)
         }
+        // Coverage follows the shared vocabulary. A second item or a
+        // different shop must never silently become loose stock.
+        for item in InventorySolver.countedProducts.split(separator:"|") {
+            let prefix = "4 boxes with 11 \(item) plus 5 loose "
+            let target = ". How many \(item)?"
+            let different = item == "bolts" ? "lemons" : "bolts"
+            guard case .computed(let count) = Gate.practice(prefix + item + target),
+                  count.answer == "49", count.unit == String(item),
+                  case .clarify = Gate.practice(prefix + different + target),
+                  case .clarify = Gate.practice(prefix + item + " for another store" + target)
+            else { fatalError("Pack binding failed for " + item) }
+        }
         let packLabels = try JSONEncoder().encode(["physical","q0:containerCount","q1:packSize","q2:loose"])
         let swappedPack = try JSONEncoder().encode(["physical","q0:packSize","q1:containerCount","q2:loose"])
         for (text,number,unit) in [

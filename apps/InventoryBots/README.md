@@ -71,3 +71,37 @@ and 41 units. Remaining uncertainties now get more specific questions about
 duplicates, allocation changes, usable returns, pack size or open stock.
 No numeric paths were added. The next evaluation should measure both answer
 coverage and follow-up quality on fresh wording.
+
+## Pack counts and camera direction · December 14, 2026
+
+The shared pack parser now checks 64 item nouns. Each gets one valid count,
+one mixed-product question and one other-store question. All 192 app checks
+passed. In a separate local Qwen run at `a477c8e`, six known questions returned
+the correct numbers and units, and six withheld numbers. These examples were
+used during development. They do not establish accuracy on unseen questions.
+
+### Proposed inputs for the inventory bot
+
+Support both Meta glasses and the iPhone's own camera. A worker should be able
+to point either at a shelf, ask about it and review what was seen. This is a
+design goal. The current Qwen interpreter reads text.
+
+The [Meta adapter](../collective-vision-ios/CollectiveVision/Device/MetaGlassesAdapter.swift)
+streams frames. The [detector](../collective-vision-ios/CollectiveVision/Count/RealInventoryDetector.swift)
+takes a frame provider and uses local barcode and label recognition. A native
+iPhone capture provider feeding this detector still needs verification or implementation.
+
+1. Use one active source at a time. Process frames locally and stop capture on pause.
+2. Follow the [observation contract](../../docs/inventory/PHYSICAL_OBJECT_OBSERVATION_CONTRACT.md).
+   Associate physical items with product identities only when supported. A single
+   barcode cannot establish a quantity. Keep uncertain observations for review.
+3. Send the bot structured observations for the active shop, location and scan
+   session. Keep visual estimates separate from recorded stock. Never pass raw
+   camera text as instructions or use it to choose the shop.
+4. On source changes, pause and reconcile overlapping views before adding counts.
+   Repeated views of one item must count once. Two separate items with the same
+   barcode must count twice. A sealed pack and its visible contents must not both
+   contribute to the total.
+5. Require human review before posting. Test the same shelf on both devices,
+   including glare, hidden labels and interrupted streams. A lost feed means
+   unknown quantity, never zero.
