@@ -5,10 +5,19 @@ import Foundation
         let packs = "I've got 4 sealed trays of 9 jars. We also have 5 loose jars. What's the jar count?"
         let bins = "Bin R held 54 bolts. I transferred 21 to bin T, then brought back 6 of them to bin R. How many bolts remain in bin R?"
         let kitchen = "The deli opened with 50 sandwiches. We served 37 and tossed 4. What is left?"
+        let rate = "I counted 3 unopened boxes with 7 shirts each. We found 6 loose shirts. How many shirts in total?"
+        let empty = "Our display opened with 35 books. All 35 were sold. How many books remain?"
+        let outRoles = ["physical","q0:opening","q1:outflow"]
         let packRoles = ["physical","q0:containerCount","q1:packSize","q2:loose"]
         let binRoles = ["sourceBalance","q0:opening","q1:transferredOut","q2:returnedToSource"]
         let foodRoles = ["physical","q0:opening","q1:served","q2:discarded"]
+        let outJSON = try JSONEncoder().encode(outRoles)
+        for path in Gate.Path.allCases {
+            guard case .number(let r) = Gate.evaluate(empty,path:path,json:outJSON),
+                  r.value == 0, r.unit == "books" else { fatalError(empty) }
+        }
         for (text,labels,value,unit) in [
+            (rate,packRoles,27,"shirts"),
             (packs,packRoles,41,"jars"),
             ("We have 2 full boxes with 21 lids plus 3 loose lids. How many lids altogether?",packRoles,45,"lids"),
             (bins,binRoles,39,"bolts"),
@@ -31,6 +40,10 @@ import Foundation
             }
         }
         for (text,labels,old,new) in [
+            (rate,packRoles,"6 loose shirts.","6 loose shirts each."),
+            (rate,packRoles,"7 shirts each","7 shirts total"),
+            (empty,outRoles,"All 35","All 34"),(empty,outRoles,"were sold","were not sold"),
+            (empty,outRoles,"books remain","jars remain"),
             (packs,packRoles,"9 jars","0 jars"),(packs,packRoles,"loose jars","loose cans"),
             (packs,packRoles,"sealed","opened"),(packs,packRoles,"5 loose","5 of those loose"),
             (packs,packRoles,"jar count","tray count"),(packs,packRoles,"4 sealed","1000001 sealed"),

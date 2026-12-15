@@ -33,6 +33,7 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     For a single produce container use physical with gross and tare, or missing if tare is absent.
     Use inventoryCost for physical and unitCents, wasteCost for discarded and unitCents,
     and unitCost for totalCents and purchased. Selling price alone means missing cost.
+    An explicit entire opening quantity leaving one display uses physical with opening and outflow.
     A move to a second bin followed by a return of some of that transfer to the
     original bin uses sourceBalance with opening, transferredOut and returnedToSource.
     For a display use shelf for subtotal, display for endcap and backStock for storage.
@@ -205,6 +206,7 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
             roles += ["unitCents","totalCents","purchased","sellingPrice"]
             fields["scope"] = ["type":"string","enum":["inventoryCost","wasteCost","unitCost","missing","conflict"]] as [String:Any]
         }
+        if source.contains(". all ") { roles.append("outflow") }
         if source.hasPrefix("bin ") && source.contains(" to bin ") {
             roles.append("returnedToSource")
             fields["scope"] = ["type":"string","enum":["sourceBalance","missing","conflict"]] as [String:Any]

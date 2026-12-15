@@ -75,13 +75,20 @@ enum InventorySolver {
             return .computed(r)
         }
         if s.contains("loose"),
-           let f = fields(#"(?:there are|we have|we've got|i counted|i've got) (\d+) (?:full|sealed|unopened) (?:boxes|cases|cartons|packs|trays) (?:of|with) (\d+) ([a-z]+)(?:\. (?:i|we) (?:also counted|also have|found)| plus| and) (\d+) loose \3\. (.+)\?"#) {
+           let f = fields(#"(?:there are|we have|we've got|i counted|i've got) (\d+) (?:full|sealed|unopened) (?:boxes|cases|cartons|packs|trays) (?:of|with) (\d+) ([a-z]+)(?: each)?(?:\. (?:i|we) (?:also counted|also have|found)| plus| and) (\d+) loose \3\. (.+)\?"#) {
             let item = f[2]
             let valid = ["how many \(item) altogether","how many \(item) in total","how many \(item) do we have",
                          "what's my \(singleItem(item)) count","what's the \(singleItem(item)) count"]
             guard known(item), valid.contains(f[4]), let packs = Int(f[0]), let size = Int(f[1]),
                   let loose = Int(f[3]) else { return .clarify("Verify the packaged item, loose item and target.") }
             return answer(.packed(containers:packs,size:size,loose:loose),item)
+        }
+        if s.contains(". all "),
+           let f = fields(#"(?:the|our) (?:stand|shelf|display|rack|tray|cooler) (?:started|opened) with (\d+) ([a-z]+)\. all (\d+) (?:went out|were sold|were removed|sold)\. how many \2 (?:remain|are left)\?"#) {
+            guard known(f[1]), let start = Int(f[0]), start == Int(f[2]) else {
+                return .clarify("The opening count and the quantity described as all must agree.")
+            }
+            return answer(.exclude(total:start,excluded:start),f[1])
         }
         if s.hasPrefix("bin "),
            let f = fields(#"bin ([a-z]) (?:had|started with|held) (\d+) ([a-z]+)\. (?:we|i) (?:moved|transferred) (\d+) to bin ([a-z]), then (?:returned|moved back|brought back) (\d+) of (?:those|them) to (?:bin )?\1\. how many \3 (?:are in|are left in|remain in) (?:bin )?\1(?: now)?\?"#) {

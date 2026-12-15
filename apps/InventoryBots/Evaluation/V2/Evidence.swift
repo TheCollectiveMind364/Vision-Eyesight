@@ -88,7 +88,7 @@ extension Gate {
         }
         let product = "(" + InventorySolver.countedProducts + ")"
         if s.contains("loose"),
-           let m = try match(#"(?:we've got|i've got|we have|i counted|there are) (\d+) (?:sealed|unopened|full) (?:cartons|trays|cases|boxes|packs) (?:with|of) (\d+) "# + product + #"(?: plus| and|\. (?:we|i) (?:found|also have|also counted)) (\d+) loose \3\. (?:how many \3 (?:altogether|in total|do we have)|what's (?:the|my) ([a-z]+) count)\?"#) {
+           let m = try match(#"(?:we've got|i've got|we have|i counted|there are) (\d+) (?:sealed|unopened|full) (?:cartons|trays|cases|boxes|packs) (?:with|of) (\d+) "# + product + #"(?: each)?(?: plus| and|\. (?:we|i) (?:found|also have|also counted)) (\d+) loose \3\. (?:how many \3 (?:altogether|in total|do we have)|what's (?:the|my) ([a-z]+) count)\?"#) {
             let item = field(m,3)
             guard field(m,5).isEmpty || field(m,5) == InventorySolver.singleItem(item) else {
                 throw Failure("Which product should I count?")
@@ -96,6 +96,14 @@ extension Gate {
             let f = try bind(m,[1,2,4],["containerCount","packSize","loose"])
             return build(f,item) {
                 try InventoryMath.calculate(.packed(containers:f[0].value,size:f[1].value,loose:f[2].value))
+            }
+        }
+        if s.contains(". all "),
+           let m = try match(#"(?:our|the) (?:rack|tray|shelf|stand|cooler|display) (?:opened|started) with (\d+) "# + product + #"\. all (\d+) (?:were removed|were sold|sold|went out)\. how many \2 (?:are left|remain)\?"#) {
+            let f = try bind(m,[1,3],["opening","outflow"])
+            guard f[0].value == f[1].value else { throw Failure("Reconcile the opening count and the stated full outflow.") }
+            return build(f,field(m,2)) {
+                try InventoryMath.calculate(.exclude(total:f[0].value,excluded:f[1].value))
             }
         }
         if s.hasPrefix("bin "),
