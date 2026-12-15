@@ -35,6 +35,16 @@ enum InventorySolver {
     /// Unknown words (time, location, negation, ownership phrasing it cannot bind)
     /// refuse instead of being silently ignored.
     static func solve(_ question: String) -> Decision {
+        let normalized = question.lowercased().replacingOccurrences(of:"’",with:"'")
+        if let request = try? lotRequest(normalized) {
+            let ns = normalized as NSString
+            let inputs = request.groups.compactMap { i -> Int? in
+                let raw = ns.substring(with:request.match.range(at:i))
+                return Int(raw) ?? smallCounts[raw]
+            }
+            do { return .computed(try request.calculate(inputs)) }
+            catch { return .clarify("Check the amounts, container capacity and count.") }
+        }
         if let reading = conversationalCount(question) { return reading }
         if let placement = displayPlacement(question) { return placement }
         if let scoped = locationOwnership(question) { return scoped }
@@ -1216,5 +1226,85 @@ enum InventorySolver {
             }
             return try count(#"(?:of|all|physical stock|shelf holds) (\d+)"#, "total stock")
         }
+    }
+}
+
+extension InventorySolver {
+    static let smallCounts = Dictionary(uniqueKeysWithValues:
+        "one two three four five six seven eight nine ten eleven twelve".split(separator:" ")
+            .enumerated().map { (String($0.element), $0.offset + 1) })
+
+    // The parser and evidence ledger share only whole-clause readings. Gate
+    // independently indexes the original text and binds the model's labels.
+    struct LotRequest {
+        enum Kind { case produce, net, servings, volume(String), empty, reserved }
+        let kind: Kind
+        let match: NSTextCheckingResult
+        let groups: [Int]
+        let unit: String
+
+        func calculate(_ n: [Int]) throws -> InventoryMath.Result {
+            let invalid = InventoryMath.Problem.invalid("Reconcile the lot quantities.")
+            guard n.count == groups.count, n.allSatisfy({ (0...1_000_000).contains($0) }) else { throw invalid }
+            let op: InventoryMath.Operation
+            switch kind {
+            case .produce:
+                op = .packed(containers:n[0],size:n[1],loose:n[2])
+            case .net:
+                op = .net(gross:n[0],containers:1,tare:n[1])
+            case .servings:
+                op = .portions(usable:n[1],size:n[0])
+            case .volume(let ordinal):
+                let order = ["second","third","fourth","fifth","sixth","seventh","eighth","ninth","tenth","eleventh","twelfth"]
+                guard n[0] > 0, n[2] <= n[1],
+                      ordinal.isEmpty || order.firstIndex(of:ordinal) == n[0]-1 else { throw invalid }
+                op = .packed(containers:n[0],size:n[1],loose:n[2])
+            case .empty:
+                guard n[0] == n[1] else { throw invalid }
+                op = .exclude(total:n[0],excluded:n[1])
+            case .reserved:
+                op = .exclude(total:n[0],excluded:n[0])
+            }
+            var answer = try InventoryMath.calculate(op)
+            answer.unit = unit
+            return answer
+        }
+    }
+
+    static func lotRequest(_ s: String) throws -> LotRequest? {
+        let ns = s as NSString
+        guard ns.length <= 2048 else { return nil }
+        func full(_ pattern: String) throws -> NSTextCheckingResult? {
+            try NSRegularExpression(pattern:#"\A"# + pattern + #"\z"#)
+                .firstMatch(in:s,range:NSRange(location:0,length:ns.length))
+        }
+        func field(_ m: NSTextCheckingResult, _ i: Int) -> String {
+            let r = m.range(at:i)
+            return r.location == NSNotFound ? "" : ns.substring(with:r)
+        }
+        let count = "(" + (["[0-9]+"] + smallCounts.keys.sorted()).joined(separator:"|") + ")"
+        if s.contains(" in "), let m = try full(#"(?:(?:produce|stock) check: )?"# + count +
+            #" (flat|tray|crate)s of (?:strawberries|blueberries|raspberries|tomatoes|peaches|apples|grapes), ([0-9]+) (baskets|bags|punnets|boxes) in (?:a|each) \2,? (?:and|plus) ([0-9]+) (?:single|loose) \4\. how many \4 (?:altogether|in total|do we have)\?"#) {
+            return .init(kind:.produce,match:m,groups:[1,3,5],unit:field(m,4))
+        }
+        if s.contains("scale"), let m = try full(#"(?:the |my )?scale (?:reads|shows) ([0-9]+) g with the (blueberries|strawberries|raspberries|blackberries|apples|peaches|tomatoes|grapes) in the (bowl|tray|basket|bin)\. the empty \3 (?:is|weighs) ([0-9]+) g\. (?:what's|what is) the weight of (?:just )?the (\2|berries) in grams\?"#),
+           field(m,5) == field(m,2) || field(m,2).hasSuffix("berries") {
+            return .init(kind:.net,match:m,groups:[1,4],unit:"g")
+        }
+        if s.contains(" ml "), let m = try full(#"how many (?:full|whole) ([0-9]+) ml (pours|servings|portions|shots) can (?:i|we) (?:get|make) from ([0-9]+) ml of (?:syrup|juice|milk|oil|water|sauce|stock|broth|wine|coffee)\?"#) {
+            return .init(kind:.servings,match:m,groups:[1,3],unit:field(m,2))
+        }
+        if s.contains(" ml "), let m = try full(count +
+            #" full ([0-9]+) ml bottles (?:and|plus) ([0-9]+) ml in (?:another bottle|a (second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)(?: bottle)?)\. how many ml(?: of (?:juice|syrup|milk|wine|water|oil))? (?:do (?:i|we) have|altogether|in total)\?"#) {
+            return .init(kind:.volume(field(m,4)),match:m,groups:[1,2,3],unit:"mL")
+        }
+        if s.contains("sold all"), let m = try full(#"(?:we|i) put ([0-9]+) ((?:(?:snack|cereal|protein) )?(bars)|books|cans|bottles|jars|sandwiches) in the display(?: this morning)?\. it was empty before that\. (?:we|i) sold all ([0-9]+) and (?:never refilled|didn't restock) it\. how many (?:\2|\3) are on display\?"#) {
+            return .init(kind:.empty,match:m,groups:[1,4],unit:field(m,3).isEmpty ? field(m,2) : "bars")
+        }
+        if s.contains("unreserved"), let m = try full(#"(every one of the|all) ([0-9]+) (units|bottles|cans|jars|books|boxes) on hand (is|are) reserved\. how many unreserved \3 (?:are left|remain)\?"#),
+           (field(m,1) == "all") == (field(m,4) == "are") {
+            return .init(kind:.reserved,match:m,groups:[2],unit:field(m,3))
+        }
+        return nil
     }
 }

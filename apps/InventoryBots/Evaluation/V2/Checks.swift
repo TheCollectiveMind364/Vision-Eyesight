@@ -108,7 +108,49 @@ import Foundation
         }
     }
 
+    static func lotChecks() throws {
+        let cases: [(String,[String],Int,String,[(String,String)])] = [
+            ("Nine trays of peaches, 4 bags in each tray plus 7 loose bags. How many bags in total?",
+             ["physical","q0:containerCount","q1:packSize","q2:loose"],43,"bags",
+             [("each tray","each crate"),("loose bags","loose boxes"),("Nine","1000001")]),
+            ("My scale shows 985 g with the apples in the tray. The empty tray weighs 82 g. What is the weight of the apples in grams?",
+             ["physical","q0:gross","q1:tare"],903,"g",
+             [("empty tray","empty bowl"),("82 g","82 kg"),("82 g","999 g"),("the apples in grams","the berries in grams")]),
+            ("How many whole 35 mL servings can we make from 214 mL of broth?",
+             ["physical","q0:portionMeasure","q1:stockMeasure"],6,"servings",
+             [("35","0"),("214 mL","214 g"),("214","214.5")]),
+            ("Four full 350 mL bottles plus 70 mL in a fifth bottle. How many mL in total?",
+             ["physical","q0:containerCount","q1:stockMeasure","q2:loose"],1470,"mL",
+             [("fifth","sixth"),("70 mL","351 mL"),("70 mL","70 oz")]),
+            ("We put 16 books in the display. It was empty before that. I sold all 16 and didn't restock it. How many books are on display?",
+             ["physical","q0:opening","q1:outflow"],0,"books",
+             [("all 16","all 15"),("didn't restock","restocked"),("many books","many cans")]),
+            ("All 39 jars on hand are reserved. How many unreserved jars remain?",
+             ["available","q0:held"],0,"jars",
+             [("All","Only"),("are reserved","are partly reserved"),("unreserved jars","unreserved books")])
+        ]
+        for (text,roles,value,unit,changes) in cases {
+            let json = try JSONEncoder().encode(roles)
+            let bad = try JSONEncoder().encode([roles[0],"q0:label"] + Array(roles.dropFirst(2)))
+            for path in Gate.Path.allCases {
+                let result = Gate.evaluate(text,path:path,json:json)
+                guard case .number(let r) = result, r.value == value, r.unit == unit else {
+                    fatalError("\(path) \(text) \(result)")
+                }
+                if path != .parser {
+                    guard case .clarify = Gate.evaluate(text,path:path,json:bad) else { fatalError("Wrong role") }
+                }
+                for (old,new) in changes + [("?","? Exclude their stock.")] {
+                    let trap = text.replacingOccurrences(of:old,with:new)
+                    guard trap != text, case .clarify = Gate.evaluate(trap,path:path,json:json)
+                    else { fatalError("\(path) \(trap)") }
+                }
+            }
+        }
+    }
+
     static func main() throws {
+        try lotChecks()
         try clarificationChecks()
         try naturalCounts()
         for (text,expected,open) in [

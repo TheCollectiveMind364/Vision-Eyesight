@@ -201,12 +201,12 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
         if source.contains("store-owned") || source.contains("store owned") { roles.append("consigned:other") }
         if source.contains("camera passes") { roles.append("viewCount") }
         if source.contains("meals") { roles.append("finishedMeals") }
-        if source.contains("held") || source.contains("hold") { roles += ["held","available"] }
+        if source.contains("held") || source.contains("hold") || source.contains("reserved") { roles += ["held","available"] }
         if source.contains("cents") && source.contains("cost") {
             roles += ["unitCents","totalCents","purchased","sellingPrice"]
             fields["scope"] = ["type":"string","enum":["inventoryCost","wasteCost","unitCost","missing","conflict"]] as [String:Any]
         }
-        if source.contains(". all ") { roles.append("outflow") }
+        if source.contains(". all ") || source.contains("sold all ") { roles.append("outflow") }
         if source.hasPrefix("bin ") && source.contains(" to bin ") {
             roles.append("returnedToSource")
             fields["scope"] = ["type":"string","enum":["sourceBalance","missing","conflict"]] as [String:Any]
