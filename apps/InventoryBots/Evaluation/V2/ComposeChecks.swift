@@ -3,7 +3,7 @@ import Foundation
 // Synthetic checks for Compose.swift. None of this wording comes from a blind
 // set or a private safety probe. Build:
 //   swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift \
-//     Evaluation/V2/{Gate,Evidence,Compose,ComposeChecks}.swift -o "$dir/compose" && "$dir/compose"
+//     Evaluation/V2/{Gate,Evidence,Compose,Diagnose,ComposeChecks}.swift -o "$dir/compose" && "$dir/compose"
 @main struct ComposeChecks {
     static var failures = 0
     static var bothNumbers = 0, bothRefusals = 0
@@ -171,6 +171,26 @@ import Foundation
                mv(["opening", "received", "sold", "sold"]), "embedded instruction")
         reject("Opening stock 75 filters, received 20, did not sell 31. How many filters are left?",
                mv(["opening", "received", "sold"]), "negation")
+
+        // Specific refusals name the missing or conflicting fact (never a number).
+        for (text, phrase) in [
+            ("6 crates of 30, so 170 total. How many melons came in?", "6 crates of 30 is 180, but the question says 170"),
+            ("We have a few boxes of tape in back. How many rolls?", "exactly how many boxes"),
+            ("We started with a full drawer of keys and lent out 9. How many keys are left?", "a full drawer holds"),
+            ("5 bundles came in this morning. How many shirts?", "how many shirts are in each bundle"),
+            ("The line packs 2000 orders at a steady pace. How many hours will it take?", "rate per hour"),
+            ("The shelf slot holds 40 when full. How many should I bring down?", "how many are there right now"),
+        ] {
+            for path in Gate.Path.allCases {
+                switch Gate.evaluate(text, path: path, json: nil) {
+                case .number(let r): fail("diagnosis case computed \(r.answer): \(text)")
+                case .clarify(_, let reason): if !reason.contains(phrase) { fail("\(path.rawValue) reason '\(reason)' lacks '\(phrase)'") }
+                }
+            }
+        }
+        if let d = Gate.diagnose("6 crates of 30, so 180 total. how many melons came in?"), d.hasPrefix("Conflicting") {
+            fail("consistent total reported as a conflict")
+        }
 
         // Unit agreement between the legacy parser and a verified plan.
         for (a, b, ok) in [("units", "filters", true), ("filters", "units", true), ("cans", "cans", true),

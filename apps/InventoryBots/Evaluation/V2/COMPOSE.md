@@ -26,8 +26,8 @@ One change touches the existing gate: parser/proposal agreement now treats the l
 ## Results (reproduce from `apps/InventoryBots`)
 ```sh
 dir=$(mktemp -d)
-swiftc -O -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,ComposeChecks}.swift -o "$dir/compose" && "$dir/compose"
-swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Checks}.swift -o "$dir/checks" && "$dir/checks"
+swiftc -O -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Diagnose,ComposeChecks}.swift -o "$dir/compose" && "$dir/compose"
+swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Diagnose,Checks}.swift -o "$dir/checks" && "$dir/checks"
 ```
 - `ComposeChecks`: 16 valid proposals compute exactly in model mode. 39 adversarial or ungrounded proposals are refused in model and combined modes.
 - **Exhaustive adversarial search:** every labelling the vocabulary allows, 120,888 proposals over 11 synthetic questions, produced no wrong number. Each correct answer is still reachable.

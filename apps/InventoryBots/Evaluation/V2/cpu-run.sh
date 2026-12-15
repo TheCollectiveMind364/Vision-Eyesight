@@ -20,11 +20,11 @@ export VISION_PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.
 mkdir "$out"
 tmp=$(mktemp -d)
 export CLANG_MODULE_CACHE_PATH="$tmp/cache"
-swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Checks}.swift -o "$tmp/check"
+swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Diagnose,Checks}.swift -o "$tmp/check"
 "$tmp/check"
-swiftc -O -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,ComposeChecks}.swift -o "$tmp/compose"
+swiftc -O -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Diagnose,ComposeChecks}.swift -o "$tmp/compose"
 "$tmp/compose"
-swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Device,Local,Run}.swift -o "$tmp/run"
+swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Diagnose,Device,Local,Run}.swift -o "$tmp/run"
 "$server" --device none --no-op-offload --no-kv-offload -ngl 0 -m "$weights" --alias qwen2.5:3b \
     --host 127.0.0.1 --port "$VISION_PORT" -c 2048 -np 1 -t 4 > "$tmp/server.log" 2>&1 &
 pid=$!

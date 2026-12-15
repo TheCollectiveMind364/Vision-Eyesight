@@ -9,9 +9,9 @@ From apps/InventoryBots with the Swift 6.4 macOS 27 SDK:
 ```sh
 set -e
 dir=$(mktemp -d)
-swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Checks}.swift -o "$dir/checks"
+swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Diagnose,Checks}.swift -o "$dir/checks"
 "$dir/checks"
-swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Device,Local,Run}.swift -o "$dir/run"
+swiftc -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Diagnose,Device,Local,Run}.swift -o "$dir/run"
 for mode in parser model both; do
   "$dir/run" "$mode" "$questions" "$dir/$mode.jsonl" "$(git rev-parse HEAD)" 0 Evaluation/INTERPRETATION_V2.md
 done

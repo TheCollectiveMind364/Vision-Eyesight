@@ -148,7 +148,7 @@ enum Gate {
         for (pattern, reason) in objections where s.range(of: pattern, options: .regularExpression) != nil {
             throw Failure(reason)
         }
-        throw Failure("Confirm scope, relationships and quantities. Unverified clause or cue.")
+        throw Failure(diagnose(s) ?? "Confirm scope, relationships and quantities. Unverified clause or cue.")
     }
 
     // Bind proposal IDs to local evidence. Only consumed phrases and a
