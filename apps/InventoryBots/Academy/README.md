@@ -120,3 +120,7 @@ python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ### 2026-12-15 · Practice conversation
 
 [Disputed score, follow-up tests and review instructions](records/2026-12-15/conversation/README.md).
+
+### 2026-12-15 · Fresh evaluation
+
+[24 standalone questions, four conversations, first responses and scoring](records/2026-12-15/fresh/README.md).
