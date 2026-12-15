@@ -51,6 +51,41 @@ extension Gate {
                   let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) else { return nil }
             return (0..<m.numberOfRanges).map { m.range(at: $0).location == NSNotFound ? "" : (s as NSString).substring(with: m.range(at: $0)) }
         }
+        // Refusal text only. Match the whole request so an additional fact,
+        // location, correction or exception cannot be mistaken for an omission.
+        if s.contains("slip") || s.contains("invoice") || s.contains("manifest"),
+           let m = first(#"^(?:the |our )?(?:receiving slip|packing slip|invoice|manifest) (?:says|lists|shows) (\d+) ([a-z]+)\. (?:we|i) counted (\d+) (?:bags|cases|boxes|trays|cartons|packs) (?:of|with) (\d+) \2(?: each)? and no loose (items|units|fruit|\2)(?: in (?:that same|the) (?:delivery|shipment))?\. (?:which count should (?:i|we) (?:enter|use|record)|which count is right|what should (?:i|we) record)\?\z"#),
+           InventorySolver.countedProducts.split(separator:"|").contains(Substring(m[2])),
+           m[5] != "fruit" || InventorySolver.produceNames.split(separator:"|").contains(Substring(m[2])),
+           let listed = Int(m[1]), let groups = Int(m[3]), let size = Int(m[4]),
+           listed <= 1_000_000,
+           let physical = try? InventoryMath.calculate(.packed(containers:groups,size:size,loose:0)),
+           physical.value != listed {
+            return "The paperwork lists \(listed) \(m[2]), but the package count gives \(physical.value). Can you recount the delivery and confirm which total is correct?"
+        }
+        if s.contains("consignment"),
+           first(#"^(?:there are |we have )?(?:\d+|[a-z]+) [a-z]+(?: (?:are |sit )?(?:on|in) the (?:counter|shelf|display|cooler|store))?\. some (?:are on consignment|are consigned)\. how many (?:of (?:them|the [a-z]+) |[a-z]+ )?(?:are ours|do we own)\?\z"#) != nil {
+            return "How many items are on consignment, and does the remaining stock belong to us?"
+        }
+        if s.contains("on display"),
+           first(#"\b(?:missing from|short (?:at|in)) (?:the |our )?(?:store|shop)\?\z"#) != nil,
+           first(#"\b(?:complete|entire|whole|back stock|stockroom|back room|all locations|including|elsewhere|only|full count|total physical)\b"#) == nil {
+            return "What is the full physical count for the store, including back stock and all other displays?"
+        }
+        if s.contains("held for inspection"),
+           first(#"^(?:we have |there are )?\d+ units (?:on hand|in stock), [1-9]\d* (?:units )?allocated(?:,| and) [1-9]\d* (?:units )?held for inspection\. how many (?:units )?are (?:free|available|ready) to pick\?\z"#) != nil {
+            return "How many units are both allocated and held for inspection? If the groups are separate, confirm zero overlap."
+        }
+        if s.contains("servings") || s.contains("portions") || s.contains("pours"),
+           let m = first(#"^(?:we have|i have|there are) \d+ (?:sealed |full |unopened )?(tubs|jugs|bottles|cans|cartons|containers)(?: of [a-z]+)?\. how many \d+(?:\.\d+)? (ml|fl oz|liters?) (?:servings|portions|pours) (?:can (?:we|i) (?:pour|make|get)(?: from (?:them|these))?|is that)\?\z"#) {
+            return "What is the usable volume in each \(m[1].dropLast()), or the total usable volume across all of them?"
+        }
+        if s.contains("pallet"),
+           let m = first(#"^(?:(?:i|we) counted |we have |there are )?\d+ pallets? (?:with|of|holding) \d+ (cartons|cases|boxes|packs|crates) (?:each|per pallet)\. how many (?:individual |single )?([a-z]+) (?:is that|are there|do we have|in total)\?\z"#),
+           InventorySolver.countedProducts.split(separator:"|").contains(Substring(m[2])) {
+            let container = m[1] == "boxes" ? "box" : String(m[1].dropLast())
+            return "How many \(m[2]) are in each \(container)?"
+        }
         if first(#"\b(?:one|a single) (?:rack|shelf|display)\b"#) != nil,
            first(#"\bmissing from (?:the |our )?store\b"#) != nil {
             return "What is the complete store count, including other displays and back stock?"

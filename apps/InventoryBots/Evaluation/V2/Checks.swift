@@ -80,7 +80,36 @@ import Foundation
         }
     }
 
+    static func clarificationChecks() throws {
+        let questions = [
+            ("Our manifest lists 42 pears. I counted 5 boxes with 8 pears each and no loose items. Which count is right?", ["42 pears","40","recount"]),
+            ("We have 28 pens. Some are on consignment. How many do we own?", ["how many","on consignment"]),
+            ("There are 9 bottles on display. How many are missing from our shop?", ["physical count","back stock"]),
+            ("There are 54 units in stock, 11 units allocated, 7 held for inspection. How many units are ready to pick?", ["both allocated","held for inspection"]),
+            ("I have 8 full jugs of syrup. How many 35 ml portions can I make?", ["volume","each jug"]),
+            ("We have 4 pallets holding 21 boxes per pallet. How many washers do we have?", ["washers","each box"])
+        ]
+        for (q,words) in questions {
+            let fakePlan = try JSONEncoder().encode(["physical","q0:containerCount","q1:packSize","q2:loose"])
+            for path in Gate.Path.allCases {
+                guard case .clarify(_,let reason) = Gate.evaluate(q,path:path,json:fakePlan),
+                      words.allSatisfy({reason.lowercased().contains($0)}) else { fatalError(q) }
+            }
+        }
+        for (i,old,new) in [(0,"42 pears","40 pears"), (0,"42 pears","42 apples"),
+                            (0,"5 boxes","9999999999999999999999 boxes"),
+                            (1,"Some","Five"),(2,"on display","on display including all back stock"),
+                            (3,"inspection.","inspection. Three overlap."),
+                            (4,"full jugs","full 500 ml jugs"),(5,"per pallet","per pallet with 5 washers each")] {
+            let q = questions[i].0.replacingOccurrences(of:old,with:new)
+            precondition(q != questions[i].0)
+            let reason = Gate.diagnose(q.lowercased())?.lowercased() ?? ""
+            precondition(!questions[i].1.allSatisfy({reason.contains($0)}),q)
+        }
+    }
+
     static func main() throws {
+        try clarificationChecks()
         try naturalCounts()
         for (text,expected,open) in [
             ("We have 4 sealed 750 mL bottles plus one open bottle with 225 mL left. How many mL?", "3225",true),
