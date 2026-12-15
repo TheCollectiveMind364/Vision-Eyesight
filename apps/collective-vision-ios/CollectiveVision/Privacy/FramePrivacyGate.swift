@@ -350,8 +350,9 @@ enum FramePixels {
                 space: CGColorSpaceCreateDeviceRGB(),
                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
             ) else { return false }
-            context.translateBy(x: 0, y: CGFloat(height))
-            context.scaleBy(x: 1, y: -1)
+            // The UIKit render above already applies UIImage orientation.
+            // Draw that upright CGImage without a second vertical flip so row
+            // order agrees with FramePixels.image and face-box coordinates.
             context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
             return true
         }
