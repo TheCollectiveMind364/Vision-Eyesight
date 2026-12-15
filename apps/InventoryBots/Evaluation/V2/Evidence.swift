@@ -87,6 +87,33 @@ extension Gate {
             Plan(source:s,scope:scope,facts:facts,calculate:calculate,unit:unit)
         }
         let product = "(" + InventorySolver.countedProducts + ")"
+        if s.contains("cents") && s.contains("cost") {
+            let priced = #"(\d+) "# + product + #" (?:costing|at a cost of) (\d+) cents (?:apiece|each)\. "#
+            for (scope,role,pattern) in [
+                ("inventoryCost","physical",#"we (?:stock|hold|have) "# + priced + #"what is the inventory cost in cents\?"#),
+                ("wasteCost","discarded",#"we (?:tossed|discarded|scrapped) "# + priced + #"what was the waste cost in cents\?"#)
+            ] {
+                if let m = try match(pattern) {
+                    let f = try bind(m,[1,3],[role,"unitCents"])
+                    return build(f,"cents",scope) {
+                        try InventoryMath.calculate(.totalCost(quantity:f[0].value,unitCents:f[1].value))
+                    }
+                }
+            }
+            if let m = try match(#"(?:i|we) paid (\d+) cents for (\d+) "# + product + #"\. what is the cost per ([a-z]+) in cents\?"#) {
+                let f = try bind(m,[1,2],["totalCents","purchased"])
+                guard InventorySolver.singleItem(field(m,3)) == field(m,4) else { throw Failure("Confirm the item purchased.") }
+                guard f[1].value > 0 else { throw Failure("How many items were purchased?") }
+                return build(f,"cents","unitCost") {
+                    do { return try InventoryMath.calculate(.unitCost(totalCents:f[0].value,quantity:f[1].value)) }
+                    catch InventoryMath.Problem.missing(_) { throw Failure("How should the fractional cent be rounded?") }
+                }
+            }
+            if let m = try match(#"we (?:have|stock) (\d+) "# + product + #" with a selling price of (\d+) cents each\. what did these \2 cost us\?"#) {
+                _ = try bind(m,[1,3],["physical","sellingPrice"])
+                throw Failure("What did you pay per \(InventorySolver.singleItem(field(m,2))) in cents?")
+            }
+        }
         if s.contains("both"),
            let m = try match(#"(?:(?:our|the) )?(?:sales floor|front display|shelf|cooler) (?:has|holds|contains) (\d+) "# + product + #" and (?:(?:our|the) )?(?:stockroom|back room) (?:contains|holds|has) (\d+) (?:additional|more) \2\. how many \2 (?:in|across) both (?:locations|areas)\?"#) {
             let f = try bind(m,[1,3],["shelf","backStock"])

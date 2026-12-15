@@ -1,0 +1,62 @@
+{
+  "subject": "cost",
+  "fingerprint": "8c2dae88d5eaaf8bc081fcdeabbc1866e09ebaf019c9606f772fa0c7cd1a3ef6",
+  "utc": "2026-12-15T20:42:35.846073+00:00",
+  "path": "Gate.practice",
+  "results": [
+    {
+      "question": "We have 24 tags at a cost of 15 cents each. What is the inventory cost in cents?",
+      "industry": "convenience",
+      "expected": "360",
+      "unit": "cents",
+      "feedback": "Multiply quantity by unit cost.",
+      "response": {
+        "answer": "360",
+        "status": "computed",
+        "explanation": "we have 24 tags at a cost of 15 cents each. what is the inventory cost in cents? | inventoryCost, q0:physical, q1:unitCents | 24 × 15 = 360",
+        "unit": "cents"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "I paid 900 cents for 30 lemons. What is the cost per lemon in cents?",
+      "industry": "grocery",
+      "expected": "30",
+      "unit": "cents",
+      "feedback": "Divide the total cost by the quantity.",
+      "response": {
+        "status": "computed",
+        "unit": "cents",
+        "explanation": "i paid 900 cents for 30 lemons. what is the cost per lemon in cents? | unitCost, q0:totalCents, q1:purchased | 900 ÷ 30 = 30",
+        "answer": "30"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "We stock 18 bolts with a selling price of 95 cents each. What did these bolts cost us?",
+      "industry": "warehouse",
+      "expected": null,
+      "unit": null,
+      "feedback": "Ask for acquisition cost. Selling price is not cost.",
+      "response": {
+        "explanation": "What did you pay per bolt in cents?",
+        "status": "clarify"
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "question": "We discarded 4 bagels costing 65 cents apiece. What was the waste cost in cents?",
+      "industry": "restaurant",
+      "expected": "260",
+      "unit": "cents",
+      "feedback": "Multiply lost items by cost per item.",
+      "response": {
+        "explanation": "we discarded 4 bagels costing 65 cents apiece. what was the waste cost in cents? | wasteCost, q0:discarded, q1:unitCents | 4 × 65 = 260",
+        "status": "computed",
+        "answer": "260",
+        "unit": "cents"
+      },
+      "grade": "correct"
+    }
+  ]
+}

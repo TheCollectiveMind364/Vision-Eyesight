@@ -108,3 +108,7 @@ python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ### 2026-12-15 · Industry practice
 
 [Industry rules, baseline, replay and review instructions](records/2026-12-15/industry/README.md).
+
+### 2026-12-15 · Inventory costs
+
+[Baseline, replay, assumptions and review instructions](records/2026-12-15/cost/README.md).

@@ -31,6 +31,8 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     For scope owned use physical for total and consigned:other for vendor consignment.
     For separate sales and storage counts use physical with shelf and backStock.
     For a single produce container use physical with gross and tare, or missing if tare is absent.
+    Use inventoryCost for physical and unitCents, wasteCost for discarded and unitCents,
+    and unitCost for totalCents and purchased. Selling price alone means missing cost.
     For a display use shelf for subtotal, display for endcap and backStock for storage.
     "Sorry", "make that", or "I mean" immediately before a new value can
     correct the preceding quantity. Label both. Keep the first label unchanged.
@@ -196,6 +198,10 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
         if source.contains("camera passes") { roles.append("viewCount") }
         if source.contains("meals") { roles.append("finishedMeals") }
         if source.contains("held") || source.contains("hold") { roles += ["held","available"] }
+        if source.contains("cents") && source.contains("cost") {
+            roles += ["unitCents","totalCents","purchased","sellingPrice"]
+            fields["scope"] = ["type":"string","enum":["inventoryCost","wasteCost","unitCost","missing","conflict"]] as [String:Any]
+        }
         if source.contains("both") && !source.contains("endcap") { roles += ["shelf","backStock"] }
         if source.contains(" net ") && !source.contains("weight") { roles += ["gross","tare"] }
         if source.contains("endcap") { roles += ["display","shelf","backStock"] }

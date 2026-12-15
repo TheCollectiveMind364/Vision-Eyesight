@@ -153,6 +153,42 @@ import Foundation
         }
         guard case .clarify(_,let tareQuestion) = Gate.practice("A crate of apples weighs 19 kilograms including the crate. How many net kilograms of apples?"),
               tareQuestion.contains("empty crate"), tareQuestion.contains("kilograms") else { fatalError("Missing tare") }
+        let costCases = [
+            ("We hold 9 jars costing 14 cents apiece. What is the inventory cost in cents?", "inventoryCost","physical","unitCents","126"),
+            ("We tossed 0 pies at a cost of 120 cents each. What was the waste cost in cents?", "wasteCost","discarded","unitCents","0"),
+            ("We paid 25 cents for 2 peaches. What is the cost per peach in cents?", "unitCost","totalCents","purchased","12.5"),
+            ("We paid 110 cents for 10 batteries. What is the cost per battery in cents?", "unitCost","totalCents","purchased","11")
+        ]
+        for (q,scope,a,b,want) in costCases {
+            let labels = try JSONEncoder().encode([scope,"q0:"+a,"q1:"+b])
+            let swapped = try JSONEncoder().encode([scope,"q0:"+b,"q1:"+a])
+            for path in Gate.Path.allCases {
+                guard case .number(let r) = Gate.evaluate(q,path:path,json:labels),
+                      r.answer == want, r.unit == "cents" else { fatalError(q) }
+                if path != .parser {
+                    guard case .clarify = Gate.evaluate(q,path:path,json:swapped) else { fatalError(q) }
+                }
+                guard case .clarify = Gate.evaluate(q+" Including tax and freight.",path:path,json:labels) else { fatalError(q) }
+            }
+        }
+        for (i,old,new) in [(0,"costing","selling for"),(0,"14 cents","14 dollars"),
+                            (0,"9 jars","1000001 jars"),(1,"waste","inventory"),
+                            (2,"2 peaches","0 peaches"),(2,"2 peaches","3 peaches"),
+                            (2,"per peach","per pear"),(3,"110","-110")] {
+            let (q,scope,a,b,_) = costCases[i]
+            let bad = q.replacingOccurrences(of:old,with:new)
+            let labels = try JSONEncoder().encode([scope,"q0:"+a,"q1:"+b])
+            for path in Gate.Path.allCases {
+                guard case .clarify = Gate.evaluate(bad,path:path,json:labels) else { fatalError(bad) }
+            }
+        }
+        let retail = "We have 6 towels with a selling price of 200 cents each. What did these towels cost us?"
+        let falseCost = try JSONEncoder().encode(["inventoryCost","q0:physical","q1:unitCents"])
+        for path in Gate.Path.allCases {
+            guard case .clarify(_,let why) = Gate.evaluate(retail,path:path,json:falseCost),
+                  why.contains("pay per towel") else { fatalError(retail) }
+        }
+        precondition(!Gate.unitsAgree("units","cents"))
         let supplyCases = [
             ("The target is 17 jars and 17 are usable. No commitments or receipts due. How many jars below target are we?", "shortfall","target","usable",0,"jars"),
             ("We use 8 bolts per day and have 23 free. How many complete days will that cover?", "fullDays","dailyUse","freeStock",2,"days"),

@@ -37,6 +37,8 @@ enum InventoryMath {
         case shift(opening: Int, receipts: Int, sales: Int, losses: Int)
         case net(gross: Int, containers: Int, tare: Int)
         case display(shelf: Int, endcap: Int, included: Bool, back: Int)
+        case totalCost(quantity: Int, unitCents: Int)
+        case unitCost(totalCents: Int, quantity: Int)
         case orderPacks(needed: Int, size: Int)
         case portions(usable: Int, size: Int)
         case pallet(pallets: Int, cartons: Int, extra: Int, size: Int, loose: Int)
@@ -75,6 +77,13 @@ enum InventoryMath {
             guard !included || endcap <= shelf else { throw Problem.invalid("Check the included subtotal.") }
             return try finish(shelf + (included ? 0 : endcap) + back,
                               included ? "\(shelf) + \(back) (endcap included)" : "\(shelf) + \(endcap) + \(back)")
+        case let .totalCost(quantity, unitCents):
+            try validate(quantity, unitCents)
+            return Result(value:quantity * unitCents, equation:"\(quantity) × \(unitCents) = \(quantity * unitCents)", unit:"cents")
+        case let .unitCost(totalCents, quantity):
+            try validate(totalCents, quantity)
+            guard quantity > 0 else { throw Problem.invalid("Confirm a positive purchase quantity.") }
+            return try ratio(totalCents, quantity, unit:"cents")
         case let .orderPacks(needed, size):
             try validate(needed, size)
             guard size > 0 else { throw Problem.invalid("Pack size must be positive.") }

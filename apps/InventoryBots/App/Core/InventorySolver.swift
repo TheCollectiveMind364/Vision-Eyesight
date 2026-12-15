@@ -35,6 +35,7 @@ enum InventorySolver {
     /// Unknown words (time, location, negation, ownership phrasing it cannot bind)
     /// refuse instead of being silently ignored.
     static func solve(_ question: String) -> Decision {
+        if let cost = costDecision(question) { return cost }
         if let stock = areaOrProduce(question) { return stock }
         if let loss = lossBalance(question) { return loss }
         if let supply = replenishment(question) { return supply }
@@ -47,6 +48,45 @@ enum InventorySolver {
             return .clarify(kind: .parseMiss, "Confirm the meaning of: " + unknown.prefix(4).joined(separator: ", ") + ".")
         }
         return decision
+    }
+
+    // Explicit currency and acquisition basis only. Do not infer costs from retail.
+    static func singleItem(_ plural:String) -> String {
+        let irregular = ["loaves":"loaf","batteries":"battery","pastries":"pastry","peaches":"peach",
+                         "tomatoes":"tomato","potatoes":"potato","sandwiches":"sandwich"]
+        return irregular[plural] ?? String(plural.dropLast())
+    }
+
+    private static func costDecision(_ input:String) -> Decision? {
+        guard input.utf8.count <= 500 else { return nil }
+        let s = input.lowercased()
+        guard s.contains("cents"), s.contains("cost") else { return nil }
+        let ns = s as NSString
+        let forms = [
+            #"^we (?:have|stock|hold) (\d+) ([a-z]+) (?:at a cost of|costing) (\d+) cents (?:each|apiece)\. what is the inventory cost in cents\?\z"#,
+            #"^we (?:discarded|scrapped|tossed) (\d+) ([a-z]+) (?:at a cost of|costing) (\d+) cents (?:each|apiece)\. what was the waste cost in cents\?\z"#,
+            #"^(?:we|i) paid (\d+) cents for (\d+) ([a-z]+)\. what is the cost per ([a-z]+) in cents\?\z"#,
+            #"^we (?:stock|have) (\d+) ([a-z]+) with a selling price of (\d+) cents each\. what did these \2 cost us\?\z"#
+        ]
+        for (i,form) in forms.enumerated() {
+            guard let re = try? NSRegularExpression(pattern:form),
+                  let m = re.firstMatch(in:s,range:NSRange(location:0,length:ns.length)) else { continue }
+            func field(_ j:Int) -> String { ns.substring(with:m.range(at:j)) }
+            let item = field(i == 2 ? 3 : 2)
+            guard countedProducts.split(separator:"|").contains(Substring(item)),
+                  i != 2 || singleItem(item) == field(4),
+                  let a = Int(field(1)), let b = Int(field(i == 2 ? 2 : 3)) else {
+                return .clarify("Verify the item, quantity and cost in cents.")
+            }
+            if i == 3 { return .clarify("What did you pay per \(singleItem(item)) in cents?") }
+            do {
+                return .computed(try InventoryMath.calculate(i == 2 ? .unitCost(totalCents:a,quantity:b) :
+                    .totalCost(quantity:a,unitCents:b)))
+            } catch InventoryMath.Problem.missing(_) {
+                return .clarify("How should the fractional cent be rounded?")
+            } catch { return .clarify("Verify the purchase quantity and cost in cents.") }
+        }
+        return nil
     }
 
     static let produceNames = "plums|pears|apples|grapes|lemons|limes|peaches|tomatoes|potatoes|oranges|berries|cherries|peppers|strawberries"
