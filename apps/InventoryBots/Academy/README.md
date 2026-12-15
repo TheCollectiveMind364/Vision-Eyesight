@@ -112,3 +112,7 @@ python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ### 2026-12-15 · Inventory costs
 
 [Baseline, replay, assumptions and review instructions](records/2026-12-15/cost/README.md).
+
+### 2026-12-15 · Ambiguity and ownership
+
+[Baseline, failed checks, replays and review request](records/2026-12-15/ambiguity/README.md).

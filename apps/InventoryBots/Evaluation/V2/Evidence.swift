@@ -87,6 +87,28 @@ extension Gate {
             Plan(source:s,scope:scope,facts:facts,calculate:calculate,unit:unit)
         }
         let product = "(" + InventorySolver.countedProducts + ")"
+        if s.contains("belong") || s.contains("owned by") {
+            let place = #"(in|on) (?:the|this) (bin|stockroom|cooler|shelf|rack)"#
+            let owner = #"(?:belong to|are owned by) (?:the|a) (vendor|supplier|customer)"#
+            if let m = try match(#"there are (\d+) "# + product + " " + place + #"\. some "# + owner + #"\. how many \2 do we own\?"#) {
+                _ = try bind(m,[1],["physical"])
+                throw Failure("How many of the \(field(m,1)) \(field(m,2)) belong to the \(field(m,5)), and are the rest ours?")
+            }
+            if let m = try match(#"of (\d+) "# + product + " " + place + #", (\d+) "# + owner + #"( and the rest are ours)?\. how many \2 (are physically \3 (?:this|the) \4|do we own)\?"#) {
+                guard (field(m,3) == "on") == ["shelf","rack"].contains(field(m,4)) else {
+                    throw Failure("Confirm the location.")
+                }
+                let f = try bind(m,[1,5],["physical","physical"])
+                let owned = field(m,8) == "do we own"
+                guard f[1].value <= f[0].value else { throw Failure("The owner's share exceeds the total. Which count is correct?") }
+                guard !owned || !field(m,7).isEmpty else { throw Failure("Does the entire remainder belong to us?") }
+                let subset = Fact(span:f[1].span,value:f[1].value,implicit:false,role:"physical",
+                                  owner:"other",status:"unknown",partOf:0,correction:nil)
+                return build([f[0],subset],field(m,2),owned ? "owned" : "physical") {
+                    try InventoryMath.calculate(.exclude(total:f[0].value,excluded:owned ? subset.value : 0))
+                }
+            }
+        }
         if s.contains("cents") && s.contains("cost") {
             let priced = #"(\d+) "# + product + #" (?:costing|at a cost of) (\d+) cents (?:apiece|each)\. "#
             for (scope,role,pattern) in [

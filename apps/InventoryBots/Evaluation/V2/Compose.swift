@@ -74,6 +74,15 @@ extension Gate {
             if s.contains("raw inventory") { return nil }
             return try movement(s, spans, values, props)
         }
+        // A location-first subset uses the full-sentence evidence rule.
+        // Gate still checks the proposed scope and every label against that plan.
+        if roles == ["physical"], s.hasPrefix("of "), spans.count == 2,
+           s.contains("belong to") || s.contains("are owned by"),
+           let verified = try additional(s, spans),
+           verified.facts.last?.owner == "other", verified.facts.last?.partOf == 0 {
+            guard verified.labels == labels else { throw Failure("Confirm the owner and requested scope.") }
+            return verified
+        }
         if roles == ["physical"] { return try ownership(s, scope, spans, values, props) }
         return nil
     }

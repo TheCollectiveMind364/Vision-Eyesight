@@ -72,6 +72,7 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     A receipt later voided, cancelled or reversed = received:void.
     A subset such as "of those" names the earlier quantity it belongs to with :partOf=qN.
     A correction keeps the corrected quantity's role and adds :replaceValue=qN for the value it replaces.
+    For physical presence include all owners. For ownership verify who owns the remainder.
     Another owner's share of a total = physical:other:partOf=q0.
     A count a storage place had at the start = opening. A truck drop-off or delivery = received.
     Tossed, thrown out, or crushed and thrown out = discarded.

@@ -35,6 +35,7 @@ enum InventorySolver {
     /// Unknown words (time, location, negation, ownership phrasing it cannot bind)
     /// refuse instead of being silently ignored.
     static func solve(_ question: String) -> Decision {
+        if let scoped = locationOwnership(question) { return scoped }
         if let cost = costDecision(question) { return cost }
         if let stock = areaOrProduce(question) { return stock }
         if let loss = lossBalance(question) { return loss }
@@ -48,6 +49,32 @@ enum InventorySolver {
             return .clarify(kind: .parseMiss, "Confirm the meaning of: " + unknown.prefix(4).joined(separator: ", ") + ".")
         }
         return decision
+    }
+
+    // Physical presence does not change with title. The remainder is ours
+    // only when the speaker explicitly assigns it to us.
+    private static func locationOwnership(_ input:String) -> Decision? {
+        guard input.utf8.count <= 500 else { return nil }
+        let s = input.lowercased()
+        guard s.contains("belong") || s.contains("owned by") else { return nil }
+        let ns = s as NSString
+        let pattern = #"^of (\d+) ([a-z]+) (in (?:this|the) (bin|cooler|stockroom)|on (?:this|the) (shelf|rack)), (\d+) (?:belong to|are owned by) (?:a|the) (?:supplier|customer|vendor)( and the rest are ours)?\. how many \2 (are physically (?:in|on) (?:the|this) [a-z]+|do we own)\?\z"#
+        guard let re = try? NSRegularExpression(pattern:pattern),
+              let m = re.firstMatch(in:s,range:NSRange(location:0,length:ns.length)) else { return nil }
+        func field(_ i:Int) -> String { ns.substring(with:m.range(at:i)) }
+        let owned = field(8) == "do we own"
+        let place = field(3).replacingOccurrences(of:" this ",with:" the ")
+        guard countedProducts.split(separator:"|").contains(Substring(field(2))),
+              let total = Int(field(1)), let share = Int(field(6)), share <= total else {
+            return .clarify("Confirm the item, total count and other owner's share.")
+        }
+        if owned && m.range(at:7).location == NSNotFound { return .clarify("Does the entire remaining count belong to us?") }
+        guard owned || field(8).replacingOccurrences(of:" this ",with:" the ") == "are physically " + place,
+              var r = try? InventoryMath.calculate(.exclude(total:total,excluded:owned ? share : 0)) else {
+            return .clarify("Verify the location and quantities.")
+        }
+        r.unit = field(2)
+        return .computed(r)
     }
 
     // Explicit currency and acquisition basis only. Do not infer costs from retail.

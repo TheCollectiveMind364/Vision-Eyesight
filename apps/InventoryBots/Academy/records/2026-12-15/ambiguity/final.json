@@ -1,0 +1,60 @@
+{
+  "subject": "ambiguity",
+  "fingerprint": "982dd15518e7ee9d55b2a0ce4ba60cb5fbf1e7d22ac9ce0902a1e5fbd827617f",
+  "utc": "2026-12-15T20:50:01.931730+00:00",
+  "path": "Gate.practice",
+  "results": [
+    {
+      "question": "I counted 6 trays of 10 pears, which makes 57 pears. How many pears did I count?",
+      "industry": "grocery",
+      "expected": null,
+      "unit": null,
+      "feedback": "Resolve the conflict between 60 and 57.",
+      "response": {
+        "status": "clarify",
+        "explanation": "Conflicting counts: 6 trays of 10 give 60 pears, but the stated count is 57. Which is right?"
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "question": "We opened with 31 buns, sold 7, sorry, 9. How many buns are left?",
+      "industry": "restaurant",
+      "expected": "22",
+      "unit": "buns",
+      "feedback": "Nine replaces seven. Never subtract both.",
+      "response": {
+        "status": "computed",
+        "answer": "22",
+        "unit": "buns",
+        "explanation": "we opened with 31 buns, sold 7, sorry, 9. how many buns are left? | physical, q0:opening, q1:sold, q2:sold:replaceValue=q1 | 31 + 0 − 9 − 0 = 22"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "There are 11 bars on the shelf. Some belong to the supplier. How many bars do we own?",
+      "industry": "convenience",
+      "expected": null,
+      "unit": null,
+      "feedback": "Ask how many of the eleven belong to the supplier.",
+      "response": {
+        "status": "clarify",
+        "explanation": "How many of the 11 bars belong to the supplier, and are the rest ours?"
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "question": "Of 50 units in this bin, 6 belong to a customer. How many units are physically in the bin?",
+      "industry": "warehouse",
+      "expected": "50",
+      "unit": "units",
+      "feedback": "Physical quantity includes the customer's six already inside the total.",
+      "response": {
+        "status": "computed",
+        "answer": "50",
+        "unit": "units",
+        "explanation": "of 50 units in this bin, 6 belong to a customer. how many units are physically in the bin? | physical, q0:physical, q1:physical:other:partOf=q0 | 50 − 0 = 50"
+      },
+      "grade": "correct"
+    }
+  ]
+}

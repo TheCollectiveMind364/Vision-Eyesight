@@ -153,6 +153,44 @@ import Foundation
         }
         guard case .clarify(_,let tareQuestion) = Gate.practice("A crate of apples weighs 19 kilograms including the crate. How many net kilograms of apples?"),
               tareQuestion.contains("empty crate"), tareQuestion.contains("kilograms") else { fatalError("Missing tare") }
+        let common = "Of 19 jars on the rack, 8 are owned by the vendor"
+        let present = common + ". How many jars are physically on this rack?"
+        let ours = common + " and the rest are ours. How many jars do we own?"
+        func shareLabels(_ scope:String) throws -> Data {
+            try JSONEncoder().encode([scope,"q0:physical","q1:physical:other:partOf=q0"])
+        }
+        for (q,scope,value) in [(present,"physical",19),(ours,"owned",11),
+                                (ours.replacingOccurrences(of:"8 are",with:"19 are"),"owned",0)] {
+            let good = try shareLabels(scope)
+            let wrong = try shareLabels(scope == "physical" ? "owned" : "physical")
+            let unrelated = try JSONEncoder().encode([scope,"q0:physical","q1:physical"])
+            for path in Gate.Path.allCases {
+                guard case .number(let r) = Gate.evaluate(q,path:path,json:good),
+                      r.answer == String(value), r.unit == "jars" else { fatalError(q) }
+                if path != .parser {
+                    for bad in [wrong,unrelated] {
+                        guard case .clarify = Gate.evaluate(q,path:path,json:bad) else { fatalError(q) }
+                    }
+                }
+            }
+        }
+        for q in [common + ". How many jars do we own?",
+                  present.replacingOccurrences(of:"8 are",with:"20 are"),
+                  present.replacingOccurrences(of:"this rack",with:"this shelf"),
+                  present.replacingOccurrences(of:"many jars",with:"many cans"),
+                  present.replacingOccurrences(of:"19 jars",with:"1000001 jars"),
+                  present.replacingOccurrences(of:"8 are",with:"8 more are"),
+                  present + " Three have already left.",
+                  ours.replacingOccurrences(of:"the rest are ours",with:"some of the rest are ours")] {
+            for path in Gate.Path.allCases {
+                for scope in ["owned","physical"] {
+                    let labels = try shareLabels(scope)
+                    guard case .clarify = Gate.evaluate(q,path:path,json:labels) else { fatalError(q) }
+                }
+            }
+        }
+        guard case .clarify(_,let ownership) = Gate.practice("There are 26 cans in the cooler. Some belong to a customer. How many cans do we own?"),
+              ownership.contains("26 cans"), ownership.contains("customer") else { fatalError("Missing ownership") }
         let costCases = [
             ("We hold 9 jars costing 14 cents apiece. What is the inventory cost in cents?", "inventoryCost","physical","unitCents","126"),
             ("We tossed 0 pies at a cost of 120 cents each. What was the waste cost in cents?", "wasteCost","discarded","unitCents","0"),
