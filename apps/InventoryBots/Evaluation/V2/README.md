@@ -122,3 +122,17 @@ quantity using "sorry", "make that" or "I mean". Both original and replacement
 remain indexed. The independent calculation uses the replacement once. Gate
 checks the original phrase, same role and adjacent reference. Model-enabled
 runs must agree on both labels. This does not authorize changes to inventory.
+
+### Station and movement context
+
+Single-item spoken balances support a controlled set of station headings,
+an item heading matching the requested noun, display placement tied to the
+same station, and midday movement qualifiers. Added stock must have an
+explicit addition verb, amount and "more". The verifier independently
+matches source tokens and checks that the spoken roles agree. Unknown
+headings and additional locations are not stripped as punctuation.
+
+Clarification-only rules now handle missing demand forecasts, non-noun
+question words and inconsistent item totals without requiring "total".
+These rules cannot produce a computed answer. The station and item
+vocabulary remains finite, and numeric clock times are not supported here.

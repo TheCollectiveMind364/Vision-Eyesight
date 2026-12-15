@@ -9,6 +9,9 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     Read the verb or unit next to EACH marked value. Keep q IDs in source order.
     For "left", "in all", contents or weight use scope physical. Count at opening,
     began with or kicked off with = opening. Came in or took delivery = received.
+    A station heading can name the display being counted. Keep that scope.
+    Restocking a display with additional items = received. A time of day alone
+    is not a receipt. If an item or location changes, use conflict.
     Rang up or through the register = sold. Binned or chucked = discarded.
     For N M-item packs, N = containerCount and M = packSize. Singles = loose.
     For bags by weight, bag count = containerCount, individual mass = stockMeasure,

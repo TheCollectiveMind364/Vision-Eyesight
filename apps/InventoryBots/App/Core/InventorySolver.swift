@@ -149,10 +149,14 @@ enum InventorySolver {
         return (body + ". " + target + "?", span.location)
     }
 
+    // Counted objects only. These nouns never alias weights or generic units.
+    static let countedProducts = "cans|jars|bottles|bars|units|filters|gaskets|tiles|lids|muffins|bagels|loaves|pies|apples|sodas|reels|valves|widgets|bags|heads|stickers|orders|labels|bolts|washers|towels|rolls|buns|pastries|sandwiches|cookies|tickets|tags|pens|shirts|melons|oranges|pizzas|burgers|sausages|napkins|badges|keychains|lanyards|socks|batteries|chargers|candles|pears|lemons|limes|peaches|peppers|potatoes|tomatoes|donuts|doughnuts|wraps|pretzels|pencils|notebooks|books|tools|gloves"
+    static let countStation = "rack|display|shelf|counter|grill|roller grill|hot case|bakery case|cooler|freezer|fridge|stockroom|pantry|bakery|deli|display rack|front counter|display case|warming tray|pegboard"
+
     static func spoken(_ source: String) -> SpokenReading? {
         let text = leadingRequest(source)?.suffixForm ?? source
         guard text.utf8.count <= 500, text.hasSuffix("?"), text.contains("how many "),
-              text.range(of: #"[^a-z0-9 ',.?!;-]|[0-9][.,][0-9]"#, options:.regularExpression) == nil else { return nil }
+              text.range(of: #"[^a-z0-9 ',.?!:;-]|[0-9][.,][0-9]"#, options:.regularExpression) == nil else { return nil }
         func fields(_ source: String, _ pattern: String) -> [String]? {
             guard let re = try? NSRegularExpression(pattern: "^(?:" + pattern + ")$"),
                   let m = re.firstMatch(in:source,range:NSRange(source.startIndex...,in:source)) else { return nil }
@@ -178,7 +182,7 @@ enum InventorySolver {
                                      noun:noun,roles:["containerCount","packSize","loose"])
             }
         }
-        let items = "(cans|jars|bottles|bars|units|filters|gaskets|tiles|lids|muffins|bagels|loaves|pies|apples|sodas|reels|valves|widgets)"
+        let items = "(" + countedProducts + ")"
         guard let t = fields(target,items + #" (?:are |do we have |have we got |should we have )?(?:left|remaining|on hand|in stock)(?: now)?\?"#) else { return nil }
         let noun = t[0]
         // One adjacent, explicit restatement. Keep both source roles for Gate;
@@ -199,12 +203,27 @@ enum InventorySolver {
             let withoutCorrection = ns.replacingCharacters(in:match.range(at:2),with:"")
             movements = (withoutCorrection as NSString).replacingCharacters(in:match.range(at:1),with:replacement)
         }
+        // A heading scopes the whole count. Do not discard arbitrary prefixes.
+        var station: String?
+        if let h = fields(movements,"(" + countStation + "): (.+)") {
+            station = h[0]
+            movements = h[1]
+        } else if movements.hasPrefix(noun + ": ") {
+            movements.removeFirst(noun.count + 2)
+        }
+        movements = movements.replacingOccurrences(of:#"\bat (noon|midday|lunchtime), "#,with:"at $1 ",options:.regularExpression)
         let parts = movements.replacingOccurrences(of:#"(?:, |; |\. )(?:and |then )?| and | then "#,with:"|",options:.regularExpression)
             .components(separatedBy:"|")
         guard (2...4).contains(parts.count) else { return nil }
         let opening = amount + " " + noun
-        guard let first = fields(parts[0],"(?:we )?(?:opened with|started with|kicked off with|began with|started the shift with|had) " + opening)
-                ?? fields(parts[0],opening + " (?:when we opened|at opening|at open|to start)") else { return nil }
+        var initial = parts[0]
+        if let placed = fields(initial,"(.+) (?:clipped|hanging|stacked|placed) on (?:the )?(" + countStation + ")") {
+            guard station == nil || station == placed[1] else { return nil }
+            station = placed[1]
+            initial = placed[0]
+        }
+        guard let first = fields(initial,"(?:we )?(?:opened with|started with|kicked off with|began with|started the shift with|had) " + opening)
+                ?? fields(initial,opening + " (?:when we opened|at opening|at open|to start)") else { return nil }
         var ledger = ["shift opening " + first[0]]
         var roles = ["opening"]
         let value = amount + "(?: " + noun + ")?"
@@ -213,7 +232,18 @@ enum InventorySolver {
             ("sold","sold|rang up|sold off","sold|were sold|went through the register"),
             ("discarded","binned|chucked|discarded|tossed|threw out|wrote off","(?:were |got )?(?:binned|chucked|tossed|discarded|thrown out)")
         ]
-        for part in parts.dropFirst() {
+        for raw in parts.dropFirst() {
+            var part = raw
+            if let timed = fields(part,"at (?:noon|midday|lunchtime),? (.+)") ??
+                fields(part,"(.+) at (?:noon|midday|lunchtime)") {
+                part = timed[0]
+            }
+            if let addition = fields(part,"(?:we )?(?:added|put on|put out|stocked) " + amount + " more(?: " + noun + ")?") {
+                guard !roles.contains("received") else { return nil }
+                roles.append("received")
+                ledger.append("received " + addition[0])
+                continue
+            }
             var matched = false
             for (role,before,after) in actions {
                 guard let v = fields(part,"(?:we )?(?:" + before + ") " + value)

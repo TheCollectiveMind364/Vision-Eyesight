@@ -11,9 +11,24 @@ extension Gate {
         }
         // 1. A stated total that contradicts its own breakdown: "5 boxes of 88, so 400 total".
         if let g = first(#"(\d+) ([a-z]+) of (\d+)(?: [a-z]+)?,? (?:so |which is |which comes to |that's |that is |for )?(\d+)(?: [a-z]+)? total"#)
-            ?? first(#"(\d+) ([a-z]+) of (\d+)(?: [a-z]+)?, so (\d+)"#),
+            ?? first(#"(\d+) ([a-z]+) of (\d+)(?: [a-z]+)?, so (\d+)(?=[.!?;]|$)"#),
            let a = Int(g[1]), let b = Int(g[3]), let c = Int(g[4]), a <= 1_000_000, b <= 1_000_000, a * b != c {
             return "Conflicting counts: \(a) \(g[2]) of \(b) is \(a * b), but the question says \(c). Which is right?"
+        }
+        // A count noun can end a restatement without the word "total".
+        // Never compare unlike units, decimal fragments or a later movement.
+        if let g = first(#"(?<![\d.,-])(\d+) (boxes|cases|trays|bundles|crates|sleeves|packs|cartons|pallets|bags) (?:of|with) (\d+)(?: ([a-z]+))?(?: each)?[,;.]? (?:so|that is|that's|which makes|which comes to) (\d+) ([a-z]+)(?=[.?!;]|$)"#),
+           (g[4].isEmpty || g[4] == g[6]), g[2] != g[6],
+           !["left","sold","missing","damaged","more","remaining","available","removed","shipped","short","extra"].contains(g[6]),
+           let n = Int(g[1]), let size = Int(g[3]), let stated = Int(g[5]),
+           n <= 1_000_000, size <= 1_000_000, n * size != stated {
+            return "Conflicting counts: \(n) \(g[2]) of \(size) give \(n * size) \(g[6]), but the stated count is \(stated). Which is right?"
+        }
+        // Ask for demand only when the request explicitly calls for a forecast.
+        if first(#"\b(?:forecast|projected demand|expected sales|anticipated usage|expected demand)\b"#) != nil,
+           first(#"\b(?:order|reorder|restock|need|buy|prepare|stock up|bring in)\b"#) != nil,
+           first(#"\b(?:forecast|projected demand|expected sales|anticipated usage|expected demand)(?: is| of|:| for)? \d+|\b\d+(?: [a-z]+)? (?:forecast|expected|projected)\b"#) == nil {
+            return "What demand do you forecast for the period you want to cover?"
         }
         // 2. A vague amount where a count is needed.
         if let g = first(#"\b(?:a couple of|a few|several|some|a bunch of|a stack of|lots of|a handful of)\s+(?!(?:were|was|are|is|removed|pulled|taken)\b)([a-z]+)"#) {
@@ -33,13 +48,15 @@ extension Gate {
         }
         if let g = first(#"(\d+) (flats|bundles|sleeves|crates|cases|packs|boxes|trays|rolls|pallets|layers|rows|batches|bags)\b"#),
            let t = first(#"\bhow many ([a-z]+)"#) {
-            let noun = String(g[2].dropLast(g[2].hasSuffix("xes") ? 2 : 1))
+            let noun = String(g[2].dropLast(["boxes","batches"].contains(g[2]) ? 2 : 1))
             if first("\\b(?:pulled|removed|taken) from each \(noun)\\b") != nil &&
                 first("\\b\(amount)(?: [a-z]+)? (?:were )?(?:pulled|removed|taken) from each \(noun)\\b") == nil {
                 return "Confirm how many were removed from each \(noun)."
             }
             if t[1] != noun && t[1] != g[2] && !hasCapacity(noun,g[2]) {
-                return "Confirm how many \(t[1]) are in each \(noun)."
+                let filler = ["of","do","did","does","are","is","were","have","should","can","will","would","more","in","on","the","to","per","for"]
+                let item = filler.contains(t[1]) ? "individual items" : t[1]
+                return "Confirm how many \(item) are in each \(noun)."
             }
         }
         // 5. A time or rate target with no rate.

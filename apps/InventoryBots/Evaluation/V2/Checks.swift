@@ -2,6 +2,44 @@ import Foundation
 
 @main struct Checks {
     static func main() throws {
+        let contexts: [(String,Int,String,[String])] = [
+            ("Deli: we opened with 29 wraps, added 13 more at midday and sold 16. How many wraps are left?",26,"wraps",["opening","received","sold"]),
+            ("We had 63 badges hanging on the pegboard and sold 17. How many badges are left?",46,"badges",["opening","sold"]),
+            ("How many pretzels are left if we started with 40 pretzels and at lunchtime, we stocked 14 more?",54,"pretzels",["opening","received"]),
+            ("Labels: we had 41 labels and sold 41. How many labels are left?",0,"labels",["opening","sold"]),
+            ("Bakery case: we had 31 rolls, put out 19 more and tossed 4. How many rolls are remaining?",46,"rolls",["opening","received","discarded"])
+        ]
+        for (text,n,unit,roles) in contexts {
+            let data = try JSONEncoder().encode(["physical"] + roles.enumerated().map { "q\($0.offset):\($0.element)" })
+            for mode in [Gate.Path.parser,.model,.both] {
+                guard case .number(let value) = Gate.evaluate(text,path:mode,json:data),
+                      value.unit == unit, value.value == n else { fatalError("\(text) \(mode) \(Gate.evaluate(text,path:mode,json:data))") }
+                for prefix in ["Other location: ","Aisle 19: ","Previous count: ","Supplier display: ","Yesterday: "] {
+                    guard case .clarify = Gate.evaluate(prefix + text,path:mode,json:data)
+                    else { fatalError("Ignored heading") }
+                }
+            }
+        }
+        for extra in ["at closing tomorrow", "at another location", "after the refund", "on consignment", "at midday twice"] {
+            guard case .clarify = Gate.practice("We had 36 wraps and added 7 more " + extra + ". How many wraps are left?") else { fatalError(extra) }
+        }
+        for invalid in ["Shelf: we had 28 tags hanging on the rack and sold 6. How many tags are left?",
+                        "We had 33 tags and added 7 more badges. How many tags are left?",
+                        "We had 13 tags, added 8 more and received 8. How many tags are left?"] {
+            guard case .clarify = Gate.practice(invalid) else { fatalError(invalid) }
+        }
+        for (q,expected) in [
+            ("8 sleeves arrived. how many of these do we have?", "individual items"),
+            ("we hold 18 tags. how many should we order based on expected demand?", "forecast"),
+            ("4 bundles of 19 ties, that's 71 ties. check the tally.", "76 ties"),
+            ("8 cartons with 7 jars each, so 59 jars. total?", "56 jars")
+        ] {
+            guard Gate.diagnose(q)?.contains(expected) == true, case .clarify(_,let why) = Gate.practice(q), why.contains(expected)
+            else { fatalError(q) }
+        }
+        for q in ["4 bundles of 19 ties, that's 76 ties.", "4 bundles of 19 ties, so 8 sold.", "4 bundles of 19 ties, that's 6 rolls."] {
+            precondition(Gate.diagnose(q) == nil)
+        }
         let corrections: [(String,Int,[String])] = [
             ("We began with 48 lids and sold 15, sorry, 19. How many lids are left?",29,["opening","sold","sold:replaceValue=q1"]),
             ("How many lids are left if we opened with 37 lids, received 8, make that 5, and sold 20?",22,["opening","received","received:replaceValue=q1","sold"]),

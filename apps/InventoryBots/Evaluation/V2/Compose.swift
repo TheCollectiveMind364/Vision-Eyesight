@@ -197,6 +197,17 @@ extension Gate {
             throw Failure("The asked place must match the place of the opening count.")
         }
         var ledger = Ledger(text: body, noun: noun)
+        // Extra contextual cues require a complete, independently parsed
+        // single-item balance. Each cue stays local to its original token.
+        let contextCue = s.contains(":") || s.contains(" more") || s.contains(" on ") ||
+            s.contains("at midday") || s.contains("at noon") || s.contains("at lunchtime")
+        let scoped = contextCue ? InventorySolver.spoken(s) : nil
+        let verifiedContext = scoped?.noun == noun && scoped?.roles == props.map(\.role)
+        if verifiedContext {
+            _ = ledger.consumeOnce("^(?:" + InventorySolver.countStation + "|" + noun + "): ")
+            let first = ledger.token(0) + " " + noun
+            _ = ledger.rewriteOnce(first + " (?:clipped|hanging|stacked|placed) on (?:the )?(?:" + InventorySolver.countStation + ")\\b", first)
+        }
         var effective = values
         var dropped = Set<Int>()
 
@@ -247,6 +258,12 @@ extension Gate {
             let t = ledger.token(i) + ledger.n
             let before = cueBefore[props[i].role]!.replacingOccurrences(of: "PLACE", with: place).replacingOccurrences(of: "T", with: t)
             let after = cueAfter[props[i].role]!.replacingOccurrences(of: "T", with: t)
+            if i > 0, verifiedContext {
+                let extra = props[i].role == "received" ? "|(?:added|put on|put out|stocked) " + ledger.token(i) + " more(?: " + noun + ")?" : ""
+                let event = "(?:" + before + "|" + after + extra + ")"
+                let time = "at (?:noon|midday|lunchtime)"
+                if ledger.consumeOnce("(?:" + time + ",? (?:we )?)?" + event + "(?: " + time + ")?") { continue }
+            }
             guard ledger.consumeOnce(before) || ledger.consumeOnce(after) else {
                 throw Failure("No local cue supports \(props[i].role) for q\(i).")
             }
