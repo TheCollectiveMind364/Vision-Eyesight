@@ -1,6 +1,10 @@
-# Company Ember · visual inventory lab
+# Master Inventory Bot · visual inventory lab
 
 **Proposed workflow, December 14, 2026.** The worker asks their company's Ember what is visible. A vision specialist separates objects and packs. An inventory specialist uses the company's pack definition and the shared [InventoryMath](../../apps/InventoryBots/App/Core/InventoryMath.swift) calculator. Ember would present a suggestion for human review.
+
+**Role clarification.** This lab builds the Master Inventory Bot. Each company uses the same inventory skills with its own authorized context. Ember is a future caller. The historical folder name remains for existing links.
+
+The local `answerInventory` method accepts a visible, recorded or comparison request and returns a structured answer. It checks the active session and product even when called directly. The test harness prints the answer for inspection. No Ember service is connected.
 
 Run the standalone simulation from the repo root with a Swift toolchain.
 
@@ -69,7 +73,7 @@ shortage from partial visibility. A blank or ambiguous view clears the previous
 answer. A newer record requires a fresh observation before comparison. A zero
 record is valid. Absent, conflicting or invalid records provide no quantity.
 
-Run the same check script for 29 company, 51 frame and 27 stock question
+Run the same check script for 29 company, 51 frame and 33 stock question
 checks. Six frame checks exercise the question router with the tracker. These
 are known synthetic examples. The records are fixed in memory for each desk.
 No app database, microphone, model or real camera is connected.

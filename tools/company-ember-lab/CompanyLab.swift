@@ -142,6 +142,14 @@ final class CompanyDesk {
     func ask(_ text: String, in session: Session, product: UUID, now: Date = Date()) -> StockAnswer {
         guard !revoked, active == session, catalog[product] != nil else { return .denied }
         guard let intent = StockQuestion.parse(text) else { return .chooseSource }
+        return answerInventory(intent, in:session, product:product, now:now)
+    }
+
+    // Structured specialist boundary. A future caller supplies an intent,
+    // never its own stock value, company privileges or permission to write.
+    func answerInventory(_ intent: StockQuestion, in session: Session, product: UUID,
+                         now: Date = Date()) -> StockAnswer {
+        guard !revoked, active == session, catalog[product] != nil else { return .denied }
         if intent != .visible {
             let rows = records.filter { $0.product == product }
             guard rows.count == 1, let row = rows.first, row.units >= 0,

@@ -15,6 +15,7 @@ enum StockQuestion {
               text.utf8.allSatisfy({ (32...126).contains($0) || $0 >= 128 }) else { return nil }
         var words = text.lowercased().replacingOccurrences(of:"’",with:"'")
             .trimmingCharacters(in:.whitespaces)
+        // Accept an older forwarded greeting without assuming the caller’s identity.
         if words.hasPrefix("ember, ") { words.removeFirst(7) }
         if words.last == "?" { words.removeLast() }
         switch words {

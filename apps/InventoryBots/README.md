@@ -1,4 +1,4 @@
-# Inventory specialist · development update
+# Master Inventory Bot · development update
 
 **December 14, 2026 · Prototype · Synthetic data only**
 
@@ -106,7 +106,7 @@ iPhone capture provider feeding this detector still needs verification or implem
    including glare, hidden labels and interrupted streams. A lost feed means
    unknown quantity, never zero.
 
-## Company Ember · standalone visual inventory lab
+## Master Inventory Bot · standalone visual inventory lab
 
 [Run the synthetic demonstration](../../tools/company-ember-lab/README.md) to see how a future company assistant could request a visible count from the specialists. The lab checks company boundaries, source changes, duplicate observations and sealed packs without connecting to a camera or customer account.
 
@@ -116,3 +116,15 @@ The [company lab](../../tools/company-ember-lab/README.md#visible-versus-recorde
 now distinguishes a current view from a location's recorded quantity and answers
 a comparison question without declaring a shortage. Its 107 synthetic checks
 include repeated views, camera changes, missing records and shop boundaries.
+
+
+## Specialist and assistant roles
+
+The Master Inventory Bot provides reusable counting, validation and inventory
+reasoning. Each company has a separate authorized context. The master does
+not have a combined view of company records. Ember would ask the specialist
+a question and communicate its response to the worker.
+
+The standalone lab now exercises structured requests as well as sample text.
+Six additional checks cover direct requests and access restrictions. The lab
+still uses fictional data and does not connect to Ember.
