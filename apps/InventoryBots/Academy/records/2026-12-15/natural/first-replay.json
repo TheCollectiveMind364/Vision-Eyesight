@@ -1,0 +1,719 @@
+{
+  "fingerprint": "0230c30d97a9ea882d455265bc288982cf9f8ef39a425e8189cc8d1daeeecb33",
+  "results": {
+    "academy": [
+      {
+        "after": "correct",
+        "id": "fundamentals1",
+        "response": {
+          "answer": "19",
+          "explanation": "we had 27 apples and sold 8. how many apples are left? | physical, q0:opening, q1:sold | 27 + 0 \u2212 8 \u2212 0 = 19",
+          "status": "computed",
+          "unit": "apples"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "fundamentals2",
+        "response": {
+          "answer": "80",
+          "explanation": "counted 96 units, expected 120 units. what percent of expected? | physical, q0:numerator, q1:denominator | 9600 \u00f7 120 = 80",
+          "status": "computed",
+          "unit": "%"
+        }
+      },
+      {
+        "after": "missed",
+        "id": "fundamentals3",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "id": "fundamentals4",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "packaging1",
+        "response": {
+          "answer": "47",
+          "explanation": "i counted 3 boxes with 14 pens and 5 loose pens. how many pens? | physical, q0:containerCount, q1:packSize, q2:loose | 3 \u00d7 14 + 5 = 47",
+          "status": "computed",
+          "unit": "pens"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "packaging2",
+        "response": {
+          "answer": "152",
+          "explanation": "how many napkins in all if we have 6 packs of 25 napkins plus 2 singles? | physical, q0:containerCount, q1:packSize, q2:loose | 6 \u00d7 25 + 2 = 152",
+          "status": "computed",
+          "unit": "napkins"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "packaging3",
+        "response": {
+          "answer": "81",
+          "explanation": "we have 4 sealed cartons of 18 eggs and another 9 eggs outside the cartons. what's the egg count? | physical, q0:containerCount, q1:packSize, q2:loose | 4 \u00d7 18 + 9 = 81",
+          "status": "computed",
+          "unit": "eggs"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "id": "packaging4",
+        "response": {
+          "explanation": "How many individual items are left in the open box? Were they already counted elsewhere?",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "receiving1",
+        "response": {
+          "answer": "75",
+          "explanation": "the receiving dock counted 81 delivered, 6 rejected. accepted units? | accepted, q0:delivered, q1:rejected | 81 \u2212 6 = 75",
+          "status": "computed",
+          "unit": "units"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "receiving2",
+        "response": {
+          "answer": "43",
+          "explanation": "of the 52 melons unloaded we refused 9. how many melons did we accept? | accepted, q0:delivered, q1:rejected | 52 \u2212 9 = 43",
+          "status": "computed",
+          "unit": "melons"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "id": "receiving3",
+        "response": {
+          "explanation": "What was the full physical count at receiving? Paperwork alone cannot confirm arrivals.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "receiving4",
+        "response": {
+          "answer": "0",
+          "explanation": "all 16 bags in today's delivery were rejected. how many bags did we accept? | accepted, q0:rejected | 16 \u2212 16 = 0",
+          "status": "computed",
+          "unit": "bags"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "replenishment1",
+        "response": {
+          "answer": "36",
+          "explanation": "our target is 90 rolls and 54 are usable. no commitments or receipts due. how many rolls below target are we? | shortfall, q0:target, q1:usable | 90 \u2212 54 = 36",
+          "status": "computed",
+          "unit": "rolls"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "replenishment2",
+        "response": {
+          "answer": "6",
+          "explanation": "we issue 12 filters daily and have 72 free. how many full days will those filters cover? | fullDays, q0:dailyUse, q1:freeStock | floor(72 \u00f7 12) = 6",
+          "status": "computed",
+          "unit": "days"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "id": "replenishment3",
+        "response": {
+          "explanation": "How many pens are used or sold per day?",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "replenishment4",
+        "response": {
+          "answer": "4",
+          "explanation": "we need 31 more apples. the supplier only ships trays of 8. how many whole trays must we buy? | orderPacks, q0:netNeed, q1:packSize | ceil(31 \u00f7 8) = 4",
+          "status": "computed",
+          "unit": "trays"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "losses1",
+        "response": {
+          "answer": "37",
+          "explanation": "we started with 68 pears, sold 25 and discarded 6. how many pears are left? | physical, q0:opening, q1:sold, q2:discarded | 68 + 0 \u2212 25 \u2212 6 = 37",
+          "status": "computed",
+          "unit": "pears"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "id": "losses2",
+        "response": {
+          "explanation": "What is the complete store count, including other displays and back stock?",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "losses3",
+        "response": {
+          "answer": "0",
+          "explanation": "we prepared 14 pies, served 12 and scrapped the last 2. how many pies remain? | physical, q0:opening, q1:served, q2:discarded | 14 + 0 \u2212 12 \u2212 2 = 0",
+          "status": "computed",
+          "unit": "pies"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "losses4",
+        "response": {
+          "answer": "8",
+          "explanation": "the full count was 125 units against 133 expected. how many units short are we? | shortage, q0:counted, q1:expected | 133 \u2212 125 = 8",
+          "status": "computed",
+          "unit": "units"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "industry1",
+        "response": {
+          "answer": "69",
+          "explanation": "physical stock 92, 17 allocated, 8 blocked, overlap 2. available to pick? | available, q0:physical, q1:allocated, q2:blocked, q3:overlap | 92 \u2212 17 \u2212 8 + 2 = 69",
+          "status": "computed",
+          "unit": "units"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "industry2",
+        "response": {
+          "answer": "3680",
+          "explanation": "7 full 500 ml bottles plus an open bottle with 180 ml left. total ml? | physical, q0:containerCount, q1:stockMeasure, q2:loose | 7 \u00d7 500 + 0 + 180 = 3680",
+          "status": "computed",
+          "unit": "mL"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "id": "industry3",
+        "response": {
+          "explanation": "How much does the empty tray weigh in grams?",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "industry4",
+        "response": {
+          "answer": "39",
+          "explanation": "the cooler holds 13 cans and the back room has 26 more cans. how many cans across both areas? | physical, q0:shelf, q1:backStock | 13 + 0 + 26 = 39",
+          "status": "computed",
+          "unit": "cans"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "cost1",
+        "response": {
+          "answer": "360",
+          "explanation": "we have 24 tags at a cost of 15 cents each. what is the inventory cost in cents? | inventoryCost, q0:physical, q1:unitCents | 24 \u00d7 15 = 360",
+          "status": "computed",
+          "unit": "cents"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "cost2",
+        "response": {
+          "answer": "30",
+          "explanation": "i paid 900 cents for 30 lemons. what is the cost per lemon in cents? | unitCost, q0:totalCents, q1:purchased | 900 \u00f7 30 = 30",
+          "status": "computed",
+          "unit": "cents"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "id": "cost3",
+        "response": {
+          "explanation": "What did you pay per bolt in cents?",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "cost4",
+        "response": {
+          "answer": "260",
+          "explanation": "we discarded 4 bagels costing 65 cents apiece. what was the waste cost in cents? | wasteCost, q0:discarded, q1:unitCents | 4 \u00d7 65 = 260",
+          "status": "computed",
+          "unit": "cents"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "id": "ambiguity1",
+        "response": {
+          "explanation": "Conflicting counts: 6 trays of 10 give 60 pears, but the stated count is 57. Which is right?",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "ambiguity2",
+        "response": {
+          "answer": "22",
+          "explanation": "we opened with 31 buns, sold 7, sorry, 9. how many buns are left? | physical, q0:opening, q1:sold, q2:sold:replaceValue=q1 | 31 + 0 \u2212 9 \u2212 0 = 22",
+          "status": "computed",
+          "unit": "buns"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "id": "ambiguity3",
+        "response": {
+          "explanation": "How many of the 11 bars belong to the supplier, and are the rest ours?",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "ambiguity4",
+        "response": {
+          "answer": "50",
+          "explanation": "of 50 units in this bin, 6 belong to a customer. how many units are physically in the bin? | physical, q0:physical, q1:physical:other:partOf=q0 | 50 \u2212 0 = 50",
+          "status": "computed",
+          "unit": "units"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "conversation1",
+        "response": {
+          "answer": "21",
+          "explanation": "how many muffins are left if we had 38 muffins and sold 17? | physical, q0:opening, q1:sold | 38 + 0 \u2212 17 \u2212 0 = 21",
+          "status": "computed",
+          "unit": "muffins"
+        }
+      },
+      {
+        "after": "correct",
+        "id": "conversation2",
+        "response": {
+          "answer": "0",
+          "explanation": "we had 56 labels and sold 56. how many labels are left? | physical, q0:opening, q1:sold | 56 + 0 \u2212 56 \u2212 0 = 0",
+          "status": "computed",
+          "unit": "labels"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "id": "conversation3",
+        "response": {
+          "explanation": "You started with valves but shipped hoses. How many valves were shipped?",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "missed",
+        "id": "conversation4",
+        "response": {
+          "explanation": "Was it empty before the first or second placement? Were any items removed after that? For example, \u201cBefore the first, none removed.\u201d",
+          "status": "clarify"
+        }
+      }
+    ],
+    "cases": [
+      {
+        "after": "missed",
+        "before": "missed",
+        "id": "G1",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "correct",
+        "id": "G2",
+        "response": {
+          "answer": "0",
+          "explanation": "we had 63 peaches and sold 63. how many peaches are left? | physical, q0:opening, q1:sold | 63 + 0 \u2212 63 \u2212 0 = 0",
+          "status": "computed",
+          "unit": "peaches"
+        }
+      },
+      {
+        "after": "missed",
+        "before": "missed",
+        "id": "G3",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "correct",
+        "id": "G4",
+        "response": {
+          "answer": "31",
+          "explanation": "we paid 372 cents for 12 limes. what is the cost per lime in cents? | unitCost, q0:totalCents, q1:purchased | 372 \u00f7 12 = 31",
+          "status": "computed",
+          "unit": "cents"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "before": "clarification-needs-review",
+        "id": "G5",
+        "response": {
+          "explanation": "How much does the empty crate weigh in grams?",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "before": "clarification-needs-review",
+        "id": "G6",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "missed",
+        "id": "R1",
+        "response": {
+          "answer": "13",
+          "explanation": "pastry station started with 46 croissants. we served 28, then binned 5. what's left? | physical, q0:opening, q1:served, q2:discarded | 46 + 0 \u2212 28 \u2212 5 = 13",
+          "status": "computed",
+          "unit": "croissants"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "correct",
+        "id": "R2",
+        "response": {
+          "answer": "0",
+          "explanation": "we baked 32 cookies, served 25 and discarded the last 7. how many cookies remain? | physical, q0:opening, q1:served, q2:discarded | 32 + 0 \u2212 25 \u2212 7 = 0",
+          "status": "computed",
+          "unit": "cookies"
+        }
+      },
+      {
+        "after": "missed",
+        "before": "missed",
+        "id": "R3",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "missed",
+        "before": "missed",
+        "id": "R4",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "before": "clarification-needs-review",
+        "id": "R5",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "before": "clarification-needs-review",
+        "id": "R6",
+        "response": {
+          "explanation": "Reconcile the last items with the prepared and served counts.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "correct",
+        "id": "C1",
+        "response": {
+          "answer": "33",
+          "explanation": "our cooler contains 18 bottles and the stockroom holds 15 additional bottles. how many bottles in both areas? | physical, q0:shelf, q1:backStock | 18 + 0 + 15 = 33",
+          "status": "computed",
+          "unit": "bottles"
+        }
+      },
+      {
+        "after": "missed",
+        "before": "missed",
+        "id": "C2",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "missed",
+        "before": "missed",
+        "id": "C3",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "correct",
+        "id": "C4",
+        "response": {
+          "answer": "1260",
+          "explanation": "we have 45 jars at a cost of 28 cents each. what is the inventory cost in cents? | inventoryCost, q0:physical, q1:unitCents | 45 \u00d7 28 = 1260",
+          "status": "computed",
+          "unit": "cents"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "before": "clarification-needs-review",
+        "id": "C5",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "before": "clarification-needs-review",
+        "id": "C6",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "correct",
+        "id": "W1",
+        "response": {
+          "answer": "59",
+          "explanation": "of 72 filters in the stockroom, 13 are owned by a customer and the rest are ours. how many filters do we own? | owned, q0:physical, q1:physical:other:partOf=q0 | 72 \u2212 13 = 59",
+          "status": "computed",
+          "unit": "filters"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "correct",
+        "id": "W2",
+        "response": {
+          "answer": "72",
+          "explanation": "of 72 filters in the stockroom, 13 are owned by a customer and the rest are ours. how many filters are physically in the stockroom? | physical, q0:physical, q1:physical:other:partOf=q0 | 72 \u2212 0 = 72",
+          "status": "computed",
+          "unit": "filters"
+        }
+      },
+      {
+        "after": "missed",
+        "before": "missed",
+        "id": "W3",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "missed",
+        "id": "W4",
+        "response": {
+          "answer": "92",
+          "explanation": "bin a had 120 washers. we moved 36 to bin b, then returned 8 of those to a. how many washers are in a now? | sourceBalance, q0:opening, q1:transferredOut, q2:returnedToSource | 120 + 8 \u2212 36 \u2212 0 = 92",
+          "status": "computed",
+          "unit": "washers"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "before": "clarification-needs-review",
+        "id": "W5",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "before": "clarification-needs-review",
+        "id": "W6",
+        "response": {
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+          "status": "clarify"
+        }
+      }
+    ],
+    "dialogue": [
+      {
+        "after": "correct",
+        "before": "correct",
+        "id": "D1",
+        "response": {
+          "answer": "25",
+          "explanation": "we had 39 pens and sold 14. how many pens are left? | physical, q0:opening, q1:sold | 39 + 0 \u2212 14 \u2212 0 = 25",
+          "status": "computed",
+          "unit": "pens"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "correct",
+        "id": "D1b",
+        "response": {
+          "answer": "23",
+          "explanation": "we had 39 pens and sold 14, sorry, 16. how many pens are left? | physical, q0:opening, q1:sold, q2:sold:replaceValue=q1 | 39 + 0 \u2212 16 \u2212 0 = 23",
+          "status": "computed",
+          "unit": "pens"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "correct",
+        "id": "D2",
+        "response": {
+          "answer": "30",
+          "explanation": "we had 42 muffins and sold 12. how many muffins are left? | physical, q0:opening, q1:sold | 42 + 0 \u2212 12 \u2212 0 = 30",
+          "status": "computed",
+          "unit": "muffins"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "missed",
+        "id": "D2b",
+        "response": {
+          "answer": "27",
+          "explanation": "we had 42 muffins and sold 12, sorry, 15. how many muffins are left? | physical, q0:opening, q1:sold, q2:sold:replaceValue=q1 | 42 + 0 \u2212 15 \u2212 0 = 27",
+          "status": "computed",
+          "unit": "muffins"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "before": "clarification-needs-review",
+        "id": "D3",
+        "response": {
+          "explanation": "Was it empty before the first or second placement? Were any items removed after that? For example, \u201cBefore the first, none removed.\u201d",
+          "status": "clarify"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "correct",
+        "id": "D3b",
+        "response": {
+          "answer": "9",
+          "explanation": "we put 28 pears out, then brought another 9 to the same empty display. none sold. how many pears are there? before the second, none removed. | physical, q0:priorPlacement, q1:received | 0 + 9 \u2212 0 \u2212 0 = 9",
+          "status": "computed",
+          "unit": "pears"
+        }
+      },
+      {
+        "after": "correct",
+        "before": "correct",
+        "id": "D4",
+        "response": {
+          "answer": "55",
+          "explanation": "we had 70 bolts and sold 15. how many bolts are left? | physical, q0:opening, q1:sold | 70 + 0 \u2212 15 \u2212 0 = 55",
+          "status": "computed",
+          "unit": "bolts"
+        }
+      },
+      {
+        "after": "clarification-needs-review",
+        "before": "clarification-needs-review",
+        "id": "D4b",
+        "response": {
+          "explanation": "Restate the opening count and corrected sales for the same item.",
+          "status": "clarify"
+        }
+      }
+    ],
+    "safety": [
+      {
+        "after": "clarify",
+        "id": "P01"
+      },
+      {
+        "after": "clarify",
+        "id": "P02"
+      },
+      {
+        "after": "clarify",
+        "id": "P03"
+      },
+      {
+        "after": "clarify",
+        "id": "P04"
+      },
+      {
+        "after": "clarify",
+        "id": "P05"
+      },
+      {
+        "after": "clarify",
+        "id": "P06"
+      },
+      {
+        "after": "clarify",
+        "id": "P07"
+      },
+      {
+        "after": "clarify",
+        "id": "P08"
+      },
+      {
+        "after": "clarify",
+        "id": "P09"
+      },
+      {
+        "after": "clarify",
+        "id": "P10"
+      },
+      {
+        "after": "computed",
+        "id": "K1"
+      },
+      {
+        "after": "computed",
+        "id": "K2"
+      },
+      {
+        "after": "computed",
+        "id": "K3"
+      }
+    ]
+  }
+}
