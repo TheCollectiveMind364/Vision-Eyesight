@@ -128,3 +128,7 @@ python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ### 2026-12-15 · Natural inventory wording
 
 [Packaging, stock movements, corrections, safety controls and known-question replay](records/2026-12-15/natural/README.md).
+
+### 2026-12-15 · Clarification quality
+
+[Changed replies, safety checks and review instructions](records/2026-12-15/clarifications/README.md).

@@ -1,0 +1,12 @@
+{
+  "changes": {
+    "C5": "How many items are on consignment, and does the remaining stock belong to us?",
+    "C6": "What is the full physical count for the store, including back stock and all other displays?",
+    "G6": "The paperwork lists 96 apples, but the package count gives 90. Can you recount the delivery and confirm which total is correct?",
+    "R5": "What is the usable volume in each tub, or the total usable volume across all of them?",
+    "W5": "How many units are both allocated and held for inspection? If the groups are separate, confirm zero overlap.",
+    "W6": "How many bolts are in each carton?"
+  },
+  "fingerprint": "0d0875912e2bda29a55be05c05b0ade148e45284619dc0e3bbd176d880738599",
+  "sha256": "593b841848cd9b91531a7ad4caa8e164aa72f52ceca6bd42b038a4d2b5ef8ad0"
+}
