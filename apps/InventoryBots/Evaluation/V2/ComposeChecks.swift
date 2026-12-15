@@ -65,6 +65,22 @@ import Foundation
     static func main() {
         let mv = { (roles: [String]) in ["physical"] + roles.enumerated().map { "q\($0.offset):\($0.element)" } }
 
+        let shift = mv(["opening","received","sold","discarded"])
+        let day = "We opened with 57 jars, took delivery of 16, rang up 39 and binned 2. How many jars have we got left?"
+        accept(day,shift,"32")
+        accept("12 units when we opened, 9 went through the register and 3 got binned. How many do we have left?",mv(["opening","sold","discarded"]),"0")
+        let packs = mv(["containerCount","packSize","loose"])
+        let count = "I counted 8 sealed 7-can packs plus 3 singles. How many cans have we got?"
+        accept(count,packs,"59")
+        accept("I've got 6 boxes, 8 jars a box and 4 single jars. How many jars in all?",packs,"52")
+        for (q,roles) in [(day,shift),(count,packs)] {
+            for clause in ["Some belong to a supplier. ", "Not our stock. ", "Counted twice. ", "That's yesterday. "] {
+                reject(clause + q,roles,"unconsumed scope")
+            }
+        }
+        reject(day,mv(["opening","sold","received","discarded"]),"reversed transaction")
+        reject(count,mv(["packSize","containerCount","loose"]),"reversed packaging")
+        reject(count.replacingOccurrences(of:"7-can",with:"7-jar"),packs,"wrong product")
         // Movement balances
         let basic = "Opening stock 75 filters, received 20, sold 31. How many filters are left?"
         accept(basic, mv(["opening", "received", "sold"]), "64")

@@ -160,19 +160,19 @@ extension Gate {
     // MARK: - Movement balance
 
     static let cueBefore: [String: String] = [
-        "opening": "(?:(?:the |our )?PLACE (?:had|held|started with)|shift opening(?: balance)?|opening stock|opening balance|opening count|opening|we had|had|started with|started the day with|at open we had)(?: was| of| at)? T(?: this morning| at open| to start)?",
-        "received": "(?:received|got in|took in|unloaded|a delivery of|(?:the |a )?(?:[a-z]+ )?truck (?:dropped off|dropped|delivered|brought)) T",
-        "sold": "(?:sold|rang up) T",
+        "opening": "(?:(?:the |our )?PLACE (?:had|held|started with)|shift opening(?: balance)?|opening stock|opening balance|opening count|opening|we had|had|kicked off with|opened with|began with|started the shift with|started with|started the day with|at open we had)(?: was| of| at)? T(?: this morning| at open| to start)?",
+        "received": "(?:received|took delivery of|got in|took in|unloaded|a delivery of|(?:the |a )?(?:[a-z]+ )?truck (?:dropped off|dropped|delivered|brought)) T",
+        "sold": "(?:sold|rang up|sold off) T",
         "issued": "(?:comped|issued|used|gave away|sampled) T",
-        "discarded": "(?:tossed|threw out|discarded|wrote off|dumped|scrapped|donated|lost) T",
+        "discarded": "(?:binned|chucked|tossed|threw out|discarded|wrote off|dumped|scrapped|donated|lost) T",
         "transferredOut": "(?:sent|transferred|moved|shipped) T to (?:the |our )?(?:[a-z]+ )?(?:store|location|shop|site|branch|warehouse|kitchen)",
     ]
     static let cueAfter: [String: String] = [
-        "opening": "T (?:at open|to start|on hand at open)",
-        "received": "T (?:came in|arrived|were delivered|were received|got delivered)",
-        "sold": "T (?:sold|were sold|got sold)",
+        "opening": "T (?:at opening|when we opened|at open|to start|on hand at open)",
+        "received": "T (?:came in|showed up|arrived|were delivered|were received|got delivered)",
+        "sold": "T (?:went through the register|sold|were sold|got sold)",
         "issued": "(?:the last |the other )?T (?:were comped|got comped|went to staff meal|were used|were issued|were sampled)",
-        "discarded": "(?:the last |the other )?T (?:were |got )?(?:(?:split open|broken|crushed|spoiled|damaged) and )?(?:tossed|thrown out|thrown away|discarded|written off|dumped|scrapped|donated|spoiled|lost)(?: at close| at closing| after close)?",
+        "discarded": "(?:the last |the other )?T (?:were |got )?(?:(?:split open|broken|crushed|spoiled|damaged) and )?(?:binned|chucked|tossed|thrown out|thrown away|discarded|written off|dumped|scrapped|donated|spoiled|lost)(?: at close| at closing| after close)?",
         "transferredOut": "T (?:were |got )?(?:sent|transferred|moved|shipped) to (?:the |our )?(?:[a-z]+ )?(?:store|location|shop|site|branch|warehouse|kitchen)",
     ]
     static let subsetCue = "of (?:those|them|these)"
@@ -186,6 +186,8 @@ extension Gate {
         }
         guard !props.contains(where: \.other) else { throw Failure("Ownership does not apply to a movement balance.") }
         guard let (body, noun, targetPlace) = target(tokenized(s, spans), [
+            #"\bhow many (?:of the )?([a-z]+) (?:do we have|have we got|should we have) (?:left|on hand|in stock)(?: now)?\?$"#,
+            #"\bhow many (?:do we have|have we got|should we have) left(?: now)?\?$"#,
             #"\bhow many(?: (?!are\b)([a-z]+))? (?:are )?(?:left|remaining|on hand|in stock)(?: now)?\?$"#,
             #"\bhow many(?: (?!are\b)([a-z]+))? (?:are|is) (?:left |still )?(?:in|on) the ("# + place + #")\?$"#,
             #"\b(?:what(?:'s| is) (?:the )?)?(?:closing balance|closing count|ending balance|shift close)(?: (?:of|for) ([a-z]+))?\?$"#,

@@ -172,7 +172,7 @@ enum Gate {
             remaining = (remaining as NSString).replacingCharacters(in:span,with:"@"+role)
         }
         guard !s.contains("@"), s.range(of:#"[.,]\d"#,options:.regularExpression) == nil,
-              let target = remaining.range(of:#"\b(?:how many|total) (cans|bottles|jars|units|bars)(?: do we have| are there| in all)?\?$"#,options:.regularExpression) else { return nil }
+              let target = remaining.range(of:#"\b(?:how many|total) (cans|bottles|jars|units|bars)(?: do we have(?: in all)?| have we got| are there| in all)?\?$"#,options:.regularExpression) else { return nil }
         let unit = remaining[target].split(separator:" ").map{String($0).replacingOccurrences(of:"?",with:"")}.first{["cans","bottles","jars","units","bars"].contains($0)}!
         var body = String(remaining[..<target.lowerBound])
         func consume(_ pattern:String) -> Bool {
@@ -180,13 +180,16 @@ enum Gate {
             body.replaceSubrange(r,with:" ")
             return true
         }
-        guard consume("@loose (?:loose|individual) "+unit+"\\b") || consume("@loose loose\\b") else { return nil }
+        guard consume("@loose (?:loose|individual|single) "+unit+"\\b") || consume("@loose singles?\\b") || consume("@loose loose\\b") else { return nil }
         for kind in ["case","pack","carton","box"] {
             let plural = kind == "box" ? "boxes" : kind+"s"
-            guard consume("@containerCount (?:full |sealed )?"+plural+"\\b") else { continue }
-            guard consume("(?:of|with) @packSize(?: "+unit+")?\\b") ||
-                  consume("@packSize "+unit+" (?:per "+kind+"|each)\\b") else { return nil }
-            let residue = body.replacingOccurrences(of:#"\b(?:we've got|we have|there are|and|plus|also)\b|[ ,.]"#,with:"",options:.regularExpression)
+            let compound = consume("@containerCount (?:full |sealed )?@packSize[- ]"+unit.dropLast()+" "+plural+"\\b")
+            if !compound {
+                guard consume("@containerCount (?:full |sealed )?"+plural+"\\b") else { continue }
+                guard consume("(?:of|with) @packSize(?: "+unit+")?\\b") ||
+                      consume("@packSize "+unit+" (?:per "+kind+"|a "+kind+"|each)\\b") else { return nil }
+            }
+            let residue = body.replacingOccurrences(of:#"\b(?:we've got|we have|i counted|i've got|there are|and|plus|also)\b|[ ,.]"#,with:"",options:.regularExpression)
             guard residue.isEmpty else { return nil }
             return Plan(source:s,scope:"physical",facts:facts,calculate:{
                 try InventoryMath.calculate(.packed(containers:values["containerCount"]!,size:values["packSize"]!,loose:values["loose"]!))
