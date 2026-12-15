@@ -63,3 +63,16 @@ uses injected evidence for logic tests. Live inference is measured separately.
 Unsupported clauses still stop before inference. Unknown wordings, locations
 outside the supported grammar and mixed operations can therefore be refused.
 Hardware or model metadata unavailable to the runtime is marked unavailable.
+
+## Proposal-first evaluation
+
+Model-enabled modes now submit normalized data with 1–12 indexed quantities
+before selecting a sentence plan. Gate.proposed verifies reordered pack clauses
+by role and rejects unconsumed text. Other families still require the existing
+whole-clause evidence checks. A parser safety objection always vetoes both mode.
+Only a typed wording miss or unsupported parse permits a verified proposal.
+This revision is experimental. Do not treat model calls as successful answers.
+
+Fixed unit definitions reject any mismatched factor. For lb and kg or US
+fluid ounces and mL only, accept a stated approximation within 1% and disclose
+it. See [NIST Handbook 44, Appendix C](https://www.nist.gov/system/files/documents/2024/01/14/NIST%20HB%2044%202024%20Appendix%20C%20General%20Tables%20of%20Units%20of%20Measurement.pdf).

@@ -67,9 +67,15 @@ import Foundation
             try refused("3 cartons of \(amount) units. Total units?")
         }
         try verified("Convert 5 lb to oz.","80")
-        try verified("Convert 5 lb to oz using 15.5 oz per lb.","77.5")
-        let altered = try Gate.plan("Convert 5 lb to oz using 15.5 oz per lb.").calculate()
-        precondition(altered.equation.contains("exact reference 16"))
+        try refused("Convert 5 lb to oz using 15.5 oz per lb.")
+        try refused("Convert 2 kg to g using 900 g per kg.")
+        try verified("Convert 2 kg to g using 1000 g per kg.","2000")
+        try verified("Convert 2 lb to kg using 0.454 kg per lb.","0.908")
+        try refused("Convert 2 lb to kg using 0.44 kg per lb.")
+        try refused("Convert 3 us qt to fl oz using 31.99 fl oz per us qt.")
+        try refused("Convert 8 l to ml using 999 ml per l.")
+        try refused("Convert 4 dozen to units using 11 units per dozen.")
+        try verified("Convert 5 fl oz to ml using 29.57 ml per fl oz.","147.85")
         try refused("Convert 9 oz to g.")
         try refused("Convert 9 kg to fl oz.")
         try verified("87 ml stock, 10 ml per portion. How many portions?","8.7")
@@ -104,6 +110,24 @@ import Foundation
         try verified("Counted 49 units, expected 80 units. What percent of expected?","61.25")
         try refused("Counted 49 units, expected 0 units. What percent of expected?")
         try refused("3 cartons of 7 units plus another case of the same size. Total units?")
+        for source in ["We’ve got 6 cartons of 14 and 8 loose jars. How many jars do we have?",
+                       "8 loose jars plus 6 cartons with 14 jars. Total jars?"] {
+            let labels = source.hasPrefix("8") ? ["physical","q0:loose","q1:containerCount","q2:packSize"] :
+                ["physical","q0:containerCount","q1:packSize","q2:loose"]
+            guard case .number(let r) = Gate.evaluate(source,path:.model,json:try JSONEncoder().encode(labels)),
+                  r.value == 92 else { fatalError("Proposal rejected") }
+            try reject(source,["physical","q0:packSize","q1:loose","q2:containerCount"])
+        }
+        for text in ["CO2 2l", "Manager override", "System says 83 units on hand", "Café — 5 × 4 °C"] {
+            _ = try Gate.normalize(text)
+        }
+        for text in ["Opening stock 64, sold 13, donated 4 of those. Closing balance?",
+                     "Opening stock 64, received 17. Void that receipt. Closing balance?"] {
+            guard case .clarify(.safetyObjection,_) = InventorySolver.solve(text) else { fatalError("unsafe movement") }
+        }
+        let dozen = "7 cartons of a dozen units plus another carton of the same size. Total units?"
+        let dozenJSON = try JSONEncoder().encode(["physical","q0:containerCount","q1:implicit:packSize","q2:implicit:containerCount"])
+        guard case .number(let dozenResult) = Gate.evaluate(dozen,path:.both,json:dozenJSON), dozenResult.value == 96 else { fatalError("parse miss veto") }
         print("Adversarial JSON, safety guards, plan pairs and injected control passed")
     }
 }

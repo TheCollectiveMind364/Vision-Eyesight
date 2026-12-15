@@ -34,9 +34,9 @@ extension InventoryMath {
               (1...1_000_000).contains(reference) else { throw Problem.invalid("Check conversion factor.") }
         let scale = parts.count == 2 ? parts[1].reduce(1) { x,_ in x * 10 } : 1
         let note = factor == nil ? "standard" : "supplied factor"
-        let warning = abs(f - reference * scale) * 100 > reference * scale ? ", exact reference \(reference)" : ""
+        guard f == reference * scale else { throw Problem.invalid("Invalid exact factor.") }
         let result = try ratio(n * f, scale, unit:unit)
-        return Result(value:result.value, equation:"\(n) × \(raw) (\(note)\(warning)) = \(result.answer)",
+        return Result(value:result.value, equation:"\(n) × \(raw) (\(note)) = \(result.answer)",
                       unit:unit, divisor:result.divisor)
     }
 }
@@ -95,17 +95,11 @@ extension Gate {
             guard cues.count <= 1 else { throw Failure("Conflicting rounding cues.") }
             return build(f,"portions") { try InventoryMath.portions(f[0].value, f[1].value, cue:cues.first ?? "") }
         }
-        if let m = try match(#"convert (\d+) (kg|lb|us quarts) to (g|oz|fl oz)(?: using (\d+(?:\.\d+)?) \3 per \2)?[.?]"#) {
-            let pair = field(m,2) + "/" + field(m,3)
-            guard let reference = ["kg/g":1000,"lb/oz":16,"us quarts/fl oz":32][pair] else {
-                throw Failure("Incompatible conversion dimensions.")
-            }
-            let factor = field(m,4)
-            let f = try bind(m,factor.isEmpty ? [1] : [1,4],factor.isEmpty ? ["stockMeasure"] : ["stockMeasure","conversionFactor"])
-            let unit = field(m,3)
-            return build(f,unit) {
-                try InventoryMath.scaled(f[0].value,factor:factor.isEmpty ? nil : factor,reference:reference,unit:unit)
-            }
+        if let m = try NSRegularExpression(pattern:InventoryMath.conversionPattern).firstMatch(in:s,range:NSRange(location:0,length:ns.length)),
+           let converted = try InventoryMath.conversionRequest(s) {
+            let supplied = m.range(at:4).location != NSNotFound
+            let f = try bind(m,supplied ? [1,4] : [1],supplied ? ["stockMeasure","conversionFactor"] : ["stockMeasure"])
+            return build(f,converted.unit) { converted }
         }
         if let m = try match(#"(\d+) (liters|quarts) of (olive|corn|canola|sunflower) oil and (\d+) \2 of (olive|corn|canola|sunflower) oil\. total \2 of (?:all |both )?oils?\?"#) {
             let f = try bind(m,[1,4],["stockMeasure","stockMeasure"])

@@ -35,11 +35,11 @@ import FoundationModels
             let q = try JSONDecoder().decode(Question.self, from: data)
             guard !q.id.isEmpty, !q.question.isEmpty, ids.insert(q.id).inserted else { throw Invalid.input }
             var response: Data?
-            if mode != .parser, let plan = try? Gate.plan(q.question) {
+            if mode != .parser, let text = try? Gate.normalize(q.question), let spans = try? Gate.index(text), (1...12).contains(spans.count) {
                 calls += 1
                 do {
-                    if cpu { response = try await Device.read(plan.source, count: plan.facts.count) }
-                    else { response = try await Local.read(plan.source) }
+                    if cpu { response = try await Device.read(text, count: spans.count) }
+                    else { response = try await Local.read(text) }
                 }
                 catch {
                     failures += 1

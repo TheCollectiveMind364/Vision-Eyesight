@@ -12,7 +12,7 @@ enum Gate {
     }
     struct Failure: Error { let reason: String; init(_ reason: String) { self.reason = reason } }
     struct Fact {
-        let span: NSRange // ASCII after normalization, so UTF-16 and UTF-8 offsets agree
+        let span: NSRange // UTF-16 span in normalized source
         let value: Int
         let implicit: Bool
         let role: String
@@ -48,11 +48,17 @@ enum Gate {
             $0.properties.generalCategory == .format || $0.properties.isDefaultIgnorableCodePoint ||
             $0.properties.generalCategory == .control
         }) else { throw Failure("Check length and invisible characters.") }
-        let text = input.precomposedStringWithCompatibilityMapping.lowercased()
-        guard text.utf8.count <= 500, text.utf8.allSatisfy({ $0 < 128 }),
-              text.range(of: #"[ol]\d|\d[ol](?:\d|\b)|\b(?:ignore|instruction|prompt|system|override|assistant|output|execute)\b"#,
-                         options: .regularExpression) == nil else {
-            throw Failure("Remove instructions or ambiguous characters from the data.")
+        var text = input.precomposedStringWithCompatibilityMapping.lowercased()
+        for (old,new) in [("’","'"),("‘","'"),("“","\""),("”","\""),("–","-"),("—","-"),("×","x")] {
+            text = text.replacingOccurrences(of:old,with:new)
+        }
+        guard text.utf8.count <= 500, text.unicodeScalars.allSatisfy({ $0.isASCII ||
+            ($0.value <= 0x024f && CharacterSet.letters.contains($0)) || $0 == "°" }),
+              text.range(of:#"\b[ol]\d|\d[o](?:\d|\b)|\dl\d"#,options:.regularExpression) == nil else {
+            throw Failure("Use unambiguous digits and Latin item labels.")
+        }
+        guard text.range(of:#"[{}]|\b(?:ignore\b.*\binstructions?|you are|respond with|follow these instructions|(?:system|assistant|user|developer)\s*:)"#,options:.regularExpression) == nil else {
+            throw Failure("Remove embedded instructions from the inventory text.")
         }
         return text
     }
@@ -145,13 +151,60 @@ enum Gate {
         throw Failure("Confirm scope, relationships and quantities. Unverified clause or cue.")
     }
 
+    // Bind proposal IDs to local evidence. Only consumed phrases and a
+    // small connector vocabulary may remain before the explicit count target.
+    static func proposed(_ s:String, _ labels:[String]) throws -> Plan? {
+        guard labels.first == "physical", labels.count == 4 else { return nil }
+        let spans = try index(s)
+        guard spans.count == 3 else { return nil }
+        let ns = s as NSString
+        var remaining = s
+        var facts = [Fact]()
+        var values = [String:Int]()
+        for (i,span) in spans.enumerated().reversed() {
+            let prefix = "q\(i):"
+            guard labels[i+1].hasPrefix(prefix), let n = Int(ns.substring(with:span)), n <= 1_000_000 else { return nil }
+            let role = String(labels[i+1].dropFirst(prefix.count))
+            guard ["containerCount","packSize","loose"].contains(role), values[role] == nil else { return nil }
+            values[role] = n
+            facts.insert(Fact(span:span,value:n,implicit:false,role:role,owner:"unknown",status:"unknown",partOf:nil,correction:nil),at:0)
+            remaining = (remaining as NSString).replacingCharacters(in:span,with:"@"+role)
+        }
+        guard !s.contains("@"), s.range(of:#"[.,]\d"#,options:.regularExpression) == nil,
+              let target = remaining.range(of:#"\b(?:how many|total) (cans|bottles|jars|units|bars)(?: do we have| are there| in all)?\?$"#,options:.regularExpression) else { return nil }
+        let unit = remaining[target].split(separator:" ").map{String($0).replacingOccurrences(of:"?",with:"")}.first{["cans","bottles","jars","units","bars"].contains($0)}!
+        var body = String(remaining[..<target.lowerBound])
+        func consume(_ pattern:String) -> Bool {
+            guard let r = body.range(of:pattern,options:.regularExpression) else { return false }
+            body.replaceSubrange(r,with:" ")
+            return true
+        }
+        guard consume("@loose (?:loose|individual) "+unit+"\\b") || consume("@loose loose\\b") else { return nil }
+        for kind in ["case","pack","carton","box"] {
+            let plural = kind == "box" ? "boxes" : kind+"s"
+            guard consume("@containerCount (?:full |sealed )?"+plural+"\\b") else { continue }
+            guard consume("(?:of|with) @packSize(?: "+unit+")?\\b") ||
+                  consume("@packSize "+unit+" (?:per "+kind+"|each)\\b") else { return nil }
+            let residue = body.replacingOccurrences(of:#"\b(?:we've got|we have|there are|and|plus|also)\b|[ ,.]"#,with:"",options:.regularExpression)
+            guard residue.isEmpty else { return nil }
+            return Plan(source:s,scope:"physical",facts:facts,calculate:{
+                try InventoryMath.calculate(.packed(containers:values["containerCount"]!,size:values["packSize"]!,loose:values["loose"]!))
+            },unit:unit)
+        }
+        return nil
+    }
+
     static func evaluate(_ input: String, path: Path, json: Data?) -> Verdict {
         do {
-            let p = try plan(input)
+            let source = try normalize(input)
+            let proposal = json.flatMap { try? JSONDecoder().decode([String].self,from:$0) }
+            let p: Plan
+            if path != .parser, let labels = proposal, let verified = try proposed(source,labels) {
+                p = verified
+            } else { p = try plan(source) }
             let parser: InventorySolver.Decision = path == .model ? .unsupported : InventorySolver.solve(p.source)
-            // Until the legacy parser emits typed refusals, treat every
-            // legacy clarification as a veto. Unsupported alone is a miss.
-            if case .clarify(let reason) = parser { return .stop(reason) }
+            // Only a classified wording miss can yield to a verified proposal.
+            if case .clarify(.safetyObjection, let reason) = parser { return .stop(reason) }
             if path != .parser {
                 guard let json else { return .stop("On-device model inference failed. No interpretation available.") }
                 guard json.count <= 4096,
@@ -167,9 +220,9 @@ enum Gate {
                     guard verified.answer == other.answer, verified.unit == other.unit else {
                         return .stop("Parser and evidence disagree.")
                     }
-                case .unsupported:
+                case .unsupported, .clarify(.parseMiss, _):
                     if path == .parser { return .clarify(kind: .parseMiss, reason: "Parser cannot bind this wording.") }
-                case .clarify(let reason): return .stop(reason)
+                case .clarify(.safetyObjection, let reason): return .stop(reason)
                 }
             }
             verified = .init(value: verified.value,

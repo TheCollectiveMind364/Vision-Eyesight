@@ -3,9 +3,10 @@ import Foundation
 /// Only the current question crosses this boundary. No scenario ID, expected
 /// answer, guide example, transcript or customer data is supplied to the parser.
 enum InventorySolver {
+    enum Refusal: Equatable { case safetyObjection, parseMiss }
     enum Decision: Equatable {
         case computed(InventoryMath.Result)
-        case clarify(String)
+        case clarify(kind: Refusal = .safetyObjection, _ reason: String)
         case unsupported
 
         var unit: String? {
@@ -23,7 +24,7 @@ enum InventorySolver {
         var explanation: String? {
             switch self {
             case .computed(let result): result.equation
-            case .clarify(let reason): "UNKNOWN · " + reason
+            case .clarify(_, let reason): "UNKNOWN · " + reason
             case .unsupported: nil
             }
         }
@@ -39,7 +40,20 @@ enum InventorySolver {
            text[prefix].range(of: #"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|not|other|another|same|twice|cancelled|canceled|transferred|returned|voided)\b"#, options: .regularExpression) == nil {
             text.removeSubrange(prefix)
         }
+        // Scope cues can invalidate a movement even without another number.
+        if text.range(of: #"\b(?:void(?:s|ed|ing)?|cancel(?:s|led|ed|ling|ing)?|revers(?:e|ed|es|ing|al)|undo|rescind(?:ed)?|scratch that)\b"#, options:.regularExpression) != nil {
+            return .clarify("Confirm which movements still apply after the reversal.")
+        }
         let facts = Facts(text)
+        if facts.has(#"\b(?:of those|of which|including|out of|included in|among them)\b"#) {
+            // Previously supported single deductions must actually bind the subset.
+            let receipt = facts.has(#"\brejected \d+ of those\b"#) && facts.has("accepted") && facts.has("packing slip|receiving dock")
+            let ownership = facts.has(#"including \d+ (?:consigned|vendor owned)\b"#) && facts.has("store owned")
+            let hold = facts.has(#"(?:including \d+ held units|held lot of \d+ is included in)\b"#) && facts.has("available")
+            guard (receipt || ownership || hold) && !facts.has(#"\b(?:sold|donated|dropped|discarded|issued|served|wrote off)\b"#) else {
+                return .clarify("Confirm which quantities are already included in another count.")
+            }
+        }
         do {
             if facts.has(#"\b(?:other (?:store|shop|location)|another (?:store|shop|location)|belong(?:s|ed)?|cancel(?:led|ed)|voided|in[ -]transit|returned|transferred)\b"#) {
                 return .clarify("Confirm which stock belongs here and which movements or allocations still apply.")
@@ -67,6 +81,17 @@ enum InventorySolver {
                 return .clarify("Confirm the batch yield in finished units per batch.")
             }
             guard !facts.numbers.isEmpty else { return .unsupported }
+            if facts.has(#"\b(?:using|use)\b"#) && facts.has(#"\bper\b"#) && facts.has(#"\b(?:kg|lb|oz|quarts?|ml|liters?|dozen)\b"#) {
+                do {
+                    guard let r = try InventoryMath.conversionRequest(text) else {
+                        return .clarify("Confirm the supplied factor and compatible source and target units.")
+                    }
+                    return .computed(r)
+                } catch { return .clarify("The conversion factor conflicts with the unit definition or exceeds tolerance.") }
+            }
+            if facts.has(#"\b(?:cases|cartons) of (?:a dozen|\d+) units plus another (?:case|carton) of the same size\b"#) {
+                return .clarify(kind:.parseMiss, "Confirm the implied additional container and its size.")
+            }
             if let result = try facts.conversion() { return .computed(result) }
             if let result = try facts.measuredResult() { return .computed(result) }
             if facts.has(#"\b(?:oz|ounces?|lbs?|pounds?|gal|gallons?|liters?|litres?|ml|l)\b"#) {
