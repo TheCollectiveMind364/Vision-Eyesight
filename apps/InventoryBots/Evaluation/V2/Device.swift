@@ -159,10 +159,20 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
         if source.contains("endcap") { roles += ["display","shelf","backStock"] }
         if source.contains("weight") { roles += ["gross","tare","net"] }
         let correction = source.range(of:#"\b(?:sorry|make that|i mean)\b"#,options:.regularExpression) != nil
-        if correction {
-            roles = ["opening","received","sold","discarded","unknown"] + replacements.keys.sorted()
+        // Restrict correction choices to the value immediately following a
+        // spoken cue. No validated role, target action or numeric result is
+        // passed to the model. It must still select the action or abstain.
+        let spans = try Gate.index(source)
+        for (i,k) in keys.dropFirst().enumerated() {
+            var choices = roles
+            if correction {
+                let prefix = (source as NSString).substring(to:spans[i].location)
+                let afterCue = i > 0 && prefix.range(of:#"\b(?:sorry,?|make that|i mean,?) $"#,options:.regularExpression) != nil
+                choices = afterCue ? replacements.keys.sorted() + ["unknown"] :
+                    ["opening","received","sold","discarded","unknown"]
+            }
+            fields[k] = ["type":"string", "enum":choices] as [String:Any]
         }
-        for k in keys.dropFirst() { fields[k] = ["type":"string", "enum":roles] as [String:Any] }
         let format: [String:Any] = ["type":"object","properties":fields,"required":keys,"additionalProperties":false]
         let data = try await request("chat/completions", [
             "model":name, "stream":false, "temperature":0,"seed":42,"max_tokens":256,
