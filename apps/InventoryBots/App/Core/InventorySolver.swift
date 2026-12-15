@@ -199,18 +199,22 @@ enum InventorySolver {
         let body = String(text[..<split.lowerBound])
         let target = String(text[split.upperBound...])
         let amount = #"([0-9]{1,7})"#
-        let products = "(cans|jars|bottles|bars|units)"
+        let products = "(" + countedProducts + ")"
         if let t = fields(target, products + #"(?: have we got| do we have(?: in all)?| in all| are there)?\?"#) {
             let noun = t[0]
             let start = "(?:i counted |i've got |we've got |we have |there are )?" + amount + " (?:sealed |full )?"
             let end = "(?: plus | and )" + amount + " (?:singles|loose|(?:loose|individual|single) " + noun + ")"
             for (plural,singular) in [("packs","pack"),("cases","case"),("boxes","box"),("cartons","carton")] {
+                // Do not guess singular spellings for the wider item vocabulary.
                 let compound = amount + "[- ]" + noun.dropLast() + " " + plural
                 let rate = plural + ",? " + amount + " " + noun + " (?:each|a " + singular + "|per " + singular + ")"
                 let contents = plural + " (?:of|with) " + amount + "(?: " + noun + ")?"
-                guard let v = fields(body,start + compound + end) ?? fields(body,start + rate + end)
+                let original = ["cans","jars","bottles","bars","units"].contains(noun)
+                let compoundFields = original ? fields(body,start + compound + end) : nil
+                guard let v = compoundFields ?? fields(body,start + rate + end)
                         ?? fields(body,start + contents + end),
                       let size = Int(v[1]), size > 0 else { continue }
+                guard original || body.contains(" " + noun) else { return nil }
                 return SpokenReading(canonical:"\(v[0]) packs of \(v[1]) plus \(v[2]) loose \(noun). How many \(noun)?",
                                      noun:noun,roles:["containerCount","packSize","loose"])
             }

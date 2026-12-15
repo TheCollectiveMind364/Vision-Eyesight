@@ -198,6 +198,30 @@ enum Gate {
             facts.insert(Fact(span:span,value:n,implicit:false,role:role,owner:"unknown",status:"unknown",partOf:nil,correction:nil),at:0)
             remaining = (remaining as NSString).replacingCharacters(in:span,with:"@"+role)
         }
+        // Additional counted items require one explicit noun in the stock
+        // statement, an identical target and a complete, ordered phrase.
+        if !s.contains("@"), labels == ["physical","q0:containerCount","q1:packSize","q2:loose"],
+           let match = remaining.range(of:#"\bhow many [a-z]+\b"#,options:.regularExpression) {
+            let item = String(remaining[match].dropFirst("how many ".count))
+            if !["cans","jars","bottles","bars","units"].contains(item),
+               InventorySolver.countedProducts.split(separator:"|").contains(Substring(item)) {
+                let prefix = #"^(?:(?:we have|there are|i counted|we've got|i've got) )?@containerCount (?:full |sealed )?"#
+                let target = #"[.;,] how many "# + item + #"(?: do we have(?: in all)?| in all| have we got| are there)?\?$"#
+                let singles = #" (?:and|plus) @loose (?:loose|singles|(?:loose|individual|single) "# + item + ")"
+                for (group,one) in [("cases","case"),("boxes","box"),("packs","pack"),("cartons","carton")] {
+                    let size = group + #" (?:of|with) @packSize "# + item
+                    let rate = group + #",? @packSize "# + item + " (?:each|per " + one + "|a " + one + ")"
+                    let unnamed = group + #" (?:of|with) @packSize (?:and|plus) @loose (?:loose|individual|single) "# + item
+                    let phrase = prefix + "(?:(?:" + size + "|" + rate + ")" + singles + "|" + unnamed + ")" + target
+                    if remaining.range(of:phrase,options:.regularExpression) != nil {
+                        return Plan(source:s,scope:"physical",facts:facts,calculate:{
+                            try InventoryMath.calculate(.packed(containers:facts[0].value,size:facts[1].value,loose:facts[2].value))
+                        },unit:item)
+                    }
+                }
+                return nil
+            }
+        }
         guard !s.contains("@"), s.range(of:#"[.,]\d"#,options:.regularExpression) == nil,
               let target = remaining.range(of:#"\b(?:how many|total) (cans|bottles|jars|units|bars)(?: do we have(?: in all)?| have we got| are there| in all)?\?$"#,options:.regularExpression) else { return nil }
         let unit = remaining[target].split(separator:" ").map{String($0).replacingOccurrences(of:"?",with:"")}.first{["cans","bottles","jars","units","bars"].contains($0)}!

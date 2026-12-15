@@ -50,6 +50,37 @@ import Foundation
                       "we had 24 tags and sold 11 tags. how many tags are left?"] {
             precondition(Gate.diagnose(clear) == nil)
         }
+        let packLabels = try JSONEncoder().encode(["physical","q0:containerCount","q1:packSize","q2:loose"])
+        let swappedPack = try JSONEncoder().encode(["physical","q0:packSize","q1:containerCount","q2:loose"])
+        for (text,number,unit) in [
+            ("I counted 9 boxes with 15 bolts and 7 loose bolts. How many bolts do we have?",142,"bolts"),
+            ("How many pretzels in all if we have 4 cartons of 16 pretzels plus 3 singles?",67,"pretzels"),
+            ("There are 8 cases, 25 lemons per case and 6 loose lemons. How many lemons are there?",206,"lemons"),
+            ("We have 5 packs of 40 napkins plus 12 individual napkins. How many napkins?",212,"napkins"),
+            ("0 cartons of 30 plus 0 loose pens. How many pens?",0,"pens")
+        ] {
+            for path in Gate.Path.allCases {
+                guard case .number(let result) = Gate.evaluate(text,path:path,json:packLabels),
+                      result.value == number, result.unit == unit else { fatalError(text) }
+            }
+            guard case .clarify = Gate.evaluate(text,path:.both,json:swappedPack) else { fatalError(text) }
+        }
+        for text in [
+            "I counted 9 boxes with 15 bolts and 7 loose washers. How many bolts do we have?",
+            "How many pretzels in all if we have 4 cartons of 16 pretzels plus 3 singles for another store?",
+            "There are 8 cases, 25 lemons per box and 6 loose lemons. How many lemons are there?",
+            "We have 5 packs of 40 napkins plus 12 individual napkins. One pack was opened. How many napkins?",
+            "7 packs of 12 plus 4 singles. How many tools?",
+            "7 packs of 12 tools plus 4 loose tools. How many tags?",
+            "7 packs of 12 tools plus 4 loose tools, minus 1. How many tools?",
+            "7 packs of 12 tools plus 4 loose tools counted twice. How many tools?",
+            "7 packs of 12 kg plus 4 loose kg. How many kg?",
+            "7 packs of 0 pens plus 4 loose pens. How many pens?"
+        ] {
+            for path in Gate.Path.allCases {
+                guard case .clarify = Gate.evaluate(text,path:path,json:packLabels) else { fatalError(text) }
+            }
+        }
         let contexts: [(String,Int,String,[String])] = [
             ("Deli: we opened with 29 wraps, added 13 more at midday and sold 16. How many wraps are left?",26,"wraps",["opening","received","sold"]),
             ("We had 63 badges hanging on the pegboard and sold 17. How many badges are left?",46,"badges",["opening","sold"]),
