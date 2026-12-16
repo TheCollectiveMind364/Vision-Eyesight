@@ -130,6 +130,9 @@ struct Chat: View {
     private var turns: [ConversationTurn] { chat.turns }
     @Query(sort: \MemoryEntry.time, order: .reverse) private var audit: [MemoryEntry]
     @Query private var routines: [Routine]
+    #if os(iOS)
+    @State private var cameraOpen = false
+    #endif
     @State private var practiceChat = Gate.PracticeConversation()
     @Environment(\.scenePhase) private var chatPhase
     @State private var name = "Coordinator"
@@ -145,6 +148,16 @@ struct Chat: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Practice only · Session messages clear when you leave. Use fictional data.")
                     .font(.caption).foregroundStyle(.secondary)
+                #if os(iOS)
+                Button {
+                    cameraOpen = true
+                } label: {
+                    Label("Ask camera", systemImage: "camera.viewfinder")
+                        .frame(maxWidth: .infinity)
+                }
+                .accessibilityHint("Starts the rear camera for a read-only product question.")
+                .buttonStyle(.borderedProminent)
+                #endif
                 Picker("Bot", selection: $name) {
                     ForEach(bots) { bot in Text(bot.name).tag(bot.name) }
                 }
@@ -221,6 +234,9 @@ struct Chat: View {
                 Button("Company bots") { endInventorySession(); companies = true }
                 Button("End session") { endInventorySession() }
             }
+            #if os(iOS)
+            .fullScreenCover(isPresented: $cameraOpen) { AskCamera() }
+            #endif
             .sheet(isPresented: $guide) { InventoryGuideView() }
             .sheet(isPresented: $companies) { CompanyPicker() }
             .confirmationDialog("Allow once?", isPresented: Binding(
