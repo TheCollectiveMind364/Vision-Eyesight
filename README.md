@@ -1,5 +1,7 @@
 # Collective Vision
 
+**Work queues** · [James’s open work](https://github.com/TheCollectiveMind364/Vision-Eyesight/pulls?q=is%3Apr+is%3Aopen+author%3Ajamesberry23641-ai) · [Inventory bot #177](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177) · [My pull requests](https://github.com/TheCollectiveMind364/Vision-Eyesight/pulls?q=is%3Apr+is%3Aopen+author%3A%40me)
+
 **Master Inventory Bot priority · December 14, 2026** — [Inventory Academy and review records](apps/InventoryBots/Academy/README.md). Focus on unfamiliar questions, correct units, safety and useful follow-ups before expanding features.
 
 **Start here:** [FOUNDATION.md](FOUNDATION.md) is the draft foundation and playbook.

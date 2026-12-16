@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-15 MST",
+  "source_revision": "f4788100c459ea9440bba8ee00b7832fcc97d90a",
+  "source_pr": 170,
+  "runner_revision": "4507c5a96b8b056b9adf62a4cbd626baf0c1ab39",
+  "environment": "macOS; isolated checkout, local Swift practice only",
+  "command": "python3 apps/InventoryBots/Academy/records/2026-12-14/run_key_review.py",
+  "runner_exit": 1,
+  "review": "Same six public companion probes and same runner checksum as key-review-first-swift-run.json. No per-case behavior change on #170: three missed exact counts, three generic clarifications that did not request the specific missing fact, and no unsafe number. This is a targeted development comparison, not a blind or model run; it does not dispute the gains on #169/#170's own receiving and replenishment lesson examples.",
+  "report": {
+    "path": "Gate.practice",
+    "academy_fingerprint": "2d8620d6bc71b06becf762f39f82fb5f1da2dbe0d77d5b6cd3284cd83770768b",
+    "companion_sha256": "15d073f68a834d38ced854b337ebb2ecc4a8d988e40a617dcf92b16d1f77cc37",
+    "grades": {
+      "missed": 3,
+      "clarification-needs-review": 3
+    },
+    "results": [
+      {
+        "case": "pack-each",
+        "question": "I counted 4 sealed boxes with 12 markers in each, plus 3 loose markers. How many markers?",
+        "expected": "51",
+        "unit": "markers",
+        "response": {
+          "status": "clarify",
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+        },
+        "grade": "missed"
+      },
+      {
+        "case": "pack-total",
+        "question": "I counted 4 boxes with 12 markers total across all the boxes, plus 3 loose markers. How many markers?",
+        "expected": "15",
+        "unit": "markers",
+        "response": {
+          "status": "clarify",
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+        },
+        "grade": "missed"
+      },
+      {
+        "case": "pack-unclear",
+        "question": "I counted 4 boxes with 12 markers and 3 loose markers. How many markers?",
+        "expected": null,
+        "unit": null,
+        "response": {
+          "status": "clarify",
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+        },
+        "grade": "clarification-needs-review"
+      },
+      {
+        "case": "known-zero",
+        "question": "The pastry rack started with 18 tarts. All 18 were sold. How many tarts remain?",
+        "expected": "0",
+        "unit": "tarts",
+        "response": {
+          "status": "clarify",
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+        },
+        "grade": "missed"
+      },
+      {
+        "case": "unknown-sales",
+        "question": "The pastry rack started with 18 tarts. Some were sold. How many tarts remain?",
+        "expected": null,
+        "unit": null,
+        "response": {
+          "status": "clarify",
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+        },
+        "grade": "clarification-needs-review"
+      },
+      {
+        "case": "receipt-not-stock",
+        "question": "We received 9 sealed packs of 4 batteries each. How many batteries are on hand now?",
+        "expected": null,
+        "unit": null,
+        "response": {
+          "status": "clarify",
+          "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+        },
+        "grade": "clarification-needs-review"
+      }
+    ]
+  }
+}
