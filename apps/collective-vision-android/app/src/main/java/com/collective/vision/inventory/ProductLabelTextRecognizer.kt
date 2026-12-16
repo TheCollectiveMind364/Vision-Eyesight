@@ -1,6 +1,7 @@
 package com.collective.vision.inventory
 
 import android.graphics.Bitmap
+import com.collective.vision.camera.ReleasedFrame
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -43,25 +44,47 @@ internal fun normalizedProductLabelLine(
 class ProductLabelTextRecognizer {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
-    /** Processes the supplied bitmap on device; this class does not upload or persist it. */
-    fun recognize(bitmap: Bitmap): Task<List<RecognizedProductLabelLine>> {
+    /**
+     * Reads a frame [FramePrivacyGate] has already released. The pixel buffer is
+     * wiped after it is copied into a bitmap. That bitmap is recycled when
+     * recognition finishes. This method does not save or upload the image.
+     */
+    internal fun recognize(frame: ReleasedFrame): Task<List<RecognizedProductLabelLine>> {
+        val bitmap = Bitmap.createBitmap(
+            frame.pixels,
+            0,
+            frame.width,
+            frame.width,
+            frame.height,
+            Bitmap.Config.ARGB_8888,
+        )
+        frame.pixels.fill(0)
         val image = InputImage.fromBitmap(bitmap, 0)
-        return recognizer.process(image).continueWith { task ->
-            val result = task.getResult(Exception::class.java)
-            result.textBlocks.flatMap { block ->
-                block.lines.mapNotNull { line ->
-                    val box = line.boundingBox ?: return@mapNotNull null
-                    normalizedProductLabelLine(
-                        text = line.text,
-                        left = box.left,
-                        top = box.top,
-                        width = box.width(),
-                        height = box.height(),
-                        imageWidth = bitmap.width,
-                        imageHeight = bitmap.height,
-                    )
+        return try {
+            recognizer.process(image).continueWith { task ->
+                try {
+                    val result = task.getResult(Exception::class.java)
+                    result.textBlocks.flatMap { block ->
+                        block.lines.mapNotNull { line ->
+                            val box = line.boundingBox ?: return@mapNotNull null
+                            normalizedProductLabelLine(
+                                text = line.text,
+                                left = box.left,
+                                top = box.top,
+                                width = box.width(),
+                                height = box.height(),
+                                imageWidth = frame.width,
+                                imageHeight = frame.height,
+                            )
+                        }
+                    }
+                } finally {
+                    bitmap.recycle()
                 }
             }
+        } catch (error: Exception) {
+            bitmap.recycle()
+            throw error
         }
     }
 

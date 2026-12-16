@@ -14,9 +14,11 @@ import java.nio.ByteBuffer
  * This converter is owned by one sequential stream collector. Its byte and pixel scratch arrays
  * are reused between frames to avoid allocating two full-frame arrays at camera frame rate.
  *
- * Privacy: Call blurRegions() on the ARGB result before display or further processing to
- * pixelate detected face bounding boxes. Face detection itself should use an on-device
- * detector (e.g. ML Kit Face Detection) that never uploads frames.
+ * Privacy: [FramePrivacyGate] calls [blurRegions] on a copy of these pixels before display
+ * or OCR. This method returns the reused scratch array, so callers must not keep it and
+ * should clear it after the gate has copied. The converter does not upload pixels.
+ * Bundled ML Kit face detection, used by the gate, may send usage metrics (not images)
+ * to Google. That telemetry is an open owner decision and is not disabled here.
  */
 internal class I420FrameConverter {
     private var byteScratch = ByteArray(0)
@@ -57,48 +59,77 @@ internal class I420FrameConverter {
     }
 
     /**
-     * Pixelates rectangular regions (e.g. detected faces) in an ARGB IntArray.
-     * Blocks are averaged and written back so original facial details are destroyed
-     * before the frame is displayed or passed downstream. Purely local; no network.
+     * Returns a new ARGB array with [regions] replaced by coarse block averages.
+     *
+     * The input array is never modified. Glasses preview reuses the array returned by
+     * [toArgb], so blurring it in place would corrupt the next frame and could publish
+     * the raw samples if a later caller still held that array.
+     *
+     * Bad input throws. It does not return [pixels] unchanged. A region that misses the
+     * image is skipped; it is not clamped onto a one-pixel edge strip.
+     * Block size comes from [faceBlurBlockSize] of [BlurRegion.faceWidthPx].
      */
-    fun blurRegions(pixels: IntArray, width: Int, height: Int, regions: List<android.graphics.Rect>, blockSize: Int = 16) {
-        if (pixels.size != width * height || blockSize < 2) return
-        for (rect in regions) {
-            val left = rect.left.coerceIn(0, width - 1)
-            val top = rect.top.coerceIn(0, height - 1)
-            val right = rect.right.coerceIn(left + 1, width)
-            val bottom = rect.bottom.coerceIn(top + 1, height)
-            var by = top
-            while (by < bottom) {
-                var bx = left
-                while (bx < right) {
-                    var sumR = 0L; var sumG = 0L; var sumB = 0L; var count = 0
-                    val byEnd = minOf(by + blockSize, bottom)
-                    val bxEnd = minOf(bx + blockSize, right)
-                    for (y in by until byEnd) {
-                        for (x in bx until bxEnd) {
-                            val p = pixels[y * width + x]
-                            sumR += (p shr 16) and 0xff
-                            sumG += (p shr 8) and 0xff
-                            sumB += p and 0xff
-                            count++
-                        }
-                    }
-                    if (count > 0) {
-                        val avg = (0xff shl 24) or
-                            (((sumR / count).toInt() and 0xff) shl 16) or
-                            (((sumG / count).toInt() and 0xff) shl 8) or
-                            ((sumB / count).toInt() and 0xff)
-                        for (y in by until byEnd) {
-                            for (x in bx until bxEnd) {
-                                pixels[y * width + x] = avg
-                            }
-                        }
-                    }
-                    bx += blockSize
-                }
-                by += blockSize
+    fun blurRegions(pixels: IntArray, width: Int, height: Int, regions: List<BlurRegion>): IntArray {
+        val expected = width.toLong() * height.toLong()
+        if (width <= 0 || height <= 0 || expected > Int.MAX_VALUE || pixels.size.toLong() != expected) {
+            throw IllegalArgumentException("frame buffer does not match its dimensions")
+        }
+        val work = ArrayList<Pair<PixelBox, Int>>(regions.size)
+        for (region in regions) {
+            val block = faceBlurBlockSize(region.faceWidthPx)
+            if (block < MIN_BLUR_BLOCK_PX) {
+                throw IllegalArgumentException("block size is below $MIN_BLUR_BLOCK_PX")
             }
+            val clipped = clipToImage(region.bounds, width, height) ?: continue
+            work.add(clipped to block)
+        }
+        val output = pixels.copyOf()
+        for ((clipped, block) in work) {
+            pixelate(output, width, clipped, block)
+        }
+        return output
+    }
+
+    private fun pixelate(
+        pixels: IntArray,
+        width: Int,
+        region: PixelBox,
+        blockSize: Int,
+    ) {
+        var y = region.top
+        while (y < region.bottom) {
+            val yEnd = minOf(y + blockSize, region.bottom)
+            var x = region.left
+            while (x < region.right) {
+                val xEnd = minOf(x + blockSize, region.right)
+                var sumR = 0L
+                var sumG = 0L
+                var sumB = 0L
+                var count = 0
+                for (yy in y until yEnd) {
+                    val row = yy * width
+                    for (xx in x until xEnd) {
+                        val pixel = pixels[row + xx]
+                        sumR += (pixel shr 16) and 0xff
+                        sumG += (pixel shr 8) and 0xff
+                        sumB += pixel and 0xff
+                        count++
+                    }
+                }
+                if (count <= 0) throw IllegalArgumentException("blur block was empty")
+                val average = (0xff shl 24) or
+                    ((sumR / count).toInt() shl 16) or
+                    ((sumG / count).toInt() shl 8) or
+                    (sumB / count).toInt()
+                for (yy in y until yEnd) {
+                    val row = yy * width
+                    for (xx in x until xEnd) {
+                        pixels[row + xx] = average
+                    }
+                }
+                x += blockSize
+            }
+            y += blockSize
         }
     }
 }

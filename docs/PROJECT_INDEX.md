@@ -90,6 +90,10 @@ Based on the repository reviewed on 2026-11-29:
 
 This snapshot should be updated after future repository reviews.
 
+## December 15, 2026 · Inventory architecture research
+
+[One Inventory Manager with private company workspaces](../apps/InventoryBots/Academy/records/2026-12-15/architecture/README.md) compares deployment choices and records a failed synthetic worker isolation check. Proposed for review only.
+
 ## 7. Addendum — December 7, 2026 — pricing research
 
 This addendum does not replace the snapshot above. A separate branch, `ai/grok/omni1-pricing`, holds a partial Track 2 and Track 7 pricing study. It is research, not an approved price, and it is not on the website.
@@ -126,7 +130,3 @@ Added, not a replacement for any section above:
 | `docs/research/omni1/grok/00_README.md` | How to read the Grok omni1 folder. |
 
 The 2026-11-29 maturity snapshot in section 6 is unchanged. Later documents in `docs/` describe Collective Vision app work. This addendum does not rewrite that snapshot.
-
-## December 15, 2026 · Inventory architecture research
-
-[One Inventory Manager with private company workspaces](../apps/InventoryBots/Academy/records/2026-12-15/architecture/README.md) compares deployment choices and records a failed synthetic worker isolation check. Proposed for review only.

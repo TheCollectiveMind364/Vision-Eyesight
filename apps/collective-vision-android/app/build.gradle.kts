@@ -86,6 +86,8 @@ android {
 dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Bundled face model, packaged in the APK. Not the unbundled Play services detector.
+    implementation("com.google.mlkit:face-detection:16.1.7")
     implementation(platform("androidx.compose:compose-bom:2026.05.01"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")

@@ -6,9 +6,10 @@ package com.collective.vision.inventory
  * `matched` result. OCR candidates always require a person. This type holds text
  * and ids, never image bytes, and it does not change stock.
  *
- * Live frames are not identified here. PR #104 owns the default-off live scanner
- * flag and FramePrivacyGate. [liveFrameOcrAfterUnknownBarcode] stays false so this
- * code does not turn that path on.
+ * Live frames are not identified here. [liveFrameOcrAfterUnknownBarcode] stays false
+ * so this code does not turn that path on. Glasses preview and still-photo OCR go
+ * through FramePrivacyGate before display or text recognition. This object still
+ * does not receive those frames. An earlier note said draft PR #104 owned the gate.
  */
 enum class IdentificationMethod { BARCODE, OCR, MANUAL, UNMATCHED }
 
@@ -92,8 +93,10 @@ object BarcodeSymbologyNormalizer {
 object ProductIdentification {
     /**
      * RealInventoryDetector still returns on an unknown live-frame barcode without OCR.
-     * That live path is unchanged: face blur is not on main, and PR #104 gates live
-     * scanners. Still photos do continue to OCR when the barcode is not a unique hit.
+     * Live-frame identification stays off. Still photos continue to OCR only after
+     * FramePrivacyGate releases the image, and only when the barcode is not a unique hit.
+     * An earlier sentence said face blur was not on main. That is no longer true for
+     * the glasses preview and the label photo. Live identification is still disabled.
      */
     const val liveFrameOcrAfterUnknownBarcode: Boolean = false
 
@@ -287,8 +290,9 @@ data class IdentificationReview(
 
 /**
  * Disabled live-frame hook. It does not construct a ReleasedFrame and it does not
- * open a catalog. PR #104's FramePrivacyGate is the future source of a released frame.
- * Calling this must not turn a live scanner on.
+ * open a catalog. FramePrivacyGate now releases glasses preview frames and label
+ * photos, and this hook still does not consume them. An earlier note named draft
+ * PR #104 as the future source. Calling this must not turn a live scanner on.
  */
 object DisabledLiveFrameIdentification {
     const val ENABLED: Boolean = false
