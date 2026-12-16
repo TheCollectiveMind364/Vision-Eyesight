@@ -676,6 +676,9 @@ import Foundation
         let no = [
             "A bowl sells for $0. Food cost is $2. What's the food cost percent?",
             "We paid $1.505 per lamp. We bought 8 lamps. Total cost?",
+            "We paid $3.50 per lamp. We bought 1 lamps. Total cost?",
+            "Gaskets: 3 full boxes of 8 plus an open box with 1 gaskets remaining. How many gaskets total?",
+            "Filters: 2 cases of 6 filters and 1 loose filters. How many filters in total?",
             "We paid $1.50 per case. We bought 8 lamps. Total cost?",
             "We paid $1.50 per lamp. We bought 1,20 lamps. Total cost?",
             "Coffee: 5 full 7 lb sacks and two open sacks with 4 lb remaining. How many pounds of coffee?",

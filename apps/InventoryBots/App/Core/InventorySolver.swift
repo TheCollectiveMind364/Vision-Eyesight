@@ -2562,6 +2562,17 @@ extension InventorySolver {
             let ns = source as NSString
             let spans = numeric.matches(in:source,range:NSRange(location:0,length:ns.length)).map(\.range)
             guard (2...5).contains(spans.count) else { return nil }
+            // Match the shelf reader's agreement rule. A singular amount
+            // must not introduce a plural object, including a loose/open
+            // remainder. Leave mass and currency notation to their own fields.
+            for span in spans where Int(ns.substring(with:span)) == 1 {
+                let tail = ns.substring(from:NSMaxRange(span)).split(separator:" ").prefix(3)
+                let noun = tail.drop(while:{ ["full","loose","open","sealed","single","extra"].contains($0) }).first
+                if let noun {
+                    let word = String(noun.prefix(while: { $0.isLetter }))
+                    if products.contains(word) && word != "lb" && word != "dozen" { return nil }
+                }
+            }
             let marked = NSMutableString(string:source)
             for span in spans.reversed() { marked.replaceCharacters(in:span,with:"#") }
             let text = (marked as String).replacingOccurrences(of:"$",with:"@")
