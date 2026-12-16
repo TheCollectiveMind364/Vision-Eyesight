@@ -3,9 +3,10 @@
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- INTERNET is used for Meta DAT wearables connectivity, Supabase sign-in, and the
          inventory-service sync heartbeat. There is no Square API client yet.
-         Glasses preview frames and chosen label photos go through on-device face blur
+         Phone-camera and glasses preview frames, plus chosen label photos, go through on-device face blur
          before display or text recognition. Detection can miss faces. Recall is not yet measured.
          This app does not upload those frames. Point the camera at shelves and products, not people.
          Bundled ML Kit face detection may send usage metrics, not images, to Google
