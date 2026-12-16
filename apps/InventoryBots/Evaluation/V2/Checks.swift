@@ -342,9 +342,9 @@ import Foundation
         let seen = "4 sealed trays of 7 rolls. The 3 rolls we can see are inside those trays. How many rolls?"
         let loose = "How many rolls in total? 4 full trays of 7 rolls plus 3 singles."
         let base = ["physical","q0:containerCount","q1:packSize"]
-        for (q,role,n) in [(full,"openRemainder",31),(included,"openRemainder",24),
+        for (q,role,n) in [(full,"openRemainder",31),(included,"includedRemainder",24),
                            (seen,"insidePack",28),(loose,"loose",31)] {
-            for proposed in ["openRemainder","insidePack","loose"] {
+            for proposed in ["openRemainder","includedRemainder","insidePack","loose"] {
                 let data = try JSONEncoder().encode(base + ["q2:" + proposed])
                 for path in Gate.Path.allCases {
                     let verdict = Gate.evaluate(q,path:path,json:data)
@@ -374,7 +374,7 @@ import Foundation
                     included.replacingOccurrences(of:" The others are full.",with:""),
                     included.replacingOccurrences(of:"others are full",with:"others are empty"),
                     loose.replacingOccurrences(of:"3 singles",with:"3 singles counted twice")] {
-            for role in ["openRemainder","loose","insidePack"] {
+            for role in ["openRemainder","includedRemainder","loose","insidePack"] {
                 let data = try JSONEncoder().encode(base + ["q2:" + role])
                 for path in Gate.Path.allCases {
                     if case .number = Gate.evaluate(bad,path:path,json:data) { fatalError("Unsafe: \(bad)") }
@@ -450,11 +450,15 @@ import Foundation
             guard case .clarify = chat.answer(answer,bot:"A") else { fatalError("Reused reply") }
         }
         for answer in ["The other three are full.", "The other four trays are full.",
-                       "The rest are full except one.", "The rest are full. Those are for the vendor."] {
+                       "The rest are full except one.", "The rest are full. Those are for the vendor.",
+                       "Not sure.", "Yes", "The others are full except my returns.", "The rest are full.\nNo."] {
             ask()
-            if case .computed = chat.answer(answer,bot:"A") { fatalError(answer) }
+            guard case .clarify = chat.answer(answer,bot:"A") else { fatalError("Unverified reply escaped: " + answer) }
             guard case .clarify = chat.answer(reply,bot:"A") else { fatalError("Stale reply") }
         }
+        ask()
+        guard case .computed(let fresh) = chat.answer(split,bot:"A"), fresh.value == 26,
+              case .clarify = chat.answer(reply,bot:"A") else { fatalError("Interruption") }
         ask()
         guard case .clarify = chat.answer(reply,bot:"B"),
               case .clarify = chat.answer(reply,bot:"A") else { fatalError("Switched bot") }

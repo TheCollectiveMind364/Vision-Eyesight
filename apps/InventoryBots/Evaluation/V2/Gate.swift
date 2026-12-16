@@ -286,7 +286,14 @@ enum Gate {
         mutating func answer(_ input:String, bot:String) -> InventorySolver.Decision {
             let pending = last
             reset()
-            guard let s = try? Gate.normalize(input) else { return Gate.practice(input) }
+            let restate = InventorySolver.Decision.clarify("Please restate the full and open counts with the item and pack size.")
+            let awaitingFull: Bool
+            if case let (previousBot,.fullContainers)? = pending, previousBot == bot {
+                awaitingFull = true
+            } else { awaitingFull = false }
+            guard let s = try? Gate.normalize(input) else {
+                return awaitingFull ? restate : Gate.practice(input)
+            }
             if let (previousBot,question) = pending, previousBot == bot {
                 switch question {
                 case .fullContainers(let original):
@@ -327,8 +334,8 @@ enum Gate {
                     }
                 }
             }
-            if s.range(of:#"^(?:the (?:others|rest|other [a-z0-9]+(?: [a-z]+)?) are full|[a-z0-9]+ full (?:cases|boxes|trays|cartons|crates|packs))\.?\z"#,options:.regularExpression) != nil {
-                return .clarify("Please restate the full and open counts with the item and pack size.")
+            if s.range(of:#"^(?:the (?:others|rest|other [a-z0-9]+(?: [a-z]+)?) are full\b|[a-z0-9]+ full (?:cases|boxes|trays|cartons|crates|packs)\.?\z)"#,options:.regularExpression) != nil {
+                return restate
             }
             // Never pass an orphaned reply to the language model with older history.
             if s.hasPrefix("before the first") || s.hasPrefix("before the second") ||
@@ -336,6 +343,9 @@ enum Gate {
                 return .clarify("Please restate the item and counts together with this update.")
             }
             let decision = Gate.practice(input)
+            // A nonnumeric, qualified reply must never reach free-form chat
+            // along with the preceding count. A fresh verified question can proceed.
+            if awaitingFull, case .unsupported = decision { return restate }
             if case .clarify(_,let reason) = decision, reason == InventorySolver.fullQuestion {
                 last = (bot,.fullContainers(s))
             } else if case .clarify(_,let reason) = decision, reason == InventorySolver.timingQuestion {

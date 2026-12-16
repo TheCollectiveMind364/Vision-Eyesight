@@ -82,6 +82,8 @@ import FoundationModels
         ]
         if cpu && mode != .parser {
             metadata["packPromptSHA256"] = digest(Data(Device.packPrompt.utf8))
+            metadata["openPromptSHA256"] = digest(Data(Device.openPrompt.utf8))
+            metadata["openRoles"] = Device.openRoles.joined(separator:",")
             metadata["emptyPromptSHA256"] = digest(Data(Device.emptyPrompt.utf8))
             metadata["emptyRoles"] = Device.emptyRoles.joined(separator:",")
             metadata["shelfPromptSHA256"] = digest(Data(Device.shelfPrompt.utf8))

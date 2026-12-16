@@ -109,7 +109,8 @@ extension Gate {
             case .partialGroup:
                 roles = ["containerCount","packSize","openCount","groupTotal","openRemainder"] +
                     (request.groups.count == 6 ? ["fullCount"] : [])
-            case .openExtra, .openIncluded: roles = ["containerCount","packSize","openRemainder"]
+            case .openExtra: roles = ["containerCount","packSize","openRemainder"]
+            case .openIncluded: roles = ["containerCount","packSize","includedRemainder"]
             case .insideSealed: roles = ["containerCount","packSize","insidePack"]
             case .openEmpty: roles = ["emptyContainer","packSize"]
             case .restock: roles = ["opening","received"]

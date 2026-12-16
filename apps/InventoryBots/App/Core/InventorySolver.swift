@@ -1496,10 +1496,10 @@ extension InventorySolver {
             switch kind {
             case .overlappingLoose: note = "The loose count already includes the open remainder. Add it only once."
             case .partialGroup, .breakdown: note = "Count the full containers and add only what remains in the open one."
-            case .insideSealed: note = "Visible items inside are already counted."
+            case .insideSealed: note = "The visible count of \(n[2]) is already included in the sealed stock."
             case .openExtra: note = "Add only the remainder from the extra open container."
             case .openIncluded: note = "One container is already in the total. Count only its remainder."
-            case .openEmpty: note = "The only container is empty."
+            case .openEmpty: note = "There are no items left in that container."
             default: return answer
             }
             return .init(value:answer.value,equation:"\(note) \(answer.equation) \(unit)",unit:unit)
