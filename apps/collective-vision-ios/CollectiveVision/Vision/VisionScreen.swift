@@ -22,6 +22,9 @@ struct VisionScreen: View {
                     }
                     statusCard
                     preview
+                    Text("Face blur is applied before display and live counting; detection can miss faces. Recall is not yet measured. If face protection cannot process a frame, that frame is withheld. Frames are not saved.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                     if let notice = model.notice {
                         NoticeBanner(text: notice) { model.dismissNotice() }
                     }
