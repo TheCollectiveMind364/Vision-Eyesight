@@ -165,3 +165,118 @@ extension InventoryMath {
         return Result(value:r.value,equation:"\(n) × \(raw) (supplied factor, \(note)) = \(r.answer)",unit:unit,divisor:r.divisor)
     }
 }
+
+// Values have already been bound to text. Currency uses integer cents and
+// measurements use thousandths of the stated unit. Never round a stock answer.
+extension InventoryMath {
+    enum Relationship: String {
+        case spend, packSpend, value, profit, discount, weightedCost, lotAverage, fifo
+        case foodPercent, fillPercent, soldPercent, unsoldPercent, reorder
+        case packs, extraOpen, grossWeight, consumed, netStock, openWeight, pours, portions, kits, nested, order
+        case short, forSale, afterReturns, parOrder
+
+        func evaluate(_ amounts:[String:Int], unit:String) throws -> Result {
+            let invalid = Problem.invalid("Check the quantities, units and scope of this calculation.")
+            // Only portion stock may have been converted into a smaller
+            // measure. No later multiplication uses the scaled-up amount.
+            guard amounts.allSatisfy({ pair in
+                let limit = self == .portions && pair.key == "stock" ? 1_000_000_000 : 1_000_000
+                return (0...limit).contains(pair.value)
+            }) else { throw invalid }
+            func get(_ role:String) throws -> Int {
+                guard let v = amounts[role] else { throw invalid }
+                return v
+            }
+            func positive(_ role:String) throws -> Int {
+                let v = try get(role)
+                guard v > 0 else { throw invalid }
+                return v
+            }
+            func answer(_ n:Int, _ d:Int = 1, _ work:String) throws -> Result {
+                guard n >= 0, d > 0 else { throw invalid }
+                let r = try InventoryMath.ratio(n,d,unit:unit)
+                return Result(value:r.value,equation:"\(work) = \(r.answer) \(unit)",unit:unit,divisor:r.divisor)
+            }
+            func dollars(_ cents:Int, _ work:String) throws -> Result {
+                try answer(cents,100,work + " cents")
+            }
+            switch self {
+            case .spend, .value:
+                let qty = try get("quantity"), price = try get("unitCost")
+                return try dollars(qty * price,"\(qty) × \(price)")
+            case .packSpend:
+                let n = try get("containerCount"), size = try positive("packSize"), price = try get("unitCost")
+                return try dollars(n*size*price,"\(n) × \(size) × \(price)")
+            case .profit:
+                let qty = try get("quantity"), price = try get("unitPrice"), cost = try get("unitCost")
+                return try dollars(qty * (price - cost),"\(qty) × (\(price) − \(cost))")
+            case .discount:
+                let price = try get("unitPrice"), pct = try get("discount")
+                guard pct <= 100, (price * pct) % 100 == 0 else { throw invalid }
+                return try dollars(price * (100-pct) / 100,"\(price) × (100 − \(pct)) ÷ 100")
+            case .weightedCost, .lotAverage, .fifo:
+                let a = try positive("firstQuantity"), b = try positive("secondQuantity")
+                let x = try get("firstCost"), y = try get("secondCost")
+                if self == .fifo {
+                    let sold = try get("sold")
+                    guard sold <= a+b else { throw invalid }
+                    let fromFirst = min(a,sold), fromSecond = sold-fromFirst
+                    return try dollars(fromFirst*x + fromSecond*y,"\(fromFirst) × \(x) + \(fromSecond) × \(y)")
+                }
+                let cost = self == .lotAverage ? x+y : a*x+b*y
+                return try answer(cost,100*(a+b),"\(cost) cents ÷ \(a+b) items ÷ 100")
+            case .foodPercent, .fillPercent, .soldPercent, .unsoldPercent:
+                let base = try positive("base"), part = try get("part")
+                guard part <= base else { throw invalid }
+                let numerator = self == .unsoldPercent ? base-part : part
+                return try answer(numerator*100,base,"\(numerator) ÷ \(base) × 100")
+            case .reorder:
+                let demand = try get("demand"), lead = try positive("leadTime"), buffer = try get("buffer")
+                return try answer(demand*lead + buffer,1,"\(demand) × \(lead) + \(buffer)")
+            case .packs, .extraOpen:
+                let n = try get("containerCount"), size = try positive("packSize")
+                let r = try InventoryMath.calculate(.packed(containers:n,size:size,
+                    loose:self == .packs ? get("loose") : 0,
+                    openedRemainder:self == .extraOpen ? get("openRemainder") : 0))
+                return .init(value:r.value,equation:r.equation + " " + unit,unit:unit)
+            case .consumed:
+                let n = try get("containerCount"), size = try positive("capacity")
+                let orders = try get("quantity"), usage = try positive("portion")
+                return try answer(n*size-orders*usage,1000,"(\(n) × \(size) − \(orders) × \(usage)) ÷ 1000")
+            case .grossWeight, .netStock, .openWeight, .pours:
+                let n = try get("containerCount"), size = try positive("capacity")
+                let extra:Int
+                if self == .grossWeight { extra = try get("tare") }
+                else if self == .netStock { extra = -(try get("sold")) }
+                else {
+                    if let open = amounts["openCount"], open != 1 { throw invalid }
+                    extra = try get("remainder")
+                    guard extra < size else { throw invalid }
+                }
+                let total = n*size + extra
+                if self == .pours {
+                    let pour = try positive("portion")
+                    return try answer(total/pour,1,"floor(\(total) ÷ \(pour)) in common units")
+                }
+                return try answer(total,1000,"(\(n) × \(size) + (\(extra))) ÷ 1000")
+            case .portions, .kits:
+                let stock = try get("stock"), size = try positive("portion")
+                return try answer(stock/size,1,"floor(\(stock) ÷ \(size)) in common units")
+            case .nested:
+                let n = try get("containerCount"), per = try positive("innerCount"), size = try positive("packSize")
+                return try answer(n*per*size,1,"\(n) × \(per) × \(size)")
+            case .order:
+                let count = try get("quantity"), per = try positive("usage"), size = try positive("packSize")
+                let r = try InventoryMath.calculate(.orderPacks(needed:count*per,size:size))
+                return .init(value:r.value,equation:r.equation + " " + unit,unit:unit)
+            case .afterReturns:
+                let n = try get("opening"), sold = try get("sold"), returned = try get("restocked")
+                guard returned <= sold, sold <= n else { throw invalid }
+                return try answer(n-sold+returned,1,"\(n) − \(sold) + \(returned)")
+            case .short, .forSale, .parOrder:
+                let total = try get("total"), part = try get("part")
+                return try answer(total-part,1,"\(total) − \(part)")
+            }
+        }
+    }
+}

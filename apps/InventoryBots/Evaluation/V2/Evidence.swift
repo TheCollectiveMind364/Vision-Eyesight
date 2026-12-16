@@ -52,7 +52,12 @@ extension Gate {
         let spellings = InventorySolver.shelfRelations(s) || InventorySolver.Activity.cue(s)
         let counted = InventorySolver.Activity.cue(s)
             ? "\\b(?:" + InventorySolver.Activity.numberPattern + ")\\b|" : ""
-        let inventoryPattern = spellings ? counted + written + pattern : pattern
+        // A measured open container is its own count in a mass or pour
+        // request. Preserve the established implicit article in bottle-volume plans.
+        let measuredOpen = s.contains("one open ") &&
+            s.range(of:#"\b(?:lb|lbs|pounds?|kg|grams?|kilograms?|pours)\b"#,options:.regularExpression) != nil
+        let inventoryPattern = (measuredOpen ? #"\bone(?= open [a-z]+ )|"# : "") +
+            (spellings ? counted + written + pattern : pattern)
         let spans = try NSRegularExpression(pattern:inventoryPattern).matches(in:s, range:NSRange(s.startIndex...,in:s)).map(\.range)
         // In "N items a carton" the article marks a rate, not another container.
         // Keep articles on their own, after "plus", and before "full" or "sealed".
@@ -61,6 +66,7 @@ extension Gate {
             guard text.substring(with:span) == "a",
                   text.substring(from:NSMaxRange(span)).range(of:#"^ (?:case|pack|carton)\b"#,options:.regularExpression) != nil
             else { return true }
+            if text.substring(to:span.location).range(of:#"\$[0-9]+(?:\.[0-9]{1,2})? $"#,options:.regularExpression) != nil { return false }
             return text.substring(to:span.location).range(of:#"\b\d+ (?:cans|jars|bars|units|bottles) $"#,options:.regularExpression) == nil
         }
     }
@@ -744,5 +750,24 @@ extension Gate {
         return Plan(source:s,scope:reading.sellThrough ? "percent" : (reading.available ? "available" : "physical"),
                     facts:facts,calculate:{ try reading.result() },unit:reading.sellThrough ? "%" : reading.item,
                     activity:reading.operation,product:reading.item)
+    }
+}
+
+extension Gate {
+    // Re-index the unmodified normalized request, including leading requests.
+    // An SKU, a written count or a decimal at a different offset cannot be
+    // mistaken for one of the quantities in the relationship.
+    static func relationPlan(_ s:String, _ relation:InventorySolver.Relation) throws -> Plan {
+        let spans = try index(s)
+        guard spans == relation.fields.map(\.span) else {
+            throw Failure("Confirm every amount and distinguish labels from stock.")
+        }
+        let ns = s as NSString
+        let facts = try relation.fields.map { field in
+            Fact(span:field.span,value:try field.value(ns.substring(with:field.span)),
+                 implicit:false,role:field.role,owner:"unknown",status:"unknown",partOf:nil,correction:nil)
+        }
+        return Plan(source:s,scope:relation.kind.rawValue,facts:facts,
+                    calculate:{ try relation.result(s) }, unit:relation.unit)
     }
 }

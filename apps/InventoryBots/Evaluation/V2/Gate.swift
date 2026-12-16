@@ -97,6 +97,9 @@ enum Gate {
         let all = NSRange(location: 0, length: ns.length)
         if let front = try leadingPlan(s) { return front }
         if let extra = try additional(s, index(s)) { return extra }
+        if let relation = InventorySolver.Relation.read(s) {
+            return try relationPlan(s,relation)
+        }
         let tokens = try NSRegularExpression(pattern: #"\b(?:\d+|a|another)\b"#).matches(in: s, range: all)
         for term in ["variance", "par", "maximum", "max", "days of supply", "kits", "kit"] {
             if s.range(of: "\\b" + term + "\\b", options: .regularExpression) != nil {

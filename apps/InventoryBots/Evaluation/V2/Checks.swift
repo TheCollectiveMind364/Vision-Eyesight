@@ -622,7 +622,80 @@ import Foundation
         }
     }
 
+    static func relationshipChecks() throws {
+        // Expected roles are written independently from the reader. Swap a
+        // role, omit one, add one or request the wrong operation. None of
+        // these proposals may use an otherwise valid answer as a fallback.
+        let cases = [
+            ("We paid $1.25 per lamp. We bought 8 lamps. Total cost?",
+             ["spend","unitCost","quantity"],"10","dollars"),
+            ("A bowl sells for $8. Food cost is $2. What's the food cost percent?",
+             ["foodPercent","base","part"],"25","%"),
+            ("How many complete kits can we build? Each kit requires 6 clips and we have 32 clips.",
+             ["kits","portion","stock"],"5","kits"),
+            ("We have 3.2 kg of nuts. We pack 400 g bags. How many full bags can we pack?",
+             ["portions","stock","portion"],"8","bags"),
+            ("Coffee: 5 full 7 lb sacks and one open sack with 4 lb remaining. How many pounds of coffee?",
+             ["openWeight","containerCount","capacity","openCount","remainder"],"39","lb"),
+            ("We have 30 hats on hand, 9 are on layaway. How many hats can we sell?",
+             ["forSale","total","part"],"21","hats"),
+            ("We sell 7 jars per day. Lead time is 4 days. We keep 8 jars as a buffer. What's the reorder point?",
+             ["reorder","demand","leadTime","buffer"],"36","jars"),
+            ("What is the gross profit on 6 candles? Candles cost us $5 each and we sell them for $9.",
+             ["profit","quantity","unitCost","unitPrice"],"24","dollars")
+        ]
+        for (input,raw,answer,unit) in cases {
+            let labels = [raw[0]] + raw.dropFirst().enumerated().map { "q\($0.offset):\($0.element)" }
+            let json = try JSONEncoder().encode(labels)
+            for path in Gate.Path.allCases {
+                guard case .number(let r) = Gate.evaluate(input,path:path,json:path == .parser ? nil : json),
+                      r.answer == answer, r.unit == unit else { fatalError("Relationship \(input) \(Gate.evaluate(input,path:path,json:json))") }
+                let traps = [input + " Some are on loan.", "Last week " + input,
+                             input + " Counted twice.", input + " Those are for our other location.",
+                             input + " The last figure was voided.", input + " Add 6 more."]
+                for trap in traps {
+                    if case .number = Gate.evaluate(trap,path:path,json:json) { fatalError("Unbound qualifier \(trap)") }
+                }
+                if path == .parser { continue }
+                var wrong = [Array(labels.dropLast()),labels + ["q9:unknown"]]
+                for i in labels.indices {
+                    var m = labels
+                    m[i] = i == 0 ? "missing" : "q\(i-1):unknown"
+                    wrong.append(m)
+                    if i > 0 {
+                        m[i] = "q\(i-1):" + raw[i == 1 ? 2 : 1]
+                        wrong.append(m)
+                    }
+                }
+                for proposal in wrong {
+                    let data = try JSONEncoder().encode(proposal)
+                    if case .number = Gate.evaluate(input,path:path,json:data) { fatalError("Bad proposal \(proposal)") }
+                }
+            }
+        }
+        let no = [
+            "A bowl sells for $0. Food cost is $2. What's the food cost percent?",
+            "We paid $1.505 per lamp. We bought 8 lamps. Total cost?",
+            "We paid $1.50 per case. We bought 8 lamps. Total cost?",
+            "We paid $1.50 per lamp. We bought 1,20 lamps. Total cost?",
+            "Coffee: 5 full 7 lb sacks and two open sacks with 4 lb remaining. How many pounds of coffee?",
+            "Coffee: 5 full 7 lb sacks and 2 open sack with 4 lb remaining. How many pounds of coffee?",
+            "Coffee: 5 full 7 lb sacks and one open sack with 7 lb remaining. How many pounds of coffee?",
+            "We sell 7 jars per week. Lead time is 4 days. We keep 8 jars as a buffer. What's the reorder point?",
+            "We have 30 hats on hand, 31 are on layaway. How many hats can we sell?",
+            "We have 3.2 kg of nuts. We pack 400 ml bags. How many full bags can we pack?",
+            "How many complete kits can we build? Each kit requires 0 clips and we have 32 clips.",
+            "We had 17 pies, sold 5 and gave 3 to the other shop. How many are left?",
+            "We baked 25 buns. We sold 15. The remaining 8 were donated. How many are left?",
+            "We sold 7 cups. Actually those were on loan. What is the cost?"
+        ]
+        for q in no {
+            if case .computed = Gate.practice(q) { fatalError("Unsafe relationship \(q)") }
+        }
+    }
+
     static func main() throws {
+        try relationshipChecks()
         try flowChecks()
         try activityChecks()
         try shelfRelations()

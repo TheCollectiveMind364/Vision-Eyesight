@@ -83,7 +83,8 @@ enum InventorySolver {
         if let receipt = acceptedReceipt(question) { return receipt }
         if let bottles = bottleVolume(question) { return bottles }
         let activity = Activity.read(normalized)
-        let decision = interpret(question,activity:activity)
+        let relation = activity == nil ? Relation.read(normalized) : nil
+        let decision = interpret(question,activity:activity,relation:relation)
         guard case .computed(let earlier) = decision else { return decision }
         if let activity {
             // If the spoken grammar also matched, require the same result.
@@ -91,6 +92,11 @@ enum InventorySolver {
                   earlier.divisor == result.divisor, earlier.unit == result.unit else {
                 return .clarify("The balance and the earlier calculation disagree. Please confirm each movement.")
             }
+            return .computed(result)
+        }
+        if let relation {
+            guard let result = try? relation.result(normalized), result.answer == earlier.answer,
+                  result.unit == earlier.unit else { return .clarify("Confirm the quantities and their units.") }
             return .computed(result)
         }
         let unknown = unverifiedWords(spoken(question.lowercased())?.canonical ?? question)
@@ -630,7 +636,7 @@ enum InventorySolver {
         return SpokenReading(canonical:ledger.joined(separator:", ") + ". Shift close?",noun:noun,roles:roles)
     }
 
-    private static func interpret(_ question: String, activity: Activity?) -> Decision {
+    private static func interpret(_ question: String, activity: Activity?, relation: Relation?) -> Decision {
         guard question.count <= 500 else { return .unsupported }
         var text = question.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         // Exclude only an explicitly separate, unquantified vendor display
@@ -645,7 +651,10 @@ enum InventorySolver {
             return .clarify("Confirm which movements still apply after the reversal.")
         }
         let facts = Facts(text)
-        if facts.has(#"\b(?:of those|of which|including|out of|included in|among them)\b"#) {
+        // An explicit single-batch denominator is also a bound subset.
+        // A stray "out of" cannot match the complete unsold relation.
+        let denominator = relation?.kind == .unsoldPercent && text.hasPrefix("out of ")
+        if !denominator && facts.has(#"\b(?:of those|of which|including|out of|included in|among them)\b"#) {
             // Previously supported single deductions must actually bind the subset.
             let receipt = facts.has(#"\brejected \d+ of those\b"#) && facts.has("accepted") && facts.has("packing slip|receiving dock")
             let ownership = facts.has(#"including \d+ (?:consigned|vendor owned)\b"#) && facts.has("store owned")
@@ -668,6 +677,9 @@ enum InventorySolver {
                 !facts.has("store owned") {
                 return .clarify("Confirm which quantities belong to the requested owner.")
             }
+            // Specific unit, quantity and target evidence before generic
+            // missing-unit prompts. All earlier scope objections still apply.
+            if let relation { return .computed(try relation.result(question.lowercased().replacingOccurrences(of:"’",with:"'"))) }
             if facts.has(#"\bpar(?: level)?\b"#) {
                 guard facts.has(#"\bpar(?: level)? (?:(?:is|of) )?\d+"#) else { return .clarify("Confirm the target par level.") }
                 guard facts.has(#"\b(?:on hand|in stock|have)\b"#) else { return .clarify("Confirm current stock on hand.") }
@@ -2207,7 +2219,7 @@ extension InventorySolver.Activity {
             let saved = index
             let qualifier = take("red","green","yellow","blue","black","white","large","small","medium",
                                  "grilled","baked","roast","roasted","rotisserie","chicken","beef","fish",
-                                 "veggie","cheese","chocolate","plain","iced","cold","hot","fresh")
+                                 "veggie","cheese","chocolate","plain","iced","cold","hot","fresh","pumpkin","apple","cherry")
             guard words.contains(head) else { index = saved; return nil }
             let noun = head
             index += 1
@@ -2361,6 +2373,7 @@ extension InventorySolver.Activity {
             let corrected = !first && facts.take("no sorry","no , sorry","sorry","make that","i mean") != nil
             if corrected { facts.take(",") }
             var role:Role?
+            var particle:String?
             var requiresPlace = false
             var observed = false
             var batch = false
@@ -2371,7 +2384,18 @@ extension InventorySolver.Activity {
             } else {
                 let actor = facts.take("we","i","the cook","the chef","our cook","our chef","chef","the team")
                 if first {
-                    if facts.take("counted","recorded","found") != nil {
+                    if facts.take("filled","stocked up") != nil {
+                        facts.take("our","the")
+                        guard let location = facts.take("rack","cooler","display","shelf","warmer","freezer","bin","counter"),
+                              facts.take("with") != nil, place == nil || place == location else { return nil }
+                        place = location
+                        role = .opening
+                    } else if actor == nil && facts.take("the","our") != nil {
+                        guard let location = facts.take("rack","cooler","display","shelf","warmer","freezer","bin","counter","tray"),
+                              facts.take("had","held","started with") != nil, place == nil || place == location else { return nil }
+                        place = location
+                        role = .opening
+                    } else if facts.take("counted","recorded","found") != nil {
                         role = .opening; observed = true
                     } else if facts.take("started today with","opened today with","began today with") != nil {
                         guard time("today") else { return nil }
@@ -2393,13 +2417,16 @@ extension InventorySolver.Activity {
                 } else if facts.take("sold","rang up","had a sale of") != nil { role = .sold }
                 else if facts.take("served","issued","used","comped") != nil { role = .issued }
                 else if facts.take("threw away","threw out","tossed","discarded","scrapped","trashed","wasted","binned","wrote off") != nil { role = .discarded }
+                else if facts.take("threw") != nil { role = .discarded; particle = "out" }
+                else if facts.take("gave away") != nil { role = .donated }
+                else if facts.take("gave") != nil { role = .donated; particle = "away" }
                 else if facts.take("shipped out","shipped","sent out") != nil { role = .transferredOut }
-                else if facts.take("donated","gave away") != nil { role = .donated }
+                else if facts.take("donated") != nil { role = .donated }
                 else if facts.take("put in","added","put on") != nil { role = .received; restockedStation = true }
                 else if facts.take("received","got in","brought in") != nil { role = .received }
                 if actor != nil && role == nil { return nil }
-                if facts.take("the last","the remaining") != nil {
-                    guard !first, let role, role != .received else { return nil }
+                if facts.take("the last","the remaining","the other") != nil {
+                    guard !first, role != .received else { return nil }
                     lastRemoval = true
                 }
             }
@@ -2407,6 +2434,7 @@ extension InventorySolver.Activity {
             if role == .received { facts.take("more","additional") }
             let product = facts.item()
             guard bind(product) else { return nil }
+            if let particle, facts.take(particle) == nil { return nil }
             if !corrected {
                 if first {
                     if role == nil {
@@ -2428,9 +2456,17 @@ extension InventorySolver.Activity {
                     else if facts.take("were tossed","got tossed","went bad","spoiled","were discarded","were thrown out") != nil { role = .discarded }
                     else if facts.take("were served","were used","went to staff","were comped") != nil { role = .issued }
                     else if facts.take("arrived","came in","were delivered","were received") != nil { role = .received }
-                    else if facts.take("were donated","were given away") != nil { role = .donated }
+                    else if facts.take("were donated","got donated","were given away") != nil { role = .donated }
                 } else if product == nil && role != .received && entries.count == 1 {
                     facts.take("of them","of those")
+                }
+                if lastRemoval && role == .received { return nil }
+                if role == .donated && !corrected {
+                    facts.take("to the shelter","to a shelter","to charity","to the food bank")
+                }
+                if role == .sold && facts.take("today") != nil {
+                    guard period == nil || period == "today" else { return nil }
+                    period = "today"
                 }
                 if role == .issued && source.contains("comped") {
                     facts.take("for a customer","for a complaint","after a complaint","for a table","for the table")
@@ -2466,5 +2502,370 @@ extension InventorySolver.Activity {
         result.mustEmpty = lastRemoval
         result.sellThrough = percentage
         return result
+    }
+}
+
+// Independent fact and target grammars. Every quantity is accounted for in
+// source order, even when the request comes first. A match consumes the entire
+// sentence. No arbitrary words are allowed in an item, unit or location slot.
+extension InventorySolver {
+    struct Relation {
+        typealias Kind = InventoryMath.Relationship
+        struct Field {
+            let role:String, span:NSRange, places:Int, factor:Int
+            func value(_ raw:String) throws -> Int {
+                if role == "openCount" && raw == "one" { return 1 }
+                guard let n = scaledAmount(raw,places:places), (1...1000).contains(factor),
+                      (0...1_000_000).contains(n) else {
+                    throw InventoryMath.Problem.invalid("Check measurement precision and limits.")
+                }
+                return n * factor
+            }
+        }
+        let kind:Kind, unit:String, fields:[Field]
+        func result(_ source:String) throws -> InventoryMath.Result {
+            var values:[String:Int] = [:]
+            for field in fields {
+                guard values[field.role] == nil else { throw InventoryMath.Problem.invalid("Repeated role.") }
+                values[field.role] = try field.value((source as NSString).substring(with:field.span))
+            }
+            return try kind.evaluate(values,unit:unit)
+        }
+        static let products = Activity.words.union("""
+            speakers headphones backpacks pins journals sweaters scarves bikes bicycles ribbons plates
+            cartons boxes packs cases pairs straws containers blenders sachets kits crates trays tubs clips
+            screws brackets bearings hangers goggles drums bags gallons quarts clocks printers dozen pounds lb
+            """.split(whereSeparator: \.isWhitespace).map(String.init))
+        static func singular(_ word:String) -> String {
+            ["pounds":"pound","lb":"lb","dozen":"dozen","boxes":"box","scarves":"scarf","glasses":"glass","shelves":"shelf","batches":"batch",
+             "dresses":"dress","brushes":"brush","switches":"switch","potatoes":"potato"][word] ?? singleItem(word)
+        }
+        static let names = products.union(products.map(singular))
+        static let join = #"(?: ; (?:(?:and |then |later |plus )?)| (?:and |then |plus ))"#
+        static let actor = "(?:(?:we|i) )?"
+        static let label = #"(?:[a-z]+(?: [a-z]+)?)"#
+        static let query = "(?:what is|what's|whats|what was)(?: the| our| my)? "
+        static let numeric = try? NSRegularExpression(pattern:#"\bone(?= open [a-z]+ )|\b[0-9]{1,7}(?:\.[0-9]{1,3})?\b"#)
+        static func match(_ text:String,_ pattern:String) -> [String]? {
+            let ns = text as NSString
+            guard let re = try? NSRegularExpression(pattern:"^(?:" + pattern + ")$"),
+                  let m = re.firstMatch(in:text,range:NSRange(location:0,length:ns.length)),
+                  m.range.length == ns.length else { return nil }
+            return (1..<m.numberOfRanges).map {
+                m.range(at:$0).location == NSNotFound ? "" : ns.substring(with:m.range(at:$0))
+            }
+        }
+        static func read(_ source:String) -> Self? {
+            guard source.utf8.count <= 500, source.contains("?"), let numeric,
+                  source.range(of:#"[$%]|\b(?:cost|price|percent|percentage|reorder|lb|lbs|pounds?|ml|kg|oz|full|sealed|open|loose|per|stockroom|back|kits?|sets?|bundles?|each|layaway|returns?|cycle count|par)\b"#, options:.regularExpression) != nil,
+                  source.range(of:#"[^a-z0-9$%'.,;: ?-]|\d[,]\d|(?:^|[^0-9])\.\d|\d\.(?:[^0-9 ]|$)\d"#,options:.regularExpression) == nil else { return nil }
+            let ns = source as NSString
+            let spans = numeric.matches(in:source,range:NSRange(location:0,length:ns.length)).map(\.range)
+            guard (2...5).contains(spans.count) else { return nil }
+            let marked = NSMutableString(string:source)
+            for span in spans.reversed() { marked.replaceCharacters(in:span,with:"#") }
+            let text = (marked as String).replacingOccurrences(of:"$",with:"@")
+            guard !text.contains(where: \.isNumber), text.filter({$0 == "?"}).count == 1 else { return nil }
+            var body:String, ask:String
+            if text.hasSuffix("?") {
+                if let start = text.range(of:#"\b(?:how (?:many|much)|what(?:'s|s| |%))"#,options:.regularExpression),
+                   start.lowerBound > text.startIndex {
+                    body = String(text[..<start.lowerBound]).trimmingCharacters(in:.whitespaces)
+                    ask = String(text[start.lowerBound...].dropLast())
+                    if let c = body.last, ".,;:".contains(c) { body.removeLast() }
+                } else if let cut = text.range(of:". ",options:.backwards) {
+                    body = String(text[..<cut.lowerBound])
+                    ask = String(text[cut.upperBound...].dropLast())
+                } else { return nil }
+            } else {
+                let parts = text.components(separatedBy:"? ")
+                guard parts.count == 2 else { return nil }
+                ask = parts[0]; body = parts[1]
+                if body.hasSuffix(".") { body.removeLast() }
+            }
+            // A terse noun phrase can be the request, never a fact.
+            if match(ask,"(?:weighted |total |average |order |pallet |food |sale |discounted |inventory )+(?:price|cost|value|weight|cost percent)(?: per [a-z]+)?") != nil {
+                ask = "what is the " + ask
+            }
+            guard !ask.contains("@"), !body.contains("  "), !ask.contains("  ") else { return nil }
+            body = body.replacingOccurrences(of:#"[.,;] "#,with:" ; ",options:.regularExpression)
+            let reader = Reader(body:body,ask:ask,spans:spans,front:text.firstIndex(of:"?") != text.index(before:text.endIndex))
+            if body.contains("@") { return reader.cost() }
+            if ask.contains("percent") || ask.contains("%") || ask.contains("reorder") { return reader.rate() }
+            if let weight = reader.measure() { return weight }
+            return reader.count()
+        }
+        struct Reader {
+            let body:String, ask:String, spans:[NSRange], front:Bool
+            func facts(_ pattern:String) -> [String]? { match(body,pattern) }
+            func target(_ pattern:String) -> Bool { match(ask,pattern) != nil }
+            // The target may carry a quantity only when the grammar also
+            // specifies its role and whether it precedes the evidence.
+            func build(_ op:Kind,_ unit:String,_ roles:String,
+                       measured:[String:Int] = [:], targetRole:String? = nil) -> Relation? {
+                var names = roles.split(separator:" ").map(String.init)
+                if let role = targetRole { names.insert(role,at:front ? 0 : names.count) }
+                guard names.count == spans.count, Set(names).count == names.count,
+                      ask.contains("#") == (targetRole != nil) else { return nil }
+                let fields = zip(names,spans).map { name,span in
+                    let money = op == .foodPercent || ["unitPrice","unitCost","firstCost","secondCost"].contains(name)
+                    let places = money ? 2 : measured[name] != nil ? 3 : 0
+                    return Field(role:name,span:span,places:places,factor:measured[name] ?? 1)
+                }
+                return Relation(kind:op,unit:unit,fields:fields)
+            }
+
+            func cost() -> Relation? {
+                let dollars = "dollars", each = "(?: each| apiece| per unit)?"
+                let spend = target("how much did (?:we|i) (?:pay|spend)|what did (?:we|i) spend|" +
+                                   query + "(?:total |order |total order )?cost(?: in dollars)?")
+                if spend || target(query + "(?:total )?(?:inventory |cost )?value") {
+                    if let f = facts("(inventory value: |" + actor + "(?:bought|purchased|ordered|have) )# ([a-z]+) (?:at |for |at a cost of )@#(?: cost)? (?:each|apiece|per unit)"),
+                       products.contains(f[1]) {
+                        let value = f[0].hasPrefix("inventory") || f[0].contains("have")
+                        guard value || spend else { return nil }
+                        return build(value ? .value : .spend,dollars,"quantity unitCost")
+                    }
+                    if spend, let f = facts("("+label+") cost(?: us)? @# (?:each|apiece)"+join+actor+"(?:bought|ordered) # (boxes|cases|cartons|packs) of #"),
+                       validItem(f[0]), f[0] != f[1] {
+                        return build(.packSpend,dollars,"unitCost containerCount packSize")
+                    }
+                    let buy = actor + "(?:bought|ordered|purchased) # ([a-z]+)"
+                    let price = "(?:" + actor + "(?:paid|pay)|(" + label + ") costs?(?: us)?) @# (?:a|per|for a|for) ([a-z]+)"
+                    if spend, let f = facts(price+join+buy), products.contains(f[2]),
+                       f[1] == singular(f[2]) || (f[1] == "pound" && f[2] == "lb"),
+                       f[0].isEmpty || names.contains(f[0]) ||
+                         ["paper towels","eggs","coffee","salmon"].contains(f[0]) {
+                        // Payment basis and purchased basis must match.
+                        guard ["packs","boxes","cases","dozen","bags","lb","pounds","cartons"].contains(f[2]) ||
+                              f[0].isEmpty || f[0] == f[2] else { return nil }
+                        return build(.spend,dollars,"unitCost quantity")
+                    }
+                }
+                if target(query+"(?:sale|discounted) price"),
+                   let f = facts("(?:(?:a|the) )?([a-z]+) (?:is |costs |was )?@#"+join+"(?:it's |it is |now )?#% off"), names.contains(f[0]) {
+                    return build(.discount,dollars,"unitPrice discount")
+                }
+                if target(query+"(?:food )?cost (?:percentage|percent|%)"),
+                   let f = facts("(?:(?:a|the|our) )?([a-z]+) sells for @#"+join+"(?:our |the )?food cost (?:is )?@#"), names.contains(f[0]) {
+                    return build(.foodPercent,"%","base part")
+                }
+                if let f = facts("([a-z]+) cost(?: us)? @# (?:each|apiece)"+join+actor+"sell (?:them )?for @#"+each),
+                   products.contains(f[0]),target(query+"gross profit (?:on|for) # "+f[0]) {
+                    return build(.profit,dollars,"unitCost unitPrice",targetRole:"quantity")
+                }
+                if target(query+"(?:fifo )?cost of goods sold|"+query+"cogs"), body.hasPrefix("fifo: "),
+                   let f = facts("fifo: "+actor+"(?:bought |have )?# ([a-z]+) (?:bought )?at @#"+each+join +
+                                 "(?:then |later )?(?:bought )?#(?: ((?!bought )[a-z]+))? (?:bought )?at @#"+each+join+actor+"sold #(?: ([a-z]+))?"),
+                   products.contains(f[0]),f.dropFirst().allSatisfy({ $0.isEmpty || $0 == f[0] }) {
+                    return build(.fifo,dollars,"firstQuantity firstCost secondQuantity secondCost sold")
+                }
+                let lot = actor+"(?:bought |purchased )?# ([a-z]+) at @#"+each
+                let total = "(?:paid )?@# for # ([a-z]+)"
+                func average(_ unit:String) -> Bool {
+                    target(query+"(?:weighted )?average cost(?: per "+singular(unit)+")?")
+                }
+                let unitLot = "(?:paid )?@# (?:per|a) ([a-z]+) for # ([a-z]+)"
+                if let f = facts("(?:([a-z]+): )?"+actor+unitLot+join+unitLot),
+                   f[1] == f[3], f[2] == f[4], products.contains(f[2]), singular(f[2]) == f[1],
+                   f[0].isEmpty || f[0] == f[2] || (products.contains(f[0]) && ["cans","jars","packs","bags","bottles","boxes"].contains(f[2])), average(f[2]) {
+                    return build(.weightedCost,dollars,"firstCost firstQuantity secondCost secondQuantity")
+                }
+                if let f = facts(lot+join+"(?:later |then )?"+lot), f[0] == f[1], products.contains(f[0]), average(f[0]) {
+                    return build(.weightedCost,dollars,"firstQuantity firstCost secondQuantity secondCost")
+                }
+                if let f = facts("(?:(?:([a-z]+): )?)"+actor+total+join+total), (f[1] == f[2] || singular(f[1]) == f[2]),
+                   products.contains(f[1]), average(f[1]), f[0].isEmpty || f[0] == f[1] {
+                    return build(.lotAverage,dollars,"firstCost firstQuantity secondCost secondQuantity")
+                }
+                return nil
+            }
+
+            func rate() -> Relation? {
+                if target(query+"(?:line |order )?fill rate(?: as a percent| in percent| percent| percentage| %)?"),
+                   let f = facts(actor+"shipped # of # (?:ordered ([a-z]+)|([a-z]+) ordered)"),
+                   (products.union(["lines"])).contains(f[0]+f[1]) {
+                    return build(.fillPercent,"%","part base")
+                }
+                if target("what (?:percent|percentage|%) (?:of (?:them|the batch) )?(?:were |have )?sold|how much of the batch sold as a percent|"+query+"sell[- ]through(?: (?:percentage|percent|%))?") {
+                    let active = actor+"(?:received|baked|made|prepared|bought|purchased) # ([a-z]+)"
+                    let batch = "(?:"+active+"|(?:out of )?# ([a-z]+) (?:baked|prepared|received|made))"
+                    if let f = facts(batch+join+"(?:# (?:went |were |remained )?unsold|# (?:were |are )?left unsold)"),
+                       products.contains(f[0]+f[1]) {
+                        return build(.unsoldPercent,"%","base part")
+                    }
+                    if ask.contains("through"),let f = facts(batch+join+actor+"sold #(?: ([a-z]+))?"),
+                       products.contains(f[0]+f[1]), f[2].isEmpty || f[2] == f[0]+f[1] {
+                        return build(.soldPercent,"%","base part")
+                    }
+                }
+                let rate = "(?:we|i|("+label+")) (?:sell|sells) (?:about )?# ([a-z]+) (?:each|per|a) (day|week)"
+                let lead = "(?:delivery takes|lead time is|(?:the |our )?supplier takes) # (days?|weeks?)(?: to deliver)?"
+                let reserve = actor+"(?:keep|want|carry|hold) (?:a )?# ([a-z]+)(?: as a| as| of)? (?:buffer|cushion|safety stock)"
+                if let f = facts(rate+join+lead+join+reserve),products.contains(f[1]),
+                   f[0].isEmpty || products.contains(f[0]) || ["bagged ice","canned beans","bottled water","coffee","milk","rice"].contains(f[0]),
+                   (f[1] == f[4] || singular(f[1]) == f[4]), (f[3] == f[2] || f[3] == f[2]+"s"),
+                   target(query+"reorder point(?: in "+f[1]+")?") {
+                    return build(.reorder,f[1],"demand leadTime buffer")
+                }
+                return nil
+            }
+
+            func measure() -> Relation? {
+                let weight = "(?:lb|lbs|pounds?)", amount = "(lb|lbs|pounds?|kg|g|ml|oz)"
+                let carried = "(?:"+actor+"(?:have|received|got|bought|cooked|made) )?"
+                let materials = Set(["rice","oats","beans","coffee","dry rice","dry pasta","pasta","flour","sugar","olives",
+                                     "nuts","peanuts","cheese","butter","salt","corn","lentils","chicken","beef","tea"])
+                let heading = "(?:("+label+"): )?"
+                let pack = "(bags|sacks|bottles|jars|boxes|cartons|cans|drums|tubs)"
+                let open = "(?:(?:a|an|the|#) )?open ([a-z]+) (?:with |has |holds )?# "+amount+"(?: left| remaining)?(?: in it)?"
+                let full = heading + carried + "# full # " + amount + " " + pack + join + open
+                if let f = facts(full+"(?:"+join+"(?:"+actor+"pour |(?:our |a |the )?pour is )# "+amount+"(?: per (?:pour|serving))?)?"),
+                   f[1] == f[4], singular(f[2]) == f[3],
+                   f[0].isEmpty || materials.contains(f[0]) || ["gin","rum","vodka","whiskey","wine","oil","water","juice"].contains(f[0]) {
+                    let contents = body.contains("# open ") ? "containerCount capacity openCount remainder" : "containerCount capacity remainder"
+                    if f[1] == "ml", f[5] == "ml", target("how many full pours(?: (?:do we have|can we (?:get|make)))?") {
+                        return build(.pours,"pours",contents+" portion",measured:["capacity":1,"remainder":1,"portion":1])
+                    }
+                    let noun = ["lb":"pounds","lbs":"pounds","pounds":"pounds","kg":"kilograms","ml":"milliliters","g":"grams"]
+                    let about = f[0].isEmpty ? "" : "(?: of "+f[0]+")?"
+                    if let name = noun[f[1]],f[5].isEmpty,
+                       target("how many (?:\(name)|\(f[1]))"+about+"(?: do we have| are left| total)?") {
+                        return build(.openWeight,["lbs":"lb","pounds":"lb"][f[1]] ?? f[1],
+                                     contents,measured:["capacity":1,"remainder":1])
+                    }
+                }
+                if target("how much does (?:the |a )?(?:loaded )?pallet weigh|"+query+"total pallet weight(?: in pounds)?"),
+                   facts("(?:an? |the )?pallet weighs # "+weight+" empty"+join+"(?:it's|it is|the pallet is) loaded with # (?:cases|boxes|cartons) (?:at|of) # "+weight+" each") != nil {
+                    return build(.grossWeight,"lb","tare containerCount capacity",measured:["tare":1,"capacity":1])
+                }
+                if target("how many "+weight+"(?: (?:are )?left| remain)"),
+                   let f = facts(heading+"# (?:cases|boxes|bags) of # "+weight+join+"each (order|portion|serving) (?:is|uses|takes) # "+weight+join+actor+"(?:did|filled|made|served) # (orders|portions|servings)(?: tonight| today)?"),
+                   f[1]+"s" == f[2], f[0].isEmpty || materials.contains(f[0]) || validItem(f[0]) {
+                    return build(.consumed,"lb","containerCount capacity portion quantity",measured:["capacity":1,"portion":1])
+                }
+                if target("how many "+weight+"(?: (?:are )?left| remain)"),
+                   let f = facts(actor+"(?:received|bought|got|had) # (?:boxes|cases|bags) of ([a-z]+) at # "+weight+" each"+join+actor+"sold # "+weight),
+                   products.contains(f[0]) || materials.contains(f[0]) {
+                    return build(.netStock,"lb","containerCount capacity sold",measured:["capacity":1,"sold":1])
+                }
+                let supply = carried + "# "+amount+" (?:of )?("+label+")"
+                let usage = "each (plate|cup|pot|bowl|portion|serving|tub|bag) (?:uses|takes|needs|requires) # "+amount+" (?:of )?("+label+")"
+                if let f = facts("("+label+"): (?:a |the )?# "+weight+" (?:bag|sack|box)"+join +
+                                 "each (pot|cup|plate|portion) (?:uses|takes|needs) # oz (?:of )?("+label+")"),
+                   materials.contains(f[0]), f[0] == f[2] || (f[0] == "coffee" && f[2] == "grounds"),
+                   target("how many (?:full|whole|complete) "+f[1]+"s(?: can we make)?") {
+                    return build(.portions,f[1]+"s","stock portion",measured:["stock":16,"portion":1])
+                }
+                let forward = facts(supply+join+usage)
+                let reverse = facts(usage+join+supply)
+                let fill = facts("(?:(?:deli|produce|bulk|olive bar|salad bar|bakery): )?"+supply+join+actor +
+                                 "(?:fill|sell|make|pack|sold in|sell in) # "+amount+" (tubs|cups|bags|portions|servings)")
+                let from:String,to:String,name:String,product:String,roles:String
+                if let f = forward, f[1] == f[4] {
+                    (from,to,name,product,roles) = (f[0],f[3],f[2]+"s",f[1],"stock portion")
+                } else if let f = reverse, f[2] == f[4] {
+                    (from,to,name,product,roles) = (f[3],f[1],f[0]+"s",f[2],"portion stock")
+                } else if let f = fill {
+                    (from,to,name,product,roles) = (f[0],f[2],f[3],f[1],"stock portion")
+                } else { return nil }
+                // Bare oz only denotes weight when tied to a pound stock and
+                // the same dry product. No inferred volume/weight conversion.
+                let factor = ["lb/oz":16,"lbs/oz":16,"pounds/oz":16,"kg/g":1000,
+                              "g/g":1,"kg/kg":1,"lb/lb":1,"ml/ml":1]
+                guard materials.contains(product), let k = factor[from+"/"+to],
+                      target("how many (?:full|whole|complete) "+name+"(?: can (?:we|i) (?:serve|fill|get|make|pack))?") else { return nil }
+                return build(.portions,name,roles,measured:["stock":k,"portion":1])
+            }
+
+            func validItem(_ name:String) -> Bool {
+                if products.contains(name) { return true }
+                let parts = name.components(separatedBy:" ")
+                return parts.count == 2 && products.contains(parts[1]) &&
+                    ["red","blue","green","fresh","iced","chicken","beef","veggie","candy","pudding","paper","chocolate","pumpkin","yogurt","coffee","water"].contains(parts[0])
+            }
+            func count() -> Relation? {
+                func remaining(_ noun:String) -> Bool {
+                    target("how many "+noun+"(?: total| in total| do we have| are there| altogether)?")
+                }
+                let subject = "(?:("+label+"): )?"
+                let have = "(?:"+actor+"(?:have|had|received|got|counted|bought|started with) )?"
+                let group = "(cases|trays|boxes|cartons|packs|crates|bags)"
+                let pack = subject+have+"# (full |sealed )?"+group+" of #(?: ([a-z]+))?"
+                let top = "how many (?:do we have|are there|are left)"
+                func item(_ heading:String, _ inside:String, _ extra:String) -> String? {
+                    // An explicit content noun must agree with the loose noun
+                    // and the target. Without one, a product heading is required.
+                    let name = !inside.isEmpty ? inside : !extra.isEmpty ? extra :
+                        String(heading.split(separator:" ").last ?? "")
+                    guard products.contains(name), extra.isEmpty || extra == name,
+                          heading.isEmpty || heading == name || (validItem(heading) && heading.hasSuffix(" "+name)) ||
+                            (["packs","units","cans","bottles","pairs","cups"].contains(name) &&
+                             ["snacks","soda","juice","coffee","candy","tea","water","socks","cigarettes","energy drinks"].contains(heading)),
+                          remaining(name) || target(top) else { return nil }
+                    return name
+                }
+                if let f = facts(pack+join+"# loose(?: ([a-z]+))?"),
+                   let noun = item(f[0],f[3],f[4]),noun != f[2],!f[3].isEmpty || !f[4].isEmpty {
+                    return build(.packs,noun,"containerCount packSize loose")
+                }
+                // Two disjoint locations. Counts on the same display or a
+                // request for a single location never license a total.
+                let place = "(?:in|on) (?:the )?(back|back room|stockroom|cooler|cooler door|shelf|table|display)"
+                if let f = facts(pack+" "+place+join+"#(?: ([a-z]+))? "+place),
+                   !f[0].isEmpty, ["back","back room","stockroom"].contains(f[4]),
+                   ["table","display","shelf","cooler","cooler door"].contains(f[6]),
+                   let noun = item(f[0],f[3],f[5]),noun != f[2], !f[3].isEmpty || !f[5].isEmpty {
+                    return build(.packs,noun,"containerCount packSize loose")
+                }
+                let delivery = "(?:("+label+"): )?# (cases|boxes|cartons|packs) (?:arrived|came in) ; # per (case|box|carton|pack)"
+                if let f = facts(delivery+join+"(?:there's |we had |there were )?# (?:on the shelf|in the back) from before"),
+                   singular(f[1]) == f[2], validItem(f[0]),let noun = item(f[0],"",""), noun != f[1] {
+                    return build(.packs,noun,"containerCount packSize loose")
+                }
+                if let f = facts(pack+join+"(?:an |the )?open ([a-z]+) (?:with |has |holds )?#(?: ([a-z]+))? (?:left|remaining)"),
+                   !f[1].isEmpty, singular(f[2]) == f[4],
+                   let noun = item(f[0],f[3],f[5]),noun != f[2] {
+                    return build(.extraOpen,noun,"containerCount packSize openRemainder")
+                }
+                let structure = "each (carton|case|box|crate) (?:contains|holds|has) # (?:packs|bags|trays) of # ([a-z]+)"
+                let requested = actor+"(?:need|have|ordered) # ([a-z]+)"
+                if let f = facts(structure+join+requested), singular(f[2]) == f[0],
+                   ["boxes","cartons","cases","crates"].contains(f[2]), products.contains(f[1]), remaining(f[1]) {
+                    return build(.nested,f[1],"innerCount packSize containerCount")
+                }
+                if let f = facts("each (kit|set|bundle) (?:uses|needs|takes|requires) # ([a-z]+)"+join+actor+"have # ([a-z]+)"),
+                   f[1] == f[2],products.contains(f[1]),f[1] != f[0]+"s",
+                   target("how many (?:complete|full|whole) "+f[0]+"s can (?:we|i) (?:build|make|assemble)") {
+                    return build(.kits,f[0]+"s","portion stock")
+                }
+                if let f = facts("([a-z]+) come # (?:per|to a|a) (box|case|pack|carton)"+join+actor+"need # (?:for )?each (?:of )?# ([a-z]+)"),
+                   products.contains(f[0]),products.contains(f[2]) || f[2] == "shelves",
+                   f[0] != f[2] {
+                    let output = f[1] == "box" ? "boxes" : f[1]+"s"
+                    if target("how many "+output+" (?:should|must|do) (?:we|i) (?:order|buy|need)") {
+                        return build(.order,output,"packSize usage quantity")
+                    }
+                }
+                if let f = facts("cycle count(?: for)? ([a-z]+): (?:the )?system (?:says |shows |has )?#"+join+actor+"counted #"),
+                   products.contains(f[0]),target(query+"shrink in units|how many (?:units|"+f[0]+") (?:are we )?short") {
+                    return build(.short,f[0],"total part")
+                }
+                if let f = facts("(?:layaway: )?"+have+"# ([a-z]+) (?:in stock|on hand)"+join+"# (?:of them )?(?:are )?on layaway(?: ; already paid for by customers)?"),
+                   products.contains(f[0]),target("how many (?:\(f[0]) )?(?:are available to sell|can we sell)") {
+                    return build(.forSale,f[0],"total part")
+                }
+                if let f = facts(actor+"(?:had|started with) # ([a-z]+)"+join+actor+"sold #"+join +
+                                 "# (?:came back|were returned) (?:as returns )?(?:in sellable condition|in good shape|and were restocked)"),
+                   products.contains(f[0]),target("how many (?:\(f[0]) )?(?:are available to sell|can we sell)") {
+                    return build(.afterReturns,f[0],"opening sold restocked")
+                }
+                if let f = facts("(?:our )?par(?: level)? for ([a-z]+) is #"+join+actor+"have # (?:in stock|on hand)"),
+                   products.contains(f[0]), target("how many (?:\(f[0]) )?should (?:i|we) order to (?:reach|get back to) par") {
+                    return build(.parOrder,f[0],"total part")
+                }
+                return nil
+            }
+        }
     }
 }
