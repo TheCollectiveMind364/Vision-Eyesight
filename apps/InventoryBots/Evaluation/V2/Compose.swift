@@ -69,6 +69,19 @@ extension Gate {
             values.append(n)
         }
         let roles = Set(props.map(\.role))
+        // A leading request and an explicitly included client lot have
+        // complete grammars distinct from the trailing movement target.
+        if spans.count == 2, s.hasPrefix("how many ") || s.contains("including "),
+           let request = try InventorySolver.lotRequest(s) {
+            switch request.kind {
+            case .sale, .owned:
+                guard let verified = try additional(s,spans), verified.labels == labels else {
+                    throw Failure("Verify target, ownership and quantity roles.")
+                }
+                return verified
+            default: break
+            }
+        }
         if scope == "physical", roles.isSubset(of: movementRoles), roles.contains("opening") {
             // Mass operations require measured evidence, never a unitless shift.
             if s.contains("raw inventory") { return nil }

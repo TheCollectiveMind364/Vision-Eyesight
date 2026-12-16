@@ -57,6 +57,12 @@ extension Gate {
         if s.contains("received"), let m = first(#"^(?:we|i) received \d+ (?:sealed |full )?(?:packs|cases|boxes|cartons) of \d+ ([a-z]+) each\. how many \1 are on hand(?: now)?\?\z"#) {
             return "How many \(m[1]) were on hand before the delivery, and what else came in or went out?"
         }
+        if let m = first(#"^how many (?:full|whole) (serving|portion|shot|pour)s are left in (?:this|the) \d+(?:\.\d+)? (?:l|ml) (?:pitcher|bottle|jug) of [a-z]+\?\z"#) {
+            return "How many mL are left in the container, and how many mL per \(m[1])?"
+        }
+        if first(#"^(?:we have|we've got|there are) \d+ units, [1-9]\d* held for inspection and [1-9]\d* committed to orders\. how many units are free to ship\?\z"#) != nil {
+            return "How many units are both held for inspection and committed to orders? Confirm zero if none."
+        }
         // Refusal text only. Match the whole request so an additional fact,
         // location, correction or exception cannot be mistaken for an omission.
         if s.contains(" ml "), let m = first(#"^how many (?:whole|full|complete) (shot|serving|portion|pour)s can (?:we|i) (?:get|make) from \d+ ml of (?:juice|coffee|oil|water|milk|syrup|broth|wine|sauce|stock)\?\z"#) {
@@ -65,7 +71,7 @@ extension Gate {
         if s.contains("including"), let m = first(#"^the (?:bag|box|crate|basket) of (onions|pears|apples|potatoes|carrots) weighs \d+ g including the (mesh|packaging|liner)\. how much do (?:just )?the \1 weigh in grams\?\z"#) {
             return "How much does the \(m[2]) weigh in grams without the \(m[1])?"
         }
-        if s.contains("same"), let m = first(#"^(?:i|we) counted (\d+) (?:packs|boxes|cases|trays) of (\d+) (pens|books|jars|cans|bars|bottles|units) and (\d+) loose \3\. (?:my|our) count for those same \3 was (\d+)\. how many \3 are there\?\z"#),
+        if s.contains("same"), let m = first(#"^(?:i|we) counted (\d+) (?:packs|boxes|cases|trays) of (\d+) (pens|books|jars|cans|bars|bottles|units|batteries|labels|pencils) and (\d+) loose \3\. (?:my|our) count for those same \3 was (\d+)\. how many \3 are there\?\z"#),
            let packs = Int(m[1]), let size = Int(m[2]), let loose = Int(m[4]), let stated = Int(m[5]),
            stated <= 1_000_000,
            let total = try? InventoryMath.calculate(.packed(containers:packs,size:size,loose:loose)),

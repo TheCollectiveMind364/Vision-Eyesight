@@ -47,8 +47,10 @@ enum InventorySolver {
         if let detail = ambiguousContents(normalized) { return .clarify(detail) }
         if let request = try? lotRequest(normalized) {
             let ns = normalized as NSString
-            let inputs = request.groups.compactMap { i -> Int? in
+            let inputs = request.groups.enumerated().compactMap { position, i -> Int? in
                 let raw = ns.substring(with:request.match.range(at:i))
+                if position == 0, case .kgNet = request.kind { return scaledAmount(raw,places:3) }
+                if position == 1, case .purchase = request.kind { return scaledAmount(raw,places:2) }
                 return Int(raw) ?? smallCounts[raw]
             }
             do { return .computed(try request.calculate(inputs)) }
@@ -1245,10 +1247,22 @@ extension InventorySolver {
 
     // The parser and evidence ledger share only whole-clause readings. Gate
     // independently indexes the original text and binds the model's labels.
+    // Preserve exact grams and cents. Never round a fraction to fit.
+    static func scaledAmount(_ text:String, places:Int) -> Int? {
+        let parts = text.split(separator:".",omittingEmptySubsequences:false)
+        guard (1...2).contains(parts.count), parts.allSatisfy({
+            !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber }
+        }) else { return nil }
+        let fraction = parts.count == 2 ? String(parts[1]) : ""
+        guard fraction.count <= places else { return nil }
+        return Int(String(parts[0]) + fraction + String(repeating:"0",count:places-fraction.count))
+    }
+
     struct LotRequest {
         enum Kind {
             case produce, combinedContents, net, servings, stockFirst, volume(String), ownedVolume
             case empty, soldOut, reserved, unreserved, delivery
+            case kgNet, markdown, reservedPortions, batch, sale, correctedScan, purchase, owned
         }
         let kind: Kind
         let match: NSTextCheckingResult
@@ -1260,6 +1274,27 @@ extension InventorySolver {
             guard n.count == groups.count, n.allSatisfy({ (0...1_000_000).contains($0) }) else { throw invalid }
             let op: InventoryMath.Operation
             switch kind {
+            case .kgNet:
+                op = .net(gross:n[0],containers:1,tare:n[1])
+            case .sale, .owned:
+                op = .exclude(total:n[0],excluded:n[1])
+            case .markdown:
+                guard n[1] == n[2] else { throw invalid }
+                op = .exclude(total:n[0],excluded:n[2])
+            case .reservedPortions:
+                let stock = try InventoryMath.calculate(.exclude(total:n[0],excluded:n[1]))
+                op = .portions(usable:stock.value,size:n[2])
+            case .batch:
+                let left = try InventoryMath.calculate(.shift(opening:n[0],receipts:0,sales:n[2],losses:n[1]))
+                guard left.value == n[3] else { throw invalid }
+                op = .exclude(total:left.value,excluded:n[3])
+            case .correctedScan:
+                let sold = try InventoryMath.calculate(.exclude(total:n[1],excluded:n[2]))
+                guard n[2] > 0, sold.value == n[3] else { throw invalid }
+                op = .exclude(total:n[0],excluded:n[3])
+            case .purchase:
+                let cents = try InventoryMath.calculate(.totalCost(quantity:n[0],unitCents:n[1]))
+                return try InventoryMath.ratio(cents.value,100,unit:unit)
             case .produce:
                 op = .packed(containers:n[0],size:n[1],loose:n[2])
             case .combinedContents:
@@ -1312,6 +1347,38 @@ extension InventorySolver {
             return r.location == NSNotFound ? "" : ns.substring(with:r)
         }
         let count = "(" + (["[0-9]+"] + smallCounts.keys.sorted()).joined(separator:"|") + ")"
+        let item = "(" + countedProducts + ")"
+        if s.contains(" loose "), let m = try full(#"the (fruit counter|deli|counter|display|stand) has ([0-9]+) (?:trays|bins|baskets|boxes)\. (?:between them there(?:'s| are)|together they hold|between them they hold) ([0-9]+) "# + item + #",? plus (?:another )?([0-9]+) loose on the (counter|display|stand)\. (?:what's (?:our|the) ([a-z]+) count|how many \4 altogether)\?"#) {
+            let area = field(m,1)
+            guard area == field(m,6) || (["fruit counter","deli"].contains(area) && field(m,6)=="counter"),
+                  field(m,7).isEmpty || field(m,7)==singleItem(field(m,4)) else { return nil }
+            return .init(kind:.combinedContents,match:m,groups:[2,3,5],unit:field(m,4))
+        }
+        if s.contains(" kg"), let m = try full(#"(?:with|including) the (basket|crate|tub|bag|tray|box|bowl), (?:my|the|our) "# + item + #" weigh ([0-9]+(?:\.[0-9]{1,3})?) kg\. the (?:empty \1|\1 alone) weighs ([0-9]+) g\. how many grams of \2 (?:have i got|do we have|are there)\?"#) {
+            return .init(kind:.kgNet,match:m,groups:[3,4],unit:"g")
+        }
+        if s.contains("sold "), let m = try full(#"(?:our|the) (shelf|rack|display|stand) (?:had|held) ([0-9]+) "# + item + #"\. (?:we|i) (?:marked down|discounted) ([0-9]+) and sold (?:those same ([0-9]+)|all ([0-9]+) of those)\. how many \3 (?:are left|remain) on the \1\?"#) {
+            return .init(kind:.markdown,match:m,groups:[2,4,field(m,5).isEmpty ? 6 : 5],unit:field(m,3))
+        }
+        if s.contains(" ml "), let m = try full(#"(?:the kitchen has|we have|i have) ([0-9]+) ml of (?:sauce|soup|coffee|juice|milk|syrup|broth|water)\. (?:keep ([0-9]+) ml back|set aside ([0-9]+) ml) for (?:staff|later)\. how many (?:full|whole) ([0-9]+) ml (portions|servings|pours|shots) (?:can go to customers|can we sell|can we serve)\?"#) {
+            return .init(kind:.reservedPortions,match:m,groups:[1,field(m,2).isEmpty ? 3 : 2,4],unit:field(m,5))
+        }
+        if s.contains("staff ate"), let m = try full(#"we (?:made|baked|prepared) ([0-9]+) (rolls|sandwiches|muffins|bagels|cookies|pies|buns|wraps|loaves)\. staff ate ([0-9]+), we sold ([0-9]+),? and the (?:other|remaining|last) ([0-9]+) (?:went in the trash|were tossed|were discarded)\. how many \2 (?:remain|are left) from that (?:batch|bake)\?"#) {
+            return .init(kind:.batch,match:m,groups:[1,3,4,5],unit:field(m,2))
+        }
+        if s.hasPrefix("how many "), let m = try full("how many " + item + #" (?:do we have|are left|remain)(?: now)?\? (?:we|i) (?:started|began|opened) with ([0-9]+) \1 and sold ([0-9]+)(?: \1)?\."#) {
+            return .init(kind:.sale,match:m,groups:[2,3],unit:field(m,1))
+        }
+        if s.contains("duplicate scan"), let m = try full(#"we (?:started|opened|began) with ([0-9]+) "# + item + #"\. (?:i|we) (?:rang up|scanned) ([0-9]+) but (one|[0-9]+) (was a duplicate scan|were duplicate scans)\. only ([0-9]+) \2 left the (?:shop|store)\. how many \2 (?:remain|are left)\?"#),
+           (["one","1"].contains(field(m,4))) == (field(m,5) == "was a duplicate scan") {
+            return .init(kind:.correctedScan,match:m,groups:[1,3,4,6],unit:field(m,2))
+        }
+        if s.contains("$"), let m = try full(#"(?:i|we) (?:bought|purchased) ([0-9]+) (cases|boxes|cartons|packs|trays|units) (?:for|at) \$([0-9]+(?:\.[0-9]{1,2})?) each\. no tax or (?:freight|shipping)\. what did the \2 cost(?: altogether)? in dollars\?"#) {
+            return .init(kind:.purchase,match:m,groups:[1,3],unit:"dollars")
+        }
+        if s.contains("including"), let m = try full(#"(?:there are|we have) ([0-9]+) "# + item + #" in our (?:warehouse|stockroom|store|shop),? including ([0-9]+) (?:belonging to|owned by) (?:a client|a supplier|a customer|another store|the vendor)\. (?:we own the rest|the rest are ours)\. how many \2 (?:do we own|belong to us)\?"#) {
+            return .init(kind:.owned,match:m,groups:[1,3],unit:field(m,2))
+        }
         // The container count is context only when the contents are a
         // combined count. Require an explicit rate or a whole-lot phrase.
         if s.contains(" loose ") {

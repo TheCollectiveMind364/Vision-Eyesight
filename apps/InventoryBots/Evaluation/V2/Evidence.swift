@@ -45,7 +45,7 @@ extension Gate {
     // An accepted sentence must be entirely covered by a rule. Numeric labels
     // are one occurrence, even when their internal notation has several digits.
     static func index(_ s: String) throws -> [NSRange] {
-        let pattern = #"#\d+ can\b|\b(?:\d+w-\d+|\d+% milk|(?:sku|bin) (?=[a-z0-9-]*[0-9])[a-z0-9-]+|q[1-4]|\d+ oz bottle|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?= (?:(?:flats|trays|crates) of |full \d+ ml bottles|full bottles? belongs? to ))|a dozen|(?:two|three|four|five)(?= (?:full pallets|pallets|bins|crates|camera passes))|(?:a|another)(?= (?:sealed |full )?(?:pack|case|carton)\b)|\d+(?:\.\d+)?)\b|\b\d+(?:\.\d+)?(?=ml\b)"#
+        let pattern = #"#\d+ can\b|\b(?:\d+w-\d+|\d+% milk|(?:sku|bin) (?=[a-z0-9-]*[0-9])[a-z0-9-]+|q[1-4]|\d+ oz bottle|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?= (?:(?:flats|trays|crates) of |full \d+ ml bottles|full bottles? belongs? to ))|one(?= was a duplicate scan)|a dozen|(?:two|three|four|five)(?= (?:full pallets|pallets|bins|crates|camera passes))|(?:a|another)(?= (?:sealed |full )?(?:pack|case|carton)\b)|\d+(?:\.\d+)?)\b|\b\d+(?:\.\d+)?(?=ml\b)"#
         let spans = try NSRegularExpression(pattern:pattern).matches(in:s, range:NSRange(s.startIndex...,in:s)).map(\.range)
         // In "N items a carton" the article marks a rate, not another container.
         // Keep articles on their own, after "plus", and before "full" or "sealed".
@@ -76,6 +76,12 @@ extension Gate {
                 let n: Int
                 if role == "label" || role == "conversionFactor" { n = 0 }
                 else if implied { n = literal == "a dozen" ? 12 : 1 }
+                else if role == "duplicateScan", literal == "one" { n = 1 }
+                else if role == "grossKg" || role == "unitDollars" {
+                    guard let scaled = InventorySolver.scaledAmount(literal,places:role == "grossKg" ? 3 : 2),
+                          scaled <= 1_000_000 else { throw Failure("Check amount or precision.") }
+                    n = scaled
+                }
                 else if ["containerCount","otherFull"].contains(role), let value = InventorySolver.smallCounts[literal] { n = value }
                 else if let value = Int(literal), value <= 1_000_000 { n = value }
                 else { throw Failure("Verify quantity.") }
@@ -91,6 +97,18 @@ extension Gate {
             let roles: [String]
             var scope = "physical"
             switch request.kind {
+            case .kgNet: roles = ["grossKg","tare"]
+            case .markdown: roles = ["opening","discounted","sold"]
+            case .reservedPortions: roles = ["stockMeasure","held","portionMeasure"]
+            case .batch: roles = ["opening","staffUse","sold","discarded"]
+            case .sale: roles = ["opening","sold"]
+            case .correctedScan: roles = ["opening","scanned","duplicateScan","sold"]
+            case .purchase: roles = ["containerCount","unitDollars"]
+            case .owned:
+                let f = try bind(request.match,request.groups,["physical","physical"])
+                let other = Fact(span:f[1].span,value:f[1].value,implicit:false,role:"physical",
+                                 owner:"other",status:"unknown",partOf:0,correction:nil)
+                return build([f[0],other],request.unit,"owned") { try request.calculate(f.map(\.value)) }
             case .produce: roles = ["containerCount","packSize","loose"]
             case .combinedContents: roles = ["containerCount","physical","loose"]
             case .net: roles = ["gross","tare"]
