@@ -1,0 +1,35 @@
+# Collective Vision · Start here
+
+**December 15, 2026 · [Inventory work in #177](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177)**
+
+A worker should be able to ask “How many bottles do we have here?” and get an answer they can check. A sealed six-pack and two loose bottles make eight bottle equivalents. Show both package counts, preserve separate prices and never count the visible bottles inside the pack again. If the shop, location or count is uncertain, ask for the missing fact.
+
+We are building **one reusable Inventory Manager**. Each business gets its own private catalog, permissions, stock, terminology and history. Shared work improves the rules and skills tested with synthetic examples. A company's changing stock belongs in its authorized records. Running the Academy does not retrain Qwen's weights.
+
+## Pick up work without duplicating it
+
+Read [AGENTS.md](AGENTS.md), check [open work](https://github.com/TheCollectiveMind364/Vision-Eyesight/pulls) and verify the branch and latest commit. The active inventory branch is `ai/codex/academy-natural-language`. Keep its work in #177 until closed or combined. Check the [queue](docs/REVIEW_QUEUE_2026-12-15.md) before touching another person's work. Record your task, owner and date in the existing PR before starting. Update this table when ownership or priority changes.
+
+| Work | Status | Next useful contribution |
+|---|---|---|
+| Company isolation | Codex, active · blocks real data | Design the trusted assignment of one company and allowed locations per job. Test refusal on expiry, revocation and reuse. See [what passed locally](apps/InventoryBots/Academy/records/2026-12-15/worker-scope/REVIEW.md). |
+| Independent review | Open for a separate reviewer | Reproduce the isolation gap and challenge the simulation using the [review handoff](apps/InventoryBots/Academy/records/2026-12-15/worker-scope/HANDOFF.md). |
+| Language and math | Parallel synthetic work | Use the [Academy](apps/InventoryBots/Academy/README.md) to test unfamiliar packaging, corrections and movements. Keep blind keys private. Report correct answers, unsafe numbers and useful clarifications separately. |
+| Camera and pilot | Coordinate with existing camera owners | Prepare synthetic repeated-view and opened-pack scenarios using the [pilot scorecard](docs/store_tests/PILOT_SCORECARD.md). Keep observations separate from posted balances. |
+
+## Build order
+
+1. Teach the shared manager how people ask inventory questions. Validate item, scope, units and corrections before deterministic math. Keep improving this during step 2.
+2. Protect each company and store. First prove worker access is restricted end to end. Then test one catalog item with distinct balances at two locations, retaining company barcode uniqueness. [Architecture evidence and options](apps/InventoryBots/Academy/records/2026-12-15/architecture/README.md).
+3. Connect camera observations to reviewable drafts. Start with phones, evaluate glasses later. Test privacy, missed items, repeated views and pack conversions.
+4. Compare manual and assisted counts on one practice shelf, then seek permission for a store pilot. Target at least 25% less total time including corrections with no loss of accuracy. Record failures too.
+5. With customer approval, validate imports, reports and POS reconciliation before expanding to replenishment and subscriptions.
+6. Consider a company-specific Ember coordinator for inventory and other specialists only after explicit approval. Keep the [public Ember boundaries](Ember/architecture/BOUNDARIES.md) intact.
+
+## Rules that travel with the work
+
+[Platform decision](docs/decisions/2026-12-11-inventory-platform-architecture.md) · [Approval policy](docs/decisions/2026-12-09-inventory-approval-policy.md) · [Bot setup](docs/collective-bots-setup-guide.md)
+
+Supabase is the designated authority for posted stock. Suggestions require a named authenticated human. Manager approval applies at an absolute change of 10 or more units **or** variance of 20% or more. Respect two-person approval where enabled. A local test proves no hosted rollout.
+
+Work in small local batches with synthetic data. Preserve files, keep live systems untouched and avoid merges and force-pushes. [Date the evidence](apps/InventoryBots/Academy/REVIEW.md), record commands and failures, link it in #177 and flag pending independent review. A passing simulation alone never authorizes access to real records.

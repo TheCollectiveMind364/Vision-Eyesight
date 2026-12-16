@@ -1,5 +1,7 @@
 # Inventory Academy
 
+**[Start here · Inventory Manager plan, active work and open tasks](../../../START_HERE.md)**
+
 **Top priority for the Master Inventory Bot · December 14, 2026**
 
 Improve how reliably the bot answers an unfamiliar worker's question, explains

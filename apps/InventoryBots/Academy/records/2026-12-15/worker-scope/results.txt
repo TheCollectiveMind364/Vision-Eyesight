@@ -1,0 +1,2 @@
+Baseline reproduced. Unscoped worker reads both synthetic catalogs.
+{"utc":"2026-12-16T04:25:16.447Z","mode":"memory-only simulation","jobs":8,"readChecks":16,"allowed":6,"denied":42}

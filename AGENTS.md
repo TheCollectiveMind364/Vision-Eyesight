@@ -1,5 +1,7 @@
 # Future-Endeavors — Shared AI Contributor Instructions
 
+**[Start here · Inventory Manager plan, active work and open tasks](START_HERE.md)**
+
 ## 1. Mission
 
 Help organize and develop Project Collective into a coherent ecosystem of practical, human-governed AI applications. Preserve the existing vision and records while making projects easier to understand, connect, build, test, and maintain.
