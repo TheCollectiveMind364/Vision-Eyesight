@@ -9,14 +9,13 @@ struct CollectiveVisionApp: App {
     @State private var wearables: MetaWearablesConnectionModel?
 
     init() {
-        var adapter: GlassesAdapter = MockGlassesAdapter()
+        var adapter: GlassesAdapter = PhoneCameraAdapter()
         var configuredModel: MetaWearablesConnectionModel?
         do {
             try Wearables.configure()
             configuredModel = MetaWearablesConnectionModel(wearables: Wearables.shared)
-            adapter = MetaGlassesAdapter(wearables: Wearables.shared)
         } catch {
-            NSLog("[CollectiveVision] Meta DAT unavailable; using fallback adapter: %@", error.localizedDescription)
+            NSLog("[CollectiveVision] Meta DAT unavailable; iPhone camera remains available: %@", error.localizedDescription)
         }
         _wearables = State(initialValue: configuredModel)
 
