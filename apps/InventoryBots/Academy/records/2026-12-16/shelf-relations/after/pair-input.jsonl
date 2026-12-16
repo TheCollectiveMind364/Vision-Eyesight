@@ -1,0 +1,4 @@
+{"id":"extra","industry":"retail","question":"8 full boxes of 11 pens plus an open box with 6 pens left. How many pens?"}
+{"id":"included","industry":"retail","question":"8 boxes of 11 pens. One of them is open with 6 left. The others are full. How many pens?"}
+{"id":"incomplete","industry":"retail","question":"8 boxes of 11 pens. One of them is open with 6 left. How many pens?"}
+{"id":"conflict","industry":"retail","question":"8 boxes of 11 pens. One of them is open with 12 left. The others are full. How many pens?"}

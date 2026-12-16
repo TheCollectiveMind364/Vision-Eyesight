@@ -1,0 +1,12 @@
+{"answer":"41","explanation":"i've got 3 sealed cases of 12 cans and 5 loose cans. how many cans? | physical, q0:containerCount, q1:packSize, q2:loose | 3 × 12 + 5 = 41","status":"computed","unit":"cans"}
+{"answer":"41","explanation":"i counted 3 full cases of 12 cans and an open case with 5 cans left. how many cans? | physical, q0:containerCount, q1:packSize, q2:openRemainder | Add only the remainder from the extra open container. 3 × 12 + 0 + 5 = 41 cans","status":"computed","unit":"cans"}
+{"explanation":"Are the other containers full? Say how many are full, or confirm that the rest are full.","status":"clarify"}
+{"explanation":"How many items remain in the open container? Are the other containers full?","status":"clarify"}
+{"explanation":"Check the pack size and the number remaining in the open container. Count a full container with the full ones.","status":"clarify"}
+{"explanation":"Please confirm the items and pack sizes separately for each product.","status":"clarify"}
+{"answer":"18","explanation":"how many bottles are here? 2 sealed packs of 8 bottles plus 2 singles. | physical, q0:containerCount, q1:packSize, q2:loose | 2 × 8 + 2 = 18","status":"computed","unit":"bottles"}
+{"answer":"16","explanation":"2 sealed packs of 8 bottles. the 2 bottles i can see are inside the packs. how many bottles? | physical, q0:containerCount, q1:packSize, q2:insidePack | The visible count of 2 is already included in the sealed stock. 2 × 8 + 0 = 16 bottles","status":"computed","unit":"bottles"}
+{"answer":"0","explanation":"1 open box of 20 bags with none left. how many bags are left? | physical, q0:emptyContainer, q1:packSize | There are no items left in that container. 0 × 20 + 0 = 0 bags","status":"computed","unit":"bags"}
+{"explanation":"Does the loose count include the contents of the open container? Count each item once.","status":"clarify"}
+{"answer":"37","explanation":"how many jars? 4 full boxes of 9 jars plus one open box with 1 jar left. | physical, q0:containerCount, q1:packSize, q2:openRemainder | Add only the remainder from the extra open container. 4 × 9 + 0 + 1 = 37 jars","status":"computed","unit":"jars"}
+{"explanation":"Confirm which quantities belong to this store.","status":"clarify"}
