@@ -122,3 +122,11 @@ Added, not a replacement for any section above:
 | `docs/research/omni1/grok/00_README.md` | How to read the Grok omni1 folder. |
 
 The 2026-11-29 maturity snapshot in section 6 is unchanged. Later documents in `docs/` describe Collective Vision app work. This addendum does not rewrite that snapshot.
+
+## 8. Addendum — 2026-12-14, Android face blur
+
+This addendum does not replace any section above.
+
+| Path | Purpose |
+|---|---|
+| `apps/collective-vision-android/FACE_BLUR.md` | What the Android face-blur gate covers, what it does not, and which measurements are still missing. Prototype status. Not a device result. |

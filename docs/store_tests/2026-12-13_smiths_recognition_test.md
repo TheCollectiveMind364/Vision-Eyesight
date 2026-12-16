@@ -45,3 +45,7 @@ Test A is **identity only**. It doesn't count quantities, write to inventory, or
 - The test catalog has **no real barcodes** yet. Barcode reads of catalog products show as "Unknown barcode", and OCR is what matches catalog names. The shared results list those barcodes so they can be added.
 - Label matching is fuzzy (threshold 0.45). Store-brand "Kroger …" items may match each other.
 - Bluetooth video is lower quality than Wi-Fi. Wi-Fi needs a paid Apple Developer team.
+
+## Addendum — 2026-12-14
+
+This note is the December 13 iOS store test. Its "faces aren't blurred" line describes that test. A later Android change blurs glasses preview frames and label photos before display or text recognition on Android only. It does not change the iOS result recorded above, and it does not say the moto g performance target was measured. See `apps/collective-vision-android/FACE_BLUR.md`.

@@ -52,6 +52,10 @@ data class PhysicalInstanceEvent(
  * Feed it once per real camera frame with bounding boxes from an object detector.
  * Barcode/OCR label rectangles are not valid substitutes for physical-object boxes.
  * This class does not persist inventory or perform product recognition.
+ *
+ * It still does not receive camera pixels. No object detector in this app feeds it.
+ * Any future detector has to run on a frame [com.collective.vision.camera.FramePrivacyGate]
+ * has already released.
  */
 class PhysicalInstanceTracker(
     private val minimumConsecutiveHits: Int = 2,

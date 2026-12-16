@@ -5,7 +5,14 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- INTERNET is used for Meta DAT wearables connectivity, Supabase sign-in, and the
          inventory-service sync heartbeat. There is no Square API client yet.
-         Preview frames are processed on-device and are not uploaded. Face blur is required but not yet implemented. -->
+         Glasses preview frames and chosen label photos go through on-device face blur
+         before display or text recognition. Detection can miss faces. Recall is not yet measured.
+         This app does not upload those frames. Point the camera at shelves and products, not people.
+         Bundled ML Kit face detection may send usage metrics, not images, to Google
+         (https://developers.google.com/ml-kit/android-data-disclosure). Whether to block
+         that telemetry is an open owner decision; this manifest does not remove it.
+         The Play services barcode scanner does not give this app a frame. This app does
+         not open the phone camera. Recall and drop rate on a moto g 2025 are not measured. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application

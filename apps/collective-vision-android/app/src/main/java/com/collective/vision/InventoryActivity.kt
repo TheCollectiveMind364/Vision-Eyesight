@@ -5,6 +5,12 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.ImageDecoder
 import android.net.Uri
+import com.collective.vision.camera.DeviceFramePrivacy
+import com.collective.vision.camera.FaceBlurCopy
+import com.collective.vision.camera.FrameOrientation
+import com.collective.vision.camera.FrameRelease
+import com.collective.vision.camera.FrameSource
+import kotlin.concurrent.thread
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -80,6 +86,9 @@ class InventoryActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        thread(name = "face-blur-canary", isDaemon = true) {
+            DeviceFramePrivacy.gate.warm()
+        }
         store = AndroidInventoryStore(this)
         // Issue #68: matching reads only Shops/business-<uuid>/collective-inventory.json under filesDir.
         reviewModel = IdentificationReviewModel(FileTenantBoundCatalog(RootedTenantInventoryBytes(filesDir)))
@@ -155,7 +164,13 @@ class InventoryActivity : Activity() {
             })
         }
         val scanButton = actionButton("SCAN BARCODE") { startBarcodeScan() }.apply { isEnabled = loadError == null }
+        val scanNote = caption(FaceBlurCopy.BARCODE_SCANNER_CAPTION)
         val labelButton = actionButton("READ PRODUCT LABEL") { pickLabelImage() }.apply { isEnabled = loadError == null }
+        val labelNote = caption(FaceBlurCopy.LABEL_PHOTO_CAPTION)
+        val aimNote = caption(FaceBlurCopy.AIM_AT_PRODUCTS).apply {
+            setTextColor(0xFFFFC247.toInt())
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
         val addButton = actionButton("＋  ADD PRODUCT") { showProductEditor(null) }.apply { isEnabled = loadError == null }
         val historyButton = actionButton("VIEW STOCK HISTORY") { showHistory() }.apply { isEnabled = loadError == null }
         val approvalsButton = actionButton("MANAGEMENT APPROVALS (${state.pendingApprovals.size})") { showPendingApprovals() }.apply { isEnabled = loadError == null }
@@ -181,7 +196,10 @@ class InventoryActivity : Activity() {
         root.addView(countLabel)
         root.addView(searchInput, matchWidth())
         root.addView(scanButton, matchWidth())
+        root.addView(scanNote, matchWidth())
         root.addView(labelButton, matchWidth())
+        root.addView(aimNote, matchWidth())
+        root.addView(labelNote, matchWidth())
         root.addView(reviewPanel, matchWidth())
         root.addView(addButton, matchWidth())
         root.addView(historyButton, matchWidth())
@@ -484,52 +502,94 @@ class InventoryActivity : Activity() {
     }
 
     private fun recognizeLabelPhoto(uri: Uri) {
-        val bitmap = try {
-            val source = ImageDecoder.createSource(contentResolver, uri)
-            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                // Bound memory use for large phone photos before on-device OCR.
-                val maxDimension = 2048
-                val scale = minOf(
-                    1f,
-                    maxDimension.toFloat() / maxOf(info.size.width, info.size.height),
-                )
-                decoder.setTargetSize(
-                    (info.size.width * scale).toInt().coerceAtLeast(1),
-                    (info.size.height * scale).toInt().coerceAtLeast(1),
-                )
-            }
-        } catch (_: Exception) {
-            null
-        }
-        if (bitmap == null) {
-            toast("That photo could not be opened. Choose another image.")
-            return
-        }
-
-        val recognizer = ProductLabelTextRecognizer()
-        recognizer.recognize(bitmap)
-            .addOnSuccessListener { lines ->
-                recognizer.close()
-                bitmap.recycle()
-                // Text and normalized boxes only. The photo is not kept or sent.
-                val textLines = lines.map {
-                    IdentificationTextLine(
-                        text = it.text,
-                        x = it.x.toDouble(),
-                        y = it.y.toDouble(),
-                        width = it.width.toDouble(),
-                        height = it.height.toDouble(),
+        thread(name = "label-photo-face-gate") {
+            val decoded = try {
+                val source = ImageDecoder.createSource(contentResolver, uri)
+                ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    // Bound memory use for large photos before the face gate and OCR.
+                    val maxDimension = 2048
+                    val scale = minOf(
+                        1f,
+                        maxDimension.toFloat() / maxOf(info.size.width, info.size.height),
+                    )
+                    decoder.setTargetSize(
+                        (info.size.width * scale).toInt().coerceAtLeast(1),
+                        (info.size.height * scale).toInt().coerceAtLeast(1),
                     )
                 }
-                reviewModel.acceptStillPhotoLabel(textLines, ocrFailed = false, context = ActiveTenantSession.context())
-                renderReview()
+            } catch (_: Exception) {
+                null
             }
-            .addOnFailureListener {
-                recognizer.close()
-                bitmap.recycle()
-                reviewModel.acceptStillPhotoLabel(null, ocrFailed = true, context = ActiveTenantSession.context())
-                renderReview()
+            if (decoded == null) {
+                runOnUiThread {
+                    if (!isFinishing) toast(FaceBlurCopy.LABEL_PHOTO_UNREADABLE)
+                }
+                return@thread
             }
+            val width = decoded.width
+            val height = decoded.height
+            val raw = try {
+                IntArray(width * height).also { decoded.getPixels(it, 0, width, 0, 0, width, height) }
+            } catch (_: Exception) {
+                null
+            }
+            decoded.recycle()
+            if (raw == null) {
+                runOnUiThread {
+                    if (!isFinishing) toast(FaceBlurCopy.LABEL_PHOTO_WITHHELD)
+                }
+                return@thread
+            }
+            val decision = DeviceFramePrivacy.gate.release(
+                raw,
+                width,
+                height,
+                source = FrameSource.LABEL_PHOTO,
+                rotationDegrees = FrameOrientation.labelPhotoDegrees(),
+            )
+            raw.fill(0)
+            when (decision) {
+                is FrameRelease.Released -> runOnUiThread {
+                    if (isFinishing || isDestroyed) {
+                        decision.frame.pixels.fill(0)
+                        return@runOnUiThread
+                    }
+                    val recognizer = ProductLabelTextRecognizer()
+                    recognizer.recognize(decision.frame)
+                        .addOnSuccessListener { lines ->
+                            recognizer.close()
+                            val textLines = lines.map {
+                                IdentificationTextLine(
+                                    text = it.text,
+                                    x = it.x.toDouble(),
+                                    y = it.y.toDouble(),
+                                    width = it.width.toDouble(),
+                                    height = it.height.toDouble(),
+                                )
+                            }
+                            reviewModel.acceptStillPhotoLabel(
+                                textLines,
+                                ocrFailed = false,
+                                context = ActiveTenantSession.context(),
+                            )
+                            renderReview()
+                        }
+                        .addOnFailureListener {
+                            recognizer.close()
+                            reviewModel.acceptStillPhotoLabel(
+                                null,
+                                ocrFailed = true,
+                                context = ActiveTenantSession.context(),
+                            )
+                            renderReview()
+                        }
+                }
+                is FrameRelease.Withheld -> runOnUiThread {
+                    if (!isFinishing) toast(FaceBlurCopy.LABEL_PHOTO_WITHHELD)
+                }
+            }
+        }
     }
 
     /**
@@ -931,6 +991,13 @@ class InventoryActivity : Activity() {
         hint = hintText
         setSingleLine(true)
         setText(value)
+    }
+
+    private fun caption(text: String) = TextView(this).apply {
+        this.text = text
+        setTextColor(0xFFB7B0A1.toInt())
+        textSize = 13f
+        setPadding(0, dp(4), 0, dp(8))
     }
 
     private fun sectionHeading(label: String) = TextView(this).apply {
