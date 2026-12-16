@@ -1,0 +1,16 @@
+2026-12-16T04:59:53.5665571Z PASS — revoked user sees no stock
+2026-12-16T04:59:57.1405623Z postgres (PostgreSQL) 18.7 (Ubuntu 18.7-1.pgdg26.04+5)
+2026-12-16T04:59:59.2747792Z PASS commit North 14, South 7 during verified lock wait, ticket swaps and replay denied
+2026-12-16T04:59:59.2748850Z PASS rollback North 14, South 7 during verified lock wait, ticket swaps and replay denied
+2026-12-16T04:59:59.2749944Z PASS concurrent revocation denied North, South 7, zero tickets remain
+2026-12-16T04:59:59.2750918Z PASS 32 overlapping company transactions, all swaps denied, all product IDs and balances exact, no tickets left
+2026-12-16T05:00:00.6538610Z PASS 1 1 14
+2026-12-16T05:00:00.6539316Z PASS 2 2 7
+2026-12-16T05:00:00.6539658Z PASS 1 2 None
+2026-12-16T05:00:00.6539935Z PASS 2 1 None
+2026-12-16T05:00:00.6540190Z PASS 3 1 None
+Wed Dec 16 05:01:02 UTC 2026
+✔ Test repliesAcrossSessionChanges() passed after 0.185 seconds.
+✔ Test run with 61 tests in 14 suites passed after 0.186 seconds.
+9392932ee0dc82d474cbbb7adbb46dbe52954ce08b33531f04cb39cf08f85c5f  apps/InventoryBots/Tests/HostInventoryTests.swift
+95792eac7b2e8e17e7fabe22c043791616eece9929f978697288f41397b5221b  apps/InventoryBots/Lab/parallel.py

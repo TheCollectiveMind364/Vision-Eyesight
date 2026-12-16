@@ -12,8 +12,8 @@ Read [AGENTS.md](AGENTS.md), check [open work](https://github.com/TheCollectiveM
 
 | Work | Status | Next useful contribution |
 |---|---|---|
-| Company isolation | Codex, active · blocks real data | Review the [local lookup authorization](apps/InventoryBots/Academy/records/2026-12-15/stores/REVIEW.md). [Parallel SQL checks passed](apps/InventoryBots/Academy/records/2026-12-15/parallel/REVIEW.md). Next check delayed responses after store switching. |
-| Independent review | Open for a separate reviewer | Reproduce the isolation gap and challenge the simulation using the [review handoff](apps/InventoryBots/Academy/records/2026-12-15/parallel/HANDOFF.md). |
+| Company isolation | Codex, active · blocks real data | Review the [local lookup authorization](apps/InventoryBots/Academy/records/2026-12-15/stores/REVIEW.md). [Parallel SQL checks passed](apps/InventoryBots/Academy/records/2026-12-15/parallel/REVIEW.md). [32-company and delayed reader tests passed](apps/InventoryBots/Academy/records/2026-12-15/wave/REVIEW.md). Next verify visible answers clear on switching. |
+| Independent review | Open for a separate reviewer | Reproduce the isolation gap and challenge the simulation using the [review handoff](apps/InventoryBots/Academy/records/2026-12-15/wave/HANDOFF.md). |
 | Language and math | Parallel synthetic work | Use the [Academy](apps/InventoryBots/Academy/README.md) to test unfamiliar packaging, corrections and movements. Keep blind keys private. Report correct answers, unsafe numbers and useful clarifications separately. |
 | Camera and pilot | Coordinate with existing camera owners | Prepare synthetic repeated-view and opened-pack scenarios using the [pilot scorecard](docs/store_tests/PILOT_SCORECARD.md). Keep observations separate from posted balances. |
 
