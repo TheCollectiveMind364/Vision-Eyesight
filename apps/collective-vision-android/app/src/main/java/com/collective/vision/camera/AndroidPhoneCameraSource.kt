@@ -99,13 +99,22 @@ internal class AndroidPhoneCameraSource(
         }
 
         val output = ByteArrayOutputStream()
-        val converted = YuvImage(nv21, ImageFormat.NV21, width, height, null)
-        check(converted.compressToJpeg(Rect(0, 0, width, height), 90, output)) {
-            "Could not convert camera frame to JPEG"
+        try {
+            val converted = YuvImage(nv21, ImageFormat.NV21, width, height, null)
+            check(converted.compressToJpeg(Rect(0, 0, width, height), 90, output)) {
+                "Could not convert camera frame to JPEG"
+            }
+            val bytes = output.toByteArray()
+            try {
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    ?: error("Could not decode converted camera frame")
+            } finally {
+                bytes.fill(0)
+                output.reset()
+            }
+        } finally {
+            nv21.fill(0)
         }
-        val bytes = output.toByteArray()
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            ?: error("Could not decode converted camera frame")
     }
 
     private fun analyze(image: ImageProxy) {
