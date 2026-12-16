@@ -144,3 +144,7 @@ python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ### 2026-12-15 · Stock-first measurements and lot movements
 
 [Practice changes, regression results and independent review request](records/2026-12-15/transfer-practice/README.md).
+
+### 2026-12-15 · Packaging scope and bakery sales
+
+[Companion results, disputed packaging key and independent review request](records/2026-12-15/packaging-final/README.md).
