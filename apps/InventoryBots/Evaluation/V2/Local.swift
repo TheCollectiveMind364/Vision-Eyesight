@@ -10,7 +10,9 @@ enum Local {
     \(Device.vocabulary)
     For a named item with a sequence of stock changes or a current count and a hold,
     start the array with "activity", the exact item noun, "balance" or "hold", then
-    the scope and q labels. Otherwise use the ordinary format below.
+    the scope and q labels. Use the plural item without adjectives. For the
+    percent of a batch sold, use "sellThrough", scope "percent", and opening
+    and sold roles. Otherwise use the ordinary format below.
     Output a JSON array of strings only. First string is physical, owned,
     available, accepted, missing or conflict. Then one string per number: q0:role,
     q1:role and so on. Alongside the roles above use containerCount, packSize, loose, openRemainder, insidePack, emptyContainer,

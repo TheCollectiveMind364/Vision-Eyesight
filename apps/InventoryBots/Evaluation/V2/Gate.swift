@@ -30,8 +30,9 @@ enum Gate {
         let calculate: () throws -> InventoryMath.Result
         let unit: String
         var activity: String? = nil
+        var product: String? = nil
         var labels: [String] {
-            let header = activity.map { ["activity",unit,$0,scope] } ?? [scope]
+            let header = activity.map { ["activity",product ?? unit,$0,scope] } ?? [scope]
             return header + facts.enumerated().map { i, fact in
                 var label = fact.role
                 if fact.owner == "other" { label += ":other" }

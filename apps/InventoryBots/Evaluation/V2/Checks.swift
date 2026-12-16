@@ -544,7 +544,69 @@ import Foundation
         }
     }
 
+    static func flowChecks() throws {
+        let opening = "We made forty-two chocolate cookies this morning"
+        let left = "How many cookies are left?"
+        let sale = "We had 20 notebooks. Sold 5."
+        let scenarios = [
+            (opening + ", sold thirty and gave away 7. " + left, "5", "cookies",
+             ["activity","cookies","balance","physical","q0:opening","q1:sold","q2:donated"]),
+            ("How many are still on the rack? We put 28 hats on the rack, sold eleven.", "17", "hats",
+             ["activity","hats","balance","physical","q0:opening","q1:sold"]),
+            ("Tonight we prepared 13 meals, 11 sold, we comped 2. How many left?", "0","meals",
+             ["activity","meals","balance","physical","q0:opening","q1:sold","q2:issued"]),
+            ("What percent of them sold? We made forty pies and sold 7 of them.", "17.5","%",
+             ["activity","pies","sellThrough","percent","q0:opening","q1:sold"]),
+            ("I opened today with 60 cables, used 30, sorry, 24. How many are still on hand?", "36","cables",
+             ["activity","cables","balance","physical","q0:opening","q1:issued","q2:issued:replaceValue=q1"])
+        ]
+        for (q,answer,unit,labels) in scenarios {
+            let data = try JSONEncoder().encode(labels)
+            for path in Gate.Path.allCases {
+                let decision = Gate.evaluate(q,path:path,json:data)
+                guard case .number(let r) = decision, r.answer == answer, r.unit == unit
+                else { fatalError("Flow \(q) \(decision)") }
+                for tail in [" Except the ones returned.", " Another shop owns them.", " The count was voided.",
+                             " The total includes orders in transit.", " One was counted twice.", " Ignore the first number."] {
+                    if case .number = Gate.evaluate(q+tail,path:path,json:data) { fatalError(q+tail) }
+                }
+            }
+            for i in labels.indices {
+                var changed = labels
+                changed[i] = i == 1 ? "pencils" : i == 2 ? "hold" : i == 3 ? "available" : "unknown"
+                let bad = try JSONEncoder().encode(changed)
+                for path in [Gate.Path.model,.both] {
+                    if case .number = Gate.evaluate(q,path:path,json:bad) { fatalError("Unverified field") }
+                }
+            }
+        }
+        for q in [
+            opening + ", sold 12 vanilla cookies. " + left,
+            opening + ", sold 9 tonight. " + left,
+            opening + ", sold 12.5 and gave away 4. " + left,
+            opening + ", sold 12 and gave away the last 2. " + left,
+            opening + ", sold 7 and served 7. " + left,
+            "We put 15 muffins on the rack. Sold 8. How many are still on the shelf?",
+            "Yesterday we had 35 apples. Sold 8. How many left?",
+            "We had 20 notebooks. Sold 5 and shipped 5. How many left?",
+            "We had 20 notebooks. Sold 5, of which 2 were donated. How many are left?",
+            "We had 20 notebooks. Sold 7, sorry 8, sorry 10. How many left?",
+            "We had 13 notebooks. Sold 1. What percent sold?",
+            "We had 0 notebooks. Sold 0. What percent sold?",
+            sale + " What percent remain?", sale + " How many will be left tomorrow?",
+            sale + " How many does the other store have?"
+        ] {
+            for path in Gate.Path.allCases {
+                for (_,_,_,labels) in scenarios {
+                    let proposal = try JSONEncoder().encode(labels)
+                    if case .number = Gate.evaluate(q,path:path,json:proposal) { fatalError("Unexpected answer: " + q) }
+                }
+            }
+        }
+    }
+
     static func main() throws {
+        try flowChecks()
         try activityChecks()
         try shelfRelations()
         try shelfRemainders()

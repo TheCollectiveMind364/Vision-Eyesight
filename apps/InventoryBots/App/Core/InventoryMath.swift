@@ -31,6 +31,15 @@ enum InventoryMath {
                       unit: unit, divisor: denominator / a)
     }
 
+    static func soldShare(sold:Int, opening:Int) throws -> Result {
+        guard (1...1_000_000).contains(opening), (0...opening).contains(sold) else {
+            throw Problem.invalid("Check the opening count and sales for this batch.")
+        }
+        let share = try ratio(sold * 100, opening, unit:"%")
+        return Result(value:share.value, equation:"\(sold) of \(opening) sold = \(share.answer)%",
+                       unit:"%",divisor:share.divisor)
+    }
+
     enum Operation: Equatable {
         case packed(containers: Int, size: Int, loose: Int, openedRemainder: Int = 0)
         case combinedContents(packed: Int, loose: Int)

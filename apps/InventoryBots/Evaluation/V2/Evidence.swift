@@ -50,7 +50,9 @@ extension Gate {
         // phrase. The quantity still has to match an exact grammar capture.
         let written = #"\b(?:a half[- ]dozen|half a dozen|half-dozen|a dozen|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b|"#
         let spellings = InventorySolver.shelfRelations(s) || InventorySolver.Activity.cue(s)
-        let inventoryPattern = spellings ? written + pattern : pattern
+        let counted = InventorySolver.Activity.cue(s)
+            ? "\\b(?:" + InventorySolver.Activity.numberPattern + ")\\b|" : ""
+        let inventoryPattern = spellings ? counted + written + pattern : pattern
         let spans = try NSRegularExpression(pattern:inventoryPattern).matches(in:s, range:NSRange(s.startIndex...,in:s)).map(\.range)
         // In "N items a carton" the article marks a rate, not another container.
         // Keep articles on their own, after "plus", and before "full" or "sealed".
@@ -727,7 +729,7 @@ extension Gate {
         let facts: [Fact] = try spans.enumerated().map { i,span in
             let e = reading.entries[i]
             let raw = ns.substring(with:span)
-            guard e.span == span, let amount = Int(raw) ?? InventorySolver.smallCounts[raw],
+            guard e.span == span, let amount = InventorySolver.Activity.integer(raw),
                   amount == e.value, (0...1_000_000).contains(amount) else {
                 throw Failure("Confirm the amount and unit for each stock movement.")
             }
@@ -739,7 +741,8 @@ extension Gate {
             return Fact(span:span,value:amount,implicit:false,role:e.role.rawValue,owner:"unknown",
                         status:"unknown",partOf:nil,correction:e.correction ? "replaceValue" : nil)
         }
-        return Plan(source:s,scope:reading.available ? "available" : "physical",
-                    facts:facts,calculate:{ try reading.result() },unit:reading.item,activity:reading.operation)
+        return Plan(source:s,scope:reading.sellThrough ? "percent" : (reading.available ? "available" : "physical"),
+                    facts:facts,calculate:{ try reading.result() },unit:reading.sellThrough ? "%" : reading.item,
+                    activity:reading.operation,product:reading.item)
     }
 }
