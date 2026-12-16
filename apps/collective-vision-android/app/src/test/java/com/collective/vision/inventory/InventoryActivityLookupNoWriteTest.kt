@@ -56,6 +56,8 @@ class InventoryActivityLookupNoWriteTest {
         }
     }
 
+    private var networkOnline = true
+
     @Before fun setUp() {
         org.robolectric.RuntimeEnvironment.getApplication()
             .getSharedPreferences("collective_inventory", Context.MODE_PRIVATE).edit().clear().commit()
@@ -76,6 +78,8 @@ class InventoryActivityLookupNoWriteTest {
     private fun launch(fake: FakeTransport): InventoryActivity {
         val controller = Robolectric.buildActivity(InventoryActivity::class.java)
         controller.get().lookupTransportForTests = fake
+        // Existing gate tests assume a validated network; network cases set this explicitly.
+        controller.get().networkStatusForTests = NetworkStatus { networkOnline }
         return controller.setup().get()
     }
 
@@ -297,7 +301,7 @@ class InventoryActivityLookupNoWriteTest {
         ShadowLooper.idleMainLooper()
         val blocked = shownDialog("Product change not saved")
         assertNotNull("offline explanation not shown", blocked)
-        assertTrue(dialogText(blocked!!).any { it.contains("Official products can't be added or edited while offline") })
+        assertTrue(dialogText(blocked!!).any { it.contains(NamedApproverGate.OFFLINE_MESSAGE) })
         assertNull(shownDialog("Confirm product change"))
         assertNoWrites(before, rawBefore, activity)
     }
@@ -427,7 +431,7 @@ class InventoryActivityLookupNoWriteTest {
         ShadowLooper.idleMainLooper()
         val blocked = shownDialog("Product change not saved")
         assertNotNull("offline explanation not shown", blocked)
-        assertTrue(dialogText(blocked!!).any { it.contains("while offline") })
+        assertTrue(dialogText(blocked!!).any { it.contains(NamedApproverGate.OFFLINE_MESSAGE) })
         assertNull(shownDialog("Confirm product change"))
         assertNoWrites(before, rawBefore, activity)
 

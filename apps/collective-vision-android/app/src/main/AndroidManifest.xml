@@ -14,6 +14,9 @@
          The Play services barcode scanner does not give this app a frame. This app does
          not open the phone camera. Recall and drop rate on a moto g 2025 are not measured. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- ACCESS_NETWORK_STATE lets the named-approver gate check for a validated internet connection
+         before official inventory changes (offline policy A). It reads network state only. Added 2026-12-16. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="false"

@@ -18,9 +18,8 @@ object NamedApproverGate {
         "anonymous", "guest", "system", "ai", "bot",
     )
 
-    const val OFFLINE_MESSAGE =
-        "You're offline or not signed in to a business. Official products can't be added or edited while offline. " +
-            "Nothing was changed. Sign in when you're back online to save this."
+    /** Exact offline message (Privacy Guardian item 3, 2026-12-16). */
+    const val OFFLINE_MESSAGE = "Offline: official changes are paused"
     const val IDENTITY_MESSAGE =
         "A signed-in named person must approve this change. This identity can't approve official product changes. " +
             "Nothing was changed."
@@ -35,16 +34,23 @@ object NamedApproverGate {
         data class Blocked(val reason: Reason, val message: String) : Decision
     }
 
-    enum class Reason { OFFLINE, IDENTITY_REJECTED, TEST_MODE_OFFICIAL }
+    enum class Reason { OFFLINE, IDENTITY_REJECTED, TEST_MODE_OFFICIAL, ROLE_INSUFFICIENT }
+
+    const val REVERSAL_ROLE_MESSAGE =
+        "Only a manager or owner can reverse a stock movement. Ask a manager or owner to reverse this. Nothing was changed."
+    const val MANAGER_ROLE_MESSAGE =
+        "Only a manager or owner can make this change. Nothing was changed."
 
     data class NamedApprover(
         val userId: String,
         val tenantId: String,
         val role: TenantRole,
+        /** Session display name when available; otherwise the summary falls back to the user id prefix. */
+        val displayName: String? = null,
     ) {
         val roleLabel: String get() = role.name.lowercase().replaceFirstChar { it.uppercase() }
-        /** Short label for the confirmation summary. No display name is stored in the session. */
-        val shortLabel: String get() = "user " + userId.take(8)
+        /** Short label for the confirmation summary: session display name when available, else the user id prefix. */
+        val shortLabel: String get() = displayName?.trim()?.takeIf { it.isNotEmpty() && !isRejectedIdentity(it) } ?: ("user " + userId.take(8))
     }
 
     /** True when [id] is blank or one of the rejected default/anonymous labels. */
@@ -69,6 +75,9 @@ object NamedApproverGate {
         candidateIsSampleCatalog: Boolean,
         testModeOn: Boolean,
         debugBuild: Boolean,
+        /** Validated internet (INTERNET + VALIDATED). Offline = no validated network OR no signed-in session. */
+        networkValidated: Boolean = true,
+        displayName: String? = null,
     ): Decision {
         if (candidateIsSampleCatalog) {
             return if (debugBuild && testModeOn) Decision.Allowed(null, testModeSample = true)
@@ -77,13 +86,46 @@ object NamedApproverGate {
         if (testModeOn && debugBuild) {
             return Decision.Blocked(Reason.TEST_MODE_OFFICIAL, TEST_MODE_OFFICIAL_MESSAGE)
         }
-        if (context == null) return Decision.Blocked(Reason.OFFLINE, OFFLINE_MESSAGE)
+        if (context == null || !networkValidated) return Decision.Blocked(Reason.OFFLINE, OFFLINE_MESSAGE)
         val userId = context.userId.trim()
         if (isRejectedIdentity(userId) || !isUuid(userId) || isRejectedIdentity(context.tenantId) || !isUuid(context.tenantId.trim())) {
             return Decision.Blocked(Reason.IDENTITY_REJECTED, IDENTITY_MESSAGE)
         }
-        return Decision.Allowed(NamedApprover(userId.lowercase(), context.tenantId.trim().lowercase(), context.role))
+        return Decision.Allowed(NamedApprover(userId.lowercase(), context.tenantId.trim().lowercase(), context.role, displayName))
     }
+
+    /**
+     * R9 re-check for every Confirm step: the confirming person must be the same named user in the
+     * same business as the person who started the change.
+     */
+    fun sameApprover(started: NamedApprover, confirmed: NamedApprover?): Boolean =
+        confirmed != null && confirmed.userId == started.userId && confirmed.tenantId == started.tenantId
+
+    fun isManagerOrOwner(approver: NamedApprover): Boolean =
+        approver.role == TenantRole.MANAGER || approver.role == TenantRole.OWNER
+
+    /** Generic confirmation summary for stock movements, reversals, manager decisions and thresholds. */
+    fun actionConfirmationSummary(approver: NamedApprover, action: String, details: List<String>): String = buildString {
+        append("You are acting as ").append(approver.shortLabel).append(" (").append(approver.roleLabel).append(").\n")
+        append("Approver: ").append(approver.shortLabel).append(" (").append(approver.roleLabel)
+            .append("). You are approving your own change.\n\n")
+        append(action)
+        details.forEach { append('\n').append(it) }
+        append("\nThis changes inventory on this device. Nothing is sent to Square.")
+    }
+
+    /** Audit entries for the active business only. With no active business, nothing is returned. */
+    fun auditForTenant(entries: List<ProductChangeAuditEntry>, tenantId: String?): List<ProductChangeAuditEntry> {
+        val tenant = tenantId?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        return entries.filter { it.tenantId.trim().lowercase() == tenant }
+    }
+
+    /** Export text of the audit list, filtered to the active business. */
+    fun auditExportText(entries: List<ProductChangeAuditEntry>, tenantId: String?): String =
+        auditForTenant(entries, tenantId).joinToString("\n") { e ->
+            listOf(e.occurredAtEpochMillis.toString(), e.action, e.productName, e.sku, e.approverUserId, e.approverRole, e.tenantId,
+                if (e.selfApproved) "self-approved" else "approved").joinToString(",")
+        }
 
     /** Confirmation summary for archive/restore, shown before the named approver confirms. */
     fun archiveConfirmationSummary(approver: NamedApprover, archived: Boolean, product: InventoryProduct): String = buildString {

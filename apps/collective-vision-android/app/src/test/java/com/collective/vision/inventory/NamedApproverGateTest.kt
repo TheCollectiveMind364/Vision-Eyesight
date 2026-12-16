@@ -45,8 +45,8 @@ class NamedApproverGateTest {
     @Test fun missingSessionIsOfflinePolicyA() {
         val d = eval(null) as NamedApproverGate.Decision.Blocked
         assertEquals(NamedApproverGate.Reason.OFFLINE, d.reason)
-        assertTrue(d.message.contains("while offline"))
-        assertTrue(d.message.contains("Nothing was changed"))
+        assertEquals(NamedApproverGate.OFFLINE_MESSAGE, d.message)
+        assertFalse(d.message.contains("Nothing was changed"))
     }
 
     @Test fun debugTestModeKeepsSampleProductsOutOfOfficialRecords() {

@@ -17,16 +17,27 @@ object ActiveTenantSession {
     @Volatile
     private var current: TenantContext? = null
 
+    /** Optional display name (account email) for the signed-in person, in memory only. Added 2026-12-16. */
+    @Volatile
+    private var currentDisplayName: String? = null
+
     /** Builds a context only from an active membership with a valid user and tenant id. */
-    fun select(userId: String, membership: TenantMembership): TenantContext? {
+    fun select(userId: String, membership: TenantMembership): TenantContext? = select(userId, membership, null)
+
+    /** Same as [select], also keeping an optional display name for confirmation summaries. */
+    fun select(userId: String, membership: TenantMembership, displayName: String?): TenantContext? {
         val context = tenantContext(userId, membership)
         current = context
+        currentDisplayName = if (context == null) null else displayName?.trim()?.takeIf { it.isNotEmpty() }
         return context
     }
 
     fun clear() {
         current = null
+        currentDisplayName = null
     }
+
+    fun displayName(): String? = currentDisplayName
 
     fun context(): TenantContext? = current
 }
