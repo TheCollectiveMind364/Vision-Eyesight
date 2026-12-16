@@ -112,14 +112,20 @@ def wave(admin, clients):
     print("PASS", len(ids), "overlapping company transactions, all swaps denied, all product IDs and balances exact, no tickets left")
 
 
-def test(admin, north, duplicate, south):
-    assert len({c.get_backend_pid() for c in (admin, north, duplicate, south)}) == 4
+def seed(admin):
     admin.autocommit = True
     for path in [SERVICE / "tests/supabase_shim.sql",
                  *sorted((SERVICE / "migrations").glob("*.sql")),
-                 LAB / "seed.sql", LAB / "authorization.sql"]:
+                 LAB / "seed.sql"]:
         with admin.cursor() as cur:
             cur.execute(path.read_text())
+
+
+def test(admin, north, duplicate, south):
+    assert len({c.get_backend_pid() for c in (admin, north, duplicate, south)}) == 4
+    seed(admin)
+    with admin.cursor() as cur:
+        cur.execute((LAB / "authorization.sql").read_text())
     query(admin, "insert into job_private.access select tenant_id,user_id,location_id "
                  "from inventory.memberships join inventory.products using(tenant_id)")
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -170,10 +176,18 @@ if __name__ == "__main__":
         subprocess.run(ctl + ["-l", socket + "/log", "-o",
                               f"-h '' -k {socket} -c statement_timeout=12000", "start"], check=True)
         stack.callback(subprocess.run, ctl + ["-m", "fast", "stop"], check=True)
-        def connect():
+        def connect(user="lab", database="postgres"):
             return stack.enter_context(closing(psycopg2.connect(
-                host=socket, user="lab", dbname="postgres", connect_timeout=3)))
+                host=socket, user=user, dbname=database, connect_timeout=3)))
 
         observer = connect()
         test(observer, connect(), connect(), connect())
         wave(observer, [connect() for _ in range(32)])
+
+        # Fresh database without the Lab's deny-all worker policies. Use actual
+        # non-superuser connections, not SET SESSION AUTHORIZATION on admin.
+        from worker_scope import check_workers
+        query(observer, "create database worker_lab")
+        admin = connect(database="worker_lab")
+        seed(admin)
+        check_workers(admin, lambda name: connect(name, "worker_lab"), query, uid)
