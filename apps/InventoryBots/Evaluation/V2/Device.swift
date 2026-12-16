@@ -62,7 +62,10 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     static let packCue = #"\b(?:cases|boxes|cartons|packs|crates|trays|open (?:case|box|carton|pack|crate|tray))\b"#
     private static func makePrompt(packs: Bool) -> String {
         let packGuide = """
-    Count boxes, cartons, cases and packs as containerCount. An item count
+    For a container explicitly reported empty ("none left", "nothing left",
+    "completely empty"), use emptyContainer instead of containerCount for
+    the number of containers. Its original capacity is still packSize.
+    Otherwise use containerCount for the number of containers. An item count
     per container (of, with, per, each) is packSize. Extra individual items
     outside the containers are loose. A total across containers is physical.
     """
