@@ -268,7 +268,7 @@ final class VisionViewModel {
 /// Best-effort iOS frame gate shared by the iPhone and Meta adapters.
 /// A Vision processing error withholds the frame; a successful result is blurred
 /// before it can reach the preview or the live-count detector.
-private struct FacePrivacyProcessor {
+struct FacePrivacyProcessor {
     private let context = CIContext()
 
     func process(_ image: UIImage) -> UIImage? {
