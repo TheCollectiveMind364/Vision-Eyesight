@@ -1,4 +1,4 @@
-"""Disposable Linux PostgreSQL 16 only. No connection URL or hosted credentials."""
+"""Disposable Linux PostgreSQL 16+ only. No connection URL or hosted credentials."""
 import os
 import subprocess
 import tempfile
@@ -11,7 +11,10 @@ import psycopg2
 
 LAB = Path(__file__).resolve().parent
 SERVICE = LAB.parents[2] / "inventory_service"
-BIN = Path("/usr/lib/postgresql/16/bin")
+def postgres_bin():
+    versions = [p.parent for p in Path("/usr/lib/postgresql").glob("*/bin/initdb")
+                if p.parents[1].name.isdigit() and int(p.parents[1].name) >= 16]
+    return max(versions, key=lambda p: int(p.parent.name))
 
 
 def uid(kind, n):
@@ -109,6 +112,8 @@ if __name__ == "__main__":
         if key.startswith("PG") or key == "DATABASE_URL":
             del os.environ[key]
     with tempfile.TemporaryDirectory(dir="/tmp") as socket, ExitStack() as stack:
+        BIN = postgres_bin()
+        subprocess.run([BIN / "postgres", "--version"], check=True)
         data = socket + "/data"
         subprocess.run([BIN / "initdb", "-D", data, "-U", "lab", "--auth-local=trust",
                         "--auth-host=reject", "--no-locale", "-E", "UTF8"], check=True)
