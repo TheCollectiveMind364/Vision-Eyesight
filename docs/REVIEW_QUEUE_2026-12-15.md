@@ -2,6 +2,12 @@
 
 [James’s camera work](https://github.com/TheCollectiveMind364/Vision-Eyesight/pulls?q=is%3Apr+is%3Aopen+author%3Ajamesberry23641-ai) · [Inventory Manager](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177) · [All open drafts](https://github.com/TheCollectiveMind364/Vision-Eyesight/pulls)
 
+## December 16, 2026 MST · Camera consolidation
+
+- [#179](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/179) is the current Issue 85 camera review. It supersedes the conflicting [#93](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/93). All 17 changed paths from [a2ff973](https://github.com/TheCollectiveMind364/Vision-Eyesight/commit/a2ff9730297745d4d74a15b1340b75e884538d54) are present in [c66da7b](https://github.com/TheCollectiveMind364/Vision-Eyesight/commit/c66da7b34af4858877ac3fa161e258795c9fa0b7), including the phone adapters, detectors, project setup and tests. Ten files are identical. The other seven include privacy checks, rotation and camera lifecycle changes. Keep the original branch and tests available for comparison.
+- Neither build is approved for release. At c66da7b the [iOS run passed](https://github.com/TheCollectiveMind364/Vision-Eyesight/actions/runs/49718702482). The [Android run](https://github.com/TheCollectiveMind364/Vision-Eyesight/actions/runs/49718702462) had one failure in 131 tests. FaceRecallHarnessTest still expects the phone camera and detector to be absent. Reconcile both expectations with FramePathCoverageTest and exercise the actual privacy path before release.
+- [#177](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177) owns Counter practice on both phones. [#180](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/180) contains distinct barcode lookup and named approval work. Keep its network and approval review separate. The Android face protection baseline is on main at 29d6458.
+
 ## Active queue · December 15, 2026 · 18:36 MST
 
 | Owner | Open review | Focus |
