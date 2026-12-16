@@ -3,7 +3,7 @@ package com.collective.vision.camera
 /**
  * User-visible sentences. They say blur is applied and that detection can miss
  * faces. They do not say a particular frame's faces were found. Recall is not
- * measured. They do not mention a phone camera or a moto g result.
+ * measured, and they never promise complete anonymization.
  */
 internal object FaceBlurCopy {
     const val AIM_AT_PRODUCTS = "Point the camera at shelves and products, not people."
