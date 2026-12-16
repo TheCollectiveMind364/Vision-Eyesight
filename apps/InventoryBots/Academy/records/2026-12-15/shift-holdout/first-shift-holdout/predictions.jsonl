@@ -1,0 +1,12 @@
+{"explanation":"how many gloves are left? we began with 97 gloves and sold 31. | physical, q0:opening, q1:sold | 97 + 0 − 31 − 0 = 66","unit":"gloves","answer":"66","status":"computed"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"explanation":"i purchased 8 trays at $6.75 each. no tax or freight. what did the trays cost in dollars? | physical, q0:containerCount, q1:unitDollars | 5400 ÷ 100 = 54","answer":"54","status":"computed","unit":"dollars"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"unit":"washers","answer":"215","explanation":"there are 275 washers in our shop, including 60 belonging to a customer. the rest are ours. how many washers do we own? | owned, q0:physical, q1:physical:other:partOf=q0 | 275 − 60 = 215","status":"computed"}
+{"explanation":"Confirm which quantities belong to this store.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"status":"computed","explanation":"we have 450 ml of milk. set aside 50 ml for later. how many whole 100 ml servings can we serve? | physical, q0:stockMeasure, q1:held, q2:portionMeasure | floor(400 ÷ 100) = 4","answer":"4","unit":"servings"}
+{"status":"computed","explanation":"our bakery display started with 19 pies. all 19 were sold. how many pies remain? | physical, q0:opening, q1:outflow | 19 − 19 = 0","answer":"0","unit":"pies"}
+{"status":"clarify","explanation":"How many units are both held for inspection and committed to orders? Confirm zero if none."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Check the amounts, container capacity and count."}
