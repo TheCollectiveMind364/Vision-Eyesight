@@ -41,20 +41,22 @@ Unknown or ambiguous product identity must remain review-only and must not be si
 - Android unit tests cover normalized bounds, out-of-frame rejection, confidence, and missing categories.
 - iOS adds the `MediaPipeTasksVision` Swift package (minimum 1.3.0) and a live-stream adapter that pairs returned detections with source-frame dimensions/timestamps. Pending frame metadata is bounded because MediaPipe may drop busy frames.
 - Android now has a CameraX phone-camera source using lifecycle-bound ImageAnalysis, runtime CAMERA permission, latest-frame backpressure, and background-thread bitmap conversion/inference. It is independent of Bluetooth, Meta registration, and glasses.
-- Android's phone-camera path displays live preview frames and reports general-object detections for diagnostics only. These categories are not SKU identities and do not write inventory.
+- Android phone-camera frames pass through the shared FramePrivacyGate before EfficientDet-Lite0 inference or preview display. Raw pixel arrays are cleared; the detector receives only the blurred output. General-object categories remain diagnostics only and are not SKU identities or inventory writes.
 - The float16 model is fetched by CI through a checksum-pinned script; it is not committed as a binary. If the model asset is unavailable, the phone-camera preview can still run but detector initialization fails closed.
-- The CameraX source and UI wiring are committed but have not yet passed Android CI or physical-device testing. The iOS adapters remain not connected to the iPhone camera or Meta glasses frame sources.
+- Android's CameraX source is wired to the handset UI with runtime CAMERA permission, lifecycle-bound capture, and independent operation from Meta registration. It has not yet passed fresh Android CI or physical-device testing.
+- iOS now selects either the iPhone AVFoundation source or the Meta glasses source through the shared adapter contract. VisionViewModel applies best-effort Vision face detection and blur before a frame reaches the preview or live-count detector; processing failures withhold the frame. This is not a guarantee of anonymization.
+- The iOS camera path and privacy processing have not yet passed fresh iOS CI or physical-device acceptance.
 - Platform dependency resolution and CI are running against the latest branch commit.
 
 ## Integration sequence
 
 1. [Complete in source] Pin MediaPipe Tasks Vision on Android and add the iOS Swift package; confirm CI dependency resolution.
 2. [In progress] Verify the model download checksum and packaging in Android/iOS CI builds.
-3. [In progress] Complete Android CameraX phone-camera capture and on-device inference; verify lifecycle, permission denial, stop/restart, and camera errors.
+3. [Implemented; verification pending] Android CameraX phone-camera capture, privacy-gate processing, and on-device inference; verify lifecycle, permission denial, stop/restart, and camera errors.
 4. Connect verified barcode/OCR SKU evidence to the physical-instance tracker; never use a COCO category as a SKU.
 5. Add deterministic tests for camera lifecycle, frame timestamps, confidence filtering, frame drops, multiple same-SKU objects, and unknown identity.
-6. Implement the iPhone camera source and connect it to the same on-device detector and tracker.
-7. Add Meta glasses as an additional iOS camera source when supported hardware and permissions are available.
+6. [Implemented; verification pending] Connect the iPhone AVFoundation source to the shared VisionViewModel, face-blur processing, and on-device detector/tracker.
+7. [Implemented; hardware verification pending] Select Meta glasses as the alternate iOS camera source when supported hardware and permissions are available.
 8. Benchmark and physically accept Android phone camera and iPhone camera first; test glasses when hardware is available.
 
 ## Safety gates
@@ -62,7 +64,7 @@ Unknown or ambiguous product identity must remain review-only and must not be si
 - No placeholder or mock frame may be reported as a live glasses stream.
 - No detector result alone may update official inventory.
 - Test counts remain session-local and never sync.
-- Camera frames remain on-device and transient.
+- Camera frames remain on-device and transient. Face blur is best-effort on both platforms and can miss faces.
 - Location denial/unavailability falls back to camera-only behavior.
 - Ambiguous reacquisition routes to manual review.
 - Do not mark Issue 85 complete until physical-device acceptance passes on both platforms.
