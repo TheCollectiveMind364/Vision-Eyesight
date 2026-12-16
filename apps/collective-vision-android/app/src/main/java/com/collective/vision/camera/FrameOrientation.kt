@@ -16,11 +16,14 @@ package com.collective.vision.camera
 internal object FrameOrientation {
     fun glassesStreamDegrees(): Int = 0
 
+    fun phoneCameraDegrees(): Int = 0
+
     fun labelPhotoDegrees(): Int = 0
 }
 
 internal enum class FrameSource {
     GLASSES_PREVIEW,
+    PHONE_PREVIEW,
     LABEL_PHOTO,
 }
 
