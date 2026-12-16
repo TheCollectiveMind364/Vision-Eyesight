@@ -1302,9 +1302,13 @@ extension InventorySolver {
             case .kgNet:
                 op = .net(gross:n[0],containers:1,tare:n[1])
             case .ownership(let askSupplier, let statedSupplier):
-                let rest = try InventoryMath.calculate(.exclude(total:n[0],excluded:n[1]))
-                if askSupplier != statedSupplier { return rest }
-                op = .exclude(total:n[0],excluded:rest.value)
+                // Route both answers through the common item-unit assignment.
+                if askSupplier != statedSupplier {
+                    op = .exclude(total:n[0],excluded:n[1])
+                } else {
+                    let rest = try InventoryMath.calculate(.exclude(total:n[0],excluded:n[1]))
+                    op = .exclude(total:n[0],excluded:rest.value)
+                }
             case .sale, .owned:
                 op = .exclude(total:n[0],excluded:n[1])
             case .markdown:

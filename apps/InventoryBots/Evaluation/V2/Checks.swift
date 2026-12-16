@@ -269,6 +269,8 @@ import Foundation
             let swapped = try JSONEncoder().encode([scope,"q0:"+roles[1],"q1:"+roles[0]])
             let wrong = try JSONEncoder().encode([scope == "owned" ? "supplier" : "owned"] + labels.dropFirst())
             for text in [facts + ". " + target + "?",target + "? " + facts + "."] {
+                let direct = InventorySolver.solve(text)
+                guard direct.unit == unit, direct.response == String(value) else { fatalError("Direct unit or value: " + text) }
                 for path in Gate.Path.allCases {
                     let result = Gate.evaluate(text,path:path,json:json)
                     guard case .number(let r) = result, r.answer == String(value), r.unit == unit
@@ -287,6 +289,9 @@ import Foundation
                 }
             }
         }
+        try check("There are 46 gloves on hand. We own 17 and our supplier owns the rest",
+                  "How many gloves belong to the supplier","supplier",["physical","storeShare"],29,"gloves",
+                  [("46","10"),("many gloves","many cans"),("the rest","half")])
         for first in [true,false] {
             try check(first ? "By noon we sold 24 books from the 80 we opened with" :
                             "We opened with 80 books and by noon we sold 24 books",
