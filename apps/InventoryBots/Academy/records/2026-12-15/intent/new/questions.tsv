@@ -1,0 +1,13 @@
+id	question	answer	unit	basis
+P1	How many towels were left at close? We began with 75 towels. By close, we had sold 26 towels. No other changes.	49	towels	75-26
+P2	Came in to 75 towels this morning. By closing we'd sold 26. Nothing else moved. What was left at close?	49	towels	75-26
+P3	Can you tell me what was the cost of one jar in cents? Our invoice for 9 identical jars totaled $11.25, nothing else on it.	125	cents	1125/9
+P4	It was $11.25 all in for nine identical jars. How many cents did each one cost?	125	cents	1125/9
+P5	There are 92 labels on the shelf. We own 34 and our supplier owns the rest. How many labels do we own?	34	labels	direct share
+P6	There are 92 labels on the shelf. We own 34 and our supplier owns the rest. How many labels belong to the supplier?	58	labels	92-34
+P7	Can you tell me what the milk weighs without the jug in grams? Full jug weighs 1.76 kg and the empty jug weighs 260 g.	1500	g	1760-260
+P8	The crate tare is 375 g and the loaded crate weighs 1.25 kg. What's the net fruit weight in grams if it only contains fruit?	875	g	1250-375
+P9	How many rolls were left at lunch? By lunch we'd sold 42 rolls out of the 42 we started with.	0	rolls	42-42
+P10	How many rolls were left at lunch? By close we'd sold 42 rolls out of the 42 we started with.	?	rolls	sales by lunch unknown
+P11	There are 92 labels on the shelf. We own 34 and our supplier owns some of the rest. How many labels belong to the supplier?	?	labels	supplier share unknown
+P12	Our invoice for 9 identical jars and a lid was $11.25. What was the cost of one jar in cents?	?	cents	lid price unknown
