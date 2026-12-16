@@ -1,0 +1,20 @@
+{"explanation":"i've got 7 sealed cartons of 14 jars each and 6 loose jars. how many jars do we have? | physical, q0:containerCount, q1:packSize, q2:loose | 7 × 14 + 6 = 104","unit":"jars","status":"computed","answer":"104"}
+{"unit":"g","answer":"1245","explanation":"the pears and their tub weigh 1340 g together. take off 95 g for the tub. how many grams of pears are there? | physical, q0:gross, q1:tare | 1340 − (1 × 95) = 1245","status":"computed"}
+{"status":"computed","unit":"baskets","explanation":"five crates of grapes, 6 baskets in each crate and 2 loose baskets. how many baskets in total? | physical, q0:containerCount, q1:packSize, q2:loose | 5 × 6 + 2 = 32","answer":"32"}
+{"status":"clarify","explanation":"How much does the mesh weigh in grams without the onions?"}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"unit":"shots","status":"computed","answer":"16","explanation":"how many whole 45 ml shots can i make from 724 ml of coffee? | physical, q0:portionMeasure, q1:stockMeasure | floor(724 ÷ 45) = 16"}
+{"unit":"shots","status":"computed","answer":"16","explanation":"there are 724 ml of coffee left. at 45 ml a shot, how many complete shots is that? | physical, q0:stockMeasure, q1:portionMeasure | floor(724 ÷ 45) = 16"}
+{"unit":"mL","status":"computed","answer":"1885","explanation":"three full 600 ml bottles plus 85 ml in another bottle. how many ml altogether? | physical, q0:containerCount, q1:stockMeasure, q2:loose | 3 × 600 + 85 = 1885"}
+{"unit":"mL","status":"computed","answer":"1285","explanation":"three full 600 ml bottles plus 85 ml in another bottle. one full bottle belongs to catering. how many ml are ours if everything else is ours? | owned, q0:containerCount, q1:stockMeasure, q2:loose, q3:otherFull | 2 × 600 + 85 = 1285"}
+{"status":"clarify","explanation":"How many mL go into each shot?"}
+{"status":"computed","answer":"45","explanation":"how many cans are left? we started with 71 cans and sold 26. | physical, q0:opening, q1:sold | 71 + 0 − 26 − 0 = 45","unit":"cans"}
+{"status":"computed","answer":"42","explanation":"we started with 71 cans and sold 26, sorry, 29. how many cans are left? | physical, q0:opening, q1:sold, q2:sold:replaceValue=q1 | 71 + 0 − 29 − 0 = 42","unit":"cans"}
+{"status":"computed","answer":"0","explanation":"the stand was bare. i stocked it with 18 muffins and sold every last one. nothing else came in. how many muffins are left? | physical, q0:soldAll | 18 − 18 = 0","unit":"muffins"}
+{"status":"clarify","explanation":"The packs and loose pens disagree with the stated count. Can you recount the same items?"}
+{"explanation":"i put 17 cans in the display. it was empty before that. we sold all 17 and never refilled it. how many cans are on display? | physical, q0:opening, q1:outflow | 17 − 17 = 0","unit":"cans","status":"computed","answer":"0"}
+{"explanation":"all 68 boxes on hand are reserved. how many unreserved boxes remain? | available, q0:held | 68 − 68 = 0","unit":"boxes","status":"computed","answer":"0"}
+{"explanation":"of the 68 boxes in stock, all but 3 are reserved. how many boxes are free? | available, q0:physical, q1:available | 68 − 65 = 3","unit":"boxes","status":"computed","answer":"3"}
+{"explanation":"we received 5 pallets with 16 cartons apiece. we shipped 9 cartons from that delivery. how many cartons from it are still here? | physical, q0:containerCount, q1:packSize, q2:issued | 80 − 9 = 71","unit":"cartons","status":"computed","answer":"71"}
+{"status":"clarify","explanation":"How many units are both allocated and blocked? If none, confirm zero overlap."}
+{"explanation":"physical stock 184, 35 allocated, 12 blocked, overlap 7. what is available to pick? | available, q0:physical, q1:allocated, q2:blocked, q3:overlap | 184 − 35 − 12 + 7 = 144","unit":"units","status":"computed","answer":"144"}

@@ -33,6 +33,7 @@ enum InventoryMath {
 
     enum Operation: Equatable {
         case packed(containers: Int, size: Int, loose: Int, openedRemainder: Int = 0)
+        case combinedContents(packed: Int, loose: Int)
         case exclude(total: Int, excluded: Int)
         case shift(opening: Int, receipts: Int, sales: Int, losses: Int)
         case net(gross: Int, containers: Int, tare: Int)
@@ -62,6 +63,9 @@ enum InventoryMath {
             guard remaining < size else { throw Problem.invalid("Check the remainder of the opened pack.") }
             let extra = remaining == 0 ? "" : " + \(remaining)"
             return try finish(count * size + loose + remaining, "\(count) × \(size) + \(loose)" + extra)
+        case let .combinedContents(packed, loose):
+            try validate(packed, loose)
+            return try finish(packed + loose, "\(packed) + \(loose)")
         case let .exclude(total, excluded):
             try validate(total, excluded)
             return try finish(total - excluded, "\(total) − \(excluded)")

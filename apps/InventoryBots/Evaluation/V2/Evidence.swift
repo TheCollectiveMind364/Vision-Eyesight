@@ -92,6 +92,7 @@ extension Gate {
             var scope = "physical"
             switch request.kind {
             case .produce: roles = ["containerCount","packSize","loose"]
+            case .combinedContents: roles = ["containerCount","physical","loose"]
             case .net: roles = ["gross","tare"]
             case .servings: roles = ["portionMeasure","stockMeasure"]
             case .stockFirst: roles = ["stockMeasure","portionMeasure"]

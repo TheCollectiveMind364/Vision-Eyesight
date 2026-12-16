@@ -1238,7 +1238,7 @@ extension InventorySolver {
     // independently indexes the original text and binds the model's labels.
     struct LotRequest {
         enum Kind {
-            case produce, net, servings, stockFirst, volume(String), ownedVolume
+            case produce, combinedContents, net, servings, stockFirst, volume(String), ownedVolume
             case empty, soldOut, reserved, unreserved, delivery
         }
         let kind: Kind
@@ -1253,6 +1253,9 @@ extension InventorySolver {
             switch kind {
             case .produce:
                 op = .packed(containers:n[0],size:n[1],loose:n[2])
+            case .combinedContents:
+                guard n[0] > 0 else { throw invalid }
+                op = .combinedContents(packed:n[1],loose:n[2])
             case .net:
                 op = .net(gross:n[0],containers:1,tare:n[1])
             case .servings:
@@ -1300,6 +1303,21 @@ extension InventorySolver {
             return r.location == NSNotFound ? "" : ns.substring(with:r)
         }
         let count = "(" + (["[0-9]+"] + smallCounts.keys.sorted()).joined(separator:"|") + ")"
+        // The container count is context only when the contents are a
+        // combined count. Require an explicit rate or a whole-lot phrase.
+        if s.contains(" loose ") {
+            let prefix = #"(?:i counted|we counted|we have|there are) ([0-9]+) (?:sealed |unopened )?(boxes|trays|cases|cartons|packs) (?:with|of) ([0-9]+) ("# + countedProducts + #"|markers|tarts) "#
+            let suffix = #",? (?:plus|and) ([0-9]+) loose \4\. how many \4(?: altogether| in total| do we have)?\?"#
+            if let m = try full(prefix + #"(?:in each|each|apiece)"# + suffix) {
+                return .init(kind:.produce,match:m,groups:[1,3,5],unit:field(m,4))
+            }
+            if let m = try full(prefix + #"(?:total |in total )?across all (?:the |those )?\2"# + suffix) {
+                return .init(kind:.combinedContents,match:m,groups:[1,3,5],unit:field(m,4))
+            }
+        }
+        if s.contains(". all "), let m = try full(#"(?:our|the) (?:pastry|bakery|bread) (?:rack|stand|display|shelf|tray) (?:started|opened) with ([0-9]+) (tarts|muffins|bagels|buns|pies|pastries|cookies|rolls|loaves|donuts|doughnuts)\. all ([0-9]+) (?:were sold|sold|were removed)\. how many \2 (?:remain|are left)\?"#) {
+            return .init(kind:.empty,match:m,groups:[1,3],unit:field(m,2))
+        }
         // Bind a deduction to the very same container and product.
         if s.contains("weigh "), let m = try full(#"the (pears|apples|onions|potatoes|peaches|grapes|carrots|berries) and their (tub|tray|basket|crate|bag|bowl|box) weigh ([0-9]+) g (?:together|combined)\. (?:take off|subtract|deduct) ([0-9]+) g for the \2\. how many grams of \1 (?:are there|do we have)\?"#) {
             return .init(kind:.net,match:m,groups:[3,4],unit:"g")

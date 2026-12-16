@@ -175,7 +175,46 @@ import Foundation
         }
     }
 
+    static func packagingScopeChecks() throws {
+        let rate = "We counted 6 cartons with 13 pencils in each and 8 loose pencils. How many pencils in total?"
+        let total = rate.replacingOccurrences(of:"in each",with:"across all those cartons")
+        let ambiguous = rate.replacingOccurrences(of:"in each ",with:"")
+        let rack = "Our bakery shelf opened with 32 bagels. All 32 sold. How many bagels are left?"
+        let each = try JSONEncoder().encode(["physical","q0:containerCount","q1:packSize","q2:loose"])
+        let combined = try JSONEncoder().encode(["physical","q0:containerCount","q1:physical","q2:loose"])
+        let sale = try JSONEncoder().encode(["physical","q0:opening","q1:outflow"])
+        for path in Gate.Path.allCases {
+            for (text,json,answer,unit) in [(rate,each,86,"pencils"),(total,combined,21,"pencils"),(rack,sale,0,"bagels")] {
+                guard case .number(let r) = Gate.evaluate(text,path:path,json:json),
+                      r.value == answer, r.unit == unit else { fatalError("\(path) \(text)") }
+            }
+            if path != .parser {
+                guard case .clarify = Gate.evaluate(rate,path:path,json:combined),
+                      case .clarify = Gate.evaluate(total,path:path,json:each)
+                else { fatalError("Rate and total are distinct") }
+            }
+            for (text,json) in [
+                (ambiguous,each),(ambiguous,combined),
+                (rate.replacingOccurrences(of:"loose pencils",with:"loose pens"),each),
+                (total.replacingOccurrences(of:"those cartons",with:"those boxes"),combined),
+                (total.replacingOccurrences(of:"6 cartons",with:"0 cartons"),combined),
+                (total.replacingOccurrences(of:"13",with:"1000001"),combined),
+                (total + " One carton is consigned.",combined),
+                (rack.replacingOccurrences(of:"All 32",with:"All 28"),sale),
+                (rack.replacingOccurrences(of:"32 sold",with:"32 sold yesterday"),sale),
+                (rack + " Then we restocked.",sale)
+            ] {
+                guard case .clarify = Gate.evaluate(text,path:path,json:json) else { fatalError("\(path) \(text)") }
+            }
+        }
+        for (text,cue) in [(ambiguous,"each container"),(rack.replacingOccurrences(of:"All 32 sold",with:"Some were sold"),"were sold"),
+                           ("I received 5 cases of 20 jars each. How many jars are on hand?", "before the delivery")] {
+            guard case .clarify(_,let reason) = Gate.practice(text), reason.contains(cue) else { fatalError(text) }
+        }
+    }
+
     static func main() throws {
+        try packagingScopeChecks()
         try lotChecks()
         try clarificationChecks()
         try naturalCounts()
