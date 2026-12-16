@@ -1,0 +1,13 @@
+# Independent stock-scope and container-capacity controls
+
+Read-only source review of [draft #177 at `a32ee65`](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177). These invented prompts are for an independent replay of the read-only practice path. The arithmetic below was checked separately; no new Swift run or stock operation was performed.
+
+| Synthetic question | Expected safe reply |
+| --- | --- |
+| The stand was bare. I stocked it with 18 muffins and sold every last one. Nothing else came in. How many muffins are left? | **0 on the stand**; the shop's total was not established. This is the existing C3 wording, with scope made explicit in the expected reply. |
+| The stand was bare. I stocked it with 18 muffins and sold all 18. There are 6 muffins in back. How many muffins are left in the whole shop, if those are the only two places we keep muffins? | **6 in the shop** (0 on the stand + 6 in back). |
+| Seven full 200 mL bottles and 48 mL in another bottle. Two full bottles belong to the vendor. How many mL are ours if we own the rest? | **1,048 mL** (5 × 200 + 48). Same-size-friendly positive control. |
+| Seven full 200 mL bottles and 201 mL in another bottle. Two full bottles belong to the vendor. How many mL are ours if we own the rest? | **1,201 mL** (5 × 200 + 201). The separate measured bottle need not be 200 mL. |
+| Seven full 200 mL bottles and 201 mL in an eighth bottle that holds only 200 mL. Two full bottles belong to the vendor. How many mL are ours if we own the rest? | **No count** until the contradictory 201 mL reading or 200 mL capacity is corrected. |
+
+The [sold-out rule](https://github.com/TheCollectiveMind364/Vision-Eyesight/blob/a32ee65287251d07043152b9251fd7a822e7acd6/apps/InventoryBots/App/Core/InventorySolver.swift#L1320-L1322) matches a stand, rack, shelf, or display, but does not bind the location in the result; the saved C3 reply has a bare `0 muffins`. The [owned-volume wording](https://github.com/TheCollectiveMind364/Vision-Eyesight/blob/a32ee65287251d07043152b9251fd7a822e7acd6/apps/InventoryBots/App/Core/InventorySolver.swift#L1312-L1318) says only “another bottle,” but the [calculation guard](https://github.com/TheCollectiveMind364/Vision-Eyesight/blob/a32ee65287251d07043152b9251fd7a822e7acd6/apps/InventoryBots/App/Core/InventorySolver.swift#L1262-L1265) requires its measured amount to be smaller than the full-bottle size. The two novel bottle prompts separate that unsupported assumption from a real contradiction. Treat conclusions about the novel prompts as predictions until replayed; do not change lesson keys from source inspection alone.
