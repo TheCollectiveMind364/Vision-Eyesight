@@ -54,6 +54,12 @@ extension Gate {
         if let m = first(#"^(?:we have|i have|the kitchen has) \d+ ml of [a-z]+\. (?:set aside \d+ ml|keep \d+ ml back) for (?:later|staff)\. how many (?:whole|full) (serving|portion|shot|pour)s can (?:we|i) (?:sell|serve)\?\z"#) {
             return "How many mL should go into each \(m[1])?"
         }
+        if first(#"^(?:we|i) bought \d+ (?:boxes|cartons|cases|trays|packs) for \$\d+(?:\.\d{1,2})? total, including (?:a )?(?:delivery|shipping) charge\. what's that per [a-z]+ before (?:delivery|shipping) in cents\?\z"#) != nil {
+            return "How much of the invoice was the delivery charge?"
+        }
+        if first(#"^\d+ of the \d+ [a-z]+ (?:here |on hand )?belong to a supplier\. some others belong to a customer\. how many (?:[a-z]+ )?are ours\?\z"#) != nil {
+            return "How many belong to the customer, and do we own all remaining items?"
+        }
         if s.contains("some were sold"), let m = first(#"^(?:our|the) (?:pastry |bakery |bread )?(?:rack|stand|display|shelf|tray) (?:started|opened) with \d+ ([a-z]+)\. some were sold\. how many \1 (?:are left|remain)\?\z"#) {
             return "How many \(m[1]) were sold?"
         }

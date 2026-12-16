@@ -97,6 +97,10 @@ extension Gate {
             let roles: [String]
             var scope = "physical"
             switch request.kind {
+            case .soldFirst: roles = ["sold","opening"]
+            case .ownership(let askSupplier,let statedSupplier):
+                scope = askSupplier ? "supplier" : "owned"
+                roles = ["physical",statedSupplier ? "otherShare" : "storeShare"]
             case .tareFirst: roles = ["tare","grossKg"]
             case .shareFirst: scope = "owned"; roles = ["otherShare","physical"]
             case .pricePerItem(let first):

@@ -74,7 +74,7 @@ extension Gate {
         if spans.count == 2, s.hasPrefix("how many ") || s.contains("including ") || s.contains("sold "),
            let request = try InventorySolver.lotRequest(s) {
             switch request.kind {
-            case .sale, .owned:
+            case .sale, .soldFirst, .owned:
                 guard let verified = try additional(s,spans), verified.labels == labels else {
                     throw Failure("Verify target, ownership and quantity roles.")
                 }

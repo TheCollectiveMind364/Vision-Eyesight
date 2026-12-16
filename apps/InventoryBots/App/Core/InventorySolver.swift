@@ -55,7 +55,11 @@ enum InventorySolver {
             do { return .computed(try request.calculate(inputs)) }
             catch {
                 if case .correctedScan = request.kind { return .clarify(LotRequest.scanQuestion) }
-                return .clarify("Check the amounts, container capacity and count.")
+                switch request.kind {
+                case .kgNet, .tareFirst, .net:
+                    return .clarify("Check the gross and empty weights. The empty container cannot weigh more than the loaded one.")
+                default: return .clarify("Check the amounts, container capacity and count.")
+                }
             }
         }
         if let reading = conversationalCount(question) { return reading }
@@ -1267,6 +1271,7 @@ extension InventorySolver {
             case empty, soldOut, reserved, unreserved, delivery
             case kgNet, markdown, reservedPortions, batch, sale, correctedScan, purchase, owned
             case tareFirst, shareFirst, pricePerItem(totalFirst:Bool)
+            case soldFirst, ownership(askSupplier:Bool, statedSupplier:Bool)
         }
         let kind: Kind
         let match: NSTextCheckingResult
@@ -1290,12 +1295,16 @@ extension InventorySolver {
             switch kind {
             case .tareFirst:
                 op = .net(gross:n[1],containers:1,tare:n[0])
-            case .shareFirst:
+            case .shareFirst, .soldFirst:
                 op = .exclude(total:n[1],excluded:n[0])
             case .pricePerItem(let first):
                 op = .unitCost(totalCents:n[first ? 0 : 1],quantity:n[first ? 1 : 0])
             case .kgNet:
                 op = .net(gross:n[0],containers:1,tare:n[1])
+            case .ownership(let askSupplier, let statedSupplier):
+                let rest = try InventoryMath.calculate(.exclude(total:n[0],excluded:n[1]))
+                if askSupplier != statedSupplier { return rest }
+                op = .exclude(total:n[0],excluded:rest.value)
             case .sale, .owned:
                 op = .exclude(total:n[0],excluded:n[1])
             case .markdown:
@@ -1370,6 +1379,7 @@ extension InventorySolver {
         }
         let count = "(" + (["[0-9]+"] + smallCounts.keys.sorted()).joined(separator:"|") + ")"
         let item = "(" + countedProducts + ")"
+        if let reading = try pairedFacts(s) { return reading }
         // Each short question refers only to the one named item and event.
         if s.contains("sold "), let m = try full(#"(?:(?:we|i) )?(?:started|began|opened)(?: the day| the shift)? with ([0-9]+) "# + item +
             #"(?:,| and|\. (?:we|i)) sold ([0-9]+)(?: of them| \2)?\. (?:what(?:'s| is) (?:my|our|the) count now|how many (?:\2 )?(?:remain|are left)(?: now)?)\?"#) {
@@ -1488,6 +1498,116 @@ extension InventorySolver {
         if s.contains("unreserved"), let m = try full(#"(every one of the|all) ([0-9]+) (units|bottles|cans|jars|books|boxes) on hand (is|are) reserved\. how many unreserved \3 (?:are left|remain)\?"#),
            (field(m,1) == "all") == (field(m,4) == "are") {
             return .init(kind:.reserved,match:m,groups:[2],unit:field(m,3))
+        }
+        return nil
+    }
+}
+
+extension InventorySolver {
+    // Parse the requested quantity separately. Only a complete, compatible
+    // fact pair may answer it. Never move or renumber the source quantities.
+    private enum CountGoal {
+        case remaining(item:String, time:String)
+        case cost(single:String)
+        case weight(contents:String)
+        case ownership(item:String, supplier:Bool)
+    }
+
+    private static func pairedFacts(_ s:String) throws -> LotRequest? {
+        guard s.utf8.count <= 500, s.filter({ $0 == "?" }).count == 1,
+              s.contains("sold ") || s.contains("invoice") || s.contains("tare ") ||
+              s.contains("owns the rest") || s.contains("own the rest") else { return nil }
+        let ns = s as NSString
+        let all = NSRange(location:0,length:ns.length)
+        let question: NSRange, body: NSRange
+        if s.hasSuffix("?") {
+            let split = ns.range(of:". ",options:.backwards)
+            guard split.location != NSNotFound else { return nil }
+            body = NSRange(location:0,length:split.location)
+            question = NSRange(location:NSMaxRange(split),length:ns.length-NSMaxRange(split)-1)
+        } else {
+            let split = ns.range(of:"? ")
+            guard split.location != NSNotFound, s.hasSuffix(".") else { return nil }
+            question = NSRange(location:0,length:split.location)
+            body = NSRange(location:NSMaxRange(split),length:ns.length-NSMaxRange(split)-1)
+        }
+        guard body.length > 0, question.length > 0, NSMaxRange(body) <= NSMaxRange(all) else { return nil }
+        func match(_ pattern:String, _ region:NSRange) throws -> NSTextCheckingResult? {
+            let re = try NSRegularExpression(pattern:"(?:" + pattern + ")$")
+            guard let m = re.firstMatch(in:s,options:.anchored,range:region), m.range == region else { return nil }
+            return m
+        }
+        func field(_ m:NSTextCheckingResult, _ i:Int) -> String {
+            let r = m.range(at:i)
+            return r.location == NSNotFound ? "" : ns.substring(with:r)
+        }
+
+        // Item names come from a closed vocabulary or must agree literally
+        // with the sole product in the evidence. A question may not add facts.
+        let target:CountGoal
+        let requested = try match(#"(?:please |can you tell me )?(.+)"#,question)
+        guard let q = requested?.range(at:1) else { return nil }
+        if let m = try match(#"how many ([a-z]+) (?:were left|are left|remain|remained)(?: at (lunch|noon|close|closing))?"#,q) {
+            target = .remaining(item:field(m,1),time:field(m,2))
+        } else if let m = try match(#"(?:what was|what is|what's) (?:the (?:price|cost) of one|the (?:price|cost) per|that per) ([a-z]+) in cents"#,q) {
+            target = .cost(single:field(m,1))
+        } else if let m = try match(#"(?:what's|what is) the (?:net )?([a-z]+) weight in grams if it only contains \1"#,q) {
+            target = .weight(contents:field(m,1))
+        } else if let m = try match(#"how many(?: ([a-z]+))? (belong to the supplier|are the supplier's|are ours|do we own)"#,q) {
+            target = .ownership(item:field(m,1),supplier:field(m,2).contains("supplier"))
+        } else { return nil }
+
+        switch target {
+        case .remaining(let item,let time):
+            guard countedProducts.split(separator:"|").contains(Substring(item)) else { return nil }
+            let timing = time.isEmpty ? "" : "by " + time + ",? "
+            let sold = #"(?:(?:we|i)(?:'d| had)? )?sold ([0-9]+) "# + item
+            let start = #"(?:out of|from) the ([0-9]+) (?:we|i) (?:started|opened|began) with"#
+            let unchanged = #"(?:\. no other changes)?"#
+            if let m = try match(timing + sold + " " + start + unchanged,body) {
+                return .init(kind:.soldFirst,match:m,groups:[1,2],unit:item)
+            }
+            let opening = #"(?:(?:we|i) )?(?:started|opened|began) with ([0-9]+) "# + item
+            if let m = try match(opening + #"(?:\. |, | and )"# + timing + sold + unchanged,body) {
+                return .init(kind:.sale,match:m,groups:[1,2],unit:item)
+            }
+        case .cost(let single):
+            guard ["box","carton","tray","case","pack","bottle","jar","unit"].contains(single) else { return nil }
+            let plural = single == "box" ? "boxes" : single + "s"
+            let money = #"\$([0-9]+(?:\.[0-9]{1,2})?)"#
+            let quantity = #"([0-9]+) identical "# + plural
+            let invoice = #"(?:the|our|my) invoice "#
+            let exclusive = #"(?:, nothing else on it|, nothing else| and nothing else)"#
+            for first in [true,false] {
+                let line = first ? "(?:was|totaled) " + money + " for " + quantity
+                                 : "for " + quantity + " (?:was|totaled) " + money
+                if let m = try match(invoice + line + exclusive,body) {
+                    return .init(kind:.pricePerItem(totalFirst:first),match:m,groups:[1,2],unit:"cents")
+                }
+            }
+        case .weight(let contents):
+            guard ["fruit","food","rice","soup","flour","berries","milk","juice"].contains(contents) else { return nil }
+            let vessel = "(pan|basket|tub|tray|bag|crate|bowl|box)"
+            let kg = #"([0-9]+(?:\.[0-9]{1,3})?) kg"#
+            let grams = #"([0-9]+) g"#
+            let connector = #"(?: and |\. )"#
+            if let m = try match("the loaded " + vessel + " (?:is|weighs) " + kg + connector + "its tare is " + grams,body) {
+                return .init(kind:.kgNet,match:m,groups:[2,3],unit:"g")
+            }
+            if let m = try match("the " + vessel + " tare is " + grams + connector + #"the loaded \1 (?:is|weighs) "# + kg,body) {
+                return .init(kind:.tareFirst,match:m,groups:[2,3],unit:"g")
+            }
+        case .ownership(let requestedItem,let supplier):
+            let total = #"(?:there are|we have) ([0-9]+) ("# + countedProducts + #")(?: on the shelf| in stock| on hand| in the warehouse)"#
+            for statedSupplier in [false,true] {
+                let split = !statedSupplier ? #"we own ([0-9]+) and (?:our|the) supplier owns the rest"#
+                                 : #"(?:our|the) supplier owns ([0-9]+) and we own the rest"#
+                if let m = try match(total + #"(?:\. |, )"# + split,body),
+                   requestedItem.isEmpty || requestedItem == field(m,2) {
+                    return .init(kind:.ownership(askSupplier:supplier,statedSupplier:statedSupplier),
+                                 match:m,groups:[1,3],unit:field(m,2))
+                }
+            }
         }
         return nil
     }

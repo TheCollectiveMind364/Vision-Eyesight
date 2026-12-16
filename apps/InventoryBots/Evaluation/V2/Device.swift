@@ -21,6 +21,8 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     A full bottle count belonging to others = otherFull under owned. A single
     opening count entirely sold without restock = soldAll under physical.
     A reservation exception is available under available. Outgoing from a delivery = issued.
+    Scope supplier asks for their stock, owned asks for ours. Label the physical total and
+    the explicitly stated share (storeShare for ours, otherShare for theirs) in source order.
     When another owner’s share precedes the total, use otherShare then physical under owned.
     For cost per item in cents, label a dollar total totalDollars and the quantity purchased under unitCost.
     Use grossKg for gross kilograms and tare for the empty container in grams.
@@ -208,7 +210,10 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
             fields["scope"] = ["type":"string","enum":["accepted","missing","conflict"]] as [String:Any]
         }
         if source.contains("store-owned") || source.contains("store owned") { roles.append("consigned:other") }
-        if source.contains(" of the ") { roles.append("otherShare") }
+        if source.contains("supplier") && source.contains("the rest") {
+            roles += ["storeShare","otherShare"]
+            fields["scope"] = ["type":"string","enum":["owned","supplier","missing","conflict"]] as [String:Any]
+        } else if source.contains(" of the ") { roles.append("otherShare") }
         if source.contains(" kg") { roles.append("grossKg") }
         if source.contains("$") { roles.append("unitDollars") }
         if source.contains("marked down") || source.contains("discounted") { roles.append("discounted") }

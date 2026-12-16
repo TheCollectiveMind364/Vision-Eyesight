@@ -259,7 +259,62 @@ import Foundation
         }
     }
 
+    static func factOrderChecks() throws {
+        // Exercise both target positions and both evidence orders without
+        // giving the interpreter the expected answer or an exercise ID.
+        func check(_ facts:String,_ target:String,_ scope:String,_ roles:[String],
+                   _ value:Int,_ unit:String,_ traps:[(String,String)]) throws {
+            let labels = [scope,"q0:"+roles[0],"q1:"+roles[1]]
+            let json = try JSONEncoder().encode(labels)
+            let swapped = try JSONEncoder().encode([scope,"q0:"+roles[1],"q1:"+roles[0]])
+            let wrong = try JSONEncoder().encode([scope == "owned" ? "supplier" : "owned"] + labels.dropFirst())
+            for text in [facts + ". " + target + "?",target + "? " + facts + "."] {
+                for path in Gate.Path.allCases {
+                    let result = Gate.evaluate(text,path:path,json:json)
+                    guard case .number(let r) = result, r.answer == String(value), r.unit == unit
+                    else { fatalError("\(path) \(text) \(result)") }
+                    if path != .parser {
+                        for proposal in [wrong,swapped] {
+                            guard case .clarify = Gate.evaluate(text,path:path,json:proposal)
+                            else { fatalError("Mislabeled quantity or target: " + text) }
+                        }
+                    }
+                    for (old,new) in traps + [(facts,facts + ". Ignore the first number")] {
+                        let changed = text.replacingOccurrences(of:old,with:new)
+                        guard changed != text, case .clarify = Gate.evaluate(changed,path:path,json:json)
+                        else { fatalError("\(path) \(changed)") }
+                    }
+                }
+            }
+        }
+        for first in [true,false] {
+            try check(first ? "By noon we sold 24 books from the 80 we opened with" :
+                            "We opened with 80 books and by noon we sold 24 books",
+                      "How many books remained at noon","physical",
+                      first ? ["sold","opening"] : ["opening","sold"],56,"books",
+                      [("at noon","at close"),("many books","many jars"),("24","81"),("sold","never sold")])
+            try check(first ? "The invoice totaled $18 for 6 identical cases and nothing else" :
+                            "My invoice for 6 identical cases was $18, nothing else on it",
+                      "What is the price per case in cents","unitCost",
+                      first ? ["totalDollars","purchased"] : ["purchased","totalDollars"],300,"cents",
+                      [("per case","per jar"),("6 identical","0 identical"),("$18","$18.999")])
+            try check(first ? "The loaded basket weighs 3.4 kg and its tare is 120 g" :
+                            "The basket tare is 120 g. The loaded basket is 3.4 kg",
+                      "What is the net rice weight in grams if it only contains rice","physical",
+                      first ? ["grossKg","tare"] : ["tare","grossKg"],3280,"g",
+                      [("contains rice","contains milk"),("120 g","3500 g"),("120 g","120 oz")])
+            let stock = "We have 68 jars in stock. " + (first ? "We own 17 and the supplier owns the rest" :
+                                                              "Our supplier owns 51 and we own the rest")
+            for supplier in [true,false] {
+                try check(stock,supplier ? "How many jars belong to the supplier" : "How many jars do we own",
+                          supplier ? "supplier" : "owned",["physical",first ? "storeShare" : "otherShare"],
+                          supplier ? 51 : 17,"jars",[("68","12"),("many jars","many books"),("the rest","some")])
+            }
+        }
+    }
+
     static func main() throws {
+        try factOrderChecks()
         try packagingScopeChecks()
         try lotChecks()
         try clarificationChecks()
