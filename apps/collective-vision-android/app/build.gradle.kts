@@ -88,6 +88,13 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Bundled face model, packaged in the APK. Not the unbundled Play services detector.
     implementation("com.google.mlkit:face-detection:16.1.7")
+    // CameraX phone-camera source; independent of Meta Wearables registration.
+    implementation("androidx.camera:camera-core:1.4.2")
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
+    // Pinned MediaPipe Tasks Vision runtime for the Issue #85 object detector.
+    implementation("com.google.mediapipe:tasks-vision:1.2.3")
     implementation(platform("androidx.compose:compose-bom:2026.05.01"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
