@@ -306,6 +306,8 @@ class MainActivity : ComponentActivity() {
     /** Start the Android handset camera without requiring Meta registration or Bluetooth. */
     private fun startPhoneCamera() {
         if (phoneCameraSource != null || cameraStartInProgress) return
+        // Only one live source owns the shared preview at a time.
+        pauseVision()
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             phoneCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
             return
@@ -335,7 +337,7 @@ class MainActivity : ComponentActivity() {
                         previewActive = true
                         cameraStartInProgress = false
                         cameraLabel = "Android phone camera live — face blur applied"
-                        statusMessage = "Phone camera is live. Face blur is applied before detection and display; detection can miss faces. General object categories are not product identities."
+                        statusMessage = "Phone camera is live. Face blur is applied before detection and display; detection can miss faces. ${boxes.size} general object categories in the latest frame are not product identities."
                     }
                 }
             },
@@ -359,6 +361,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startVision() {
+        // Switching to glasses closes the handset source before the shared preview is reused.
+        phoneCameraGeneration += 1
+        phoneCameraSource?.close()
+        phoneCameraSource = null
+        clearPreviewBitmap()
         val token = cameraStartGuard.tryAcquire() ?: return
         cameraStartInProgress = true
         if (!sdkReady) {
