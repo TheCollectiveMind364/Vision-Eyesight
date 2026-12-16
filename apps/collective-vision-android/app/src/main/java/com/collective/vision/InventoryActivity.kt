@@ -27,6 +27,8 @@ import android.widget.TextView
 import android.widget.Toast
 import com.collective.vision.auth.ActiveTenantSession
 import com.collective.vision.inventory.AndroidInventoryStore
+import com.collective.vision.inventory.NamedApproverGate
+import com.collective.vision.inventory.ProductChangeAuditEntry
 import com.collective.vision.inventory.BarcodeSymbologyNormalizer
 import com.collective.vision.inventory.FileTenantBoundCatalog
 import com.collective.vision.inventory.IdentificationMethod
@@ -129,7 +131,7 @@ class InventoryActivity : Activity() {
             // the saved product list is empty. Existing products stay in place.
             val decision = decideTestCatalogSeed(
                 state,
-                testModeStore.isEnabled(),
+                testModeStore.isEnabled() && BuildConfig.DEBUG,
                 seedOccurredAtEpochMillis = System.currentTimeMillis(),
             )
             if (decision.persist) {
@@ -205,6 +207,8 @@ class InventoryActivity : Activity() {
         testModeButton = actionButton("TEST MODE OFF — SAMPLE CATALOG") { showTestCatalogMode() }.apply {
             isEnabled = loadError == null
         }
+        // Test mode is debug-only (James, 2026-12-14 11:41 PM PT, via Hive Coordinator). Applied 2026-12-16.
+        if (!BuildConfig.DEBUG) testModeButton.visibility = View.GONE
         productList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         reviewPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -357,13 +361,72 @@ class InventoryActivity : Activity() {
             .setMessage(explanation)
             .setNegativeButton("Cancel", null)
             .setPositiveButton(action) { _, _ ->
-                val next = setProductArchived(state, product.id, archived).getOrElse {
-                    toast(it.message ?: "Could not update this product.")
+                // R8 (Privacy Guardian re-review, 2026-12-16): archive/restore goes through the named-approver gate.
+                val decision = NamedApproverGate.evaluate(
+                    context = ActiveTenantSession.context(),
+                    candidateIsSampleCatalog = product.isSampleCatalog,
+                    testModeOn = testModeStore.isEnabled(),
+                    debugBuild = BuildConfig.DEBUG,
+                )
+                if (decision is NamedApproverGate.Decision.Blocked) {
+                    showGateBlocked(decision.message)
                     return@setPositiveButton
                 }
-                persist(next)
+                val approver = (decision as NamedApproverGate.Decision.Allowed).approver
+                if (approver == null) {
+                    // Debug test-mode sample product: stays in the sample catalog, no official record.
+                    applyArchiveChange(product, archived, approver = null)
+                    return@setPositiveButton
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Confirm product change")
+                    .setMessage(NamedApproverGate.archiveConfirmationSummary(approver, archived, product))
+                    .setNegativeButton("Back", null)
+                    .setPositiveButton("Confirm and $action") { _, _ ->
+                        // Re-check at confirm time: session, identity, and business (tenant) must be unchanged.
+                        val again = NamedApproverGate.evaluate(
+                            context = ActiveTenantSession.context(),
+                            candidateIsSampleCatalog = product.isSampleCatalog,
+                            testModeOn = testModeStore.isEnabled(),
+                            debugBuild = BuildConfig.DEBUG,
+                        )
+                        val confirmed = (again as? NamedApproverGate.Decision.Allowed)?.approver
+                        if (confirmed == null || confirmed.userId != approver.userId || confirmed.tenantId != approver.tenantId) {
+                            val blockedMessage = (again as? NamedApproverGate.Decision.Blocked)?.message
+                                ?: if (confirmed != null && confirmed.tenantId != approver.tenantId) NamedApproverGate.TENANT_CHANGED_MESSAGE
+                                else NamedApproverGate.IDENTITY_MESSAGE
+                            showGateBlocked(blockedMessage)
+                            return@setPositiveButton
+                        }
+                        applyArchiveChange(product, archived, confirmed)
+                    }
+                    .show()
             }
             .show()
+    }
+
+    private fun applyArchiveChange(product: InventoryProduct, archived: Boolean, approver: NamedApproverGate.NamedApprover?) {
+        val next = setProductArchived(state, product.id, archived).getOrElse {
+            toast(it.message ?: "Could not update this product.")
+            return
+        }
+        if (approver == null) {
+            persist(next)
+            return
+        }
+        val audit = ProductChangeAuditEntry(
+            id = UUID.randomUUID().toString(),
+            productId = product.id,
+            action = if (archived) "archive" else "restore",
+            productName = product.name,
+            sku = product.sku,
+            approverUserId = approver.userId,
+            approverRole = approver.role.name.lowercase(),
+            tenantId = approver.tenantId,
+            selfApproved = true,
+            occurredAtEpochMillis = System.currentTimeMillis(),
+        )
+        persist(next.copy(productChangeAudit = next.productChangeAudit + audit))
     }
 
     private fun showProductEditor(
@@ -413,16 +476,86 @@ class InventoryActivity : Activity() {
                             toast(duplicate)
                             return@setOnClickListener
                         }
-                        val next = if (existing == null) {
-                            state.copy(products = state.products + candidate)
-                        } else {
-                            state.copy(products = state.products.map { if (it.id == candidate.id) candidate else it })
+                        // Named-approver gate (2026-12-16): checked before any official product save.
+                        val decision = NamedApproverGate.evaluate(
+                            context = ActiveTenantSession.context(),
+                            candidateIsSampleCatalog = candidate.isSampleCatalog,
+                            testModeOn = testModeStore.isEnabled(),
+                            debugBuild = BuildConfig.DEBUG,
+                        )
+                        if (decision is NamedApproverGate.Decision.Blocked) {
+                            // Policy A and identity rules: explain and write nothing. The editor stays open.
+                            showGateBlocked(decision.message)
+                            return@setOnClickListener
                         }
-                        persist(next)
-                        dialog.dismiss()
+                        val allowed = decision as NamedApproverGate.Decision.Allowed
+                        val approver = allowed.approver
+                        if (approver == null) {
+                            // Debug test-mode sample product: stays in the sample catalog, no official record.
+                            persist(productSaveState(existing, candidate))
+                            dialog.dismiss()
+                            return@setOnClickListener
+                        }
+                        AlertDialog.Builder(this@InventoryActivity)
+                            .setTitle("Confirm product change")
+                            .setMessage(NamedApproverGate.confirmationSummary(approver, existing == null, candidate, existing))
+                            .setNegativeButton("Back", null)
+                            .setPositiveButton("Confirm and save") { _, _ ->
+                                // Re-check at confirm time: the session may have changed or gone offline.
+                                val again = NamedApproverGate.evaluate(
+                                    context = ActiveTenantSession.context(),
+                                    candidateIsSampleCatalog = candidate.isSampleCatalog,
+                                    testModeOn = testModeStore.isEnabled(),
+                                    debugBuild = BuildConfig.DEBUG,
+                                )
+                                val confirmed = (again as? NamedApproverGate.Decision.Allowed)?.approver
+                                // R9 (Privacy Guardian re-review, 2026-12-16): the business must also be unchanged.
+                                if (confirmed == null || confirmed.userId != approver.userId || confirmed.tenantId != approver.tenantId) {
+                                    val blockedMessage = (again as? NamedApproverGate.Decision.Blocked)?.message
+                                        ?: if (confirmed != null && confirmed.tenantId != approver.tenantId) NamedApproverGate.TENANT_CHANGED_MESSAGE
+                                        else NamedApproverGate.IDENTITY_MESSAGE
+                                    showGateBlocked(blockedMessage)
+                                    return@setPositiveButton
+                                }
+                                val audit = ProductChangeAuditEntry(
+                                    id = UUID.randomUUID().toString(),
+                                    productId = candidate.id,
+                                    action = if (existing == null) "add" else "edit",
+                                    productName = candidate.name,
+                                    sku = candidate.sku,
+                                    approverUserId = confirmed.userId,
+                                    approverRole = confirmed.role.name.lowercase(),
+                                    tenantId = confirmed.tenantId,
+                                    selfApproved = true,
+                                    occurredAtEpochMillis = System.currentTimeMillis(),
+                                )
+                                val next = productSaveState(existing, candidate).let {
+                                    it.copy(productChangeAudit = it.productChangeAudit + audit)
+                                }
+                                persist(next)
+                                dialog.dismiss()
+                            }
+                            .show()
                     }
                 }
             }
+            // dialog.show() added locally 2026-12-16 per Hive Coordinator's relay; flagged for James to veto before any push.
+            .show()
+    }
+
+    private fun productSaveState(existing: InventoryProduct?, candidate: InventoryProduct): InventoryState =
+        if (existing == null) {
+            state.copy(products = state.products + candidate)
+        } else {
+            state.copy(products = state.products.map { if (it.id == candidate.id) candidate else it })
+        }
+
+    private fun showGateBlocked(message: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Product change not saved")
+            .setMessage(message)
+            .setPositiveButton("OK", null)
+            .show()
     }
 
     private fun showStockEditor(product: InventoryProduct) {

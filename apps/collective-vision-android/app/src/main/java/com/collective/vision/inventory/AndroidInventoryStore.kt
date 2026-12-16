@@ -79,6 +79,23 @@ class AndroidInventoryStore(context: Context) : InventoryStore {
                 put("decidedAtEpochMillis", a.decidedAtEpochMillis)
             }) }
         })
+        // Additive (2026-12-16): written only when there are records, so older snapshots stay byte-compatible.
+        if (state.productChangeAudit.isNotEmpty()) {
+            put("productChangeAudit", JSONArray().apply {
+                state.productChangeAudit.forEach { e -> put(JSONObject().apply {
+                    put("id", e.id)
+                    put("productId", e.productId)
+                    put("action", e.action)
+                    put("productName", e.productName)
+                    put("sku", e.sku)
+                    put("approverUserId", e.approverUserId)
+                    put("approverRole", e.approverRole)
+                    put("tenantId", e.tenantId)
+                    put("selfApproved", e.selfApproved)
+                    put("occurredAtEpochMillis", e.occurredAtEpochMillis)
+                }) }
+            })
+        }
         put("movements", JSONArray().apply {
             state.movements.forEach { movement ->
                 put(JSONObject().apply {
@@ -206,6 +223,24 @@ class AndroidInventoryStore(context: Context) : InventoryStore {
         return InventoryState(
             products = products, movements = movements, pendingApprovals = pendingApprovals,
             approvalHistory = approvalHistory, approvalPolicy = approvalPolicy,
+            productChangeAudit = buildList {
+                val items = json.optJSONArray("productChangeAudit") ?: JSONArray()
+                for (index in 0 until items.length()) {
+                    val e = items.getJSONObject(index)
+                    add(ProductChangeAuditEntry(
+                        id = e.getString("id"),
+                        productId = e.getString("productId"),
+                        action = e.getString("action"),
+                        productName = e.getString("productName"),
+                        sku = e.getString("sku"),
+                        approverUserId = e.getString("approverUserId"),
+                        approverRole = e.getString("approverRole"),
+                        tenantId = e.getString("tenantId"),
+                        selfApproved = e.optBoolean("selfApproved", false),
+                        occurredAtEpochMillis = e.getLong("occurredAtEpochMillis"),
+                    ))
+                }
+            },
         )
     }
 
