@@ -140,3 +140,7 @@ python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ### 2026-12-15 · Fresh wording
 
 [Twenty-question transfer check, misses and review request](records/2026-12-15/transfer/README.md).
+
+### 2026-12-15 · Stock-first measurements and lot movements
+
+[Practice changes, regression results and independent review request](records/2026-12-15/transfer-practice/README.md).
