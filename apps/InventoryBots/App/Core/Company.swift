@@ -68,7 +68,10 @@ struct CompanyDesk {
     private let folder: URL
     private let files = FileManager.default
 
-    init(root: URL, company: Company) throws {
+    private let archiveTurns: Bool
+
+    init(root: URL, company: Company, archiveTurns: Bool = true) throws {
+        self.archiveTurns = archiveTurns
         self.company = company
         folder = root.appendingPathComponent(company.id.uuidString)
         let profile = try Data(contentsOf: folder.appendingPathComponent("profile.json"))
@@ -131,7 +134,8 @@ struct CompanyDesk {
     }
 
     func history() throws -> [Exchange] {
-        try files.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix("turn-") }
+        guard archiveTurns else { return [] }
+        return try files.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix("turn-") }
             .map { name in
                 let data = try Data(contentsOf: folder.appendingPathComponent(name))
                 let turn = try JSONDecoder().decode(Exchange.self, from: data)
@@ -189,6 +193,7 @@ struct CompanyDesk {
     private func saveTurn(_ question: String, result: String, stock: StockSnapshot) throws -> Exchange {
         let turn = Exchange(id: UUID(), company: company.id, revision: stock.revision,
                             date: .now, question: question, answer: result)
+        guard archiveTurns else { return turn }
         try JSONEncoder().encode(turn).write(to: folder.appendingPathComponent("turn-\(turn.id).json"),
                                             options: .withoutOverwriting)
         return turn

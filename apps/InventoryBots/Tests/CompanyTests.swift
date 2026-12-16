@@ -60,3 +60,34 @@ struct CompanyTests {
         #expect(try a.history().isEmpty)
     }
 }
+
+extension CompanyTests {
+    @Test func sessionOnlyCompanySwitch() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let north = try CompanyDesk.create(root: root, name: "Demo")
+        let south = try CompanyDesk.create(root: root, name: "Demo")
+        try north.approve(demo(north, 8))
+        try south.approve(demo(south, 1))
+        let archived = try north.ask("00123")
+        var chat = SessionTranscript<Exchange>()
+        let original = chat.generation
+        for company in [north, south, north] {
+            let desk = try CompanyDesk(root: root, company: company.company, archiveTurns: false)
+            #expect(try desk.history().isEmpty)
+            #expect(chat.turns.isEmpty)
+            let result = try desk.ask("00123")
+            chat.append(result, for: chat.generation)
+            #expect(chat.turns.count == 1)
+            #expect(result.company == company.company.id)
+            #expect(result.answer.contains(company.company == north.company ? "14 units" : "7 units"))
+            chat.reset()
+            chat.append(archived, for: original)
+            #expect(chat.turns.isEmpty)
+        }
+        #expect(try north.history().map(\.id) == [archived.id])
+        #expect(try south.history().isEmpty)
+        #expect(try north.current() == demo(north, 8))
+        #expect(try south.current() == demo(south, 1))
+    }
+}

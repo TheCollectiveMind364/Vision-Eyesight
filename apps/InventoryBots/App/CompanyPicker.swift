@@ -24,7 +24,7 @@ struct CompanyPicker: View {
                 }
                 ForEach(companies) { company in
                     NavigationLink {
-                        if let desk = try? CompanyDesk(root: root, company: company) {
+                        if let desk = try? CompanyDesk(root: root, company: company, archiveTurns: false) {
                             CompanyChat(desk: desk).id(company.id)
                         } else { Text("Company unavailable.") }
                     } label: {
@@ -49,7 +49,9 @@ struct CompanyPicker: View {
 
 private struct CompanyChat: View {
     let desk: CompanyDesk
-    @State private var turns: [Exchange] = []
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
+    @State private var chat = SessionTranscript<Exchange>()
     @State private var input = ""
     @State private var error = ""
     @State private var snapshot: StockSnapshot?
@@ -112,12 +114,11 @@ private struct CompanyChat: View {
                     if let snapshot {
                         Text("Approved snapshot \(snapshot.revision) · \(snapshot.items.count) products · Offline")
                         Button("Usage and replenishment") {
-                            attempt { turns.append(try desk.usageReport()) }
+                            attempt { chat.append(try desk.usageReport(), for: chat.generation) }
                         }
                         Button("Manager brief") {
                             attempt {
-                                _ = try desk.managerBrief()
-                                try reload()
+                                chat.append(try desk.managerBrief(), for: chat.generation)
                             }
                         }
                         HStack {
@@ -130,7 +131,7 @@ private struct CompanyChat: View {
                             Button("Ask") { ask(input) }.disabled(input.isEmpty)
                         }
                     }
-                    ForEach(turns.reversed()) { turn in
+                    ForEach(chat.turns.reversed()) { turn in
                         Divider()
                         Text("\(turn.question) · Revision \(turn.revision)").font(.headline)
                         Text(turn.answer).textSelection(.enabled)
@@ -139,18 +140,38 @@ private struct CompanyChat: View {
             }.padding().frame(maxWidth: .infinity, alignment: .leading)
         }
         .navigationTitle(desk.company.name)
-        .toolbar { Button("Guide") { guide = true } }
+        .toolbar {
+            Button("Guide") { guide = true }
+            Button("End session") { endInventorySession() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .inventorySessionEnded)) { _ in
+            clear()
+            dismiss()
+        }
+        .onDisappear { clear() }
+        .onChange(of: phase) {
+            if phase == .active { attempt { try reload() } } else { clear() }
+        }
         .sheet(isPresented: $guide) { InventoryGuideView() }
         .onAppear { attempt { try reload() } }
     }
 
+    private func clear() {
+        chat.reset()
+        input = ""
+        error = ""
+        snapshot = nil
+        draft = ""
+        preview = nil
+        editing = false
+    }
+
     private func reload() throws {
         snapshot = try desk.current()
-        turns = try desk.history()
     }
 
     private func ask(_ query: String) {
-        attempt { turns.append(try desk.ask(query)); input = "" }
+        attempt { chat.append(try desk.ask(query), for: chat.generation); input = "" }
     }
 
     private func attempt(_ work: () throws -> Void) {

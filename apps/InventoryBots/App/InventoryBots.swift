@@ -113,10 +113,21 @@ import BackgroundTasks
     }
 }
 
+// Broadcast to every open practice window. No account or transcript in the event.
+extension Notification.Name {
+    static let inventorySessionEnded = Notification.Name("InventoryBots.sessionEnded")
+}
+
+@MainActor func endInventorySession() {
+    NotificationCenter.default.post(name: .inventorySessionEnded, object: nil)
+}
+
 struct Chat: View {
     let memory: MemoryManager
     @Query(sort: \Bot.name) private var bots: [Bot]
-    @Query(sort: \ConversationTurn.time) private var turns: [ConversationTurn]
+    @State private var chat = SessionTranscript<ConversationTurn>()
+    @State private var operation: Task<Void, Never>?
+    private var turns: [ConversationTurn] { chat.turns }
     @Query(sort: \MemoryEntry.time, order: .reverse) private var audit: [MemoryEntry]
     @Query private var routines: [Routine]
     @State private var practiceChat = Gate.PracticeConversation()
@@ -132,7 +143,7 @@ struct Chat: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Practice only · Messages stay on this device. Use fictional data.")
+                Text("Practice only · Session messages clear when you leave. Use fictional data.")
                     .font(.caption).foregroundStyle(.secondary)
                 Picker("Bot", selection: $name) {
                     ForEach(bots) { bot in Text(bot.name).tag(bot.name) }
@@ -185,27 +196,30 @@ struct Chat: View {
                         let target = destination
                         perform {
                             memory.context.insert(MemoryEntry(name, "Handed draft to " + target))
-                            try memory.record(target, "Coordinator", input)
+                            try memory.save()
+                            record(target, "Coordinator", input)
                             input = ""
                             name = target
                         }
                     }.disabled(input.count > 500)
                 }
                 DisclosureGroup("Recent activity") {
-                    ForEach(audit.filter { $0.bot == name }.prefix(4)) { item in
+                    ForEach(audit.filter { $0.bot == name && $0.time >= chat.started }.prefix(4)) { item in
                         Text(item.event).font(.caption)
                     }
                 }
             }
             .padding().disabled(busy)
             .onChange(of: name) { _, _ in practiceChat.reset() }
-            .onChange(of: companies) { _, _ in practiceChat.reset() }
-            .onChange(of: chatPhase) { _, _ in practiceChat.reset() }
-            .onDisappear { practiceChat.reset() }
+            .onChange(of: companies) { _, _ in clear() }
+            .onChange(of: chatPhase) { if chatPhase != .active { clear() } }
+            .onDisappear { clear() }
+            .onReceive(NotificationCenter.default.publisher(for: .inventorySessionEnded)) { _ in clear() }
             .navigationTitle("Inventory Bots")
             .toolbar {
                 Button("Guide") { guide = true }
-                Button("Company bots") { companies = true }
+                Button("Company bots") { endInventorySession(); companies = true }
+                Button("End session") { endInventorySession() }
             }
             .sheet(isPresented: $guide) { InventoryGuideView() }
             .sheet(isPresented: $companies) { CompanyPicker() }
@@ -222,21 +236,47 @@ struct Chat: View {
         input.localizedCaseInsensitiveContains("bot") ? "BotBuilder" : "Counter"
     }
 
+    private func clear() {
+        operation?.cancel()
+        operation = nil
+        chat.reset()
+        practiceChat.reset()
+        input = ""
+        pending = nil
+        error = ""
+        busy = false
+    }
+
+    private func record(_ bot: String, _ role: String, _ text: String) {
+        chat.append(ConversationTurn(bot, role, text), for: chat.generation)
+    }
+
     private func perform(_ action: @escaping @MainActor () async throws -> Void) {
         guard !busy else { return }
         busy = true
         error = ""
-        Task { @MainActor in
-            defer { busy = false }
+        let token = chat.generation
+        operation = Task { @MainActor in
+            guard token == chat.generation else { return }
+            defer { if token == chat.generation { busy = false; operation = nil } }
             do { try await action() }
-            catch BotError.denied { error = "Permission declined." }
-            catch { self.error = "Operation failed. Check permissions, saved reports or network." }
+            catch {
+                guard token == chat.generation else { return }
+                self.error = error as? BotError == .denied ? "Permission declined." :
+                    "Operation failed. Check permissions, saved reports or network."
+            }
         }
     }
 
     private func run(_ command: Command, approved: Bool = false) {
         practiceChat.reset()
-        perform { try await memory.run(Connector(command: command), bot: name, approved: approved) }
+        let token = chat.generation
+        let bot = name
+        perform {
+            let output = try await memory.run(Connector(command: command), bot: bot,
+                                              approved: approved, archive: false)
+            chat.append(ConversationTurn(bot, "Tool", output), for: token)
+        }
     }
 
     private func send() {
@@ -246,19 +286,20 @@ struct Chat: View {
             practiceChat.reset()
             let decision = next.answer(input, bot: name)
             let reference = InventoryGuide.reference(for: input)
-            try memory.record(name, "You", input)
+            record(name, "You", input)
             input = ""
             if let explanation = decision.explanation {
-                try memory.record(name, "Calculation · check inputs", explanation)
+                record(name, "Calculation · check inputs", explanation)
                 practiceChat = next
                 return
             }
-            let history = try memory.history(name)
+            let history = Array(turns.filter { $0.bot == name }.suffix(8))
+            let token = chat.generation
             if !reference.isEmpty {
-                try memory.record(name, "Inventory guide", reference)
+                record(name, "Inventory guide", reference)
             }
             if let reply = await answer(bot, history: history, reference: reference) {
-                try memory.record(name, "AI draft", reply)
+                chat.append(ConversationTurn(bot.name, "AI draft", reply), for: token)
             }
         }
     }

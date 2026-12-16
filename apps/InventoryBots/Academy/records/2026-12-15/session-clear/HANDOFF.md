@@ -1,0 +1,3 @@
+# Independent review requested · December 15, 2026 MST
+
+[Reproduction and limitations](REVIEW.md). Record reviewer, date and evidence in #177. Use synthetic records only. In two practice windows ask a question, leave an unsent draft, end the session from one window and check both. Switch between two companies with the same name and reopen the first. Verify approved stock survives while messages and previews disappear. In Test shop access, simulate sign-out during a lookup and sign in again. Verify no answer flashes during navigation, backgrounding or return. Test late success and error delivery after a newer request. Before rollout wire real account events and verify on device. No archive purge or deployment authorized.
