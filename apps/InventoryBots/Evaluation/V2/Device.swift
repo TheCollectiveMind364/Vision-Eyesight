@@ -14,6 +14,9 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     is not a receipt. If an item or location changes, use conflict.
     Rang up or through the register = sold. Binned or chucked = discarded.
     For N M-item packs, N = containerCount and M = packSize. Singles = loose.
+    Items remaining in one open box, carton, case, tray, crate or pack = openRemainder.
+    Visible items inside sealed packs = insidePack. A single open container
+    explicitly emptied = emptyContainer.
     Full bottle count = containerCount, capacity in mL = stockMeasure, separate open bottle contents in mL = loose.
     For bags by weight, bag count = containerCount, individual mass = stockMeasure,
     open remainder = loose. Usable yield = stockMeasure, serving size = portionMeasure.
@@ -174,6 +177,8 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
                      "physical:other:partOf=q0","physical:replaceValue=q0","physical:partOf=q0:reclassify=q0",
                      "discarded:partOf=q1","label","stockMeasure","portionMeasure","conversionFactor",
                      "numerator","denominator","statedTotal","implicit:packSize"]
+        if source.contains(" open ") { roles += ["openRemainder","emptyContainer"] }
+        if source.contains(" inside ") { roles.append("insidePack") }
         if source.contains("of those") || source.contains("of which") {
             roles += ["physical:held:partOf=q0","physical:damaged:partOf=q0","physical:committed:partOf=q0"]
         }

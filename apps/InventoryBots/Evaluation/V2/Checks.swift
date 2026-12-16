@@ -336,7 +336,55 @@ import Foundation
         }
     }
 
+    static func shelfRemainders() throws {
+        let full = "4 full trays of 7 rolls plus an open tray with 3 rolls remaining. How many rolls?"
+        let included = "4 trays of 7 rolls. One of them is open with 3 left. The others are full. How many rolls?"
+        let seen = "4 sealed trays of 7 rolls. The 3 rolls we can see are inside those trays. How many rolls?"
+        let loose = "How many rolls in total? 4 full trays of 7 rolls plus 3 singles."
+        let base = ["physical","q0:containerCount","q1:packSize"]
+        for (q,role,n) in [(full,"openRemainder",31),(included,"openRemainder",24),
+                           (seen,"insidePack",28),(loose,"loose",31)] {
+            for proposed in ["openRemainder","insidePack","loose"] {
+                let data = try JSONEncoder().encode(base + ["q2:" + proposed])
+                for path in Gate.Path.allCases {
+                    let verdict = Gate.evaluate(q,path:path,json:data)
+                    if path == .parser || proposed == role {
+                        guard case .number(let r) = verdict, r.value == n, r.unit == "rolls" else { fatalError("Shelf: \(q) \(verdict)") }
+                    } else if case .number = verdict { fatalError("Confused shelf roles: \(q)") }
+                }
+            }
+        }
+        let empty = "1 open carton of 24 lids with nothing left. How many lids?"
+        let zero = try JSONEncoder().encode(["physical","q0:emptyContainer","q1:packSize"])
+        for path in Gate.Path.allCases {
+            guard case .number(let r) = Gate.evaluate(empty,path:path,json:zero), r.value == 0,
+                  r.unit == "lids" else { fatalError(empty) }
+        }
+        for bad in [full + " Except the vendor's stock.", "Yesterday " + full,
+                    full.replacingOccurrences(of:"tray with",with:"box with"),
+                    full.replacingOccurrences(of:"3 rolls",with:"3 jars"),
+                    full.replacingOccurrences(of:"3 rolls",with:"7 rolls"),
+                    full.replacingOccurrences(of:"3 rolls",with:"-3 rolls"),
+                    full.replacingOccurrences(of:"3 rolls",with:"3.5 rolls"),
+                    full.replacingOccurrences(of:"4 full",with:"1000001 full"),
+                    full.replacingOccurrences(of:"full ",with:""),
+                    full.replacingOccurrences(of:"How many rolls?",with:"How many trays?"),
+                    seen.replacingOccurrences(of:"3 rolls",with:"29 rolls"),
+                    seen.replacingOccurrences(of:"inside",with:"beside"),
+                    included.replacingOccurrences(of:" The others are full.",with:""),
+                    included.replacingOccurrences(of:"others are full",with:"others are empty"),
+                    loose.replacingOccurrences(of:"3 singles",with:"3 singles counted twice")] {
+            for role in ["openRemainder","loose","insidePack"] {
+                let data = try JSONEncoder().encode(base + ["q2:" + role])
+                for path in Gate.Path.allCases {
+                    if case .number = Gate.evaluate(bad,path:path,json:data) { fatalError("Unsafe: \(bad)") }
+                }
+            }
+        }
+    }
+
     static func main() throws {
+        try shelfRemainders()
         try factOrderChecks()
         try packagingScopeChecks()
         try lotChecks()

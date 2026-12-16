@@ -97,6 +97,9 @@ extension Gate {
             let roles: [String]
             var scope = "physical"
             switch request.kind {
+            case .openExtra, .openIncluded: roles = ["containerCount","packSize","openRemainder"]
+            case .insideSealed: roles = ["containerCount","packSize","insidePack"]
+            case .openEmpty: roles = ["emptyContainer","packSize"]
             case .restock: roles = ["opening","received"]
             case .ownedPacks: scope = "owned"; roles = ["containerCount","packSize","loose","otherFull"]
             case .soldFirst: roles = ["sold","opening"]

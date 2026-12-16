@@ -1,0 +1,12 @@
+S1	41	cans	I've got 3 sealed cases of 12 cans and 5 loose cans. How many cans?
+S2	41	cans	I counted 3 full cases of 12 cans and an open case with 5 cans left. How many cans?
+S3	29	cans	There are 3 cases of 12 cans. One of the three is open and has 5 left. How many cans?
+S4	?	-	Three cases of 12 cans and an open one. How many cans?
+S5	?	-	3 full cases of 12 cans plus an open case with 17 cans left. How many cans?
+S6	?	-	3 full cases of 12 cans and an open case with 5 bottles left. How many cans and bottles?
+S7	18	bottles	How many bottles are here? 2 sealed packs of 8 bottles plus 2 singles.
+S8	16	bottles	2 sealed packs of 8 bottles. The 2 bottles I can see are inside the packs. How many bottles?
+S9	0	bags	1 open box of 20 bags with none left. How many bags are left?
+S10	?	-	4 cases of 6 jars, 3 loose jars and an open case with 3 jars left. The loose count might include those. How many jars?
+S11	37	jars	How many jars? 4 full boxes of 9 jars plus one open box with 1 jar left.
+S12	?	-	2 full cartons of 10 eggs plus an open carton with 6 eggs left. One carton is for pickup by the distributor. How many eggs belong to us?

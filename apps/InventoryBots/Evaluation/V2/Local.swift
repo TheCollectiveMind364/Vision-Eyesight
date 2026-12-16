@@ -10,7 +10,7 @@ enum Local {
     \(Device.vocabulary)
     Output a JSON array of strings only. First string is physical, owned,
     available, accepted, missing or conflict. Then one string per number: q0:role,
-    q1:role and so on. Alongside the roles above use containerCount, packSize, loose,
+    q1:role and so on. Alongside the roles above use containerCount, packSize, loose, openRemainder, insidePack, emptyContainer,
     physical, allocated, blocked, overlap, opening, sold, discarded, received,
     or overlap. Prefix implicit singular roles with implicit:. Append :other
     for other ownership, :partOf=qN for a subset of qN, and :replaceValue=qN

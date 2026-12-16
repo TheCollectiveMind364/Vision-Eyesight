@@ -56,6 +56,10 @@ enum InventorySolver {
             catch {
                 if case .correctedScan = request.kind { return .clarify(LotRequest.scanQuestion) }
                 switch request.kind {
+                case .openExtra, .openIncluded:
+                    return .clarify("Check the pack size and the number remaining in the open container. Count a full container with the full ones.")
+                case .insideSealed:
+                    return .clarify("Recheck the visible count against the contents of the sealed containers.")
                 case .kgNet, .tareFirst, .net:
                     return .clarify("Check the gross and empty weights. The empty container cannot weigh more than the loaded one.")
                 default: return .clarify("Check the amounts, container capacity and count.")
@@ -1267,6 +1271,7 @@ extension InventorySolver {
     struct LotRequest {
         static let scanQuestion = "Please reconcile the scan count, duplicate scans and actual items that left the shop."
         enum Kind {
+            case openExtra, openIncluded, insideSealed, openEmpty
             case produce, combinedContents, net, servings, stockFirst, volume(String), ownedVolume
             case empty, soldOut, reserved, unreserved, delivery
             case kgNet, markdown, reservedPortions, batch, sale, correctedScan, purchase, owned
@@ -1336,6 +1341,20 @@ extension InventorySolver {
             case .purchase:
                 let cents = try InventoryMath.calculate(.totalCost(quantity:n[0],unitCents:n[1]))
                 return try InventoryMath.ratio(cents.value,100,unit:unit)
+            case .openExtra:
+                guard n[2] < n[1] else { throw invalid }
+                op = .packed(containers:n[0],size:n[1],loose:0,openedRemainder:n[2])
+            case .openIncluded:
+                guard n[0] >= 2, n[2] < n[1] else { throw invalid }
+                let full = try InventoryMath.calculate(.exclude(total:n[0],excluded:1))
+                op = .packed(containers:full.value,size:n[1],loose:0,openedRemainder:n[2])
+            case .insideSealed:
+                guard n[0] > 0, n[2] > 0 else { throw invalid }
+                op = .packed(containers:n[0],size:n[1],loose:0)
+                guard n[2] <= (try InventoryMath.calculate(op)).value else { throw invalid }
+            case .openEmpty:
+                guard n[0] == 1, n[1] > 0 else { throw invalid }
+                op = .packed(containers:0,size:n[1],loose:0)
             case .produce:
                 op = .packed(containers:n[0],size:n[1],loose:n[2])
             case .combinedContents:
@@ -1372,7 +1391,15 @@ extension InventorySolver {
             }
             var answer = try InventoryMath.calculate(op)
             answer.unit = unit
-            return answer
+            let note: String
+            switch kind {
+            case .insideSealed: note = "Visible items inside are already counted."
+            case .openExtra: note = "Add only the remainder from the extra open container."
+            case .openIncluded: note = "One container is already in the total. Count only its remainder."
+            case .openEmpty: note = "The only container is empty."
+            default: return answer
+            }
+            return .init(value:answer.value,equation:"\(note) \(answer.equation) \(unit)",unit:unit)
         }
     }
 
@@ -1389,6 +1416,52 @@ extension InventorySolver {
         }
         let count = "(" + (["[0-9]+"] + smallCounts.keys.sorted()).joined(separator:"|") + ")"
         let item = "(" + countedProducts + ")"
+        // A separate open container, extra singles and items still inside
+        // sealed packaging are distinct. Match the entire question, including
+        // its requested noun. No free text is discarded between quantities.
+        if s.contains(" of "), s.contains("how many "), s.contains("full ") ||
+            s.contains("sealed ") || s.contains("open ") {
+            let request = #"how many ([a-z]+)(?: are here| in total| do we have| are left)?\?"#
+            let intro = "(?:" + request + " )?(?:i counted |we counted |i have |we have |i've got |we've got |there are )?"
+            let ending = #"\.(?: "# + request + ")?"
+            func sameTarget(_ m:NSTextCheckingResult, _ noun:String) -> Bool {
+                let targets = [field(m,1),field(m,m.numberOfRanges-1)].filter { !$0.isEmpty }
+                return targets == [noun]
+            }
+            let group = #"(cases|boxes|packs|cartons|crates|trays)"#
+            let stock = intro + #"([0-9]+) (full|sealed) "# + group + #" of ([0-9]+) "# + item
+            if s.contains("open ") {
+                // Subtract the open pack only when the rest are explicitly full.
+                if let m = try full(intro + #"([0-9]+) "# + group + #" of ([0-9]+) "# + item +
+                    #"\. one(?: of them)? is open with ([0-9]+) (?:\5 )?left\. (?:the rest|the others) are full"# + ending),
+                    sameTarget(m,field(m,5)) {
+                    return .init(kind:.openIncluded,match:m,groups:[2,4,6],unit:field(m,5))
+                }
+                let single = #"(case|box|pack|carton|crate|tray)"#
+                if let m = try full(stock + #" (?:plus|and) (?:an|one) open "# + single +
+                    #" (?:with|containing) ([0-9]+) ([a-z]+) (?:left|remaining)"# + ending) {
+                    let noun = field(m,6)
+                    let container = field(m,4)
+                    let remainder = Int(field(m,8))
+                    guard sameTarget(m,noun), field(m,7) == (container == "boxes" ? "box" : singleItem(container)),
+                          field(m,9) == (remainder == 1 ? singleItem(noun) : noun) else { return nil }
+                    return .init(kind:.openExtra,match:m,groups:[2,5,8],unit:noun)
+                }
+                if let m = try full(intro + #"(1) open "# + single + #" of ([0-9]+) "# + item +
+                    #" with (?:none|nothing) left"# + ending), sameTarget(m,field(m,5)) {
+                    return .init(kind:.openEmpty,match:m,groups:[2,4],unit:field(m,5))
+                }
+            }
+            if s.contains("inside "), let m = try full(stock +
+                #"\. the ([0-9]+) \6 (?:i|we) can see are inside (?:the|those) \4"# + ending),
+                field(m,3) == "sealed", sameTarget(m,field(m,6)) {
+                return .init(kind:.insideSealed,match:m,groups:[2,5,7],unit:field(m,6))
+            }
+            if let m = try full(stock + #" (?:and|plus) ([0-9]+) (?:loose \6|singles)"# + ending),
+               sameTarget(m,field(m,6)) {
+                return .init(kind:.produce,match:m,groups:[2,5,7],unit:field(m,6))
+            }
+        }
         if let reading = try pairedFacts(s) { return reading }
         if s.hasPrefix("of our "), let m = try full(#"of our ([0-9]+) "# + item +
             #", (?:we|i) sold ([0-9]+)(?: of them)?\. (?:nothing else changed|no other changes)\. (?:what's left|how many \2 remain|how many are left)\?"#) {

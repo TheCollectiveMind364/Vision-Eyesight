@@ -6,6 +6,20 @@ extension Gate {
     // Only diagnose a complete clause without a stated remainder. Never
     // infer whether the open container was included in the original count.
     static func openContainerQuestion(_ s: String) -> String? {
+        if s.contains("open ") {
+            if s.contains("loose"), s.range(of:#"\b(?:might include|might be included|may include|already counted)\b"#,options:.regularExpression) != nil {
+                return "Does the loose count include the contents of the open container? Count each item once."
+            }
+            if s.range(of:#"\bopen one[.?]"#,options:.regularExpression) != nil {
+                return "How many items remain in the open container? Are the other containers full?"
+            }
+            if s.range(of:#"\bone (?:of (?:the [a-z0-9]+|them) )?is open (?:and has|with) [0-9]+ (?:[a-z]+ )?left\."#,options:.regularExpression) != nil {
+                return "How many containers are full, excluding the one already open?"
+            }
+            if s.range(of:#"how many [a-z]+ and [a-z]+\?"#,options:.regularExpression) != nil {
+                return "Please confirm the items and pack sizes separately for each product."
+            }
+        }
         let pattern = #"(?:^|[.,;] | and | plus )(?:one|1|a|an|the) (?:(case|pack|box|carton|crate|bag) (?:is|was|has been) (?:open|opened|partly used|partially used|partly full|partially full)|(?:open|opened|partly used|partially used) (case|pack|box|carton|crate|bag))(?=[.,;] how many |[.?!]?$)"#
         guard let range = s.range(of:pattern, options:.regularExpression),
               let noun = s[range].split(separator:" ").first(where: {
