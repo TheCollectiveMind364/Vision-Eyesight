@@ -18,6 +18,9 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     For bags by weight, bag count = containerCount, individual mass = stockMeasure,
     open remainder = loose. Usable yield = stockMeasure, serving size = portionMeasure.
     Raw starting mass = opening, raw material used = issued, finished output = finishedMeals.
+    A full bottle count belonging to others = otherFull under owned. A single
+    opening count entirely sold without restock = soldAll under physical.
+    A reservation exception is available under available. Outgoing from a delivery = issued.
     Weight before packaging deduction = gross, empty packaging mass = tare, bin count = containerCount.
     Weight already adjusted = net. Pallet count = pallets, cartons on each = cartonsPerPallet,
     items per carton = packSize, separate cartons = extraCartons.
@@ -199,6 +202,9 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
             fields["scope"] = ["type":"string","enum":["accepted","missing","conflict"]] as [String:Any]
         }
         if source.contains("store-owned") || source.contains("store owned") { roles.append("consigned:other") }
+        if source.contains("full bottle") { roles.append("otherFull") }
+        if source.contains("stocked it") { roles.append("soldAll") }
+        if source.contains("weigh ") && !source.contains("weight") { roles += ["gross","tare"] }
         if source.contains("camera passes") { roles.append("viewCount") }
         if source.contains("meals") { roles.append("finishedMeals") }
         if source.contains("held") || source.contains("hold") || source.contains("reserved") { roles += ["held","available"] }

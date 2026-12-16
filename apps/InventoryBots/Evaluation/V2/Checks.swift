@@ -109,7 +109,33 @@ import Foundation
     }
 
     static func lotChecks() throws {
+        for (text,cue) in [
+            ("How many full portions can we get from 650 mL of broth?", "each portion"),
+            ("The box of apples weighs 452 g including the liner. How much do the apples weigh in grams?", "liner"),
+            ("We counted 3 boxes of 12 books and 7 loose books. Our count for those same books was 42. How many books are there?", "disagree")
+        ] {
+            guard case .clarify(_,let reason) = Gate.practice(text), reason.contains(cue)
+            else { fatalError("Missing specific clarification for " + text) }
+        }
         let cases: [(String,[String],Int,String,[(String,String)])] = [
+            ("The carrots and their crate weigh 1760 g combined. Deduct 240 g for the crate. How many grams of carrots do we have?",
+             ["physical","q0:gross","q1:tare"],1520,"g",
+             [("240 g","240 kg"),("240 g","1800 g"),("the crate.","the bag."),("of carrots","of apples")]),
+            ("We have 640 mL of juice. At 75 mL per serving, how many full servings can we make?",
+             ["physical","q0:stockMeasure","q1:portionMeasure"],8,"servings",
+             [("75 mL","0 mL"),("640 mL","640 g"),("full servings","full shots"),("640","640.5")]),
+            ("Seven full 200 mL bottles and 48 mL in another bottle. Two full bottles belong to the vendor. How many mL are ours if we own the rest?",
+             ["owned","q0:containerCount","q1:stockMeasure","q2:loose","q3:otherFull"],1048,"mL",
+             [("Two","Eight"),("48","201"),("Two full","Two open"),("if we own the rest","if the rest is shared")]),
+            ("The shelf was empty. We stocked it with 41 rolls and sold them all. We never restocked it. How many rolls remain?",
+             ["physical","q0:soldAll"],0,"rolls",
+             [("them all","some"),("never","later"),("many rolls","many jars")]),
+            ("Of the 90 cartons on hand, all but 12 are reserved. How many cartons are unreserved?",
+             ["available","q0:physical","q1:available"],12,"cartons",
+             [("12","91"),("are reserved","are not reserved"),("many cartons","many units")]),
+            ("We received 8 cases with 15 bottles each. We issued 46 bottles from that delivery. How many bottles from that delivery remain?",
+             ["physical","q0:containerCount","q1:packSize","q2:issued"],74,"bottles",
+             [("46 bottles","46 cases"),("46","121"),("from that delivery.","from another delivery."),("15","0")]),
             ("Nine trays of peaches, 4 bags in each tray plus 7 loose bags. How many bags in total?",
              ["physical","q0:containerCount","q1:packSize","q2:loose"],43,"bags",
              [("each tray","each crate"),("loose bags","loose boxes"),("Nine","1000001")]),

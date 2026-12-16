@@ -1237,7 +1237,10 @@ extension InventorySolver {
     // The parser and evidence ledger share only whole-clause readings. Gate
     // independently indexes the original text and binds the model's labels.
     struct LotRequest {
-        enum Kind { case produce, net, servings, volume(String), empty, reserved }
+        enum Kind {
+            case produce, net, servings, stockFirst, volume(String), ownedVolume
+            case empty, soldOut, reserved, unreserved, delivery
+        }
         let kind: Kind
         let match: NSTextCheckingResult
         let groups: [Int]
@@ -1254,6 +1257,20 @@ extension InventorySolver {
                 op = .net(gross:n[0],containers:1,tare:n[1])
             case .servings:
                 op = .portions(usable:n[1],size:n[0])
+            case .stockFirst:
+                op = .portions(usable:n[0],size:n[1])
+            case .ownedVolume:
+                guard n[0] > 0, n[2] < n[1], n[3] > 0 else { throw invalid }
+                let owned = try InventoryMath.calculate(.exclude(total:n[0],excluded:n[3]))
+                op = .packed(containers:owned.value,size:n[1],loose:n[2])
+            case .delivery:
+                let received = try InventoryMath.calculate(.packed(containers:n[0],size:n[1],loose:0))
+                op = .exclude(total:received.value,excluded:n[2])
+            case .unreserved:
+                let held = try InventoryMath.calculate(.exclude(total:n[0],excluded:n[1]))
+                op = .exclude(total:n[0],excluded:held.value)
+            case .soldOut:
+                op = .exclude(total:n[0],excluded:n[0])
             case .volume(let ordinal):
                 let order = ["second","third","fourth","fifth","sixth","seventh","eighth","ninth","tenth","eleventh","twelfth"]
                 guard n[0] > 0, n[2] <= n[1],
@@ -1283,6 +1300,32 @@ extension InventorySolver {
             return r.location == NSNotFound ? "" : ns.substring(with:r)
         }
         let count = "(" + (["[0-9]+"] + smallCounts.keys.sorted()).joined(separator:"|") + ")"
+        // Bind a deduction to the very same container and product.
+        if s.contains("weigh "), let m = try full(#"the (pears|apples|onions|potatoes|peaches|grapes|carrots|berries) and their (tub|tray|basket|crate|bag|bowl|box) weigh ([0-9]+) g (?:together|combined)\. (?:take off|subtract|deduct) ([0-9]+) g for the \2\. how many grams of \1 (?:are there|do we have)\?"#) {
+            return .init(kind:.net,match:m,groups:[3,4],unit:"g")
+        }
+        if s.contains(" ml "), let m = try full(#"(?:there are|we have|i have) ([0-9]+) ml of (?:coffee|milk|syrup|oil|broth|juice|water|stock|wine|sauce)(?: left)?\. at ([0-9]+) ml (?:a|per) (shot|pour|serving|portion), how many (?:complete|full|whole) \3s (?:is that|can we make|can i get)\?"#) {
+            return .init(kind:.stockFirst,match:m,groups:[1,2],unit:field(m,3)+"s")
+        }
+        // Only exclude explicitly full bottles. A partial bottle with unclear
+        // ownership or another equally full bottle is outside this rule.
+        if s.contains("full bottle"), let m = try full(count +
+            #" full ([0-9]+) ml bottles (?:plus|and) ([0-9]+) ml in another bottle\. "# + count +
+            #" full (bottle belongs|bottles belong) to (?:catering|the supplier|the vendor|another store)\. how many ml are ours if (?:everything else is ours|we own the rest)\?"#) {
+            let excluded = field(m,4)
+            guard let number = Int(excluded) ?? smallCounts[excluded],
+                  (number == 1) == (field(m,5) == "bottle belongs") else { return nil }
+            return .init(kind:.ownedVolume,match:m,groups:[1,2,3,4],unit:"mL")
+        }
+        if s.contains("stocked it"), let m = try full(#"the (?:stand|rack|shelf|display) was (?:bare|empty)\. (?:i|we) stocked it with ([0-9]+) (muffins|books|cans|jars|sandwiches|bottles|bars|rolls) and sold (?:every last one|them all|all of them)\. (?:nothing else came in|we never restocked it)\. how many \2 (?:are left|remain)\?"#) {
+            return .init(kind:.soldOut,match:m,groups:[1],unit:field(m,2))
+        }
+        if s.contains("all but"), let m = try full(#"of the ([0-9]+) (boxes|units|books|cans|jars|bottles|cartons) (?:in stock|on hand), all but ([0-9]+) are reserved\. how many \2 are (?:free|unreserved)\?"#) {
+            return .init(kind:.unreserved,match:m,groups:[1,3],unit:field(m,2))
+        }
+        if s.contains("from that delivery"), let m = try full(#"we received ([0-9]+) (?:pallets|crates|cases) with ([0-9]+) (cartons|boxes|units|bottles|jars|cans) (?:apiece|each)\. we (?:shipped|issued) ([0-9]+) \3 from that delivery\. how many \3 from (?:it|that delivery) (?:are still here|remain|are left)\?"#) {
+            return .init(kind:.delivery,match:m,groups:[1,2,4],unit:field(m,3))
+        }
         if s.contains(" in "), let m = try full(#"(?:(?:produce|stock) check: )?"# + count +
             #" (flat|tray|crate)s of (?:strawberries|blueberries|raspberries|tomatoes|peaches|apples|grapes), ([0-9]+) (baskets|bags|punnets|boxes) in (?:a|each) \2,? (?:and|plus) ([0-9]+) (?:single|loose) \4\. how many \4 (?:altogether|in total|do we have)\?"#) {
             return .init(kind:.produce,match:m,groups:[1,3,5],unit:field(m,4))

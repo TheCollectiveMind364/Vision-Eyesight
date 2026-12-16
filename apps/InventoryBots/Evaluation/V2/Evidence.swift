@@ -45,7 +45,7 @@ extension Gate {
     // An accepted sentence must be entirely covered by a rule. Numeric labels
     // are one occurrence, even when their internal notation has several digits.
     static func index(_ s: String) throws -> [NSRange] {
-        let pattern = #"#\d+ can\b|\b(?:\d+w-\d+|\d+% milk|(?:sku|bin) (?=[a-z0-9-]*[0-9])[a-z0-9-]+|q[1-4]|\d+ oz bottle|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?= (?:(?:flats|trays|crates) of |full \d+ ml bottles))|a dozen|(?:two|three|four|five)(?= (?:full pallets|pallets|bins|crates|camera passes))|(?:a|another)(?= (?:sealed |full )?(?:pack|case|carton)\b)|\d+(?:\.\d+)?)\b|\b\d+(?:\.\d+)?(?=ml\b)"#
+        let pattern = #"#\d+ can\b|\b(?:\d+w-\d+|\d+% milk|(?:sku|bin) (?=[a-z0-9-]*[0-9])[a-z0-9-]+|q[1-4]|\d+ oz bottle|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?= (?:(?:flats|trays|crates) of |full \d+ ml bottles|full bottles? belongs? to ))|a dozen|(?:two|three|four|five)(?= (?:full pallets|pallets|bins|crates|camera passes))|(?:a|another)(?= (?:sealed |full )?(?:pack|case|carton)\b)|\d+(?:\.\d+)?)\b|\b\d+(?:\.\d+)?(?=ml\b)"#
         let spans = try NSRegularExpression(pattern:pattern).matches(in:s, range:NSRange(s.startIndex...,in:s)).map(\.range)
         // In "N items a carton" the article marks a rate, not another container.
         // Keep articles on their own, after "plus", and before "full" or "sealed".
@@ -76,7 +76,7 @@ extension Gate {
                 let n: Int
                 if role == "label" || role == "conversionFactor" { n = 0 }
                 else if implied { n = literal == "a dozen" ? 12 : 1 }
-                else if role == "containerCount", let value = InventorySolver.smallCounts[literal] { n = value }
+                else if ["containerCount","otherFull"].contains(role), let value = InventorySolver.smallCounts[literal] { n = value }
                 else if let value = Int(literal), value <= 1_000_000 { n = value }
                 else { throw Failure("Verify quantity.") }
                 return Fact(span:spans[i], value:n, implicit:implied, role:role, owner:"unknown",
@@ -94,6 +94,13 @@ extension Gate {
             case .produce: roles = ["containerCount","packSize","loose"]
             case .net: roles = ["gross","tare"]
             case .servings: roles = ["portionMeasure","stockMeasure"]
+            case .stockFirst: roles = ["stockMeasure","portionMeasure"]
+            case .ownedVolume:
+                scope = "owned"
+                roles = ["containerCount","stockMeasure","loose","otherFull"]
+            case .delivery: roles = ["containerCount","packSize","issued"]
+            case .unreserved: scope = "available"; roles = ["physical","available"]
+            case .soldOut: roles = ["soldAll"]
             case .volume: roles = ["containerCount","stockMeasure","loose"]
             case .empty: roles = ["opening","outflow"]
             case .reserved: scope = "available"; roles = ["held"]

@@ -53,6 +53,19 @@ extension Gate {
         }
         // Refusal text only. Match the whole request so an additional fact,
         // location, correction or exception cannot be mistaken for an omission.
+        if s.contains(" ml "), let m = first(#"^how many (?:whole|full|complete) (shot|serving|portion|pour)s can (?:we|i) (?:get|make) from \d+ ml of (?:juice|coffee|oil|water|milk|syrup|broth|wine|sauce|stock)\?\z"#) {
+            return "How many mL go into each \(m[1])?"
+        }
+        if s.contains("including"), let m = first(#"^the (?:bag|box|crate|basket) of (onions|pears|apples|potatoes|carrots) weighs \d+ g including the (mesh|packaging|liner)\. how much do (?:just )?the \1 weigh in grams\?\z"#) {
+            return "How much does the \(m[2]) weigh in grams without the \(m[1])?"
+        }
+        if s.contains("same"), let m = first(#"^(?:i|we) counted (\d+) (?:packs|boxes|cases|trays) of (\d+) (pens|books|jars|cans|bars|bottles|units) and (\d+) loose \3\. (?:my|our) count for those same \3 was (\d+)\. how many \3 are there\?\z"#),
+           let packs = Int(m[1]), let size = Int(m[2]), let loose = Int(m[4]), let stated = Int(m[5]),
+           stated <= 1_000_000,
+           let total = try? InventoryMath.calculate(.packed(containers:packs,size:size,loose:loose)),
+           total.value != stated {
+            return "The packs and loose \(m[3]) disagree with the stated count. Can you recount the same items?"
+        }
         if s.contains("slip") || s.contains("invoice") || s.contains("manifest"),
            let m = first(#"^(?:the |our )?(?:receiving slip|packing slip|invoice|manifest) (?:says|lists|shows) (\d+) ([a-z]+)\. (?:we|i) counted (\d+) (?:bags|cases|boxes|trays|cartons|packs) (?:of|with) (\d+) \2(?: each)? and no loose (items|units|fruit|\2)(?: in (?:that same|the) (?:delivery|shipment))?\. (?:which count should (?:i|we) (?:enter|use|record)|which count is right|what should (?:i|we) record)\?\z"#),
            InventorySolver.countedProducts.split(separator:"|").contains(Substring(m[2])),
