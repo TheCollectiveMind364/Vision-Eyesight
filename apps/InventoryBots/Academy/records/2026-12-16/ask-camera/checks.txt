@@ -1,0 +1,20 @@
+Recorded 2026-12-16T23:37:02Z
+4e46c6e3017a5a1d08205fe052e3c672590f4989
+Xcode 27.2
+Build version 27B52
+Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)
+Target: arm64-apple-macosx27.2.0
+First local build
+✔ Test run with 70 tests in 15 suites passed after 0.184 seconds.
+Live build
+✔ Suite CameraConversationTests passed after 0.138 seconds.
+✔ Test run with 74 tests in 15 suites passed after 0.270 seconds.
+initial ** BUILD SUCCEEDED **
+simulator ** BUILD SUCCEEDED **
+desktop ** BUILD SUCCEEDED **
+initial = generic iOS, simulator = generic iOS Simulator, desktop = generic macOS
+Isolated Swift 6 iOS type check passed with host session notification included.
+Verified synthetic label, 95 modules, EAN-13 0200000000011
+Standalone macOS Vision fixture exit 2
+Face gate decisions passed
+Vision unavailable or incomplete unavailable

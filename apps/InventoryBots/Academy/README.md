@@ -12,6 +12,8 @@ company boundaries throughout. The existing app curriculum remains unchanged.
 [Start here for independent review](records/2026-12-14/README.md) ·
 [Review and test record template](REVIEW.md) · [Synthetic exercises](lessons.json)
 
+[December 16 · Ask camera on iPhone](records/2026-12-16/ask-camera/README.md) · Live practice, label and barcode checks, 74/74 package tests. [Independent phone review pending](records/2026-12-16/ask-camera/HANDOFF.md).
+
 [December 16 · Stock relationships](records/2026-12-16/stock-relationships/README.md) · Released regression, 24/80 app and 6/80 combined, zero unsafe numbers each. [Augmodo and proposed shelf test](records/2026-12-16/stock-relationships/AUGMODO.md) · [Independent review pending](records/2026-12-16/stock-relationships/HANDOFF.md).
 
 [December 16 · Everyday counts and corrections](records/2026-12-16/spoken-counts/README.md) · The app and Qwen each scored 4/80 with zero unsafe numbers on the released regression. [Independent review requested](records/2026-12-16/spoken-counts/HANDOFF.md).

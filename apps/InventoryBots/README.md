@@ -1,5 +1,7 @@
 # Master Inventory Bot · development update
 
+**December 16, 2026 · [Live camera practice on iPhone](Academy/records/2026-12-16/ask-camera/README.md)** · Open **Ask camera** and hold one product steady. Counter reads the label and barcode as you turn it. A name you confirm lasts for this camera session. No inventory changes. [Device review checklist](Academy/records/2026-12-16/ask-camera/HANDOFF.md).
+
 **Master Inventory Bot priority · December 14, 2026** — [Inventory Academy and review records](Academy/README.md). Focus on unfamiliar questions, correct units, safety and useful follow-ups before expanding features.
 
 **December 14, 2026 · Prototype · Synthetic data only**

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">Synthetic practice label for the iPhone camera</title>
+  <desc id="desc">ORBIT OATS, 750 mL. EAN-13 test pattern 0200000000011. Never use for sale or real stock.</desc>
+  <rect width="1280" height="720" fill="white"/>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="102" font-weight="bold" text-anchor="middle" fill="black">
+    <text x="640" y="190">ORBIT OATS</text>
+    <text x="640" y="365">750 mL</text>
+  </g>
+  <!-- No printed digits. The camera must decode the bars. -->
+  <path fill="black" d="M260 435h8v225h-8zM276 435h8v225h-8zM300 435h8v225h-8zM324 435h8v225h-8zM332 435h8v225h-8zM364 435h8v225h-8zM372 435h8v225h-8zM388 435h8v225h-8zM420 435h8v225h-8zM428 435h8v225h-8zM444 435h8v225h-8zM476 435h8v225h-8zM484 435h8v225h-8zM500 435h8v225h-8zM532 435h8v225h-8zM540 435h8v225h-8zM556 435h8v225h-8zM588 435h8v225h-8zM596 435h8v225h-8zM612 435h8v225h-8zM628 435h8v225h-8zM644 435h8v225h-8zM660 435h8v225h-8zM668 435h8v225h-8zM676 435h8v225h-8zM700 435h8v225h-8zM716 435h8v225h-8zM724 435h8v225h-8zM732 435h8v225h-8zM756 435h8v225h-8zM772 435h8v225h-8zM780 435h8v225h-8zM788 435h8v225h-8zM812 435h8v225h-8zM828 435h8v225h-8zM836 435h8v225h-8zM844 435h8v225h-8zM868 435h8v225h-8zM884 435h8v225h-8zM892 435h8v225h-8zM916 435h8v225h-8zM924 435h8v225h-8zM940 435h8v225h-8zM948 435h8v225h-8zM972 435h8v225h-8zM980 435h8v225h-8zM996 435h8v225h-8zM1012 435h8v225h-8z"/>
+</svg>
