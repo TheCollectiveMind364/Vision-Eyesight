@@ -273,6 +273,7 @@ enum Gate {
     struct PracticeConversation {
         private enum Pending {
             case timing(String)
+            case fullContainers(String)
             case sale(String,String)
         }
         private var last: (String, Pending)?
@@ -288,6 +289,12 @@ enum Gate {
             guard let s = try? Gate.normalize(input) else { return Gate.practice(input) }
             if let (previousBot,question) = pending, previousBot == bot {
                 switch question {
+                case .fullContainers(let original):
+                    let combined = original + " " + s
+                    if let request = try? InventorySolver.lotRequest(combined),
+                       case .partialGroup(confirmed:true) = request.kind {
+                        return Gate.practice(combined)
+                    }
                 case .timing(let original):
                     if s.hasPrefix("before ") || s.hasPrefix("it was empty ") {
                         return Gate.practice(original + " " + s)
@@ -320,13 +327,18 @@ enum Gate {
                     }
                 }
             }
+            if s.range(of:#"^(?:the (?:others|rest|other [a-z0-9]+(?: [a-z]+)?) are full|[a-z0-9]+ full (?:cases|boxes|trays|cartons|crates|packs))\.?\z"#,options:.regularExpression) != nil {
+                return .clarify("Please restate the full and open counts with the item and pack size.")
+            }
             // Never pass an orphaned reply to the language model with older history.
             if s.hasPrefix("before the first") || s.hasPrefix("before the second") ||
                s.hasPrefix("it was empty before") || (Self.saleUpdate(s) && (s.contains("sold") || s.contains("sales"))) {
                 return .clarify("Please restate the item and counts together with this update.")
             }
             let decision = Gate.practice(input)
-            if case .clarify(_,let reason) = decision, reason == InventorySolver.timingQuestion {
+            if case .clarify(_,let reason) = decision, reason == InventorySolver.fullQuestion {
+                last = (bot,.fullContainers(s))
+            } else if case .clarify(_,let reason) = decision, reason == InventorySolver.timingQuestion {
                 last = (bot,.timing(s))
             } else if case .computed(let r) = decision,
                       s.range(of:#"^we (?:had|opened with|began with) \d+ ([a-z]+) and sold \d+\. how many \1 are left\?\z"#,options:.regularExpression) != nil {

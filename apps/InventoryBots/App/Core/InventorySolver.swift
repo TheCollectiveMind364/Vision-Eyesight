@@ -50,12 +50,19 @@ enum InventorySolver {
             let inputs = request.groups.enumerated().compactMap { position, i -> Int? in
                 let raw = ns.substring(with:request.match.range(at:i))
                 if let places = request.precision(at:position) { return scaledAmount(raw,places:places) }
-                return Int(raw) ?? smallCounts[raw]
+                return Int(raw) ?? smallCounts[raw] ?? shelfPhrases[raw]
             }
             do { return .computed(try request.calculate(inputs)) }
             catch {
+                if case InventoryMath.Problem.missing(let reason) = error, reason == fullQuestion {
+                    return .clarify(reason)
+                }
                 if case .correctedScan = request.kind { return .clarify(LotRequest.scanQuestion) }
                 switch request.kind {
+                case .overlappingLoose:
+                    return .clarify("Confirm the open remainder and how many of those items are already in the loose count.")
+                case .breakdown, .partialGroup:
+                    return .clarify("Check that the full and open containers account for the entire group and the remainder fits.")
                 case .openExtra, .openIncluded:
                     return .clarify("Check the pack size and the number remaining in the open container. Count a full container with the full ones.")
                 case .insideSealed:
@@ -1268,9 +1275,86 @@ extension InventorySolver {
         return Int(String(parts[0]) + fraction + String(repeating:"0",count:places-fraction.count))
     }
 
+    // Activate written-count indexing only for shelf relationships. This
+    // selects a vocabulary, never a result. All text still has to match.
+    static func shelfRelations(_ s:String) -> Bool {
+        guard s.contains(" apiece.") || s.contains(" each.") || s.contains(" in each of ") ||
+              s.contains(" of the ") && s.contains(" is open") ||
+              s.contains(" included in ") && s.contains(" loose ") else { return false }
+        return s.range(of:#"\b(?:boxes|cases|cartons|packs|trays|crates)\b"#,options:.regularExpression) != nil
+    }
+
+    static let shelfPhrases = ["a dozen":12,"a half-dozen":6,"a half dozen":6,"half a dozen":6,"half-dozen":6]
+    static let fullQuestion = "Are the other containers full? Say how many are full, or confirm that the rest are full."
+
+    // Each capture has a role in the original order. A repeated quantity
+    // establishes identity and must never count as another movement.
+    private static func shelfRequest(_ s:String) throws -> LotRequest? {
+        let words = (Array(shelfPhrases.keys) + Array(smallCounts.keys)).sorted()
+        let qty = "(" + (["[0-9]+"] + words).joined(separator:"|") + ")"
+        let group = "(cases|boxes|cartons|packs|trays|crates)"
+        let item = "(" + countedProducts + ")"
+        let intro = #"(?:there are |(?:i|we) (?:have|found|counted) |(?:i've|we've) got )?"#
+        let ns = s as NSString
+        func match(_ pattern:String) throws -> NSTextCheckingResult? {
+            try NSRegularExpression(pattern:#"\A"# + intro + pattern + #"\z"#)
+                .firstMatch(in:s,range:NSRange(location:0,length:ns.length))
+        }
+        func word(_ m:NSTextCheckingResult,_ i:Int) -> String {
+            let r = m.range(at:i)
+            return r.location == NSNotFound ? "" : ns.substring(with:r)
+        }
+        // Capacity first, then full packs, then loose singles.
+        if s.contains(" in each of "),
+           let m = try match(qty + " " + item + " in each of " + qty +
+                #" (?:full|sealed|unopened) "# + group + #",? (?:and|plus) "# + qty +
+                #" (?:loose(?: \2)?|singles)\. how many \2(?: is that| in total| altogether)?\?"#) {
+            return .init(kind:.capacityFirst,match:m,groups:[1,3,5],unit:word(m,2))
+        }
+        // A full breakdown must account for every container exactly once.
+        if s.contains(" apiece.") || s.contains(" each."),
+           let m = try match(qty + " " + group + " (?:take|hold|fit) " + qty + " " + item +
+                 #" (?:apiece|each)\. (one|1) (?:has|contains) "# + qty +
+                 #" (?:\4 )?(?:left|remaining)(?:,|\.| and) the (?:other|remaining) "# + qty +
+                 #" (?:\2 )?are full\. (?:how many \4(?: in total| altogether)?|what(?:'s| is) (?:my|our|the) total ([a-z]+) count)\?"#),
+           word(m,8).isEmpty || word(m,8) == singleItem(word(m,4)) {
+            return .init(kind:.breakdown,match:m,groups:[1,3,5,6,7],unit:word(m,4))
+        }
+        // Do not count an open remainder a second time inside a loose tally.
+        if s.contains(" included in "),
+           let m = try match(qty + " (?:full|sealed) " + group + " of " + qty + " " + item +
+                  #" (?:and|plus) an open (case|box|carton|pack|tray|crate) with "# + qty +
+                  #" \4 (?:left|remaining)\. (?:those|the) "# + qty +
+                  #" (?:\4 )?are (?:already )?included in (?:a|the) (?:separate )?(?:count|total) of "# + qty +
+                  #" loose \4\. how many \4(?: total| in total| altogether)?\?"#),
+           word(m,5) == (word(m,2) == "boxes" ? "box" : singleItem(word(m,2))) {
+            return .init(kind:.overlappingLoose,match:m,groups:[1,3,6,7,8],unit:word(m,4))
+        }
+        // A partial count says nothing about the rest. Carry only this
+        // complete question to the next turn for explicit confirmation.
+        if s.contains(" is open") {
+            let counted = qty + " " + group + " of " + qty + " " + item +
+                #"\. (one|1) of the "# + qty + #" (?:\2 )?is open (?:and has|with) "# + qty +
+                #" (?:\4 )?left\. "#
+            let ask = #"how many \4(?: in total)?\?"#
+            let full = #"(the (?:rest|others) are full|the other "# + qty +
+                #" (?:\2 )?are full|"# + qty + #" full \2)"#
+            // The same evidence may precede the question or arrive in the next reply.
+            for ending in [ask + #"(?: "# + full + #"\.?)?"#, full + #"\. "# + ask] {
+                if let m = try match(counted + ending) {
+                    let confirmations = [9,10].filter { m.range(at:$0).location != NSNotFound }
+                    return .init(kind:.partialGroup(confirmed:!word(m,8).isEmpty),
+                                 match:m,groups:[1,3,5,6,7]+confirmations,unit:word(m,4))
+                }
+            }
+        }
+        return nil
+    }
+
     struct LotRequest {
         static let scanQuestion = "Please reconcile the scan count, duplicate scans and actual items that left the shop."
         enum Kind {
+            case capacityFirst, breakdown, overlappingLoose, partialGroup(confirmed:Bool)
             case openExtra, openIncluded, insideSealed, openEmpty
             case produce, combinedContents, net, servings, stockFirst, volume(String), ownedVolume
             case empty, soldOut, reserved, unreserved, delivery
@@ -1341,6 +1425,23 @@ extension InventorySolver {
             case .purchase:
                 let cents = try InventoryMath.calculate(.totalCost(quantity:n[0],unitCents:n[1]))
                 return try InventoryMath.ratio(cents.value,100,unit:unit)
+            case .capacityFirst:
+                guard n[1] > 0 else { throw invalid }
+                op = .packed(containers:n[1],size:n[0],loose:n[2])
+            case .breakdown:
+                guard n[2] == 1, n[4] > 0, n[3] < n[1] else { throw invalid }
+                let full = try InventoryMath.calculate(.exclude(total:n[0],excluded:n[2]))
+                guard n[4] == full.value else { throw invalid }
+                op = .packed(containers:n[4],size:n[1],loose:0,openedRemainder:n[3])
+            case .overlappingLoose:
+                guard n[0] > 0, n[2] < n[1], n[2] == n[3], n[3] <= n[4] else { throw invalid }
+                op = .packed(containers:n[0],size:n[1],loose:n[4])
+            case .partialGroup(let confirmed):
+                guard n[0] >= 2, n[0] == n[3], n[2] == 1, n[4] < n[1] else { throw invalid }
+                let full = try InventoryMath.calculate(.exclude(total:n[0],excluded:n[2]))
+                guard confirmed else { throw InventoryMath.Problem.missing(InventorySolver.fullQuestion) }
+                guard n.count == 5 || n[5] == full.value else { throw invalid }
+                op = .packed(containers:full.value,size:n[1],loose:0,openedRemainder:n[4])
             case .openExtra:
                 guard n[2] < n[1] else { throw invalid }
                 op = .packed(containers:n[0],size:n[1],loose:0,openedRemainder:n[2])
@@ -1393,6 +1494,8 @@ extension InventorySolver {
             answer.unit = unit
             let note: String
             switch kind {
+            case .overlappingLoose: note = "The loose count already includes the open remainder. Add it only once."
+            case .partialGroup, .breakdown: note = "Count the full containers and add only what remains in the open one."
             case .insideSealed: note = "Visible items inside are already counted."
             case .openExtra: note = "Add only the remainder from the extra open container."
             case .openIncluded: note = "One container is already in the total. Count only its remainder."
@@ -1416,6 +1519,7 @@ extension InventorySolver {
         }
         let count = "(" + (["[0-9]+"] + smallCounts.keys.sorted()).joined(separator:"|") + ")"
         let item = "(" + countedProducts + ")"
+        if shelfRelations(s), let reading = try shelfRequest(s) { return reading }
         // A separate open container, extra singles and items still inside
         // sealed packaging are distinct. Match the entire question, including
         // its requested noun. No free text is discarded between quantities.

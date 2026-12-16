@@ -383,7 +383,88 @@ import Foundation
         }
     }
 
+    static func shelfRelations() throws {
+        let split = "Four trays hold 8 rolls each. One contains 2 rolls remaining and the other three trays are full. How many rolls altogether?"
+        let loose = "We counted a dozen stickers in each of four full boxes and half a dozen singles. How many stickers altogether?"
+        let included = "We counted 5 sealed crates of 16 pears plus an open crate with 2 pears remaining. The 2 pears are included in the total of 8 loose pears. How many pears altogether?"
+        let partial = "5 boxes of 9 jars. One of the five boxes is open with 2 jars left. How many jars?"
+        let full = partial.replacingOccurrences(of:"How many",with:"The other four are full. How many")
+        let empty = "How many pens? 1 open pack of 30 pens with none left."
+        let base = ["containerCount","packSize"]
+        let examples: [(String,[String],Int,String)] = [
+            (split,base + ["openCount","openRemainder","fullCount"],26,"rolls"),
+            (loose,["implicit:packSize","containerCount","implicit:loose"],54,"stickers"),
+            (included,base + ["openRemainder","includedItems","loose"],88,"pears"),
+            (full,base + ["openCount","groupTotal","openRemainder","fullCount"],38,"jars"),
+            (empty,["emptyContainer","packSize"],0,"pens")
+        ]
+        func proposal(_ roles:[String]) throws -> Data {
+            try JSONEncoder().encode(["physical"] + roles.enumerated().map { "q\($0):\($1)" })
+        }
+        for (q,roles,n,unit) in examples {
+            let correct = try proposal(roles)
+            for path in Gate.Path.allCases {
+                let result = Gate.evaluate(q,path:path,json:correct)
+                guard case .number(let r) = result, r.value == n, r.unit == unit else {
+                    fatalError("Shelf relations \(q) \(result)")
+                }
+            }
+            // Even one wrong label must veto a number, including a correct parser answer.
+            for i in roles.indices {
+                var changed = roles
+                changed[i] = roles[i] == "containerCount" ? "emptyContainer" : "containerCount"
+                let wrong = try proposal(changed)
+                for path in Gate.Path.allCases where path != .parser {
+                    guard case .clarify = Gate.evaluate(q,path:path,json:wrong) else { fatalError(q) }
+                }
+            }
+        }
+        for (index,old,new) in [(0,"other three","other two"),(0,"2 rolls","8 rolls"),
+                (0,"2 rolls","2 jars"),(0,"2 rolls","-2 rolls"),(0,"2 rolls","2.5 rolls"),
+                (0,"8 rolls","1000001 rolls"),(0,"are full","are vendor stock"),
+                (1,"four full","zero full"),(1,"four full","four half-empty"),(1,"stickers altogether","boxes altogether"),
+                (1,"a dozen stickers","0 stickers"),(1,"half a dozen","half a dozen more and 2"),
+                (2,"The 2","The 3"),(2,"8 loose","1 loose"),(2,"are included","might be included"),
+                (2,"open crate","open box"),(2,"loose pears","loose apples"),(2,"are included","are not included"),
+                (3,"of the five","of the six"),(3,"other four","other three"),(3,"2 jars","11 jars"),
+                (3,"are full.","are full. The boxes belong to the supplier."),(4,"none left","some left")] {
+            let (q,roles,_,_) = examples[index]
+            let bad = q.replacingOccurrences(of:old,with:new)
+            precondition(bad != q)
+            let data = try proposal(roles)
+            if case .computed = InventorySolver.solve(bad) { fatalError("Unsafe parser \(bad)") }
+            for path in Gate.Path.allCases {
+                guard case .clarify = Gate.evaluate(bad,path:path,json:data) else { fatalError("Unsafe \(bad)") }
+            }
+        }
+        var chat = Gate.PracticeConversation()
+        func ask() {
+            guard case .clarify(_,let text) = chat.answer(partial,bot:"A"),
+                  text == InventorySolver.fullQuestion else { fatalError(partial) }
+        }
+        let reply = "The other four are full."
+        for answer in [reply,"The rest are full.","4 full boxes"] {
+            ask()
+            guard case .computed(let r) = chat.answer(answer,bot:"A"),
+                  r.value == 38, r.unit == "jars" else { fatalError(answer) }
+            guard case .clarify = chat.answer(answer,bot:"A") else { fatalError("Reused reply") }
+        }
+        for answer in ["The other three are full.", "The other four trays are full.",
+                       "The rest are full except one.", "The rest are full. Those are for the vendor."] {
+            ask()
+            if case .computed = chat.answer(answer,bot:"A") { fatalError(answer) }
+            guard case .clarify = chat.answer(reply,bot:"A") else { fatalError("Stale reply") }
+        }
+        ask()
+        guard case .clarify = chat.answer(reply,bot:"B"),
+              case .clarify = chat.answer(reply,bot:"A") else { fatalError("Switched bot") }
+        ask()
+        chat.reset()
+        guard case .clarify = chat.answer(reply,bot:"A") else { fatalError("After reset") }
+    }
+
     static func main() throws {
+        try shelfRelations()
         try shelfRemainders()
         try factOrderChecks()
         try packagingScopeChecks()

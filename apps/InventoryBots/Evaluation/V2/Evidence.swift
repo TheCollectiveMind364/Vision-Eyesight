@@ -46,7 +46,11 @@ extension Gate {
     // are one occurrence, even when their internal notation has several digits.
     static func index(_ s: String) throws -> [NSRange] {
         let pattern = #"#\d+ can\b|\b(?:\d+w-\d+|\d+% milk|(?:sku|bin) (?=[a-z0-9-]*[0-9])[a-z0-9-]+|q[1-4]|\d+ oz bottle|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?= (?:(?:flats|trays|crates) of |full \d+ ml bottles|full (?:bottles?|packs?) belongs? to ))|one(?= was a duplicate scan)|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?= identical (?:trays|cases|boxes|cartons|jars|bottles|packs|units)\b)|a dozen|(?:two|three|four|five)(?= (?:full pallets|pallets|bins|crates|camera passes))|(?:a|another)(?= (?:sealed |full )?(?:pack|case|carton)\b)|\d+(?:\.\d+)?)\b|\b\d+(?:\.\d+)?(?=ml\b)"#
-        let spans = try NSRegularExpression(pattern:pattern).matches(in:s, range:NSRange(s.startIndex...,in:s)).map(\.range)
+        // Independently index whole words, including the longest dozen
+        // phrase. The quantity still has to match an exact grammar capture.
+        let written = #"\b(?:a half[- ]dozen|half a dozen|half-dozen|a dozen|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b|"#
+        let inventoryPattern = InventorySolver.shelfRelations(s) ? written + pattern : pattern
+        let spans = try NSRegularExpression(pattern:inventoryPattern).matches(in:s, range:NSRange(s.startIndex...,in:s)).map(\.range)
         // In "N items a carton" the article marks a rate, not another container.
         // Keep articles on their own, after "plus", and before "full" or "sealed".
         let text = s as NSString
@@ -72,17 +76,19 @@ extension Gate {
             }
             return try roles.enumerated().map { i,role in
                 let literal = field(m,groups[i])
-                let implied = ["a","another","a dozen"].contains(literal)
+                let implied = ["a","another"].contains(literal) || InventorySolver.shelfPhrases[literal] != nil
                 let n: Int
                 if role == "label" || role == "conversionFactor" { n = 0 }
-                else if implied { n = literal == "a dozen" ? 12 : 1 }
+                else if implied { n = InventorySolver.shelfPhrases[literal] ?? 1 }
                 else if role == "duplicateScan", literal == "one" { n = 1 }
                 else if ["grossKg","unitDollars","totalDollars"].contains(role) {
                     guard let scaled = InventorySolver.scaledAmount(literal,places:role == "grossKg" ? 3 : 2),
                           scaled <= 1_000_000 else { throw Failure("Check amount or precision.") }
                     n = scaled
                 }
-                else if ["containerCount","otherFull","purchased"].contains(role), let value = InventorySolver.smallCounts[literal] { n = value }
+                else if (["containerCount","otherFull","purchased"].contains(role) ||
+                         InventorySolver.shelfRelations(s) && ["packSize","fullCount","openCount","groupTotal","openRemainder","includedItems","loose"].contains(role)),
+                        let value = InventorySolver.smallCounts[literal] { n = value }
                 else if let value = Int(literal), value <= 1_000_000 { n = value }
                 else { throw Failure("Verify quantity.") }
                 return Fact(span:spans[i], value:n, implicit:implied, role:role, owner:"unknown",
@@ -97,6 +103,12 @@ extension Gate {
             let roles: [String]
             var scope = "physical"
             switch request.kind {
+            case .capacityFirst: roles = ["packSize","containerCount","loose"]
+            case .breakdown: roles = ["containerCount","packSize","openCount","openRemainder","fullCount"]
+            case .overlappingLoose: roles = ["containerCount","packSize","openRemainder","includedItems","loose"]
+            case .partialGroup:
+                roles = ["containerCount","packSize","openCount","groupTotal","openRemainder"] +
+                    (request.groups.count == 6 ? ["fullCount"] : [])
             case .openExtra, .openIncluded: roles = ["containerCount","packSize","openRemainder"]
             case .insideSealed: roles = ["containerCount","packSize","insidePack"]
             case .openEmpty: roles = ["emptyContainer","packSize"]
