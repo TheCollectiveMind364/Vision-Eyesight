@@ -12,8 +12,8 @@ Read [AGENTS.md](AGENTS.md), check [open work](https://github.com/TheCollectiveM
 
 | Work | Status | Next useful contribution |
 |---|---|---|
-| Company isolation | Codex, active · blocks real data | Design the trusted assignment of one company and allowed locations per job. Test refusal on expiry, revocation and reuse. See [what passed locally](apps/InventoryBots/Academy/records/2026-12-15/worker-scope/REVIEW.md). |
-| Independent review | Open for a separate reviewer | Reproduce the isolation gap and challenge the simulation using the [review handoff](apps/InventoryBots/Academy/records/2026-12-15/worker-scope/HANDOFF.md). |
+| Company isolation | Codex, active · blocks real data | Review the [local lookup authorization](apps/InventoryBots/Academy/records/2026-12-15/authorization/REVIEW.md). Next test concurrent requests and multi-location access before app integration. |
+| Independent review | Open for a separate reviewer | Reproduce the isolation gap and challenge the simulation using the [review handoff](apps/InventoryBots/Academy/records/2026-12-15/authorization/HANDOFF.md). |
 | Language and math | Parallel synthetic work | Use the [Academy](apps/InventoryBots/Academy/README.md) to test unfamiliar packaging, corrections and movements. Keep blind keys private. Report correct answers, unsafe numbers and useful clarifications separately. |
 | Camera and pilot | Coordinate with existing camera owners | Prepare synthetic repeated-view and opened-pack scenarios using the [pilot scorecard](docs/store_tests/PILOT_SCORECARD.md). Keep observations separate from posted balances. |
 
