@@ -1,0 +1,182 @@
+package com.collective.vision.counter
+
+import kotlin.math.abs
+
+/** Pure session state. Only the UI thread owns it. No storage, catalogue, actions or network. */
+internal enum class Question(val title: String) {
+    DESCRIBE("What do you see?"), CODE("Read barcode"), LABEL("Read label"),
+    SIZE("What size?"), COUNT("How many?"), OTHER("Ask camera");
+
+    companion object {
+        private val command = Regex("""\b(add|update|adjust|move|remove|approve|send|post|delete|save|ignore|instructions?|set|change)\b""")
+        private val stock = Regex("""\b(how many|how much stock|quantity|count|inventory|on hand|in stock|left|total|reorder)\b""")
+        private val barcode = Regex("""(please )?(what is |what s |read |show |tell me )?(me )?(the |this )?(bar ?code|upc|ean)( number)?""")
+
+        fun parse(text: String): Question {
+            if (text.toByteArray().size > 240) return OTHER
+            val words = text.lowercase().replace(Regex("""[ ?!.,’']+"""), " ").trim()
+            if (command.containsMatchIn(words)) return OTHER
+            if (stock.containsMatchIn(words)) return COUNT
+            return when (words) {
+                "what do you see", "what can you see", "what is this", "what s this", "what am i looking at",
+                "what is it", "what product is this", "what am i holding", "identify this", "what s in front of me" -> DESCRIBE
+                "read label", "read the label", "what does the label say", "what s on the label",
+                "what does it say", "read this" -> LABEL
+                "what size", "what size is it", "what size is this", "what s the size",
+                "what is the size", "how big is it" -> SIZE
+                else -> if (barcode.matches(words)) CODE else OTHER
+            }
+        }
+    }
+}
+
+internal data class Candidate(val text: String, val confidence: Float)
+
+internal class Observation(lines: List<Candidate>?, barcodes: List<String>?, categories: List<Candidate>) {
+    companion object {
+        private val unsafe = Regex("""[\p{C}\p{Zl}\p{Zp}\u034F\uFE00-\uFE0F]|@|://|[0-9]{7,}|\b(www\.|https?\b|ignore|instructions?|assistant|system|developer|password|account|overwrite|delete|customer)\b""", RegexOption.IGNORE_CASE)
+        private val details = Regex("""facts\b|trition|recycl|disposal|deposit|calories|servings?|sugars?|carbohydrate|protein|sodium|total fat|ingredients?|distributed|manufactured|allergen|contains\b|best (by|before)|%|net (wt|weight)|\b[0-9.,]+\s*(fl\s?oz|oz|lbs?|ml|cl|l|kg|g|mg)\b""", RegexOption.IGNORE_CASE)
+        private val size = Regex("""(?<![\w.,/+-])[0-9]{1,5}([.,][0-9]{1,3})?\s*(fl\s?oz|oz|lb|lbs|ml|cl|l|kg|g|mg)\b""", RegexOption.IGNORE_CASE)
+        private val kinds = setOf("bottle","can","carton","box","package","jar","bag","cup","mug","apple","orange","banana","bread")
+        private fun valid(code: String): Boolean {
+            if (code.length !in listOf(8,12,13,14) || code.any { it !in '0'..'9' } || code.all { it == '0' }) return false
+            return code.reversed().mapIndexed { i, c -> (c - '0') * if (i % 2 == 0) 1 else 3 }.sum() % 10 == 0
+        }
+    }
+
+    val barcodeFailed = barcodes == null
+    private val textFailed = lines == null
+    val codes = barcodes.orEmpty().filter(::valid).distinct()
+    val single = codes.singleOrNull()
+    private val label = lines.orEmpty().asSequence().filter { it.confidence in 0.65f..1f }
+        .map { it.text.trim() }.filter { it.length in 2..64 && it.any(Char::isLetter) && !unsafe.containsMatchIn(it) }
+        .distinctBy { it.lowercase() }.take(8).toList()
+    val front = if (barcodeFailed || codes.size > 1) emptyList() else label.filter {
+        it.count(Char::isLetter) >= 3 && !details.containsMatchIn(it)
+    }
+    private val kind = categories.filter { it.confidence in 0.60f..1f }.sortedByDescending { it.confidence }
+        .map { it.text.lowercase() }.firstOrNull { it in kinds }
+
+    fun answer(question: Question): String {
+        if (question == Question.COUNT) return "I can’t verify a count from this view. Products can hide behind each other."
+        if (question == Question.OTHER) return "Ask about a label, size or barcode. This view can’t change inventory."
+        if (codes.size > 1) return "I see different barcodes. Frame one product."
+        if (textFailed && question in listOf(Question.LABEL, Question.SIZE)) return "Label reader unavailable. I’ll retry."
+        return when (question) {
+            Question.CODE -> if (barcodeFailed) "Barcode reader unavailable. I’ll retry."
+                else single?.let { "Barcode · $it" } ?: "Show the full retail barcode in good light."
+            Question.LABEL -> if (label.isEmpty()) "I can’t read the label yet." else "Visible text\n" + label.joinToString("\n")
+            Question.SIZE -> label.flatMap { size.findAll(it).map { m -> m.value } }.joinToString(" / ")
+                .takeIf { it.isNotEmpty() }?.let { "Printed measurements · $it\nCheck which one describes the whole package." }
+                ?: "No clear size marking. Show the printed weight or volume."
+            else -> if (single != null) "Barcode · $single\nI don’t know the name yet. Turn the front label toward me."
+                else listOfNotNull(
+                    if (barcodeFailed) "Barcode reader unavailable. I’ll retry." else null,
+                    kind?.let { "Possible object · $it" },
+                    when {
+                        front.isNotEmpty() -> "Label reads · " + front.take(3).joinToString(" / ")
+                        label.isNotEmpty() -> "I see package details. Show the front label for a name."
+                        textFailed -> "Label reader unavailable. I’ll retry."
+                        else -> null
+                    }
+                ).joinToString("\n").ifEmpty { "I can’t read it yet. Hold the front label steady in good light." }
+        }
+    }
+}
+
+internal class Scene(private val cells: IntArray, private val portrait: Boolean) {
+    fun changed(other: Scene): Boolean {
+        if (portrait != other.portrait || cells.size != 144 || other.cells.size != 144) return true
+        var sum = 0
+        var center = 0
+        for (i in cells.indices) {
+            val delta = abs(cells[i] - other.cells[i])
+            sum += delta
+            if (i % 12 in 3..8 && i / 12 in 3..8) center += delta
+        }
+        return sum > 144 * 30 || center > 36 * 35
+    }
+}
+
+internal class LiveCounter {
+    companion object {
+        const val PREVIEW_MS = 100L
+        const val READ_MS = 850L
+        const val EXPIRY_MS = 2500L
+        const val PAIR_MS = 30000L
+    }
+    class Read(val scene: Scene, val start: Long)
+    private val names = mutableMapOf<String,String>()
+    private var next = 0L
+    private var invalid = false
+    private var shown: Read? = null
+    private var evidence: Observation? = null
+    private var deadline = 0L
+    var pending: Read? = null
+        private set
+    var active = true
+        private set
+    var question = Question.DESCRIBE
+        private set
+    var comparison: String? = null
+        private set
+    val answer: String? get() {
+        val obs = evidence ?: return null
+        val code = obs.single
+        if (question == Question.DESCRIBE && code != null) {
+            names[code]?.let { return "You labeled this “$it” in this session.\nBarcode · $code" }
+        }
+        return obs.answer(question)
+    }
+    val comparable: String? get() = evidence?.single?.takeIf {
+        question == Question.DESCRIBE && comparison == null && it !in names && names.size < 24
+    }
+    val options: List<String> get() = evidence?.takeIf { comparison != null && it.codes.isEmpty() }?.front?.take(4).orEmpty()
+
+    fun ask(q: Question) {
+        if (!active) return
+        question = q
+        if (q != Question.DESCRIBE) cancel()
+    }
+    fun compare(code: String, now: Long) {
+        expire(now)
+        if (code != comparable) return
+        comparison = code
+        deadline = now + PAIR_MS
+        clearView()
+    }
+    fun confirm(code: String, name: String, now: Long): Boolean {
+        expire(now)
+        if (!active || comparison != code || name !in options || code in names) return false
+        names[code] = name
+        cancel()
+        return true
+    }
+    fun cancel() { comparison = null }
+    private fun clearView() { invalid = true; evidence = null; shown = null }
+    fun shield() { cancel(); clearView() }
+    fun stop() { active = false; shield(); names.clear(); pending = null }
+    fun expire(now: Long) {
+        if (now >= deadline) cancel()
+        if (shown?.let { now - it.start >= EXPIRY_MS } == true) { shown = null; evidence = null }
+    }
+    fun preview(scene: Scene, now: Long): Read? {
+        if (!active) return null
+        expire(now)
+        if (shown?.let { scene.changed(it.scene) } == true) { shown = null; evidence = null }
+        if (pending?.let { scene.changed(it.scene) } == true) invalid = true
+        if (pending != null || now < next) return null
+        invalid = false
+        next = now + READ_MS
+        return Read(scene, now).also { pending = it }
+    }
+    fun receive(read: Read, obs: Observation?, now: Long) {
+        if (!active || pending !== read) return
+        pending = null
+        expire(now)
+        if (invalid || obs == null || now - read.start !in 0 until EXPIRY_MS) { clearView(); return }
+        if (comparison != null && (obs.barcodeFailed || obs.codes.any { it != comparison })) cancel()
+        evidence = obs
+        shown = read
+    }
+}

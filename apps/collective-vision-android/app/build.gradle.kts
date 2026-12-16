@@ -84,6 +84,12 @@ android {
 }
 
 dependencies {
+    // Live Counter runs bundled models on the handset, with no product lookup.
+    implementation("androidx.camera:camera-core:1.4.2")
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    implementation("com.google.mlkit:image-labeling:17.0.9")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Bundled face model, packaged in the APK. Not the unbundled Play services detector.

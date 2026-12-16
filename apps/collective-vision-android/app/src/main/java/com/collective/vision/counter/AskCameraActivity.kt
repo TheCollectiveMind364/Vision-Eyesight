@@ -1,0 +1,287 @@
+package com.collective.vision.counter
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock.elapsedRealtime
+import android.util.Size
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** Private, read-only practice. Separate from inventory, Meta sessions and the single-shot scanner. */
+class AskCameraActivity : ComponentActivity() {
+    private val ui = Handler(Looper.getMainLooper())
+    private var live by mutableStateOf<Feed?>(null)
+    private var status by mutableStateOf("Allow the camera to read a label.")
+    private var input by mutableStateOf("")
+    private var firstOpen = true
+    private var permissionPending = false
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!permissionPending) return@registerForActivityResult
+        permissionPending = false
+        if (!granted) status = "Allow camera access in Settings, then start again."
+        else if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) begin()
+        else status = "Camera allowed. Tap Start camera."
+    }
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        firstOpen = state == null
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFD5AD69))) {
+                Surface(Modifier.fillMaxSize()) { Screen() }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (firstOpen) { firstOpen = false; begin() }
+    }
+
+    override fun onPause() {
+        if (live != null) stop()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        permissionPending = false
+        if (live != null) stop()
+        super.onStop()
+    }
+
+    private fun begin() {
+        if (live != null || permissionPending || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            permissionPending = true
+            permission.launch(Manifest.permission.CAMERA)
+            return
+        }
+        status = "Starting camera…"
+        val feed = Feed()
+        live = feed
+        feed.start()
+    }
+
+    private fun stop(message: String = "Camera stopped. This session has been cleared.") {
+        val previous = live
+        live = null
+        previous?.close()
+        input = ""
+        status = message
+    }
+
+    private inner class Feed {
+        val bot = LiveCounter()
+        var frame by mutableStateOf<CounterFrame?>(null)
+        var revision by mutableIntStateOf(0)
+        var selection by mutableStateOf<Pair<String,String>?>(null)
+        var feedback by mutableStateOf("")
+        private val reader = CounterReader()
+        private val previewQueue = Executors.newSingleThreadExecutor()
+        private val readQueue = Executors.newSingleThreadExecutor()
+        private val delivering = AtomicBoolean(false)
+        private var provider: ProcessCameraProvider? = null
+        private var useCase: ImageAnalysis? = null
+        @Volatile private var closed = false
+        @Volatile private var generation = 0L
+        private var previous = 0L
+        private var lastFrame = elapsedRealtime()
+        private var feedbackUntil = 0L
+
+        private val watchdog = object : Runnable {
+            override fun run() {
+                if (live !== this@Feed) return
+                val now = elapsedRealtime()
+                val lag = now - lastFrame
+                if (lag > 8000L || bot.pending?.let { now - it.start > 15000L } == true) {
+                    stop("The camera stopped responding. Start again.")
+                    return
+                }
+                if (lag > 2000L && frame != null) hide("Waiting for a fresh view.")
+                bot.expire(now)
+                if (feedbackUntil <= now) feedback = ""
+                if (bot.comparison == null) selection = null
+                revision++
+                ui.postDelayed(this, 500L)
+            }
+        }
+
+        @Suppress("DEPRECATION")
+        fun start() {
+            ui.postDelayed(watchdog, 500L)
+            val future = try { ProcessCameraProvider.getInstance(applicationContext) }
+                catch (_: Exception) { stop("Camera unavailable."); return }
+            future.addListener({
+                if (live === this && !closed) {
+                    try {
+                        val camera = future.get()
+                        val analysis = ImageAnalysis.Builder().setTargetResolution(Size(1280,720))
+                            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+                        provider = camera
+                        useCase = analysis
+                        analysis.setAnalyzer(previewQueue) { image ->
+                            try {
+                                val time = elapsedRealtime()
+                                if (closed || time - previous < LiveCounter.PREVIEW_MS ||
+                                    !delivering.compareAndSet(false, true)) return@setAnalyzer
+                                previous = time
+                                val checked = try { CounterFrame.checked(image) } catch (_: Exception) { null }
+                                ui.post {
+                                    try {
+                                        if (live === this && !closed) show(checked, time)
+                                    } finally { delivering.set(false) }
+                                }
+                            } finally { image.close() }
+                        }
+                        camera.bindToLifecycle(this@AskCameraActivity, CameraSelector.DEFAULT_BACK_CAMERA, analysis)
+                    } catch (_: Exception) { stop("Rear camera unavailable. Check access and try again.") }
+                }
+            }, ContextCompat.getMainExecutor(this@AskCameraActivity))
+        }
+
+        private fun hide(message: String) {
+            generation++
+            bot.shield()
+            selection = null
+            feedback = ""
+            frame = null
+            status = message
+            revision++
+        }
+
+        private fun show(view: CounterFrame?, time: Long) {
+            if (view == null || elapsedRealtime() - time >= 2000L) {
+                if (view == null) lastFrame = elapsedRealtime()
+                hide("View hidden. Keep people out of frame. The privacy check must pass.")
+                return
+            }
+            lastFrame = time
+            frame = view
+            val request = bot.preview(view.scene, time)
+            revision++
+            if (request == null) return
+            val current = generation
+            readQueue.execute {
+                val result = try {
+                    reader.read(view) { !closed && generation == current && elapsedRealtime() - time < LiveCounter.EXPIRY_MS }
+                } catch (_: Exception) { null }
+                ui.post {
+                    if (live === this && !closed) {
+                        bot.receive(request, result, elapsedRealtime())
+                        if (bot.comparison == null) selection = null
+                        revision++
+                    }
+                }
+            }
+        }
+
+        fun verify(code: String, name: String) {
+            selection = null
+            feedback = if (bot.confirm(code,name,elapsedRealtime())) "Confirmed for this session. Show the barcode again."
+                else "The view changed. Check the front label again."
+            feedbackUntil = elapsedRealtime() + 3000
+            revision++
+        }
+
+        fun close() {
+            closed = true
+            generation++
+            ui.removeCallbacks(watchdog)
+            frame = null
+            selection = null
+            bot.stop()
+            useCase?.let { analysis -> analysis.clearAnalyzer(); provider?.unbind(analysis) }
+            previewQueue.shutdown()
+            readQueue.execute { reader.close() }
+            readQueue.shutdown()
+        }
+    }
+
+    @Composable private fun Screen() {
+        val feed = live
+        val picture = feed?.frame
+        Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+               verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { stop(); finish() }) { Text("Close") }
+                Text("Ask camera", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                if (feed != null) TextButton(onClick = { stop() }) { Text("Stop") }
+            }
+            Box(Modifier.fillMaxWidth().height(290.dp).background(Color.Black), contentAlignment = Alignment.Center) {
+                if (picture != null) {
+                    Image(picture.bitmap.asImageBitmap(), "Checked product view", Modifier.fillMaxSize())
+                    Text("● Live", Modifier.align(Alignment.TopStart).background(Color.Black).padding(8.dp))
+                } else Text(status, Modifier.padding(16.dp))
+            }
+            if (feed == null) Button(onClick = ::begin) { Text("Start camera") }
+            else if (picture != null) Answer(feed, feed.revision)
+            Text("Practice only. Keep people and private information out of view. No photos or stock changes are saved.",
+                 style = MaterialTheme.typography.bodySmall)
+        }
+    }
+
+    @Composable private fun Answer(feed: Feed, @Suppress("UNUSED_PARAMETER") revision: Int) {
+        val bot = feed.bot
+        val code = bot.comparison
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Counter · " + bot.question.title, color = MaterialTheme.colorScheme.primary)
+                if (code == null) {
+                    Text(bot.answer ?: "Hold one label steady. I’ll read it as you turn it.")
+                    bot.comparable?.let { value ->
+                        Button(onClick = { bot.compare(value, elapsedRealtime()); feed.revision++ }) { Text("Check front label") }
+                    }
+                } else {
+                    Text("Turn this same package to the front. Choose the name only if it matches barcode $code.")
+                    bot.options.forEach { line ->
+                        OutlinedButton(onClick = { feed.selection = code to line }) { Text(line) }
+                    }
+                    TextButton(onClick = { bot.cancel(); feed.revision++ }) { Text("Cancel comparison") }
+                }
+                if (feed.feedback.isNotEmpty()) Text(feed.feedback)
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Question.entries.filter { it != Question.OTHER }.forEach { q ->
+                FilterChip(selected = bot.question == q, onClick = { bot.ask(q); feed.revision++ }, label = { Text(q.title) })
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(value = input, onValueChange = { if (it.toByteArray().size <= 240) input = it },
+                label = { Text("Ask about this product") }, singleLine = true, modifier = Modifier.weight(1f))
+            TextButton(enabled = input.isNotBlank(), onClick = { bot.ask(Question.parse(input)); input = ""; feed.revision++ }) { Text("Ask") }
+        }
+        feed.selection?.let { (selected, name) ->
+            AlertDialog(onDismissRequest = { feed.selection = null }, title = { Text("Same package?") },
+                text = { Text("Does “$name” belong to barcode $selected? This clears when you close the camera.") },
+                confirmButton = { TextButton(onClick = { feed.verify(selected, name) }) { Text("Use name for this session") } },
+                dismissButton = { TextButton(onClick = { feed.selection = null }) { Text("Cancel") } })
+        }
+    }
+}

@@ -43,6 +43,8 @@
             </intent-filter>
         </activity>
         <activity android:name=".InventoryActivity" android:exported="false" />
+        <activity android:name=".counter.AskCameraActivity" android:exported="false"
+            android:resizeableActivity="true" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".inventory.InventorySyncActivity" android:exported="false" />
     </application>
 </manifest>
