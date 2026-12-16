@@ -222,7 +222,7 @@ struct CameraConversation: Sendable {
     }
 
     mutating func compare(_ code: String, now: TimeInterval) {
-        guard code == comparableCode, let displayed, now - displayed.time < 2.5 else { return }
+        guard code == comparableCode, let displayed, now >= displayed.time, now < displayed.time + 2.5 else { return }
         comparison = code
         compareUntil = now + 30
         discardView()
@@ -232,7 +232,7 @@ struct CameraConversation: Sendable {
 
     /// Only an explicit human check can associate a name, within this session.
     @discardableResult mutating func confirm(_ name: String, for code: String, now: TimeInterval) -> Bool {
-        guard active, comparison == code, now < compareUntil, let displayed, now - displayed.time < 2.5,
+        guard active, comparison == code, now < compareUntil, let displayed, now >= displayed.time, now < displayed.time + 2.5,
               suggestions.contains(name), confirmed[code] == nil else { return false }
         confirmed[code] = name
         comparison = nil
@@ -265,7 +265,7 @@ struct CameraConversation: Sendable {
 
     mutating func expire(now: TimeInterval) {
         if now >= compareUntil { cancelComparison() }
-        if let displayed, now - displayed.time >= 2.5 {
+        if let displayed, now >= displayed.time + 2.5 {
             self.displayed = nil
             evidence = nil
         }
@@ -291,7 +291,7 @@ struct CameraConversation: Sendable {
         guard active, reading == inFlight else { return }
         inFlight = nil
         expire(now: now)
-        guard !invalidated, let observation, now - reading.time < 2.5 else { discardView(); return }
+        guard !invalidated, let observation, now >= reading.time, now < reading.time + 2.5 else { discardView(); return }
         if let comparison, observation.barcodeUnavailable || observation.codes.contains(where: { $0 != comparison }) {
             cancelComparison()
         }

@@ -16,18 +16,6 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.TimeUnit
 
-/** A separate gate instance keeps held face state isolated from glasses and still photos.
- * The synthetic canary must detect its face. Every real face withholds the entire view.
- */
-internal fun counterGate(finder: FaceBoxFinder, canary: CanaryFrame, now: () -> Long): FramePrivacyGate {
-    val strict = FaceBoxFinder { pixels, width, height, rotation, budget ->
-        val boxes = finder.findFaces(pixels, width, height, rotation, budget)
-        if (pixels !== canary.pixels && boxes.isNotEmpty()) throw FaceGateDetectException()
-        boxes
-    }
-    return FramePrivacyGate(finder = strict, canary = canary, clock = now)
-}
-
 internal class CounterFrame private constructor(val bitmap: Bitmap, val scene: Scene) {
     companion object {
         // One isolated source. Input and synthetic face verification run off the UI thread.
@@ -43,16 +31,21 @@ internal class CounterFrame private constructor(val bitmap: Bitmap, val scene: S
                 val upright = if (rotation == 0) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height,
                     Matrix().apply { postRotate(rotation.toFloat()) }, true)
                 try {
-                    val w = upright.width
-                    val h = upright.height
-                    val pixels = IntArray(w * h)
-                    val result = try {
-                        upright.getPixels(pixels, 0, w, 0, 0, w, h)
-                        gate.release(pixels, w, h, rotationDegrees = 0)
-                    } finally { pixels.fill(0) }
-                    return (result as? FrameRelease.Released)?.frame?.let { released(it) }
+                    return checkUpright(upright)
                 } finally { if (upright !== raw) upright.recycle() }
             } finally { raw.recycle() }
+        }
+
+        // Both the instrumented synthetic label and live CameraX pixels enter here.
+        fun checkUpright(upright: Bitmap): CounterFrame? {
+            val w = upright.width
+            val h = upright.height
+            val pixels = IntArray(w * h)
+            val result = try {
+                upright.getPixels(pixels, 0, w, 0, 0, w, h)
+                gate.release(pixels, w, h, rotationDegrees = 0)
+            } finally { pixels.fill(0) }
+            return (result as? FrameRelease.Released)?.frame?.let { released(it) }
         }
 
         private fun released(frame: ReleasedFrame): CounterFrame {

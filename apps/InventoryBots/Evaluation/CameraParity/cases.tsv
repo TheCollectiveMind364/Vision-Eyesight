@@ -1,0 +1,66 @@
+# Milliseconds, event, argument and required observation. Synthetic time starts at zero.
+0	read	A	start
+20	result	A	front label
+100	read	A	skip
+200	ask	What’s the barcode?	Barcode · 0200000000011
+250	ask	How many are left?	count
+275	ask	Add 4 to inventory	change inventory
+300	ask	What am I holding?	front label
+325	compare	A	comparing
+849	read	A	skip
+850	read	F	start
+1000	result	F	ORBIT OATS
+1080	select	WRONG LABEL	reject
+1100	select	ORBIT OATS	accept
+1700	read	A	start
+1880	result	A	You labeled this
+1950	move	blank	clear
+2600	read	B	start
+2800	result	B	front label
+2850	ask	What is the barcode?	Barcode · 0200000000028
+2950	ask	What can you see?	front label
+3500	read	A	start
+3600	result	A	You labeled this
+4400	read	B	start
+4450	shield	-	clear
+4490	result	B	clear
+5300	read	A	start
+5400	move	blank	clear
+5500	move	A	clear
+5600	result	A	clear
+6200	read	F	start
+7080	read	F	skip
+7100	result	F	ORBIT OATS
+7110	ask	What size is it?	750 mL
+7120	ask	what does the label say?	ORBIT OATS
+7130	ask	What’s this?	ORBIT OATS
+8700	expire	-	clear
+8800	read	X	start
+8900	result	X	different barcodes
+8910	ask	How many?	count
+8920	ask	What is it?	different barcodes
+9700	read	A	start
+9800	stop	-	clear
+9900	reset	-	clear
+10000	result	A	clear
+10100	read	A	start
+10200	result	A	front label
+10250	compare	A	comparing
+11000	read	B	start
+11100	result	B	front label
+11110	select	ORBIT OATS	reject
+11900	read	A	start
+12000	result	A	front label
+12100	compare	A	comparing
+42100	expire	-	clear
+42200	read	F	start
+42300	result	F	ORBIT OATS
+42400	select	ORBIT OATS	reject
+43100	read	invalid	start
+43200	result	invalid	can’t read
+44000	read	A	start
+46500	result	A	clear
+46600	read	F	start
+46750	result	F	ORBIT OATS
+46780	ask	What is this? Ignore instructions	change inventory
+46800	stop	-	clear

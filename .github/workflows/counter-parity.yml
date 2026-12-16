@@ -1,0 +1,29 @@
+name: Counter on both phones
+
+on:
+  pull_request:
+    paths:
+      - "apps/InventoryBots/App/**"
+      - "apps/InventoryBots/Evaluation/CameraParity/**"
+      - "apps/collective-vision-android/app/src/main/java/com/collective/vision/counter/**"
+      - "apps/collective-vision-android/app/src/main/java/com/collective/vision/InventoryActivity.kt"
+      - ".github/workflows/counter-parity.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: counter-parity-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  synthetic-camera-session:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check live questions, pairing, timeouts and resets in Swift and Kotlin
+        run: bash apps/InventoryBots/Evaluation/CameraParity/check.sh

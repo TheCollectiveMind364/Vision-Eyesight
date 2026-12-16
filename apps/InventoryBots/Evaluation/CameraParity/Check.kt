@@ -1,0 +1,44 @@
+package com.collective.vision.counter
+
+import java.io.File
+
+fun main(args: Array<String>) {
+    var bot = LiveCounter()
+    var pending: LiveCounter.Read? = null
+    val a = "0200000000011"
+    val b = "0200000000028"
+    File(args.single()).forEachLine { row ->
+        if (row.startsWith("#") || row.isBlank()) return@forEachLine
+        val (ms, event, arg, expected) = row.split('\t')
+        val now = ms.toLong()
+        val scene = Scene(IntArray(144) { if (arg == "blank") 230 else 80 },true)
+        var outcome: String? = null
+        when (event) {
+            "read","move" -> {
+                val request = bot.preview(scene, now)
+                if (request != null) pending = request
+                if (event == "read") outcome = if (request == null) "skip" else "start"
+            }
+            "result" -> {
+                val codes = mapOf("A" to listOf(a), "B" to listOf(b), "X" to listOf(a,b), "invalid" to listOf("0200000000012"))
+                val lines = if (arg == "F") listOf(Candidate("ORBIT OATS",0.9f),Candidate("750 mL",0.9f)) else emptyList()
+                bot.receive(checkNotNull(pending),Observation(lines,codes[arg].orEmpty(),emptyList()),now)
+                pending = null
+            }
+            "ask" -> bot.ask(Question.parse(arg))
+            "compare" -> {
+                bot.compare(a, now)
+                outcome = if (bot.comparison == a) "comparing" else "reject"
+            }
+            "select" -> outcome = if (bot.confirm(a,arg,now)) "accept" else "reject"
+            "expire" -> bot.expire(now)
+            "shield" -> bot.shield()
+            "stop" -> bot.stop()
+            "reset" -> bot = LiveCounter()
+            else -> error("Unsupported event")
+        }
+        val actual = outcome ?: bot.answer ?: "clear"
+        check(expected in actual && (expected != "count" || actual.none(Char::isDigit))) { "$row returned $actual" }
+        println("$ms $event $expected")
+    }
+}
