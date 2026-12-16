@@ -18,7 +18,7 @@ def postgres_bin():
 
 
 def uid(kind, n):
-    return f"{kind}0000000-0000-0000-0000-00000000000{n}"
+    return f"{kind}0000000-0000-0000-0000-{n:012d}"
 
 
 def query(conn, sql, args=()):
@@ -61,6 +61,55 @@ def blocked(observer, waiter, holder):
             return
         time.sleep(0.025)
     raise AssertionError("No verified database lock overlap")
+
+
+def wave(admin, clients):
+    # Same barcode, independent company, person, site and stock for each session.
+    ids = list(range(3, 3 + len(clients)))
+    assert len(set(c.get_backend_pid() for c in clients)) == len(ids)
+    for n in ids:
+        c, u, s, p = [uid(k, n) for k in range(1, 5)]
+        query(admin, "insert into inventory.tenants(id,name) values (%s,'Fixture')", (c,))
+        query(admin, "insert into inventory.memberships(tenant_id,user_id,role) values (%s,%s,'manager')", (c,u))
+        query(admin, "insert into inventory.locations(tenant_id,id,name) values (%s,%s,'Shelf')", (c,s))
+        query(admin, "insert into inventory.products(tenant_id,location_id,id,name,sku,barcode) "
+                     "values (%s,%s,%s,'Bottle','A7','007')", (c,s,p))
+        query(admin, "update inventory.stock_levels set on_hand=%s where product_id=%s", (100+n,p))
+        query(admin, "insert into job_private.access values (%s,%s,%s)", (c,u,s))
+
+    tickets = [issue(conn,n) for conn,n in zip(clients,ids)]
+
+    def worker(i):
+        conn, n = clients[i], ids[i]
+        assert attempt(conn,n,tickets[(i+1) % len(ids)]) == "denied"
+        with conn:
+            result = lookup(conn,n,tickets[i])
+            # Hold the successful lookup open until every backend has reached this point.
+            query(conn, "select pg_advisory_xact_lock_shared(7129)")
+        return result
+
+    with ThreadPoolExecutor(max_workers=len(ids)) as pool:
+        query(admin, "select pg_advisory_lock(7129)")
+        try:
+            pending = [pool.submit(worker,i) for i in range(len(ids))]
+            deadline = time.monotonic() + 7
+            while time.monotonic() < deadline:
+                for f in pending:
+                    if f.done():
+                        f.result()
+                waiting = query(admin, "select pid from pg_locks where locktype='advisory' "
+                                       "and objid=7129 and not granted")
+                if {r[0] for r in waiting} == {c.get_backend_pid() for c in clients}:
+                    break
+                time.sleep(0.025)
+            else:
+                raise AssertionError("Not all transactions overlapped")
+        finally:
+            query(admin, "select pg_advisory_unlock(7129)")
+        for n,f in zip(ids,pending):
+            assert f.result() == [(uid(4,n),100+n)]
+    assert query(admin, "select count(*) from job_private.lookup") == [(0,)]
+    print("PASS", len(ids), "overlapping company transactions, all swaps denied, all product IDs and balances exact, no tickets left")
 
 
 def test(admin, north, duplicate, south):
@@ -121,5 +170,10 @@ if __name__ == "__main__":
         subprocess.run(ctl + ["-l", socket + "/log", "-o",
                               f"-h '' -k {socket} -c statement_timeout=12000", "start"], check=True)
         stack.callback(subprocess.run, ctl + ["-m", "fast", "stop"], check=True)
-        test(*(stack.enter_context(closing(psycopg2.connect(
-            host=socket, user="lab", dbname="postgres", connect_timeout=3))) for _ in range(4)))
+        def connect():
+            return stack.enter_context(closing(psycopg2.connect(
+                host=socket, user="lab", dbname="postgres", connect_timeout=3)))
+
+        observer = connect()
+        test(observer, connect(), connect(), connect())
+        wave(observer, [connect() for _ in range(32)])
