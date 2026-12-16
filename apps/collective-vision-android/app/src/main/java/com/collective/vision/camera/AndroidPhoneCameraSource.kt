@@ -22,7 +22,8 @@ import java.util.concurrent.Executors
 
 /**
  * Phone-camera source for Android. It has no dependency on Meta registration, Bluetooth,
- * DAT sessions, or glasses. Frames and inference remain on-device.
+ * DAT sessions, or glasses. Every frame passes the shared face-privacy gate before object
+ * detection or the UI receives it. Frames and inference remain on-device.
  *
  * General COCO categories are surfaced for diagnostics only; callers must resolve a SKU
  * with barcode/OCR/catalog evidence before creating any inventory observation.
@@ -39,6 +40,7 @@ internal class AndroidPhoneCameraSource(
     private var detector: EfficientDetLiteObjectDetector? = null
     @Volatile private var closed = false
     @Volatile private var lastFrameAt = 0L
+    @Volatile private var lastPrivacyNoticeAt = 0L
 
     fun start() {
         try {
@@ -57,9 +59,7 @@ internal class AndroidPhoneCameraSource(
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .setTargetResolution(android.util.Size(640, 480))
                     .build()
-                analysis.setAnalyzer(cameraExecutor) { image ->
-                    analyze(image)
-                }
+                analysis.setAnalyzer(cameraExecutor) { image -> analyze(image) }
                 cameraProvider.unbindAll()
                 cameraProvider.bindToLifecycle(
                     lifecycleOwner,
@@ -71,7 +71,6 @@ internal class AndroidPhoneCameraSource(
             }
         }, ContextCompat.getMainExecutor(appContext))
     }
-
 
     private fun ImageProxy.toNv21Bitmap(): Bitmap {
         require(format == ImageFormat.YUV_420_888) { "Expected YUV_420_888 camera frame" }
@@ -94,7 +93,6 @@ internal class AndroidPhoneCameraSource(
             val uRowStart = row * uPlane.rowStride
             val vRowStart = row * vPlane.rowStride
             for (column in 0 until chromaWidth) {
-                // NV21 stores interleaved V then U chroma samples.
                 nv21[offset++] = vPlane.buffer.get(vRowStart + column * vPlane.pixelStride)
                 nv21[offset++] = uPlane.buffer.get(uRowStart + column * uPlane.pixelStride)
             }
@@ -111,22 +109,66 @@ internal class AndroidPhoneCameraSource(
     }
 
     private fun analyze(image: ImageProxy) {
+        var rawBitmap: Bitmap? = null
         try {
             if (closed) return
             val now = SystemClock.uptimeMillis()
             // Bound inference/display work to approximately 5 frames per second.
             if (now - lastFrameAt < 200L) return
             lastFrameAt = now
-            val bitmap = image.toNv21Bitmap()
+            rawBitmap = image.toNv21Bitmap()
+
+            val rawPixels = IntArray(rawBitmap.width * rawBitmap.height)
+            val decision = try {
+                rawBitmap.getPixels(rawPixels, 0, rawBitmap.width, 0, 0, rawBitmap.width, rawBitmap.height)
+                DeviceFramePrivacy.gate.release(
+                    rawPixels,
+                    rawBitmap.width,
+                    rawBitmap.height,
+                    source = FrameSource.PHONE_PREVIEW,
+                    rotationDegrees = FrameOrientation.phoneCameraDegrees(),
+                )
+            } finally {
+                rawPixels.fill(0)
+                rawBitmap.recycle()
+                rawBitmap = null
+            }
+
+            val released = decision as? FrameRelease.Released
+            if (released == null) {
+                val withheld = decision as FrameRelease.Withheld
+                val noticeAt = SystemClock.uptimeMillis()
+                if (noticeAt - lastPrivacyNoticeAt >= 1_000L) {
+                    lastPrivacyNoticeAt = noticeAt
+                    onError("Phone-camera frame withheld: face protection did not accept it. The raw frame was not shown or analyzed.")
+                }
+                return
+            }
+
+            val blurredPixels = PreviewFrame.argb(released.frame)
+            val blurredBitmap = try {
+                Bitmap.createBitmap(
+                    blurredPixels,
+                    0,
+                    released.frame.width,
+                    released.frame.width,
+                    released.frame.height,
+                    Bitmap.Config.ARGB_8888,
+                )
+            } finally {
+                blurredPixels.fill(0)
+            }
+
             val boxes = try {
-                detector?.detect(bitmap, now).orEmpty()
+                detector?.detect(blurredBitmap, now).orEmpty()
             } catch (error: Exception) {
                 onError("On-device detection failed: ${error.message ?: "unknown inference error"}")
                 emptyList()
             }
-            if (!closed) onFrame(bitmap, boxes) else bitmap.recycle()
+            if (!closed) onFrame(blurredBitmap, boxes) else blurredBitmap.recycle()
         } catch (error: Exception) {
-            onError("Could not decode a phone-camera frame: ${error.message ?: "unsupported frame"}")
+            rawBitmap?.recycle()
+            onError("Could not process a phone-camera frame: ${error.message ?: "unsupported frame"}")
         } finally {
             image.close()
         }
