@@ -156,3 +156,7 @@ python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ### 2026-12-15 · Stock movements and scope
 
 [New wording, replays and remaining gaps](records/2026-12-15/shift-variants/README.md).
+
+### 2026-12-15 · Word order and stock scope
+
+[New exercise, safety checks and replay evidence](records/2026-12-15/word-order/README.md).

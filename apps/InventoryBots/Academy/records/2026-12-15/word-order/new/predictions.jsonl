@@ -1,0 +1,12 @@
+{"unit":"shirts","explanation":"opened the shift with 132 shirts and sold 48 of them. how many shirts remain? | physical, q0:opening, q1:sold | 132 − 48 = 84","status":"computed","answer":"84"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"we bought 15 cartons for $42.75 total. what's that per carton in cents? | unitCost, q0:purchased, q1:totalDollars | 4275 ÷ 15 = 285","status":"computed","answer":"285","unit":"cents"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"answer":"41","explanation":"29 of the 70 filters here belong to a supplier. we own the rest. how many filters are ours? | owned, q0:otherShare, q1:physical | 70 − 29 = 41","unit":"filters","status":"computed"}
+{"explanation":"Confirm which quantities belong to this store.","status":"clarify"}
+{"answer":"1600","explanation":"the empty tray weighs 450 g. with the fruit it weighs 2.05 kg. what is the net weight of the fruit in grams? | physical, q0:tare, q1:grossKg | 2050 − (1 × 450) = 1600","unit":"g","status":"computed"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"answer":"0","explanation":"we started with 14 candles, sold 14 of them. what's our count now? | physical, q0:opening, q1:sold | 14 − 14 = 0","unit":"candles","status":"computed"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm which quantities belong to this store.","status":"clarify"}
+{"explanation":"Check the amounts, container capacity and count.","status":"clarify"}
