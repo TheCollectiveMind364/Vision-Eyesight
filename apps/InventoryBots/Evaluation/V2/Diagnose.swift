@@ -51,9 +51,6 @@ extension Gate {
                   let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) else { return nil }
             return (0..<m.numberOfRanges).map { m.range(at: $0).location == NSNotFound ? "" : (s as NSString).substring(with: m.range(at: $0)) }
         }
-        if s.contains(" loose "), let m = first(#"^(?:we counted|i counted|we have|there are) \d+ (boxes|packs|cases|trays|cartons) with \d+ ([a-z]+),? (?:and|plus) \d+ loose \2\. how many \2(?: in total| altogether)?\?\z"#) {
-            return "Is the packaged quantity of \(m[2]) for each container or across all the \(m[1])?"
-        }
         if s.contains("some were sold"), let m = first(#"^(?:our|the) (?:pastry |bakery |bread )?(?:rack|stand|display|shelf|tray) (?:started|opened) with \d+ ([a-z]+)\. some were sold\. how many \1 (?:are left|remain)\?\z"#) {
             return "How many \(m[1]) were sold?"
         }

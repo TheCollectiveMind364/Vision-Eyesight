@@ -30,12 +30,21 @@ enum InventorySolver {
         }
     }
 
+    static func ambiguousContents(_ s: String) -> String? {
+        // A seal or a full box describes condition, not the scope of a number.
+        guard s.contains(" with "), s.contains(" loose "),
+              s.range(of:#"\b(?:boxes|cases|packs|cartons|trays|crates) with [0-9]+ [a-z]+,? (?:and|plus) [0-9]+ loose\b"#,options:.regularExpression) != nil
+        else { return nil }
+        return "Is the packaged quantity for each container or the total across all containers?"
+    }
+
     /// A number is only shown when every word of the question is either known to
     /// this calculator's grammar or is the item noun the question itself asks for.
     /// Unknown words (time, location, negation, ownership phrasing it cannot bind)
     /// refuse instead of being silently ignored.
     static func solve(_ question: String) -> Decision {
         let normalized = question.lowercased().replacingOccurrences(of:"’",with:"'")
+        if let detail = ambiguousContents(normalized) { return .clarify(detail) }
         if let request = try? lotRequest(normalized) {
             let ns = normalized as NSString
             let inputs = request.groups.compactMap { i -> Int? in
@@ -1306,7 +1315,7 @@ extension InventorySolver {
         // The container count is context only when the contents are a
         // combined count. Require an explicit rate or a whole-lot phrase.
         if s.contains(" loose ") {
-            let prefix = #"(?:i counted|we counted|we have|there are) ([0-9]+) (?:sealed |unopened )?(boxes|trays|cases|cartons|packs) (?:with|of) ([0-9]+) ("# + countedProducts + #"|markers|tarts) "#
+            let prefix = #"(?:i counted |we counted |we have |there are )?([0-9]+) (?:sealed |unopened |full )?(boxes|trays|cases|cartons|packs) (?:with|of) ([0-9]+) ("# + countedProducts + #"|markers|tarts) "#
             let suffix = #",? (?:plus|and) ([0-9]+) loose \4\. how many \4(?: altogether| in total| do we have)?\?"#
             if let m = try full(prefix + #"(?:in each|each|apiece)"# + suffix) {
                 return .init(kind:.produce,match:m,groups:[1,3,5],unit:field(m,4))

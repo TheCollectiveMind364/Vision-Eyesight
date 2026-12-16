@@ -366,6 +366,7 @@ enum Gate {
         do {
             let source = try normalize(input)
             stage = .evidence
+            if let reason = InventorySolver.ambiguousContents(source) { return .stop(reason) }
             let proposal = json.flatMap { try? JSONDecoder().decode([String].self,from:$0) }
             let p: Plan
             // Compose.swift adds movement and ownership families after the pack family.

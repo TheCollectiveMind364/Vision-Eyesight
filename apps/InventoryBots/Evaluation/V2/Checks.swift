@@ -19,7 +19,7 @@ import Foundation
         for (text,labels,value,unit) in [
             (rate,packRoles,27,"shirts"),
             (packs,packRoles,41,"jars"),
-            ("We have 2 full boxes with 21 lids plus 3 loose lids. How many lids altogether?",packRoles,45,"lids"),
+            ("We have 2 full boxes with 21 lids each plus 3 loose lids. How many lids altogether?",packRoles,45,"lids"),
             (bins,binRoles,39,"bolts"),
             (bins.replacingOccurrences(of:"back 6",with:"back 21"),binRoles,54,"bolts"),
             (kitchen,foodRoles,9,"sandwiches"),
@@ -195,6 +195,8 @@ import Foundation
             }
             for (text,json) in [
                 (ambiguous,each),(ambiguous,combined),
+                ("I counted 9 boxes with 15 bolts and 7 loose bolts. How many bolts do we have?",each),
+                ("We have 2 full boxes with 21 lids plus 3 loose lids. How many lids altogether?",each),
                 (rate.replacingOccurrences(of:"loose pencils",with:"loose pens"),each),
                 (total.replacingOccurrences(of:"those cartons",with:"those boxes"),combined),
                 (total.replacingOccurrences(of:"6 cartons",with:"0 cartons"),combined),
@@ -272,10 +274,12 @@ import Foundation
             let prefix = "4 boxes with 11 \(item) plus 5 loose "
             let target = ". How many \(item)?"
             let different = item == "bolts" ? "lemons" : "bolts"
-            guard case .computed(let count) = Gate.practice(prefix + item + target),
+            let explicit = prefix.replacingOccurrences(of:" plus ",with:" each plus ")
+            guard case .clarify = Gate.practice(prefix + item + target),
+                  case .computed(let count) = Gate.practice(explicit + item + target),
                   count.answer == "49", count.unit == String(item),
-                  case .clarify = Gate.practice(prefix + different + target),
-                  case .clarify = Gate.practice(prefix + item + " for another store" + target)
+                  case .clarify = Gate.practice(explicit + different + target),
+                  case .clarify = Gate.practice(explicit + item + " for another store" + target)
             else { fatalError("Pack binding failed for " + item) }
         }
         let deliveryLabels = try JSONEncoder().encode(["accepted","q0:delivered","q1:rejected"])
@@ -560,7 +564,7 @@ import Foundation
         }
         let swappedPack = try JSONEncoder().encode(["physical","q0:packSize","q1:containerCount","q2:loose"])
         for (text,number,unit) in [
-            ("I counted 9 boxes with 15 bolts and 7 loose bolts. How many bolts do we have?",142,"bolts"),
+            ("I counted 9 boxes with 15 bolts each and 7 loose bolts. How many bolts do we have?",142,"bolts"),
             ("How many pretzels in all if we have 4 cartons of 16 pretzels plus 3 singles?",67,"pretzels"),
             ("There are 8 cases, 25 lemons per case and 6 loose lemons. How many lemons are there?",206,"lemons"),
             ("We have 5 packs of 40 napkins plus 12 individual napkins. How many napkins?",212,"napkins"),
