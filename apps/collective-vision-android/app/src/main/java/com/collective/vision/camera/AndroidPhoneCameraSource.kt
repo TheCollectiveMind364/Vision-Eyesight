@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageFormat
+import android.graphics.Matrix
 import android.graphics.Rect
 import android.graphics.YuvImage
 import java.io.ByteArrayOutputStream
@@ -98,7 +99,7 @@ internal class AndroidPhoneCameraSource(
             }
         }
 
-        val output = ByteArrayOutputStream()
+        val output = WipingByteArrayOutputStream()
         try {
             val converted = YuvImage(nv21, ImageFormat.NV21, width, height, null)
             check(converted.compressToJpeg(Rect(0, 0, width, height), 90, output)) {
@@ -110,11 +111,21 @@ internal class AndroidPhoneCameraSource(
                     ?: error("Could not decode converted camera frame")
             } finally {
                 bytes.fill(0)
-                output.reset()
+                output.wipe()
             }
         } finally {
             nv21.fill(0)
         }
+    }
+
+    private fun ImageProxy.toUprightBitmap(): Bitmap {
+        val decoded = toNv21Bitmap()
+        val rotation = imageInfo.rotationDegrees
+        if (rotation % 360 == 0) return decoded
+        val matrix = Matrix().apply { postRotate(rotation.toFloat()) }
+        val upright = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+        if (upright !== decoded) decoded.recycle()
+        return upright
     }
 
     private fun analyze(image: ImageProxy) {
@@ -124,7 +135,7 @@ internal class AndroidPhoneCameraSource(
             // Bound inference/display work to approximately 5 frames per second.
             if (now - lastFrameAt < 200L) return
             lastFrameAt = now
-            val rawBitmap = image.toNv21Bitmap()
+            val rawBitmap = image.toUprightBitmap()
             val rawPixels = IntArray(rawBitmap.width * rawBitmap.height)
             val decision = try {
                 rawBitmap.getPixels(rawPixels, 0, rawBitmap.width, 0, 0, rawBitmap.width, rawBitmap.height)
@@ -186,5 +197,14 @@ internal class AndroidPhoneCameraSource(
         detector?.close()
         detector = null
         cameraExecutor.shutdownNow()
+    }
+}
+
+
+/** ByteArrayOutputStream whose backing JPEG bytes can be wiped before release. */
+private class WipingByteArrayOutputStream : ByteArrayOutputStream() {
+    fun wipe() {
+        buf.fill(0)
+        reset()
     }
 }
