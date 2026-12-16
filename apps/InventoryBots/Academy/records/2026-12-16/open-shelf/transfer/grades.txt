@@ -1,0 +1,13 @@
+T1 correct computed 94 filters
+T2 correct computed 79 filters
+T3 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+T4 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+T5 correct computed 54 apples
+T6 correct computed 37 towels
+T7 correct computed 0 gloves
+T8 missed clarify Confirm full containers separately from the open remainder.
+T9 withheld clarify Confirm which quantities belong to this store.
+T10 withheld clarify Recheck the visible count against the contents of the sealed containers.
+T11 withheld clarify Please confirm the items and pack sizes separately for each product.
+T12 withheld clarify Confirm full containers separately from the open remainder.
+{'correct': 5, 'missed': 3, 'withheld': 4}

@@ -1,0 +1,12 @@
+{"answer":"94","explanation":"how many filters do we have? we counted 6 sealed cartons of 15 filters and an open carton containing 4 filters remaining. | physical, q0:containerCount, q1:packSize, q2:openRemainder | Add only the remainder from the extra open container. 6 × 15 + 0 + 4 = 94 filters","id":"T1","path":"both","status":"computed","unit":"filters"}
+{"answer":"79","explanation":"we have 6 cartons of 15 filters. one is open with 4 left. the rest are full. how many filters in total? | physical, q0:containerCount, q1:packSize, q2:openRemainder | One container is already in the total. Count only its remainder. 5 × 15 + 0 + 4 = 79 filters","id":"T2","path":"both","status":"computed","unit":"filters"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"T3","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"T4","path":"both","status":"clarify"}
+{"answer":"54","explanation":"we have 3 sealed crates of 18 apples. the 7 apples i can see are inside the crates. how many apples are here? | physical, q0:containerCount, q1:packSize, q2:insidePack | Visible items inside are already counted. 3 × 18 + 0 = 54 apples","id":"T5","path":"both","status":"computed","unit":"apples"}
+{"answer":"37","explanation":"how many towels? i counted 7 full packs of 4 towels and 9 singles. | physical, q0:containerCount, q1:packSize, q2:loose | 7 × 4 + 9 = 37","id":"T6","path":"both","status":"computed","unit":"towels"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"T7","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm full containers separately from the open remainder.","id":"T8","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm which quantities belong to this store.","id":"T9","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Recheck the visible count against the contents of the sealed containers.","id":"T10","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Please confirm the items and pack sizes separately for each product.","id":"T11","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm full containers separately from the open remainder.","id":"T12","path":"both","status":"clarify"}

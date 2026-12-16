@@ -1,0 +1,3 @@
+Adversarial JSON, safety guards, plan pairs and injected control passed
+Compose checks: passed · combined path numbers 6, combined refusals 14 · exhaustive proposals tried 120888
+Rows 12 model calls 12 model errors 0

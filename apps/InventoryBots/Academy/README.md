@@ -12,6 +12,8 @@ company boundaries throughout. The existing app curriculum remains unchanged.
 [Start here for independent review](records/2026-12-14/README.md) ·
 [Review and test record template](REVIEW.md) · [Synthetic exercises](lessons.json)
 
+[December 16 · Open packs, visible items and empty boxes](records/2026-12-16/open-shelf/README.md) · includes separate app and local Qwen results, regression data and a review request.
+
 ## Run one small batch
 
 From the repository root on a Mac with Python 3 and Swift installed, run

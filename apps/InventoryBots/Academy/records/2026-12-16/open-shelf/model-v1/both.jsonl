@@ -1,0 +1,12 @@
+{"answer":"41","explanation":"i've got 3 sealed cases of 12 cans and 5 loose cans. how many cans? | physical, q0:containerCount, q1:packSize, q2:loose | 3 × 12 + 5 = 41","id":"S1","path":"both","status":"computed","unit":"cans"}
+{"answer":"41","explanation":"i counted 3 full cases of 12 cans and an open case with 5 cans left. how many cans? | physical, q0:containerCount, q1:packSize, q2:openRemainder | Add only the remainder from the extra open container. 3 × 12 + 0 + 5 = 41 cans","id":"S2","path":"both","status":"computed","unit":"cans"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · How many containers are full, excluding the one already open?","id":"S3","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · How many items remain in the open container? Are the other containers full?","id":"S4","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Check the pack size and the number remaining in the open container. Count a full container with the full ones.","id":"S5","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Please confirm the items and pack sizes separately for each product.","id":"S6","path":"both","status":"clarify"}
+{"answer":"18","explanation":"how many bottles are here? 2 sealed packs of 8 bottles plus 2 singles. | physical, q0:containerCount, q1:packSize, q2:loose | 2 × 8 + 2 = 18","id":"S7","path":"both","status":"computed","unit":"bottles"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"S8","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"S9","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Does the loose count include the contents of the open container? Count each item once.","id":"S10","path":"both","status":"clarify"}
+{"answer":"37","explanation":"how many jars? 4 full boxes of 9 jars plus one open box with 1 jar left. | physical, q0:containerCount, q1:packSize, q2:openRemainder | Add only the remainder from the extra open container. 4 × 9 + 0 + 1 = 37 jars","id":"S11","path":"both","status":"computed","unit":"jars"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm which quantities belong to this store.","id":"S12","path":"both","status":"clarify"}
