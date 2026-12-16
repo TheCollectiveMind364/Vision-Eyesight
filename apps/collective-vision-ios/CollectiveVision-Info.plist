@@ -40,6 +40,10 @@
   <array>
     <string>com.meta.ar.wearable</string>
   </array>
+  <key>NSCameraUsageDescription</key>
+  <string>Used to scan product barcodes on shelves. Point at products, not people.</string>
+  <key>OFF_CONTACT</key>
+  <string>$(OFF_CONTACT)</string>
   <key>NSBluetoothAlwaysUsageDescription</key>
   <string>Collective Vision uses Bluetooth to discover and manage your Meta glasses connection.</string>
   <key>NSBluetoothPeripheralUsageDescription</key>

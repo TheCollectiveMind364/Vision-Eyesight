@@ -1,0 +1,6 @@
+// Open Food Facts User-Agent contact (added 2026-12-16).
+// Default placeholder. To set the real contact, copy OffContact.local.xcconfig.example to
+// OffContact.local.xcconfig (gitignored) and put the contact there. The local file overrides
+// the placeholder below. Never commit the real contact.
+OFF_CONTACT = set-contact-in-local-config
+#include? "OffContact.local.xcconfig"

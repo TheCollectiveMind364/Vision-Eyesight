@@ -17,6 +17,7 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -45,6 +46,12 @@ import com.collective.vision.inventory.InventorySubmissionResult
 import com.collective.vision.inventory.ManagerApprovalMethod
 import com.collective.vision.inventory.ManagerPinVault
 import com.collective.vision.inventory.InventoryTestModeStore
+import com.collective.vision.inventory.HttpUrlConnectionLookupTransport
+import com.collective.vision.inventory.OffProductSuggestion
+import com.collective.vision.inventory.OpenFoodFactsConfig
+import com.collective.vision.inventory.ProductLookupCopy
+import com.collective.vision.inventory.ProductLookupOutcome
+import com.collective.vision.inventory.UnknownBarcodeLookup
 import com.collective.vision.inventory.SAMPLE_CATALOG_EXCLUDED_REASON
 import com.collective.vision.inventory.TEST_SEED_ACTOR_ID
 import com.collective.vision.inventory.TestModeToggleResult
@@ -83,6 +90,22 @@ class InventoryActivity : Activity() {
     private lateinit var testModeBanner: TextView
     private lateinit var reviewModel: IdentificationReviewModel
     private lateinit var reviewPanel: LinearLayout
+
+    // Unknown-barcode lookup (Open Food Facts), added 2026-12-16. Suggestions only.
+    /** Test-only transport override; always null in the running app. */
+    internal var lookupTransportForTests: com.collective.vision.inventory.ProductLookupTransport? = null
+    private val productLookup by lazy {
+        UnknownBarcodeLookup(
+            // Tests replace the transport so no real request leaves the test JVM.
+            transport = lookupTransportForTests ?: HttpUrlConnectionLookupTransport(),
+            userAgent = OpenFoodFactsConfig.userAgent(BuildConfig.VERSION_NAME, BuildConfig.OFF_CONTACT),
+        )
+    }
+    private var lookupGeneration = 0
+    private var lookupCode: String? = null
+    private var lookupPending = false
+    private var lookupOutcome: ProductLookupOutcome? = null
+    private val lookupPrefs by lazy { getSharedPreferences("product_lookup", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -197,6 +220,17 @@ class InventoryActivity : Activity() {
         root.addView(searchInput, matchWidth())
         root.addView(scanButton, matchWidth())
         root.addView(scanNote, matchWidth())
+        // Settings toggle for the online lookup. Default ON. Added 2026-12-16.
+        root.addView(CheckBox(this).apply {
+            text = ProductLookupCopy.TOGGLE_LABEL
+            setTextColor(0xFFF2F0E9.toInt())
+            isChecked = lookupPrefs.getBoolean(KEY_LOOKUP_ENABLED, true)
+            setOnCheckedChangeListener { _, checked ->
+                lookupPrefs.edit().putBoolean(KEY_LOOKUP_ENABLED, checked).apply()
+                if (!checked) clearLookupSuggestion()
+                renderReview()
+            }
+        }, matchWidth())
         root.addView(labelButton, matchWidth())
         root.addView(aimNote, matchWidth())
         root.addView(labelNote, matchWidth())
@@ -332,16 +366,21 @@ class InventoryActivity : Activity() {
             .show()
     }
 
-    private fun showProductEditor(existing: InventoryProduct?, scannedBarcode: String? = null) {
+    private fun showProductEditor(
+        existing: InventoryProduct?,
+        scannedBarcode: String? = null,
+        suggestedName: String? = null,
+        suggestedDescription: String? = null,
+    ) {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), 0)
         }
-        val name = field("Product name", existing?.name.orEmpty())
+        val name = field("Product name", existing?.name ?: suggestedName.orEmpty())
         val sku = field("SKU", existing?.sku.orEmpty())
         val barcode = field("Barcode (optional)", existing?.barcode ?: scannedBarcode.orEmpty())
         val location = field("Location", existing?.location ?: "Unassigned")
-        val description = field("Description (optional)", existing?.description.orEmpty())
+        val description = field("Description (optional)", existing?.description ?: suggestedDescription.orEmpty())
         val threshold = field("Low-stock threshold (optional)", existing?.lowStockThreshold?.toString().orEmpty())
         listOf(name, sku, barcode, location, description, threshold).forEach(form::addView)
 
@@ -596,7 +635,20 @@ class InventoryActivity : Activity() {
      * Google Code Scanner delegates camera access to Google Play services.
      * The app does not request CAMERA permission or receive image frames.
      */
+    /**
+     * Shows the scanner notice every time the scanner opens (named exception for the live
+     * scanners: James, 2026-12-16 12:14 PM PT, via Hive Coordinator), then opens the
+     * unchanged Play services scanner.
+     */
     private fun startBarcodeScan() {
+        AlertDialog.Builder(this)
+            .setMessage(ProductLookupCopy.SCANNER_NOTICE)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Scan") { _, _ -> launchBarcodeScanner() }
+            .show()
+    }
+
+    private fun launchBarcodeScanner() {
         val options = GmsBarcodeScannerOptions.Builder()
             .setBarcodeFormats(
                 Barcode.FORMAT_EAN_13,
@@ -619,12 +671,14 @@ class InventoryActivity : Activity() {
                 }
                 // Matching goes through the selected business's catalog only (issue #68).
                 // The scanner returns a decoded value, not a frame, so label OCR does not run here.
-                reviewModel.acceptScannedBarcode(
+                val result = reviewModel.acceptScannedBarcode(
                     code = value,
                     symbology = barcodeSymbologyName(barcode.format),
                     context = ActiveTenantSession.context(),
                 )
                 renderReview()
+                // Barcode-string level hook: runs after the scanner returned the decoded text.
+                lookUpUnknownBarcode(value, result)
             }
             .addOnCanceledListener {
                 // Cancellation is a normal user choice; no state changes.
@@ -632,6 +686,120 @@ class InventoryActivity : Activity() {
             .addOnFailureListener { error ->
                 toast("Barcode scanner unavailable: ${error.localizedMessage ?: "check Google Play services and try again."}")
             }
+    }
+
+    /**
+     * Local catalog first. Only when neither the on-phone inventory nor the business
+     * catalog matched is Open Food Facts asked, and only for the barcode digits.
+     * The result is shown as a draft suggestion; nothing is saved or written here.
+     */
+    private fun lookUpUnknownBarcode(
+        code: String,
+        result: com.collective.vision.inventory.ProductIdentificationResult?,
+    ) {
+        clearLookupSuggestion()
+        val normalized = code.trim()
+        val inPhoneInventory = state.products.any {
+            it.barcode?.trim() == normalized || it.sku.trim() == normalized
+        }
+        val localMatch = inPhoneInventory ||
+            result == null ||
+            result.status == com.collective.vision.inventory.IdentificationStatus.MATCHED
+        if (localMatch) return
+        if (!lookupPrefs.getBoolean(KEY_LOOKUP_ENABLED, true)) return
+        val generation = ++lookupGeneration
+        lookupCode = normalized
+        lookupPending = true
+        renderReview()
+        val tenantKey = ActiveTenantSession.context()?.tenantId
+        thread(name = "off-barcode-lookup") {
+            val outcome = productLookup.resolve(
+                code = normalized,
+                localMatch = false,
+                tenantKey = tenantKey,
+                lookupEnabled = true,
+            )
+            runOnUiThread {
+                if (isFinishing || isDestroyed || generation != lookupGeneration) return@runOnUiThread
+                lookupPending = false
+                lookupOutcome = outcome
+                renderReview()
+            }
+        }
+    }
+
+    private fun clearLookupSuggestion() {
+        lookupGeneration++
+        lookupCode = null
+        lookupPending = false
+        lookupOutcome = null
+    }
+
+    /** Attribution as a link. Opens the browser only when a person taps it. */
+    private fun attributionLink(text: String, url: String) {
+        reviewPanel.addView(TextView(this).apply {
+            this.text = text
+            textSize = 11f
+            setTextColor(0xFF9BA3AA.toInt())
+            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+            setPadding(0, dp(3), 0, dp(3))
+            setOnClickListener {
+                if (url.startsWith("https://")) {
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                }
+            }
+        })
+    }
+
+    private fun renderLookupSuggestion() {
+        val code = lookupCode ?: return
+        fun line(text: String, color: Int = 0xFFF2F0E9.toInt(), size: Float = 13f) {
+            reviewPanel.addView(TextView(this).apply {
+                this.text = text
+                textSize = size
+                setTextColor(color)
+                setPadding(0, dp(3), 0, dp(3))
+            })
+        }
+        reviewPanel.visibility = View.VISIBLE
+        if (lookupPending) {
+            line(ProductLookupCopy.LOOKING_UP, 0xFF9BA3AA.toInt())
+            return
+        }
+        when (val outcome = lookupOutcome) {
+            is ProductLookupOutcome.Found -> {
+                val s = outcome.suggestion
+                line(ProductLookupCopy.SUGGESTION_LABEL, 0xFFFFC857.toInt())
+                line(s.titleLine())
+                s.brandLine()?.let { line("Brand: $it") }
+                line("Barcode: $code", 0xFF9BA3AA.toInt())
+                reviewPanel.addView(actionButton(ProductLookupCopy.USE_SUGGESTION) {
+                    showProductEditor(
+                        existing = null,
+                        scannedBarcode = code,
+                        suggestedName = s.name,
+                        suggestedDescription = s.descriptionDraft(),
+                    )
+                }, matchWidth())
+                line(ProductLookupCopy.DISCLOSURE, 0xFF9BA3AA.toInt(), 11f)
+                attributionLink(s.attributionText(), s.attributionUrl())
+            }
+            is ProductLookupOutcome.NotAvailable -> {
+                line("${outcome.message} (barcode $code)", 0xFFFFC857.toInt())
+                line(ProductLookupCopy.DISCLOSURE, 0xFF9BA3AA.toInt(), 11f)
+                // No hit: link to the first database's homepage.
+                val first = OpenFoodFactsConfig.SOURCES.first()
+                attributionLink(first.attribution(), first.homepageUrl)
+            }
+            ProductLookupOutcome.InvalidCode -> {
+                line("${ProductLookupCopy.NOT_FOUND} (barcode $code)", 0xFFFFC857.toInt())
+                // Attribution is shown with every lookup result, including invalid codes.
+                line(ProductLookupCopy.DISCLOSURE, 0xFF9BA3AA.toInt(), 11f)
+                val first = OpenFoodFactsConfig.SOURCES.first()
+                attributionLink(first.attribution(), first.homepageUrl)
+            }
+            else -> Unit
+        }
     }
 
     private fun showSquareSetup() {
@@ -1082,6 +1250,7 @@ class InventoryActivity : Activity() {
                 setPadding(0, dp(4), 0, dp(4))
             })
         }
+        renderLookupSuggestion()
         reviewPanel.addView(TextView(this).apply {
             text = "Choosing a candidate does not change stock. A named person confirms any count."
             textSize = 11f
@@ -1111,6 +1280,7 @@ class InventoryActivity : Activity() {
 
     private companion object {
         const val REQUEST_LABEL_IMAGE = 4107
+        const val KEY_LOOKUP_ENABLED = "online_lookup_enabled"
     }
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 }

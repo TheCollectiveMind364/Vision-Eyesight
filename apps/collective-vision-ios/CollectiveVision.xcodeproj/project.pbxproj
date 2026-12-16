@@ -22,6 +22,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		C0A0000000000000000000F1 /* OffContact.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = OffContact.xcconfig; sourceTree = "<group>"; };
 		C0A000000000000000000011 /* CollectiveVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CollectiveVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0A000000000000000000012 /* CollectiveVisionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CollectiveVisionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -79,11 +80,34 @@
 		};
 /* End PBXGroup section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		C0A0000000000000000000F2 /* Check OFF_CONTACT for Release */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Check OFF_CONTACT for Release";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"${CONFIGURATION}\" != \"Release\" ]; then exit 0; fi\nc=$(printf \"%s\" \"${OFF_CONTACT}\" | tr -d \"[:space:]\")\nlc=$(printf \"%s\" \"$c\" | tr \"[:upper:]\" \"[:lower:]\")\nbad=0\ncase \"$lc\" in \"\"|*set-contact-in-local-config*|*placeholder*|*changeme*|*your-email*) bad=1;; esac\ncase \"$c\" in *'$('*) bad=1;; esac\nif [ \"$bad\" = 1 ]; then echo \"error: Release build refused: OFF_CONTACT is missing or a placeholder. Copy OffContact.local.xcconfig.example to OffContact.local.xcconfig (gitignored) and set a real contact.\"; exit 1; fi\ncase \"$lc\" in *@*|https://*) ;; *) echo \"error: Release build refused: OFF_CONTACT must be a contact email or https URL.\"; exit 1;; esac\nexit 0";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXNativeTarget section */
 		C0A000000000000000000101 /* CollectiveVision */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = C0A000000000000000000501 /* Build configuration list for PBXNativeTarget "CollectiveVision" */;
 			buildPhases = (
+				C0A0000000000000000000F2 /* Check OFF_CONTACT for Release */,
 				C0A000000000000000000202 /* Sources */,
 				C0A000000000000000000201 /* Frameworks */,
 				C0A000000000000000000203 /* Resources */,
@@ -212,6 +236,7 @@
 /* Begin XCBuildConfiguration section */
 		C0A000000000000000000401 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C0A0000000000000000000F1 /* OffContact.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
@@ -233,6 +258,7 @@
 		};
 		C0A000000000000000000402 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C0A0000000000000000000F1 /* OffContact.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
