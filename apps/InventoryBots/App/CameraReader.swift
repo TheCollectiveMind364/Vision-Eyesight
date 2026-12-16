@@ -16,12 +16,24 @@ struct CheckedProductFrame: Sendable {
         return try release(raw, faceCount: face.results?.count)
     }
 
-    private init(_ image: CGImage) { self.image = image }
+    let scene: CameraScene
+
+    private init(_ image: CGImage) throws {
+        self.image = image
+        guard let context = CGContext(data: nil, width: 12, height: 12, bitsPerComponent: 8,
+                                      bytesPerRow: 12, space: CGColorSpaceCreateDeviceGray(),
+                                      bitmapInfo: CGImageAlphaInfo.none.rawValue),
+              let data = context.data else { throw Blocked.unavailable }
+        context.interpolationQuality = .low
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 12, height: 12))
+        scene = CameraScene(grid: Array(UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self),
+                                                           count: 144)), portrait: image.height > image.width)
+    }
 
     private static func release(_ raw: CGImage, faceCount: Int?) throws -> Self {
         guard let faceCount else { throw Blocked.unavailable }
         guard faceCount == 0 else { throw Blocked.face }
-        return Self(raw)
+        return try Self(raw)
     }
 
     #if CAMERA_FIXTURE_CHECKS
@@ -33,26 +45,30 @@ struct CheckedProductFrame: Sendable {
     /// No full-frame data, OCR text or codes leave this local question flow.
     func read(isActive: () -> Bool) throws -> ProductObservation {
         guard isActive() else { throw CancellationError() }
-        let codes = VNDetectBarcodesRequest()
-        codes.symbologies = [.ean8, .ean13, .itf14]
-        let text = VNRecognizeTextRequest()
-        text.recognitionLevel = .accurate
-        text.usesLanguageCorrection = false
-        let reader = VNImageRequestHandler(cgImage: image, orientation: .up)
-        try reader.perform([codes, text])
-        guard isActive() else { throw CancellationError() }
-        let labels = (text.results ?? []).sorted {
-            $0.boundingBox.height > $1.boundingBox.height
-        }.compactMap { line -> ProductObservation.Candidate? in
-            guard let result = line.topCandidates(1).first else { return nil }
-            return .init(result.string, result.confidence)
+        // Isolate failures. Never rerun the privacy check on a different view.
+        func run(_ request: VNRequest) throws {
+            try VNImageRequestHandler(cgImage: image, orientation: .up).perform([request])
         }
-        let types = VNClassifyImageRequest()
-        // Classification is optional. A generic class never verifies a SKU.
-        try? reader.perform([types])
-        guard isActive() else { throw CancellationError() }
-        return ProductObservation(lines: labels,
-            barcodes: (codes.results ?? []).compactMap(\.payloadStringValue),
-            categories: (types.results ?? []).prefix(8).map { .init($0.identifier, $0.confidence) })
+        return try ProductObservation.inspect(isActive: isActive, codes: {
+            let codes = VNDetectBarcodesRequest()
+            codes.symbologies = [.ean8, .ean13, .itf14]
+            try run(codes)
+            return codes.results?.compactMap(\.payloadStringValue)
+        }, text: {
+            let text = VNRecognizeTextRequest()
+            text.recognitionLevel = .accurate
+            text.usesLanguageCorrection = false
+            try run(text)
+            return text.results?.sorted {
+                $0.boundingBox.height > $1.boundingBox.height
+            }.compactMap { line -> ProductObservation.Candidate? in
+                guard let result = line.topCandidates(1).first else { return nil }
+                return .init(result.string, result.confidence)
+            }
+        }, classify: {
+            let types = VNClassifyImageRequest()
+            try run(types)
+            return types.results?.prefix(8).map { .init($0.identifier, $0.confidence) }
+        })
     }
 }

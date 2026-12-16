@@ -15,6 +15,23 @@ struct ProductObservation: Equatable, Sendable {
     let label: [String]
     let codes: [String]
     let kind: String?
+    private(set) var barcodeUnavailable = false
+    private(set) var textUnavailable = false
+
+    static func inspect(isActive: () -> Bool, codes: () throws -> [String]?,
+                        text: () throws -> [Candidate]?, classify: () throws -> [Candidate]?) throws -> Self {
+        guard isActive() else { throw CancellationError() }
+        let values = try? codes()
+        guard isActive() else { throw CancellationError() }
+        let words = try? text()
+        guard isActive() else { throw CancellationError() }
+        let classes = try? classify()
+        guard isActive() else { throw CancellationError() }
+        var result = Self(lines: words ?? [], barcodes: values ?? [], categories: classes ?? [])
+        result.barcodeUnavailable = values == nil
+        result.textUnavailable = words == nil
+        return result
+    }
 
     init(lines: [Candidate], barcodes: [String], categories: [Candidate]) {
         var seen = Set<String>()
@@ -28,7 +45,7 @@ struct ProductObservation: Equatable, Sendable {
                           options: [.regularExpression,.caseInsensitive]) == nil,
                   seen.insert(s.lowercased()).inserted else { return nil }
             return s
-        }.prefix(5))
+        }.prefix(8))
         codes = Array(Set(barcodes.filter(Self.validCode))).sorted()
         let items: [String:String] = [
             "bottle":"bottle", "water_bottle":"bottle", "wine_bottle":"bottle",
@@ -40,6 +57,16 @@ struct ProductObservation: Equatable, Sendable {
         kind = categories.filter { $0.confidence >= 0.60 && $0.confidence <= 1 }
             .sorted { $0.confidence > $1.confidence }
             .compactMap { items[$0.text.lowercased()] }.first
+    }
+
+    // These are still just quotes. Never promote nutrition, disposal or
+    // measurement text to an identity even on an otherwise empty panel.
+    var frontLines: [String] {
+        guard !barcodeUnavailable, codes.count <= 1 else { return [] }
+        return label.filter { line in
+            line.filter(\.isLetter).count >= 3 &&
+            line.range(of: #"facts\b|trition|recycl|disposal|deposit|calories|servings?|sugars?|carbohydrate|protein|sodium|total fat|ingredients?|distributed|manufactured|allergen|contains\b|best (?:by|before)|%|net (wt|weight)|\b[0-9.,]+\s*(?:fl\s?oz|oz|lbs?|ml|cl|l|kg|g|mg)\b"#, options: [.regularExpression,.caseInsensitive]) == nil
+        }
     }
 
     // Preserve leading zeroes. QR payloads, URLs and invalid check digits are not product codes.
@@ -103,14 +130,22 @@ struct ProductObservation: Equatable, Sendable {
         if codes.count > 1 {
             return "I see different barcodes. Frame one product so I don’t mix up its details."
         }
+        if barcodeUnavailable && question == .code { return "Barcode reader unavailable. I’ll retry." }
+        if textUnavailable && (question == .label || question == .size) { return "Label reader unavailable. I’ll retry." }
         switch question {
         case .describe:
             var facts = [String]()
-            if let kind { facts.append("Possible match · " + kind) }
-            if !label.isEmpty { facts.append("Visible text · " + label.prefix(3).joined(separator: " / ")) }
-            if let code = codes.first { facts.append("Barcode · " + code) }
-            if facts.isEmpty { return "I can’t read this product yet. Try better light and move closer to the front label." }
-            if kind == nil && label.isEmpty { facts.append("Show the front label for a name.") }
+            if let code = codes.first {
+                facts.append("Barcode · " + code)
+                facts.append("I don’t know the name yet. Turn the front label toward me.")
+                return facts.joined(separator: "\n")
+            }
+            if barcodeUnavailable { facts.append("Barcode reader unavailable. I’ll retry.") }
+            if let kind { facts.append("Possible object · " + kind) }
+            if !frontLines.isEmpty { facts.append("Label reads · " + frontLines.prefix(3).joined(separator: " / ")) }
+            else if !label.isEmpty { facts.append("I see package details. Show the front label for a name.") }
+            if textUnavailable { facts.append("Label reader unavailable. I’ll retry.") }
+            if facts.isEmpty { return "I can’t read it yet. Hold the front label steady in good light." }
             return facts.joined(separator: "\n")
         case .label:
             return label.isEmpty ? "I can’t read the label yet. Turn the product toward the camera." :
@@ -126,40 +161,141 @@ struct ProductObservation: Equatable, Sendable {
     }
 }
 
-/// A token is valid for one uninterrupted preview or one frozen question.
-/// Stop, replacement and session changes discard both evidence and late callbacks.
-struct CameraConversation: Sendable {
-    enum Phase: Equatable, Sendable { case off, preview, reading, review }
-    private(set) var phase = Phase.off
-    private(set) var token = UUID()
-    private(set) var answer: String?
-    private(set) var evidence: ProductObservation?
-    private var question = ""
+/// A small, transient brightness grid detects large scene changes. Similarity
+/// may suppress stale results. It never establishes identity across views.
+struct CameraScene: Equatable, Sendable {
+    let grid: [UInt8]
+    let portrait: Bool
 
-    mutating func stop() {
-        self = CameraConversation()
+    func changed(from other: Self) -> Bool {
+        guard portrait == other.portrait, grid.count == 144, other.grid.count == 144 else { return true }
+        var distance = 0, center = 0
+        for i in grid.indices {
+            let delta = abs(Int(grid[i]) - Int(other.grid[i]))
+            distance += delta
+            if (3...8).contains(i % 12), (3...8).contains(i / 12) { center += delta }
+        }
+        return distance > 144 * 30 || center > 36 * 35
     }
+}
+
+/// One uninterrupted, read-only live session. Intent follows the feed.
+/// Evidence always comes from a single recent privacy-checked frame.
+struct CameraConversation: Sendable {
+    struct Reading: Equatable, Sendable {
+        let id = UUID()
+        let scene: CameraScene
+        let time: TimeInterval
+    }
+
+    private(set) var active = false
+    private(set) var token = UUID()
+    private(set) var question = ProductObservation.Question.describe.rawValue
+    private(set) var evidence: ProductObservation?
+    private(set) var inFlight: Reading?
+    private var displayed: Reading?
+    private var invalidated = false
+    private var nextTime = 0.0
+    private(set) var comparison: String?
+    private var compareUntil = 0.0
+    private var confirmed: [String:String] = [:]
+
+    var intent: ProductObservation.Question? { .init(asking: question) }
+    var answer: String? {
+        guard active, let evidence else { return nil }
+        if intent == .describe, evidence.codes.count == 1, let code = evidence.codes.first,
+           let name = confirmed[code] {
+            return "You labeled this “" + name + "” in this session.\nBarcode · " + code
+        }
+        return evidence.answer(question)
+    }
+
+    var comparableCode: String? {
+        guard intent == .describe, comparison == nil, let evidence, evidence.codes.count == 1,
+              let code = evidence.codes.first, confirmed[code] == nil, confirmed.count < 24 else { return nil }
+        return code
+    }
+
+    var suggestions: [String] {
+        guard comparison != nil, let evidence, evidence.codes.isEmpty else { return [] }
+        return Array(evidence.frontLines.prefix(4))
+    }
+
+    mutating func compare(_ code: String, now: TimeInterval) {
+        guard code == comparableCode, let displayed, now - displayed.time < 2.5 else { return }
+        comparison = code
+        compareUntil = now + 30
+        discardView()
+    }
+
+    mutating func cancelComparison() { comparison = nil }
+
+    /// Only an explicit human check can associate a name, within this session.
+    @discardableResult mutating func confirm(_ name: String, for code: String, now: TimeInterval) -> Bool {
+        guard active, comparison == code, now < compareUntil, let displayed, now - displayed.time < 2.5,
+              suggestions.contains(name), confirmed[code] == nil else { return false }
+        confirmed[code] = name
+        comparison = nil
+        return true
+    }
+
+    mutating func stop() { self = CameraConversation() }
     mutating func start() -> UUID {
         stop()
-        phase = .preview
+        active = true
         return token
     }
-    mutating func ask(_ input: String) -> UUID? {
-        if phase == .review {
-            answer = evidence?.answer(input)
-            return nil
-        }
-        guard phase == .preview, !input.isEmpty else { return nil }
-        token = UUID()
+
+    mutating func ask(_ input: String) {
+        guard active, !input.isEmpty, input.utf8.count <= 240 else { return }
         question = input
-        phase = .reading
-        return token
+        if intent != .describe { cancelComparison() }
     }
-    mutating func receive(_ observation: ProductObservation, for request: UUID) {
-        guard request == token, phase == .reading else { return }
-        phase = .review
+
+    private mutating func discardView() {
+        evidence = nil
+        displayed = nil
+        invalidated = true
+    }
+
+    mutating func shield() {
+        cancelComparison()
+        discardView()
+    }
+
+    mutating func expire(now: TimeInterval) {
+        if now >= compareUntil { cancelComparison() }
+        if let displayed, now - displayed.time >= 2.5 {
+            self.displayed = nil
+            evidence = nil
+        }
+    }
+
+    mutating func preview(_ scene: CameraScene, now: TimeInterval) -> Reading? {
+        guard active else { return nil }
+        expire(now: now)
+        if let displayed, scene.changed(from: displayed.scene) {
+            evidence = nil
+            self.displayed = nil
+        }
+        if let inFlight, scene.changed(from: inFlight.scene) { invalidated = true }
+        guard inFlight == nil, now >= nextTime else { return nil }
+        let reading = Reading(scene: scene, time: now)
+        nextTime = now + 0.85
+        inFlight = reading
+        invalidated = false
+        return reading
+    }
+
+    mutating func receive(_ observation: ProductObservation?, for reading: Reading, now: TimeInterval) {
+        guard active, reading == inFlight else { return }
+        inFlight = nil
+        expire(now: now)
+        guard !invalidated, let observation, now - reading.time < 2.5 else { discardView(); return }
+        if let comparison, observation.barcodeUnavailable || observation.codes.contains(where: { $0 != comparison }) {
+            cancelComparison()
+        }
         evidence = observation
-        answer = observation.answer(question)
-        question = ""
+        displayed = reading
     }
 }

@@ -15,8 +15,11 @@ import AVFoundation
     private var watchdog: Task<Void,Never>?
     private var lastFrame = 0.0
 
-    var phase: CameraConversation.Phase { conversation.phase }
-    var canAsk: Bool { frame != nil && (phase == .preview || phase == .review) }
+    var canAsk: Bool { frame != nil && conversation.active }
+    private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+    @Published var selectedName: String?
+    @Published var feedback = ""
+    private var feedbackUntil = 0.0
     var requesting: Bool { permission != nil }
 
     func start() {
@@ -56,13 +59,19 @@ import AVFoundation
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(1)) } catch { return }
                 guard let self, self.conversation.token == id else { return }
-                let elapsed = ProcessInfo.processInfo.systemUptime - self.lastFrame
+                let elapsed = self.now - self.lastFrame
+                self.conversation.expire(now: self.now)
+                if let reading = self.conversation.inFlight, self.now - reading.time > 15 {
+                    self.stop(message: "Reading took too long. Start the camera again.")
+                    return
+                }
+                if self.now >= self.feedbackUntil { self.feedback = "" }
                 if elapsed > 8 {
                     self.stop(message: "No camera frames arrived. Check camera access and try again.")
                     return
                 }
                 if elapsed > 2 && self.frame != nil {
-                    self.frame = nil
+                    self.shield()
                     self.notice = "Waiting for a fresh frame."
                 }
             }
@@ -76,44 +85,65 @@ import AVFoundation
         watchdog = nil
         camera.stop()
         conversation.stop()
-        frame = nil
+        shield()
         input = ""
         notice = message
         needsAccess = false
     }
 
+    private func shield() {
+        frame = nil
+        conversation.shield()
+        selectedName = nil
+        feedback = ""
+    }
+
     private func receive(_ id: UUID, _ event: PhoneProductCamera.Event) {
-        guard id == conversation.token else { return }
+        guard id == conversation.token, conversation.active else { return }
         switch event {
         case .preview(let photo):
-            guard phase == .preview else { return }
             frame = photo
-            lastFrame = ProcessInfo.processInfo.systemUptime
+            lastFrame = now
+            if let request = conversation.preview(photo.scene, now: lastFrame) {
+                camera.read(photo, request: request, for: id) { [weak self] token, result in
+                    self?.receive(token, result)
+                }
+            }
         case .shielded(let message):
-            guard phase == .preview else { return }
-            frame = nil
+            shield()
             notice = message
-            lastFrame = ProcessInfo.processInfo.systemUptime
+            lastFrame = now
         case .failure(let reason): stop(message: reason)
-        case .observation(let observation):
-            watchdog?.cancel()
-            watchdog = nil
-            conversation.receive(observation, for: id)
+        case .observation(let request, let observation):
+            conversation.receive(observation, for: request, now: now)
         }
+        if conversation.comparison == nil { selectedName = nil }
     }
 
     func ask(_ text: String) {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let frame, canAsk, !question.isEmpty, question.utf8.count <= 240 else { return }
+        guard canAsk, !question.isEmpty, question.utf8.count <= 240 else { return }
         input = ""
-        guard let id = conversation.ask(question) else { return }
-        watchdog?.cancel()
-        watchdog = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(15)) } catch { return }
-            guard let self, self.conversation.token == id, self.phase == .reading else { return }
-            self.stop(message: "Reading took too long. Try a clearer label.")
-        }
-        camera.read(frame, for: id) { [weak self] token, event in self?.receive(token, event) }
+        feedback = ""
+        conversation.ask(question)
+    }
+
+    func compare(_ code: String) {
+        conversation.compare(code, now: now)
+        feedback = ""
+    }
+
+    func cancelComparison() {
+        conversation.cancelComparison()
+        selectedName = nil
+    }
+
+    func confirm(_ name: String, code: String) {
+        let saved = conversation.confirm(name, for: code, now: now)
+        selectedName = nil
+        feedback = saved ? "Confirmed for this session. Show the barcode again to check." :
+            "The view changed. Check the front label again."
+        feedbackUntil = now + 3
     }
 }
 
@@ -129,17 +159,11 @@ struct AskCamera: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     preview
-                    if let answer = counter.conversation.answer {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Label("Counter · Check the label", systemImage: "shippingbox")
-                                .font(.subheadline.bold()).foregroundStyle(.secondary)
-                            Text(verbatim: answer).frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
-                        .accessibilityElement(children: .combine)
+                    if counter.canAsk && phase == .active {
+                        liveResult
                     }
                     actions
-                    Text("Practice only. Keep people and private information out of view. Nothing is saved or added to inventory.")
+                    Text("Practice only. Keep people and private details out of view. Closing clears this session. No photos or stock changes are saved.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding()
@@ -151,7 +175,7 @@ struct AskCamera: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { close() }
                 }
-                if counter.phase == .preview {
+                if counter.conversation.active {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Stop") { typing = false; counter.stop() }
                     }
@@ -182,11 +206,10 @@ struct AskCamera: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: typing ? 150 : (counter.phase == .preview ? 336 : 235))
+        .frame(height: typing ? 150 : 300)
         .overlay(alignment: .topLeading) {
             if counter.frame != nil {
-                let live = counter.phase == .preview
-                Label(live ? "Live" : "Frozen view", systemImage: live ? "video.fill" : "pause.fill")
+                Label("Live", systemImage: "video.fill")
                     .font(.caption.bold()).foregroundStyle(.white)
                     .padding(.horizontal, 12).padding(.vertical, 7)
                     .background(.black.opacity(0.76), in: Capsule()).padding(12)
@@ -196,35 +219,61 @@ struct AskCamera: View {
         .accessibilityLabel(counter.frame == nil ? counter.notice : "Product view")
     }
 
+    private var liveResult: some View {
+        let live = counter.conversation
+        return VStack(alignment: .leading, spacing: 10) {
+            Label("Counter · " + (live.intent?.rawValue ?? "Ask camera"), systemImage: "shippingbox")
+                .font(.subheadline.bold()).foregroundStyle(.secondary)
+            if let code = live.comparison {
+                Text("Turn this same package to the front. Choose the name only if it matches.")
+                Text(verbatim: "Barcode · " + code).font(.caption.monospacedDigit())
+                ForEach(live.suggestions, id: \.self) { name in
+                    Button { counter.selectedName = name } label: {
+                        Text(verbatim: name).frame(maxWidth: .infinity, alignment: .leading)
+                    }.buttonStyle(.bordered)
+                }
+                Button("Cancel comparison") { counter.cancelComparison() }
+                    .confirmationDialog("Same package?", isPresented: Binding(
+                        get: { counter.selectedName != nil },
+                        set: { if !$0 { counter.selectedName = nil } }
+                    ), titleVisibility: .visible, presenting: counter.selectedName) { name in
+                        Button("Use name for this session") { counter.confirm(name, code: code) }
+                        Button("Cancel", role: .cancel) {}
+                    } message: { name in
+                        Text(verbatim: "Does “" + name + "” belong to barcode " + code + "? This clears when you close the camera.")
+                    }
+            } else {
+                Text(verbatim: live.answer ?? "Hold one product steady. I’ll read it as you turn it.")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let code = live.comparableCode {
+                    Button("Check front label") { typing = false; counter.compare(code) }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+            if !counter.feedback.isEmpty { Text(counter.feedback).font(.footnote) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
+    }
+
     @ViewBuilder private var actions: some View {
-        if counter.phase == .off {
+        if !counter.conversation.active {
             if counter.needsAccess, let url = URL(string: UIApplication.openSettingsURLString) {
                 Button("Camera settings") { openURL(url) }.buttonStyle(.bordered)
             }
             Button("Start camera") { counter.start() }.buttonStyle(.borderedProminent)
-        } else if counter.phase == .reading {
-            ProgressView("Reading this view on your iPhone…")
         } else {
-            let review = counter.phase == .review
-            Button {
-                typing = false
-                if review { counter.start() } else { counter.ask(ProductObservation.Question.describe.rawValue) }
-            } label: {
-                Label(review ? "Scan next product" : "What do you see?",
-                      systemImage: review ? "camera.rotate" : "viewfinder")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent).controlSize(.large).disabled(!counter.canAsk)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
-                    ForEach(ProductObservation.Question.allCases.filter { review || $0 != .describe }, id: \.self) { intent in
+                    ForEach(ProductObservation.Question.allCases, id: \.self) { intent in
                         Button(intent.rawValue) { typing = false; counter.ask(intent.rawValue) }
                             .buttonStyle(.bordered)
+                            .tint(counter.conversation.intent == intent ? Color.accentColor : Color.secondary)
                     }
                 }
             }.disabled(!counter.canAsk)
             HStack {
-                TextField(review ? "Ask about this view" : "Ask about this product", text: $counter.input)
+                TextField("Ask about this product", text: $counter.input)
                     .focused($typing).textFieldStyle(.roundedBorder).submitLabel(.send)
                     .onSubmit { submit() }
                 Button("Ask") { submit() }

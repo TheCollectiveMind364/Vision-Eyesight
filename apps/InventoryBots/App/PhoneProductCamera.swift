@@ -3,19 +3,21 @@ import AVFoundation
 import CoreImage
 import Foundation
 
-/// AVFoundation and Vision work runs on one bounded serial queue. The lock
+/// Preview privacy checks and product reading run on separate serial queues.
+/// A single read can be in flight without stopping the live preview. The lock
 /// only guards revocation so a pending start/recognition can be cancelled
 /// immediately from the main actor, without waiting for Vision.
 final class PhoneProductCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     enum Event: Sendable {
         case preview(CheckedProductFrame)
         case shielded(String)
-        case observation(ProductObservation)
+        case observation(CameraConversation.Reading, ProductObservation?)
         case failure(String)
     }
     typealias Receiver = @MainActor @Sendable (UUID, Event) -> Void
 
     private let queue = DispatchQueue(label: "org.collective.InventoryBots.camera", qos: .userInitiated)
+    private let analysis = DispatchQueue(label: "org.collective.InventoryBots.reader", qos: .userInitiated)
     private let session = AVCaptureSession()
     private let images = CIContext(options: [.cacheIntermediates: false])
     private var rotation: AVCaptureDevice.RotationCoordinator?
@@ -129,7 +131,7 @@ final class PhoneProductCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDe
                        from connection: AVCaptureConnection) {
         guard output === session.outputs.first, let id = previewID, active(id), let deliver else { return }
         let now = ProcessInfo.processInfo.systemUptime
-        guard now - previous >= 0.20 else { return }
+        guard now - previous >= 0.10 else { return }
         previous = now
         autoreleasepool {
             guard let buffer = CMSampleBufferGetImageBuffer(sample) else {
@@ -153,16 +155,13 @@ final class PhoneProductCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDe
         }
     }
 
-    func read(_ frame: CheckedProductFrame, for id: UUID, receive: @escaping Receiver) {
-        lock.withLock { current = id }
-        queue.async { [self] in
-            tearDown()
+    func read(_ frame: CheckedProductFrame, request: CameraConversation.Reading, for id: UUID,
+              receive: @escaping Receiver) {
+        analysis.async { [self] in
             guard active(id) else { return }
-            do {
-                let observation = try frame.read { self.active(id) }
-                send(.observation(observation), id, receive)
-            } catch {
-                send(.failure("I couldn’t read that frame. Try again in brighter light."), id, receive)
+            autoreleasepool {
+                let observation = try? frame.read { self.active(id) }
+                send(.observation(request, observation), id, receive)
             }
         }
     }
