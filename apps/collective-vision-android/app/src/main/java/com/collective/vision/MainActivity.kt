@@ -228,6 +228,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun pauseVision() {
+        val stoppedPhoneCamera = phoneCameraSource != null
         phoneCameraGeneration += 1
         phoneCameraSource?.close()
         phoneCameraSource = null
@@ -242,10 +243,11 @@ class MainActivity : ComponentActivity() {
         camera = null
         cameraStreamState = null
         clearLivePreview()
-        statusMessage = if (session != null) {
-            "Camera paused. Glasses remain connected."
-        } else {
-            "Camera inactive — no glasses session is connected."
+        statusMessage = when {
+            stoppedPhoneCamera && session != null -> "Phone camera stopped. Meta glasses remain connected."
+            stoppedPhoneCamera -> "Phone camera stopped. Meta glasses remain optional."
+            session != null -> "Camera paused. Glasses remain connected."
+            else -> "Camera inactive — no glasses session is connected."
         }
     }
 
