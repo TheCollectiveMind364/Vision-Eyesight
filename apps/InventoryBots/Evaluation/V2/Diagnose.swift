@@ -151,6 +151,23 @@ extension Gate {
            m[1] == m[4], m[1] != m[3] {
             return "You started with \(m[1]) but \(m[2]) \(m[3]). How many \(m[1]) were \(m[2])?"
         }
+        // Reconcile an explicit claim with a breakdown of that same item.
+        // These branches only ask a question. They never establish stock.
+        if let g = first(#"\b(\d+) (?:full |sealed )?(?:cases|boxes|cartons|packs|crates|trays) (?:of|with) (\d+) ([a-z]+)(?: each)?(?:,? (?:and|plus) (\d+) (?:loose \3|singles))?[.,;] (?:but |so )?(?:(?:the |our )?(?:sheet|system|label|count|total|ticket|report|screen) (?:says|shows|lists|reads|is)|that's|that is|i get|we got|i counted|we counted) (\d+) \3(?: total| altogether| in all)?[.?!]?"#),
+           InventorySolver.Activity.words.contains(g[3]),
+           !s.contains(" with ") || s.contains(" each"),
+           let count = Int(g[1]), let size = Int(g[2]), let loose = Int(g[4].isEmpty ? "0" : g[4]),
+           let stated = Int(g[5]), stated <= 1_000_000,
+           let actual = try? InventoryMath.calculate(.packed(containers:count,size:size,loose:loose)),
+           stated != actual.value {
+            return "The package count gives \(actual.value) \(g[3]) and the stated count is \(stated). Which total should we use?"
+        }
+        if let g = first(#"\b(?:counted|found|recorded|logged) (\d+) ([a-z]+)[.,;] (?:but )?(?:the |our )?(?:system|sheet|screen|record|app|report) (?:says|lists|shows|reads) (\d+) \2\b"#),
+           InventorySolver.Activity.words.contains(g[2]),
+           let firstCount = Int(g[1]), let secondCount = Int(g[3]),
+           firstCount <= 1_000_000, secondCount <= 1_000_000, firstCount != secondCount {
+            return "The counts disagree. Is it \(firstCount) or \(secondCount) \(g[2])? Please verify with a recount."
+        }
         // 1. A stated total that contradicts its own breakdown: "5 boxes of 88, so 400 total".
         if let g = first(#"(\d+) ([a-z]+) of (\d+)(?: [a-z]+)?,? (?:so |which is |which comes to |that's |that is |for )?(\d+)(?: [a-z]+)? total"#)
             ?? first(#"(\d+) ([a-z]+) of (\d+)(?: [a-z]+)?, so (\d+)(?=[.!?;]|$)"#),
@@ -173,8 +190,19 @@ extension Gate {
            first(#"\b(?:forecast|projected demand|expected sales|anticipated usage|expected demand)(?: is| of|:| for)? \d+|\b\d+(?: [a-z]+)? (?:forecast|expected|projected)\b"#) == nil {
             return "What demand do you forecast for the period you want to cover?"
         }
+        // A vague event needs an amount, not the following connector as a noun.
+        if let m = first(#"\b(sold|received|used|served|shipped|discarded|tossed|donated) (?:some|several|a few|a bunch)(?:\b|$)"#) {
+            return "How many were \(m[1])?"
+        }
+        if first(#"\b(?:allocated|reserved|set aside|on hold)\b.*\b(?:allocated|reserved|set aside|on hold)\b"#) != nil,
+           first(#"\b(?:available|can (?:we|i) (?:sell|pick))\b"#) != nil {
+            return "How many items are included in both holds? Confirm the total held without counting any twice."
+        }
         // 2. A vague amount where a count is needed.
         if let g = first(#"\b(?:a couple of|a few|several|some|a bunch of|a stack of|lots of|a handful of)\s+(?!(?:were|was|are|is|removed|pulled|taken)\b)([a-z]+)"#) {
+            guard InventorySolver.Activity.words.contains(g[1]) else {
+                return "What is the exact quantity for the unspecified group?"
+            }
             return "Confirm exactly how many \(g[1]) there are."
         }
         // Capacity evidence must refer to the container in question.
@@ -183,7 +211,8 @@ extension Gate {
             let container = "(?:\(noun)|\(plural))"
             return first("\\b\(container) (?:of|with|holds?|contains?|has|have|holding|containing) \(amount)") != nil ||
                 first("\\b\(amount)(?:[ -][a-z]+){0,3} (?:per|to a|in a|in each) \(noun)\\b") != nil ||
-                first("\\b\(plural)[,:]? \(amount)(?: [a-z]+)? each\\b") != nil
+                first("\\b\(plural)[,:]? \(amount)(?: [a-z]+)? each\\b") != nil ||
+                first("\\b\(plural)(?: of [a-z]+)?[,:;.]? (?:at |weighing |weigh |holding |containing )?\(amount) (?:lbs?|pounds?|kg|kilograms?|g|grams?|ounces?|oz|ml|liters?) (?:each|apiece)\\b") != nil
         }
         if let g = first(#"\b(?:a|the) full ([a-z]+(?: (?:pan|tray|bin|rack|drawer|cart))?)\b"#),
            !hasCapacity(g[1],g[1]+"s") {

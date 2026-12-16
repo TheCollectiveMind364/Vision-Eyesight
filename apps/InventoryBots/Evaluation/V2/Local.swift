@@ -8,6 +8,9 @@ enum Local {
     each quantity in source order. Total item counts are physical. Picking stock is
     available. Use missing or conflict for incomplete or contradictory data.
     \(Device.vocabulary)
+    For a named item with a sequence of stock changes or a current count and a hold,
+    start the array with "activity", the exact item noun, "balance" or "hold", then
+    the scope and q labels. Otherwise use the ordinary format below.
     Output a JSON array of strings only. First string is physical, owned,
     available, accepted, missing or conflict. Then one string per number: q0:role,
     q1:role and so on. Alongside the roles above use containerCount, packSize, loose, openRemainder, insidePack, emptyContainer,
@@ -15,6 +18,7 @@ enum Local {
     openRemainder for a separate extra container, openCount, fullCount, groupTotal,
     includedItems for a repeated amount already counted among loose stock,
     physical, allocated, blocked, overlap, opening, sold, discarded, received,
+    issued for consumption, donated for gifts, transferredOut for shipments,
     or overlap. Prefix implicit singular roles with implicit:. Append :other
     for other ownership, :partOf=qN for a subset of qN, and :replaceValue=qN
     or :reclassify=qN for a correction to qN. Use physical for corrected stock

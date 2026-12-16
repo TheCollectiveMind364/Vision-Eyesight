@@ -49,7 +49,8 @@ extension Gate {
         // Independently index whole words, including the longest dozen
         // phrase. The quantity still has to match an exact grammar capture.
         let written = #"\b(?:a half[- ]dozen|half a dozen|half-dozen|a dozen|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b|"#
-        let inventoryPattern = InventorySolver.shelfRelations(s) ? written + pattern : pattern
+        let spellings = InventorySolver.shelfRelations(s) || InventorySolver.Activity.cue(s)
+        let inventoryPattern = spellings ? written + pattern : pattern
         let spans = try NSRegularExpression(pattern:inventoryPattern).matches(in:s, range:NSRange(s.startIndex...,in:s)).map(\.range)
         // In "N items a carton" the article marks a rate, not another container.
         // Keep articles on their own, after "plus", and before "full" or "sealed".
@@ -713,5 +714,32 @@ extension Gate {
             }
         }
         return nil
+    }
+}
+
+extension Gate {
+    // Re-read every amount from its original span. Never trust a value or
+    // position supplied by the interpreter, and never drop a superseded one.
+    static func activityPlan(_ s:String, _ reading:InventorySolver.Activity) throws -> Plan {
+        let spans = try index(s)
+        let ns = s as NSString
+        guard spans.count == reading.entries.count else { throw Failure("Confirm every movement and count.") }
+        let facts: [Fact] = try spans.enumerated().map { i,span in
+            let e = reading.entries[i]
+            let raw = ns.substring(with:span)
+            guard e.span == span, let amount = Int(raw) ?? InventorySolver.smallCounts[raw],
+                  amount == e.value, (0...1_000_000).contains(amount) else {
+                throw Failure("Confirm the amount and unit for each stock movement.")
+            }
+            if e.correction {
+                guard i > 0, !reading.entries[i-1].correction, reading.entries[i-1].role == e.role else {
+                    throw Failure("Which previous movement does the correction replace?")
+                }
+            }
+            return Fact(span:span,value:amount,implicit:false,role:e.role.rawValue,owner:"unknown",
+                        status:"unknown",partOf:nil,correction:e.correction ? "replaceValue" : nil)
+        }
+        return Plan(source:s,scope:reading.available ? "available" : "physical",
+                    facts:facts,calculate:{ try reading.result() },unit:reading.item,activity:reading.operation)
     }
 }

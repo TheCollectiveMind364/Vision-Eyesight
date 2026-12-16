@@ -29,8 +29,10 @@ enum Gate {
         let facts: [Fact]
         let calculate: () throws -> InventoryMath.Result
         let unit: String
+        var activity: String? = nil
         var labels: [String] {
-            [scope] + facts.enumerated().map { i, fact in
+            let header = activity.map { ["activity",unit,$0,scope] } ?? [scope]
+            return header + facts.enumerated().map { i, fact in
                 var label = fact.role
                 if fact.owner == "other" { label += ":other" }
                 if let event = fact.event { label += ":" + event }
@@ -162,6 +164,9 @@ enum Gate {
             return verified
         }
         if let bound = try boundPlan(s) { return bound }
+        if let reading = InventorySolver.Activity.read(s) {
+            return try activityPlan(s,reading)
+        }
         if s.range(of:#"\b(?:invoice|packing slip|purchase order)\b"#,options:.regularExpression) != nil,
            s.range(of:#"\bhow many [a-z]+ (?:actually )?(?:arrived|were delivered|were received)\?$"#,options:.regularExpression) != nil {
             throw Failure("What was the full physical count at receiving? Paperwork alone cannot confirm arrivals.")
@@ -392,7 +397,23 @@ enum Gate {
             let proposal = json.flatMap { try? JSONDecoder().decode([String].self,from:$0) }
             let p: Plan
             // Compose.swift adds movement and ownership families after the pack family.
-            if path != .parser, let front = try leadingPlan(source) {
+            if path != .parser, let labels = proposal, labels.first == "activity" {
+                // A structured reading has no fallback to a less restrictive
+                // interpretation. Every role must bind at its own source span.
+                guard let json, json.count <= 4096, (6...16).contains(labels.count) else {
+                    return .stop("Check the item, operation and quantity labels.")
+                }
+                guard let reading = InventorySolver.Activity.read(source,proposed:Array(labels.dropFirst(4))) else {
+                    if InventorySolver.Activity.read(source) != nil {
+                        stage = .modelMismatch
+                        return .stop("Check the direction of each movement and any correction.")
+                    }
+                    // Keep specific missing-fact and conflict reasons from the host.
+                    _ = try plan(source)
+                    return .stop("Confirm the item, starting count and movements.")
+                }
+                p = try activityPlan(source,reading)
+            } else if path != .parser, let front = try leadingPlan(source) {
                 p = front
             } else if path != .parser, let labels = proposal, let verified = try proposed(source,labels) ?? composed(source,labels) {
                 p = verified

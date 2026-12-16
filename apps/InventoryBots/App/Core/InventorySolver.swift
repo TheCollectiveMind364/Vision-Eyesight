@@ -82,8 +82,17 @@ enum InventorySolver {
         if let supply = replenishment(question) { return supply }
         if let receipt = acceptedReceipt(question) { return receipt }
         if let bottles = bottleVolume(question) { return bottles }
-        let decision = interpret(question)
-        guard case .computed = decision else { return decision }
+        let activity = Activity.read(normalized)
+        let decision = interpret(question,activity:activity)
+        guard case .computed(let earlier) = decision else { return decision }
+        if let activity {
+            // If the spoken grammar also matched, require the same result.
+            guard let result = try? activity.result(), earlier.value == result.value,
+                  earlier.divisor == result.divisor, earlier.unit == result.unit else {
+                return .clarify("The balance and the earlier calculation disagree. Please confirm each movement.")
+            }
+            return .computed(result)
+        }
         let unknown = unverifiedWords(spoken(question.lowercased())?.canonical ?? question)
         guard unknown.isEmpty else {
             return .clarify(kind: .parseMiss, "Confirm the meaning of: " + unknown.prefix(4).joined(separator: ", ") + ".")
@@ -621,7 +630,7 @@ enum InventorySolver {
         return SpokenReading(canonical:ledger.joined(separator:", ") + ". Shift close?",noun:noun,roles:roles)
     }
 
-    private static func interpret(_ question: String) -> Decision {
+    private static func interpret(_ question: String, activity: Activity?) -> Decision {
         guard question.count <= 500 else { return .unsupported }
         var text = question.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         // Exclude only an explicitly separate, unquantified vendor display
@@ -671,7 +680,7 @@ enum InventorySolver {
                 facts.has("yield|servings|portions|makes|how many") && !facts.has(#"\d+ (?:servings|portions) per batch\b"#) {
                 return .clarify("Confirm the batch yield in finished units per batch.")
             }
-            guard !facts.numbers.isEmpty else { return .unsupported }
+            guard !facts.numbers.isEmpty || activity != nil else { return .unsupported }
             if facts.has(#"\b(?:using|use)\b"#) && facts.has(#"\bper\b"#) && facts.has(#"\b(?:kg|lb|oz|quarts?|ml|liters?|dozen)\b"#) {
                 do {
                     guard let r = try InventoryMath.conversionRequest(text) else {
@@ -714,6 +723,9 @@ enum InventorySolver {
                 result.unit = reading.noun
                 return .computed(result)
             }
+            // Only complete clause bindings can replace the keyword fallback.
+            // All scope, measure and other explicit objections above still veto.
+            if let activity { return .computed(try activity.result()) }
             guard let operation = try facts.operation() else { return .unsupported }
             if case .packed = operation, facts.numbers.contains(where: { !facts.used.contains($0.range.location) }) {
                 throw InventoryMath.Problem.invalid("Reconcile the stated total or extra quantities with the container breakdown.")
@@ -1843,5 +1855,255 @@ extension InventorySolver {
             }
         }
         return nil
+    }
+}
+
+// A stock question has one request, one item and a sequence of complete
+// clauses. Each clause binds to its own words and original UTF-16 offsets.
+// Reordering clauses never changes a receipt into a starting balance.
+extension InventorySolver {
+    struct Activity {
+        enum Role: String {
+            case opening, received, sold, issued, donated, discarded, transferredOut
+            case physical, allocated, containerCount, packSize
+        }
+        struct Entry {
+            let role: Role
+            let span: NSRange
+            let value: Int
+            let correction: Bool
+        }
+        let item: String
+        let available: Bool
+        let entries: [Entry]
+
+        var operation: String { entries.contains(where: { $0.role == .allocated }) ? "hold" : "balance" }
+        static let words = Set(serviceItems.split(separator:"|").map(String.init))
+        static let quantity = "(?:[0-9]+|" + smallCounts.keys.sorted().joined(separator:"|") + ")"
+        // Lexical routing only. Selecting this vocabulary authorizes no calculation.
+        static func cue(_ source: String) -> Bool {
+            // The all-held grammar binds "every one of the" as a quantifier.
+            // It owns unreserved targets, including their quantity indexing.
+            guard !source.contains(" unreserved ") else { return false }
+            return source.range(of:#"\b(?:started|opened|opening|had|baked|made|prepped|prepared|sold|shipped|received|served|used|tossed|discarded|at the start|on hand|in stock|reserved|allocated|holding|set aside)\b"#,options:.regularExpression) != nil
+        }
+
+        // A direction is supported only when it touches its own quantity.
+        // Passive language has different semantics, e.g. "we shipped" versus
+        // "we were shipped". There is no free-text noun or connector slot.
+        static let actions: [(Role,String,String)] = [
+            (.opening,"started with|started the day with|began with|opened with|had|baked|prepared|made|prepped",
+             "at opening|at open|to start|at the start|to begin with"),
+            (.received,"received|took in|got in|checked in|unloaded","came in|arrived|were delivered|were received"),
+            (.sold,"sold|rang up","sold|were sold|went through the register"),
+            (.issued,"used|served|issued","were used|were served|went to staff"),
+            (.donated,"gave away|donated","were given away|were donated"),
+            (.discarded,"tossed|binned|discarded|scrapped|wrote off|threw away|threw out",
+             "went bad|spoiled|were tossed|got tossed|were discarded|were scrapped|broke"),
+            (.transferredOut,"shipped|sent out|shipped out","went out for delivery")
+        ]
+        static func read(_ source:String, proposed:[String]? = nil) -> Activity? {
+            guard source.utf8.count <= 500, source.contains("?"), cue(source),
+                  source.range(of:#"[^a-z0-9' ,.;:?]|[.,:;][^ ]|[0-9][a-z]|[a-z][0-9]"#,options:.regularExpression) == nil else { return nil }
+            let ns = source as NSString
+            func match(_ pattern:String,_ range:NSRange) -> NSTextCheckingResult? {
+                guard let re = try? NSRegularExpression(pattern:pattern),
+                      let m = re.firstMatch(in:source,options:[.anchored],range:range),
+                      m.range == range else { return nil }
+                return m
+            }
+            func literal(_ m:NSTextCheckingResult,_ i:Int) -> String {
+                let r = m.range(at:i)
+                return r.location == NSNotFound ? "" : ns.substring(with:r)
+            }
+            // Split the request once. Keep its original position and reject
+            // repeated questions, hypotheticals and scope in the target.
+            let marks = source.indices.filter { source[$0] == "?" }
+            guard marks.count == 1, let mark = marks.first else { return nil }
+            let request: NSRange, facts: NSRange
+            if mark != source.index(before:source.endIndex) {
+                let end = source.index(after:mark)
+                guard source[end] == " " else { return nil }
+                request = NSRange(source.startIndex..<mark,in:source)
+                let last = source.last == "." ? source.index(before:source.endIndex) : source.endIndex
+                let start = source.index(after:end)
+                guard start < last else { return nil }
+                facts = NSRange(start..<last,in:source)
+            } else {
+                guard let boundary = source.range(of:#"[.,;] +(?=(?:(?:can|could) you (?:tell me )?|please )?(?:how many|what's|what is|what do)\b)"#,options:.regularExpression) else { return nil }
+                request = NSRange(boundary.upperBound..<mark,in:source)
+                facts = NSRange(source.startIndex..<boundary.lowerBound,in:source)
+            }
+            let ask = ns.substring(with:request).replacingOccurrences(
+                of:#"^(?:(?:can|could) you (?:tell me )?|please )"#,with:"",options:.regularExpression)
+            var item: String?
+            func bind(_ noun:String) -> Bool {
+                if noun.isEmpty { return true }
+                guard words.contains(noun), item == nil || item == noun else { return false }
+                item = noun
+                return true
+            }
+            let sell = ["can we sell","can i sell","are available","are available to sell","are available to pick","can we pick","are free to sell"]
+            let count = ["are left","are there","do we have","have we got","do we have left","are on hand","remain","are physically here","are still here","are left in stock","should be left"]
+            let question = ask.hasSuffix(" now") ? String(ask.dropLast(4)) : ask
+            var available = false
+            if question.hasPrefix("how many ") {
+                var tail = String(question.dropFirst("how many ".count))
+                if let first = tail.split(separator:" ").first, words.contains(String(first)) {
+                    guard bind(String(first)) else { return nil }
+                    tail = String(tail.dropFirst(first.count)).trimmingCharacters(in:.whitespaces)
+                }
+                guard sell.contains(tail) || count.contains(tail) || tail.isEmpty else { return nil }
+                available = sell.contains(tail)
+            } else if ["what's available","what is available","what's available to sell"].contains(question) {
+                available = true
+            } else if !["what's left","what is left","what do we have","what do we have left","what's my count",
+                        "what's our count","what's the count","what is the count","what's on hand","what's still on hand"].contains(question) {
+                return nil
+            }
+            var body = facts
+            let text = ns.substring(with:facts)
+            if let colon = text.firstIndex(of:":") {
+                let title = String(text[..<colon])
+                guard bind(title), !title.isEmpty, text.hasPrefix(title+": ") else { return nil }
+                let size = title.utf16.count + 2
+                body.location += size
+                body.length -= size
+            }
+            // Only an immediate correction can keep the prior role. Keep both
+            // spans in evidence. Each uncorrected role must occur just once.
+            let separator = #"(?:[,.;] +(?:(?:and then|and|then) +)?| +(?:and then|and|then) +)"#
+            guard let separators = try? NSRegularExpression(pattern:separator) else { return nil }
+            var clauses: [NSRange] = []
+            var next = body.location
+            for m in separators.matches(in:source,range:body) {
+                guard next < m.range.location else { return nil }
+                clauses.append(NSRange(location:next,length:m.range.location-next))
+                next = NSMaxRange(m.range)
+            }
+            guard next < NSMaxRange(body) else { return nil }
+            clauses.append(NSRange(location:next,length:NSMaxRange(body)-next))
+            guard (2...7).contains(clauses.count) else { return nil }
+            var entries: [Entry] = []
+            var seen = Set<Role>()
+            func add(_ role:Role,_ m:NSTextCheckingResult,_ i:Int,_ noun:String,correct:Bool = false) -> Bool {
+                let raw = literal(m,i)
+                guard let value = Int(raw) ?? smallCounts[raw], (0...1_000_000).contains(value),
+                      bind(noun), correct || seen.insert(role).inserted else { return false }
+                if let proposed {
+                    let id = entries.count
+                    let label = "q\(id):" + role.rawValue + (correct ? ":replaceValue=q\(id-1)" : "")
+                    guard proposed.indices.contains(id), proposed[id] == label else { return false }
+                }
+                entries.append(.init(role:role,span:m.range(at:i),value:value,correction:correct))
+                return true
+            }
+            let amount = "(" + quantity + ")"
+            let units = "(?: (" + serviceItems + "))?"
+            let subject = #"(?:(?:we|i) )?"#
+            var correcting = false
+            for (i,r) in clauses.enumerated() {
+                let part = ns.substring(with:r)
+                if ["sorry","make that","i mean"].contains(part) {
+                    guard !correcting else { return nil }
+                    correcting = true
+                    continue
+                }
+                if correcting || part.hasPrefix("sorry ") || part.hasPrefix("make that ") || part.hasPrefix("i mean ") {
+                    guard let prev = entries.last, !prev.correction, !entries.contains(where: \.correction),
+                          [.received,.sold,.issued,.discarded].contains(prev.role),
+                          let m = match((correcting ? "" : "(?:sorry|make that|i mean) ") + amount + units,r),
+                          add(prev.role,m,1,literal(m,2),correct:true) else { return nil }
+                    correcting = false
+                    continue
+                }
+                if i == 0, let m = match(subject + "(?:started with|opened with|began with|had) " + amount +
+                    " (?:sealed|full|unopened) (?:boxes|packs|cases|trays|crates|cartons) of " + amount + " ([a-z]+)", r) {
+                    guard add(.containerCount,m,1,""), add(.packSize,m,2,literal(m,3)) else { return nil }
+                    continue
+                }
+                if let m = match(#"(?:(?:i have|we have|i've got|we've got|there are) )?"# + amount + units + " (?:on hand|in stock)",r) {
+                    guard add(.physical,m,1,literal(m,2)) else { return nil }
+                    continue
+                }
+                if let m = match(amount + units + " (?:are )?(?:allocated|reserved|on hold|held for orders)",r)
+                    ?? match(subject + "set " + amount + units + " aside",r)
+                    ?? match(#"(?:we're|we are|i'm) holding "# + amount + units + " for orders",r) {
+                    guard add(.allocated,m,1,literal(m,2)) else { return nil }
+                    continue
+                }
+                if i == 0, let m = match(#"(?:at the start |at opening )?(?:we|i) had "# + amount + units + " in stock",r) {
+                    guard add(.opening,m,1,literal(m,2)) else { return nil }
+                    continue
+                }
+                if let m = match(subject + "(?:got|received|took in) " + amount + " more" + units,r) {
+                    guard add(.received,m,1,literal(m,2)) else { return nil }
+                    continue
+                }
+                var consumed = false
+                for (role,verb,passive) in actions where (role == .opening) == (i == 0) {
+                    let prefix = role == .opening ? "(?:(?:at the start|at opening) )?" + subject : subject
+                    let article = role == .opening ? "(?:there were )?" : ""
+                    guard let m = match(prefix + "(?:" + verb + ") " + amount + units,r)
+                        ?? match(article + amount + units + " (?:" + passive + ")",r) else { continue }
+                    guard add(role,m,1,literal(m,2)) else { return nil }
+                    consumed = true
+                    break
+                }
+                guard consumed else { return nil }
+            }
+            // The named item can come from the request, heading or clauses.
+            // Every other noun must agree. Bare "what's left" is ambiguous
+            // when held stock is involved.
+            guard let item, !correcting else { return nil }
+            if seen.contains(.physical) || seen.contains(.allocated) {
+                guard seen == [.physical,.allocated], entries.count == 2,
+                      available || question.hasSuffix("on hand") || question.hasSuffix("physically here") else { return nil }
+            } else {
+                // Serving a sold item can describe the same removal twice.
+                guard !(seen.contains(.sold) && (source.contains("served") || seen.contains(.transferredOut))),
+                      !available, seen.contains(.opening) || seen.contains(.packSize),
+                      !seen.isDisjoint(with:[.received,.sold,.issued,.donated,.discarded,.transferredOut]) else { return nil }
+            }
+            if let proposed, entries.count != proposed.count { return nil }
+            return Activity(item:item,available:available,entries:entries)
+        }
+
+        func result() throws -> InventoryMath.Result {
+            var stock: Int?, held: Int?, containers: Int?
+            var steps: [String] = []
+            let invalid = InventoryMath.Problem.invalid("Reconcile the stock and movement quantities in order.")
+            for (i,entry) in entries.enumerated() where !entry.correction {
+                let corrected = i+1 < entries.count && entries[i+1].correction
+                let n = corrected ? entries[i+1].value : entry.value
+                let op: InventoryMath.Operation
+                switch entry.role {
+                case .physical, .opening: stock = n; continue
+                case .allocated: held = n; continue
+                case .containerCount: containers = n; continue
+                case .packSize:
+                    guard let containers, containers > 0 else { throw invalid }
+                    op = .packed(containers:containers,size:n,loose:0)
+                case .sold, .issued, .donated, .discarded, .transferredOut, .received:
+                    guard let stock else { throw invalid }
+                    op = entry.role == .received ? .shift(opening:stock,receipts:n,sales:0,losses:0) :
+                        .exclude(total:stock,excluded:n)
+                }
+                let step = try InventoryMath.calculate(op)
+                steps.append((corrected ? "corrected " : "") + entry.role.rawValue + " " + step.equation)
+                stock = step.value
+            }
+            guard let stock else { throw invalid }
+            var final = stock
+            if let held {
+                guard held <= stock else { throw invalid }
+                if available {
+                    let step = try InventoryMath.calculate(.exclude(total:stock,excluded:held))
+                    steps.append("available " + step.equation)
+                    final = step.value
+                } else { steps.append("Physical count \(stock) includes the \(held) held.") }
+            }
+            return .init(value:final,equation:steps.joined(separator:" | ") + " \(item)",unit:item)
+        }
     }
 }

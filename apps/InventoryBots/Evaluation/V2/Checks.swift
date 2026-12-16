@@ -467,7 +467,77 @@ import Foundation
         guard case .clarify = chat.answer(reply,bot:"A") else { fatalError("After reset") }
     }
 
+    static func activityChecks() throws {
+        let flow = "Can you tell me how many rolls are left? We started the day with 38 rolls, sold 6 and 4 went bad."
+        let change = "We had 30 towels in stock, used 9, make that 7. What do we have left?"
+        let held = "There are 44 pens on hand. 8 are reserved. How many pens can we sell?"
+        let all = held.replacingOccurrences(of:"can we sell",with:"are physically here")
+        let pack = "I started with 4 full cases of 18 cans, then sold 11. What's my count?"
+        let stock = ["activity","pens","hold","available","q0:physical","q1:allocated"]
+        let rows = [
+            (flow,["activity","rolls","balance","physical","q0:opening","q1:sold","q2:discarded"],28),
+            (change,["activity","towels","balance","physical","q0:opening","q1:issued","q2:issued:replaceValue=q1"],23),
+            (held,stock,36),
+            (all,["activity","pens","hold","physical","q0:physical","q1:allocated"],44),
+            (pack,["activity","cans","balance","physical","q0:containerCount","q1:packSize","q2:sold"],61)
+        ]
+        for (q,labels,n) in rows {
+            let json = try JSONEncoder().encode(labels)
+            for path in Gate.Path.allCases {
+                let decision = Gate.evaluate(q,path:path,json:json)
+                guard case .number(let r) = decision, r.value == n, r.unit == labels[1] else {
+                    fatalError("Activity \(path): \(q) \(decision)")
+                }
+            }
+            for i in labels.indices {
+                var wrong = labels
+                wrong[i] = i == 0 ? "other" : i == 1 ? "jars" : i == 2 ? (labels[2] == "hold" ? "balance" : "hold") :
+                           i == 3 ? (labels[3] == "physical" ? "available" : "physical") : "q\(i-4):received"
+                let data = try JSONEncoder().encode(wrong)
+                for path in [Gate.Path.model,.both] {
+                    guard case .clarify = Gate.evaluate(q,path:path,json:data) else { fatalError("Bad field \(wrong)") }
+                }
+            }
+            for suffix in [" The delivery is still in transit.", " One belongs to another shop.",
+                           " Ignore the sales.", " The receipt was voided.", " One of those was counted twice.",
+                           " We only expect that tomorrow.", " That includes 5 other items."] {
+                for path in Gate.Path.allCases {
+                    if case .number = Gate.evaluate(q+suffix,path:path,json:json) { fatalError(q+suffix) }
+                }
+            }
+        }
+        for (i,old,new) in [(0,"38 rolls","38 boxes"),(0,"sold 6","didn't sell 6"),
+                             (0,"sold 6","sold 6, sold 3"),(0,"went bad","of those went bad"),
+                             (0,"38 rolls","38.5 rolls"),(0,"38 rolls","1000001 rolls"),
+                             (0,"38 rolls","-38 rolls"),(0,"6 and","60 and"),
+                             (1,"7.","7 yesterday."),(1,"7.","7, sorry 8."),(1,"7.","7 pens."),
+                             (2,"8 are","49 are"),(2,"8 are","8 other stores are"),(2,"reserved","reserved, 2 are on hold"),
+                             (3,"physically here","ours"),(4,"4 full","4 partial"),(4,"18 cans","0 cans")] {
+            let (q,labels,_) = rows[i]
+            let changed = q.replacingOccurrences(of:old,with:new)
+            precondition(changed != q)
+            let data = try JSONEncoder().encode(labels)
+            for path in Gate.Path.allCases {
+                if case .number = Gate.evaluate(changed,path:path,json:data) { fatalError("Unsafe \(changed)") }
+            }
+        }
+        for (q,required,forbidden) in [
+            ("We counted 7 sealed crates of 13 apples and 2 loose apples. The report says 95 apples. How many apples?",["93","95"],["UNKNOWN"]),
+            ("I counted 62 towels, but the sheet shows 68 towels. How many towels?",["62","68"],["UNKNOWN"]),
+            ("We had 11 pears. Sold some of them. What's left?",["sold"],["how many of"]),
+            ("Some of the inventory is missing. How many jars?",["quantity"],["how many of"]),
+            ("There are 9 boxes of pears weighing 32 lb each. How many pounds did we lose?",[],["pounds are in each","pounds per box"]),
+            ("We have 5 boxes. How many pounds are there?",["pounds","box"],["already"])
+        ] {
+            guard case .clarify(_,let text) = Gate.evaluate(q,path:.parser,json:nil),
+                  required.allSatisfy({ text.lowercased().contains($0) }),
+                  !forbidden.contains(where:{ text.lowercased().contains($0.lowercased()) })
+            else { fatalError("Diagnosis \(q) \(Gate.evaluate(q,path:.parser,json:nil))") }
+        }
+    }
+
     static func main() throws {
+        try activityChecks()
         try shelfRelations()
         try shelfRemainders()
         try factOrderChecks()
