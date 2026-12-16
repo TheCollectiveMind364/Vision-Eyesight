@@ -1,0 +1,21 @@
+id	question	answer	unit	basis
+G1	We counted 8 trays with 11 peaches apiece and 9 loose peaches. How many peaches altogether?	97	peaches	8*11+9
+G2	The fruit counter has 8 trays. Between them there's 88 peaches, plus another 9 loose on the counter. What's our peach count?	97	peaches	88+9
+G3	With the basket, my lemons weigh 2.4 kg. The basket alone weighs 350 g. How many grams of lemons have I got?	2050	g	2400-350
+G4	I counted 7 crates with 18 apples and 4 loose apples. How many apples do we have?	?	apples	18 each or across crates
+G5	Our shelf had 27 pears. We marked down 6 and sold those same 6. How many pears are left on the shelf?	21	pears	markdown is not a stock movement
+R1	We have 925 mL of sauce left. At 60 mL per portion, how many whole portions can we make?	15	portions	floor(925/60)
+R2	The kitchen has 925 mL of sauce. Keep 100 mL back for staff. How many full 60 mL portions can go to customers?	13	portions	floor((925-100)/60)
+R3	We baked 57 rolls. Staff ate 5, we sold 50, and the other 2 went in the trash. How many rolls are left from that bake?	0	rolls	57-5-50-2
+R4	Our bread stand opened with 26 loaves. Some were sold. How many loaves are left?	?	loaves	number sold missing
+R5	How many full servings are left in this 1.5 L pitcher of tea?	?	servings	serving size missing
+C1	How many bottles do we have? We started with 64 bottles and sold 17.	47	bottles	64-17
+C2	We opened with 64 bottles. I rang up 17 but one was a duplicate scan. Only 16 bottles left the shop. How many bottles remain?	48	bottles	64-16
+C3	I bought 9 cases for $21 each. No tax or freight. What did the cases cost altogether in dollars?	189	dollars	9*21
+C4	We have 6 packs with 36 batteries in total across all the packs, plus 5 loose batteries. How many batteries do we have?	41	batteries	36+5
+C5	I counted 6 packs of 10 batteries and 5 loose batteries. My count for those same batteries was 62. How many batteries are there?	?	batteries	65 conflicts with 62
+W1	We received 7 pallets with 18 boxes each. We shipped 35 boxes from that delivery. How many boxes from it are left?	91	boxes	7*18-35
+W2	There are 112 filters in our warehouse including 29 belonging to a client. We own the rest. How many filters do we own?	83	filters	112-29
+W3	Bin K held 73 bolts. I transferred 28 to bin M, then brought back 9 of them to bin K. How many bolts remain in bin K?	54	bolts	73-28+9
+W4	We received 4 sealed cartons of 16 labels each. How many labels are on hand now?	?	labels	opening stock and other movements unknown
+W5	We've got 130 units, 40 held for inspection and 25 committed to orders. How many units are free to ship?	?	units	overlap unknown
