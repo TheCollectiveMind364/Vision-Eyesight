@@ -1,0 +1,18 @@
+H01	grocery	19	bottles	We have 3 cases of 6 bottles and 1 loose bottle. How many bottles are here?
+H02	grocery	?	-	No bottles showing on the shelf. I haven't checked the back room. How many bottles in this whole store?
+H03	grocery	?	-	I can see 15 bottles but the back row is hidden. How many bottles in the entire cooler?
+H04	convenience	?	-	We have 7 cartons of 9 cans. They belong to another shop. How many cans should we order?
+H05	convenience	12	bottles	There are 2 sealed packs of 6 bottles. I can see all 12 through the wrap. How many bottles in total?
+H06	convenience	4	bottles	We put 12 bottles on the shelf. We sold 8. How many bottles are left on the shelf?
+H07	retail	16	hats	We have 20 hats on hand. 4 are on layaway. How many hats can we sell?
+H08	retail	?	-	We have 20 hats on hand. Are the 4 on layaway in that count? How many hats can we sell?
+H09	retail	9	hats	I counted 13 hats on the rack. I sold 4. How many are left on the rack?
+H10	retail	?	-	I counted 13 hats on the rack. I sold 4 online from the warehouse. How many are left on the rack?
+H11	warehouse	12	bottles	We had 12 bottles in back and moved 6 onto the shelf. How many bottles are in the store now?
+H12	warehouse	?	-	The rack has 5 bolts here. Another branch has 27 bolts on order. How many are available across the business?
+H13	warehouse	8	units	Cycle count for units: the system shows 40 and we counted 32. How many units short?
+H14	warehouse	?	-	Cycle count for units: system shows 40 and we counted 32. A second person counted 34. How many units short?
+H15	restaurant	15	lb	Rice: 3 full 4 lb bags and one open bag with 3 lb remaining. How many pounds of rice?
+H16	restaurant	?	-	Rice: 3 full 4 lb bags and one open bag with 3 lb remaining. One of those bags is in the other kitchen. How much rice here?
+H17	restaurant	6	pours	Rum: 1 full 300 ml bottle and an open bottle with 60 ml left. We pour 60 ml. How many full pours?
+H18	restaurant	?	-	Rum: 2 bottles on the shelf. We pour 60 ml. How many full pours?

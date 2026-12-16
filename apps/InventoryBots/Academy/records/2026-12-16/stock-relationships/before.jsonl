@@ -1,0 +1,67 @@
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm how many are there right now.","status":"clarify"}
+{"explanation":"Confirm how many are there right now.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm whether to count containers or individual items.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"status":"clarify","explanation":"Confirm full containers separately from the open remainder."}
+{"status":"clarify","explanation":"Confirm full containers separately from the open remainder."}
+{"status":"clarify","explanation":"Confirm full containers separately from the open remainder."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Unsupported target or constraint: kits"}
+{"status":"clarify","explanation":"Which boxes does the stated rate cover? Confirm how many to include and any partial amounts."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","unit":"muffins","explanation":"how many are left in the warmer? we started with 24 muffins in the warmer, sold 6 and tossed 3. | activity, muffins, balance, physical, q0:opening, q1:sold, q2:discarded | sold 24 − 6 = 18 | discarded 18 − 3 = 15 muffins","answer":"15"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm how many are there right now."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm how many are there right now."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm full containers separately from the open remainder."}
+{"status":"clarify","explanation":"Confirm full containers separately from the open remainder."}
+{"status":"clarify","explanation":"Confirm full containers separately from the open remainder."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Unsupported target or constraint: kits"}
+{"status":"clarify","explanation":"Which boxes does the stated rate cover? Confirm how many to include and any partial amounts."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm whether to count containers or individual items."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}

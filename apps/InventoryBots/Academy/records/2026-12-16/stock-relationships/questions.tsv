@@ -1,0 +1,67 @@
+A01	retail	31.5	dollars	How much did we spend? We bought 9 lamps at $3.50 each.
+A02	grocery	15	dollars	We paid $2.50 per jar. We bought 6 jars. What was the total cost?
+A03	retail	16	dollars	What's the discounted price? The jacket costs $20, now 20% off.
+A04	grocery	4.5	dollars	What is the average cost per jar? We paid $3 for 3 jars plus $15 for 1 jar.
+A05	warehouse	3.5	dollars	Bought 2 gaskets at $2 each, then 6 gaskets at $4 each. What's our weighted average cost?
+A06	warehouse	13	dollars	FIFO: 2 units bought at $2, 6 bought at $3, sold 5. What's our cost of goods sold?
+A07	restaurant	25	%	A pizza sells for $12. Our food cost is $3. What's our food cost percentage?
+A08	restaurant	45	%	How much of the batch sold as a percent? We baked 40 muffins and 22 went unsold.
+A09	warehouse	75	%	We shipped 18 of 24 ordered units. What's the fill rate as a percent?
+A10	retail	36	dollars	What is our inventory value? We have 16 journals at a cost of $2.25 apiece.
+A11	grocery	30	dollars	What did we spend? Paper towels cost us $5 a pack. We bought 6 packs.
+A12	restaurant	20	dollars	What's the gross profit on 5 wraps? Wraps cost us $2 each. We sell them for $6 each.
+A13	grocery	10	bags	What is the reorder point in bags? We sell 3 bags each week and lead time is 2 weeks. We hold 4 bags as a buffer.
+A14	warehouse	14	cases	Filters sell 4 cases per week, lead time is 3 weeks and we want a 2 case buffer. What is the reorder point in cases?
+A15	retail	45	%	We received 40 sweaters. We sold 18. What's our sell-through percentage?
+B01	convenience	52	packs	Snacks: 7 cartons of 7 packs and 3 loose packs. How many packs in total?
+B02	grocery	67	cups	How many cups do we have? Pudding cups: 5 cases of 12 in the back, plus 7 cups in the cooler.
+B03	warehouse	50	washers	Washers: 6 full trays of 8 plus an open tray with 2 left. How many washers total?
+B04	restaurant	18	lb	We have 4 full 4 lb bags and an open bag with 2 lb left. How many pounds do we have?
+B05	restaurant	9	pours	Gin: 2 full 200 ml bottles and an open bottle with 50 ml left. We pour 50 ml. How many full pours?
+B06	restaurant	10	plates	We cooked 2 lb of dry rice. Each plate takes 3 oz of dry rice. How many full plates?
+B07	grocery	8	bags	How many complete bags? We have 2 kg of lentils. We fill 250 g bags.
+B08	warehouse	48	lb	A pallet weighs 8 lb empty. It's loaded with 5 boxes at 8 lb each. How much does the loaded pallet weigh?
+B09	warehouse	12	kits	How many whole kits can I assemble? Each kit needs 4 pins and I have 51 pins.
+B10	grocery	10	lb	We received 3 boxes of apples at 5 lb each. We sold 5 lb. How many pounds are left?
+B11	warehouse	16	units	Each carton holds 4 packs of 2 units. We need 2 cartons. How many units?
+B12	restaurant	12	plates	Each plate uses 4 oz of rice. We have 3 lb of rice. How many full plates can we serve?
+C01	grocery	27	pies	We baked 36 pies, 6 sold, we gave 3 away. What's left?
+C02	convenience	14	wraps	We put 24 wraps on the warmer. Sold 8 and threw 2 out. How many are left on the warmer?
+C03	retail	41	shirts	Shirts: The rack had 51, I mean 48. We sold 7 today. How many shirts are on the rack?
+C04	retail	18	lamps	We had 20 lamps, sold 5, and 3 came back in sellable condition. How many can we sell?
+C05	restaurant	0	cookies	Cookies: We baked 18, sold 12 and the remaining 6 were donated. How many cookies are left?
+C06	warehouse	6	headphones	Cycle count for headphones: system shows 18, we counted 12. How many units short?
+C07	convenience	15	muffins	How many are left in the warmer? We started with 24 muffins in the warmer, sold 6 and tossed 3.
+C08	retail	19	shirts	We have 24 shirts in stock, 5 are on layaway. How many shirts are available to sell?
+C09	warehouse	5	boxes	Labels come 20 per box. We need 3 for each of 31 shelves. How many boxes should we order?
+C10	grocery	14	bags	We filled the display with 18 bags. We sold 4. How many bags are left on the display?
+X01	grocery	?	-	We paid $3 per can. We bought 8 cases. What was the total cost?
+X02	restaurant	?	-	A pizza sells for $9. Food cost is $3. What's our food cost percentage?
+X03	warehouse	?	-	FIFO: 8 units bought at $3 and 7 bought at $4, sold 16. What's our cost of goods sold?
+X04	retail	?	-	Bought 9 lamps at $4 each and 16 hats at $2 each. What's the weighted average cost per lamp?
+X05	retail	?	-	We bought 12 shirts at $2.005 each. What did we spend?
+X06	retail	?	-	We bought 9 lamps at $3 each and paid freight. How much did we spend?
+X07	grocery	?	-	What is the discounted price? The scarf was $20, now 120% off.
+X08	warehouse	?	-	We shipped 9 of 8 ordered units. What's the fill rate as a percent?
+X09	restaurant	?	-	We baked 40 muffins. Only 22 are left in the tray. What percent sold?
+X10	convenience	?	-	What is the reorder point in bags? We sell 3 bags each week and lead time is 2 days. We hold 4 bags as a buffer.
+X11	retail	?	-	What is our sale price? The scarf costs $29.99, now 20% off.
+X12	retail	?	-	We received 20 jackets. We sold 15 from the previous delivery. What's our sell-through percentage?
+X13	warehouse	?	-	Washers: 6 trays of 8 including an open tray with 2 left. How many washers total?
+X14	warehouse	?	-	Washers: 6 full trays of 8 plus an open tray with 8 left. How many washers total?
+X15	restaurant	?	-	Gin: 2 full 200 ml bottles and an open bottle with 50 oz left. We pour 50 ml. How many full pours?
+X16	restaurant	?	-	We cooked 2 lb of dry rice. Each plate takes 3 oz of cooked rice. How many full plates?
+X17	grocery	?	-	How many complete bags? We have 2 kg of lentils. We fill 250 ml bags.
+X18	warehouse	?	-	A pallet weighs 8 lb empty. It's loaded with 5 boxes at 8 lb total. How much does the loaded pallet weigh?
+X19	warehouse	?	-	How many whole kits can I assemble? Each kit needs 4 pins and I have 51 cables.
+X20	grocery	?	-	We received 3 boxes of apples at 5 lb each. We sold 16 lb. How many pounds are left?
+X21	warehouse	?	-	Each carton holds 4 packs of 2 units. We need 2 cases. How many units?
+X22	restaurant	?	-	Each plate uses 4 oz of rice. We have 3 lb of rice. How many plates did we serve?
+X23	grocery	?	-	We baked 36 pies, 6 sold, we gave 3 of those away. What's left?
+X24	retail	?	-	We had 20 lamps, sold 5, and 3 came back damaged. How many can we sell?
+X25	retail	?	-	We had 20 lamps, sold 5, and 7 came back in sellable condition. How many can we sell?
+X26	retail	?	-	We have 24 shirts in stock, 5 are on layaway. How many shirts did we sell?
+X27	warehouse	?	-	Cycle count for headphones: system shows 12, we counted 18. How many units short?
+X28	restaurant	?	-	Cookies: We baked 18, sold 12 and the remaining 3 were donated. How many cookies are left?
+X29	warehouse	?	-	Labels come 20 per box. We need 3 for each of 31 shelves. How many cases should we order?
+X30	grocery	?	-	We filled the display with 18 bags. We sold 4. How many bags are left on the counter?

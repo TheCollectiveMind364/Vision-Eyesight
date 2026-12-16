@@ -12,6 +12,8 @@ company boundaries throughout. The existing app curriculum remains unchanged.
 [Start here for independent review](records/2026-12-14/README.md) ·
 [Review and test record template](REVIEW.md) · [Synthetic exercises](lessons.json)
 
+[December 16 · Stock relationships](records/2026-12-16/stock-relationships/README.md) · Released regression, 24/80 app and 6/80 combined, zero unsafe numbers each. [Augmodo and proposed shelf test](records/2026-12-16/stock-relationships/AUGMODO.md) · [Independent review pending](records/2026-12-16/stock-relationships/HANDOFF.md).
+
 [December 16 · Everyday counts and corrections](records/2026-12-16/spoken-counts/README.md) · The app and Qwen each scored 4/80 with zero unsafe numbers on the released regression. [Independent review requested](records/2026-12-16/spoken-counts/HANDOFF.md).
 
 [December 16 · Worker isolation on native PostgreSQL](records/2026-12-16/native-worker-checks/README.md) · 130 SQL assertions, two overlapping worker logins, revocation and same-name replacement. [Review requested](records/2026-12-16/native-worker-checks/HANDOFF.md).

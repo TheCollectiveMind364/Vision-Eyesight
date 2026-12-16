@@ -1,0 +1,7 @@
+app retained 4 new 20 lost 0
+prior misses {'movement': 15, 'price or rate': 13, 'other': 2, 'containers': 18, 'measure': 14, 'ownership or status': 14}
+recovered {'containers': 2, 'price or rate': 7, 'measure': 7, 'ownership or status': 2, 'movement': 2}
+both retained 4 new 2 lost 0
+prior misses {'movement': 15, 'price or rate': 13, 'other': 2, 'containers': 18, 'measure': 14, 'ownership or status': 14}
+recovered {'measure': 1, 'price or rate': 1}
+app exact blocked by combined 18

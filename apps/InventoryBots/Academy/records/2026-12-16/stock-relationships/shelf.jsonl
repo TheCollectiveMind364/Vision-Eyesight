@@ -1,0 +1,18 @@
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"unsupported","explanation":"No interpretation"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","unit":"bottles","explanation":"we put 12 bottles on the shelf. we sold 8. how many bottles are left on the shelf? | activity, bottles, balance, physical, q0:opening, q1:sold | sold 12 − 8 = 4 bottles","answer":"4"}
+{"status":"computed","unit":"hats","explanation":"we have 20 hats on hand. 4 are on layaway. how many hats can we sell? | forSale, q0:total, q1:part | 20 − 4 = 16 hats","answer":"16"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","unit":"hats","explanation":"i counted 13 hats on the rack. i sold 4. how many are left on the rack? | activity, hats, balance, physical, q0:opening, q1:sold | sold 13 − 4 = 9 hats","answer":"9"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm how many are there right now."}
+{"status":"computed","unit":"units","explanation":"cycle count for units: the system shows 40 and we counted 32. how many units short? | short, q0:total, q1:part | 40 − 32 = 8 units","answer":"8"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","unit":"lb","explanation":"rice: 3 full 4 lb bags and one open bag with 3 lb remaining. how many pounds of rice? | openWeight, q0:containerCount, q1:capacity, q2:openCount, q3:remainder | (3 × 4000 + (3000)) ÷ 1000 = 15 lb","answer":"15"}
+{"status":"clarify","explanation":"Confirm full containers separately from the open remainder."}
+{"status":"clarify","explanation":"Confirm full containers separately from the open remainder."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
