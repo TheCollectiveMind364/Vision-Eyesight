@@ -296,7 +296,7 @@ struct FacePrivacyProcessor {
             let padX = faceRect.width * 0.25
             let padY = faceRect.height * 0.25
             let region = faceRect.insetBy(dx: -padX, dy: -padY).intersection(extent)
-            guard !region.isNull, !region.isEmpty else { continue }
+            guard !region.isNull, !region.isEmpty else { return nil }
             let blurred = protected
                 .cropped(to: region)
                 .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: max(16, faceRect.width * 0.2)])
