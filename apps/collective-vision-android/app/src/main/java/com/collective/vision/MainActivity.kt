@@ -554,6 +554,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        phoneCameraGeneration += 1
+        phoneCameraSource?.close()
+        phoneCameraSource = null
         cameraStartGuard.cancel()
         pendingCameraPermissionToken = null
         cameraStartInProgress = false
@@ -708,6 +711,15 @@ fun CollectiveVisionScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF20252A))
             ) {
                 Text("Open Eyes", color = Color(0xFFE0CFA8))
+            }
+
+            Button(
+                onClick = onStartPhoneCamera,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF20252A)),
+                enabled = !cameraStartInProgress
+            ) {
+                Text("Start Phone Camera", color = Color(0xFFE0CFA8))
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
