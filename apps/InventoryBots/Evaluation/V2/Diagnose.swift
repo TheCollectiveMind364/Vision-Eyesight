@@ -153,7 +153,7 @@ extension Gate {
         }
         // Reconcile an explicit claim with a breakdown of that same item.
         // These branches only ask a question. They never establish stock.
-        if let g = first(#"\b(\d+) (?:full |sealed )?(?:cases|boxes|cartons|packs|crates|trays) (?:of|with) (\d+) ([a-z]+)(?: each)?(?:,? (?:and|plus) (\d+) (?:loose \3|singles))?[.,;] (?:but |so )?(?:(?:the |our )?(?:sheet|system|label|count|total|ticket|report|screen) (?:says|shows|lists|reads|is)|that's|that is|i get|we got|i counted|we counted) (\d+) \3(?: total| altogether| in all)?[.?!]?"#),
+        if let g = first(#"^(?:(?:we|i) (?:have|counted|found) |there are )?(\d+) (?:full |sealed )?(?:cases|boxes|cartons|packs|crates|trays) (?:of|with) (\d+) ([a-z]+)(?: each)?(?:,? (?:and|plus) (\d+) (?:loose \3|singles))?[.,;] (?:but |so )?(?:(?:the |our )?(?:sheet|system|label|count|total|ticket|report|screen) (?:says|shows|lists|reads|is)|that's|that is|i get|we got|i counted|we counted) (\d+) \3(?: total| altogether| in all)?(?=[.?!](?: |$)|$)"#),
            InventorySolver.Activity.words.contains(g[3]),
            !s.contains(" with ") || s.contains(" each"),
            let count = Int(g[1]), let size = Int(g[2]), let loose = Int(g[4].isEmpty ? "0" : g[4]),
@@ -162,11 +162,30 @@ extension Gate {
            stated != actual.value {
             return "The package count gives \(actual.value) \(g[3]) and the stated count is \(stated). Which total should we use?"
         }
-        if let g = first(#"\b(?:counted|found|recorded|logged) (\d+) ([a-z]+)[.,;] (?:but )?(?:the |our )?(?:system|sheet|screen|record|app|report) (?:says|lists|shows|reads) (\d+) \2\b"#),
+        // Two claims about the same named count, in either order. Avoid
+        // picking out a substring of a price, fractional count or transaction.
+        let source = #"(?:the |our )?(?:register|inventory system|system|app|log|report|screen|sheet|list|scanner|record)"#
+        let recorded = source + #" (?:has|lists|reads|says|shows|reports|recorded)"#
+        let counted = #"(?:we |i )?(?:counted|found|recorded|logged|recounted)"#
+        let link = #"[.,;] (?:but |yet |while |and )?"#
+        let same = #" ([0-9]+) ([a-z]+)"#
+        let end = #" ([0-9]+)(?: \2)?(?=[.?!;](?: |$)|$)"#
+        if let g = first("^" + recorded + same + link + counted + end)
+            ?? first("^" + counted + same + link + recorded + end),
            InventorySolver.Activity.words.contains(g[2]),
-           let firstCount = Int(g[1]), let secondCount = Int(g[3]),
-           firstCount <= 1_000_000, secondCount <= 1_000_000, firstCount != secondCount {
-            return "The counts disagree. Is it \(firstCount) or \(secondCount) \(g[2])? Please verify with a recount."
+           let a = Int(g[1]), let b = Int(g[3]), a != b,
+           a <= 1_000_000, b <= 1_000_000 {
+            return "The counts disagree. Is it \(a) or \(b) \(g[2])? Please verify with a recount."
+        }
+        // A stated count before its supporting breakdown is just as important.
+        let groups = #" ([0-9]+) (?:sealed |full )?(?:crates|cartons|packs|trays|cases|boxes) of ([0-9]+) \2(?: each)?(?: (?:and|plus) ([0-9]+) loose(?: \2)?)?(?=[.?!;](?: |$)|$)"#
+        if let g = first("^" + recorded + same + link + counted + groups),
+           InventorySolver.Activity.words.contains(g[2]),
+           let stated = Int(g[1]), stated <= 1_000_000, let quantity = Int(g[3]), let size = Int(g[4]),
+           let loose = Int(g[5].isEmpty ? "0" : g[5]),
+           let result = try? InventoryMath.calculate(.packed(containers:quantity,size:size,loose:loose)),
+           result.value != stated {
+            return "The recorded total is \(stated) \(g[2]). The package breakdown gives \(result.value). Which total is correct?"
         }
         // 1. A stated total that contradicts its own breakdown: "5 boxes of 88, so 400 total".
         if let g = first(#"(\d+) ([a-z]+) of (\d+)(?: [a-z]+)?,? (?:so |which is |which comes to |that's |that is |for )?(\d+)(?: [a-z]+)? total"#)
@@ -224,6 +243,20 @@ extension Gate {
             if first("\\b(?:pulled|removed|taken) from each \(noun)\\b") != nil &&
                 first("\\b\(amount)(?: [a-z]+)? (?:were )?(?:pulled|removed|taken) from each \(noun)\\b") == nil {
                 return "Confirm how many were removed from each \(noun)."
+            }
+            // A rate may be in another sentence or separated from its noun by
+            // a product description. Never ask for a weight already present.
+            // Unknown attachment can only support a question, never a number.
+            let measures = Set(["lb","lbs","pounds","kilograms","kg","grams","g","ounces","oz","ml","liters"])
+            if measures.contains(t[1]),
+               first(#"\b[0-9]+(?:\.[0-9]+)?[ -]?(?:lbs?|pounds?|kg|kilograms?|g|grams?|ounces?|oz|ml|liters?)\b"#) != nil {
+                if first(#"\b(?:lost|missing|damaged|spoiled|discarded|wasted|threw out)\b"#) != nil {
+                    return "How many \(g[2]) were affected? Include any partial losses separately."
+                }
+                if first(#"\b(?:each|apiece|per)\b"#) != nil {
+                    return "Which \(g[2]) does the stated rate cover? Confirm how many to include and any partial amounts."
+                }
+                return "Does the stated measurement apply to one \(noun) or the entire group?"
             }
             if t[1] != noun && t[1] != g[2] && !hasCapacity(noun,g[2]) {
                 let filler = ["of","do","did","does","are","is","were","have","should","can","will","would","more","in","on","the","to","per","for"]

@@ -522,6 +522,14 @@ import Foundation
             }
         }
         for (q,required,forbidden) in [
+            ("The scanner lists 39 tags, but I counted 44. What is my count?",["39","44"],[]),
+            ("The log says 81 rolls. We counted 6 full trays of 13 rolls plus 4 loose. Which total is right?",["81","82"],[]),
+            ("We counted 9 boxes of yellow storage bins. They weigh 14.5 pounds each. How many pounds are here?",["rate"],["pounds are in each"]),
+            ("I have 8 boxes, 53 lb. How many pounds altogether?",["entire group"],["pounds are in each"]),
+            ("The sheet shows 53 tags, we counted 52.4 tags. How many do we have?",[],["counts disagree"]),
+            ("The log says 92 shirts. I counted 91 pens. What is the count?",[],["counts disagree"]),
+            ("The scanner lists 1000001 tags, but I counted 55. Is that right?",[],["counts disagree"]),
+            ("The log says 82 rolls. We counted 6 full trays of 13 rolls plus 4 loose. Which total is right?",[],["which total is correct"]),
             ("We counted 7 sealed crates of 13 apples and 2 loose apples. The report says 95 apples. How many apples?",["93","95"],["UNKNOWN"]),
             ("I counted 62 towels, but the sheet shows 68 towels. How many towels?",["62","68"],["UNKNOWN"]),
             ("We had 11 pears. Sold some of them. What's left?",["sold"],["how many of"]),
