@@ -1,0 +1,13 @@
+N1 correct computed 84 shirts
+N2 correct computed 84 shirts
+N3 correct computed 285 cents
+N4 correct computed 285 cents
+N5 correct computed 41 filters
+N6 correct computed 29 filters
+N7 correct computed 1600 g
+N8 correct computed 1600 g
+N9 correct computed 0 candles
+N10 withheld clarify How much of the invoice was the delivery charge?
+N11 withheld clarify Confirm which quantities belong to this store.
+N12 withheld clarify Check the gross and empty weights. The empty container cannot weigh more than the loaded one.
+{'correct': 9, 'withheld': 3}

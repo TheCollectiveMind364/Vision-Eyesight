@@ -1,0 +1,100 @@
+{"status":"computed","answer":"25","unit":"bottles","explanation":"we counted 6 packs with 4 bottles in each and 1 loose bottles. how many bottles altogether? | physical, q0:containerCount, q1:packSize, q2:loose | 6 × 4 + 1 = 25"}
+{"unit":"bottles","answer":"21","explanation":"we have 25 bottles in stock. we own 21 and the supplier owns the rest. how many bottles do we own? | owned, q0:physical, q1:storeShare | 25 − 4 = 21","status":"computed"}
+{"unit":"bottles","explanation":"we have 25 bottles in stock. we own 21 and the supplier owns the rest. how many bottles belong to the supplier? | supplier, q0:physical, q1:storeShare | 25 − 21 = 4","answer":"4","status":"computed"}
+{"unit":"bottles","explanation":"we counted 6 packs with 4 bottles in each and 1 loose bottles. one full pack belongs to our supplier. everything else is ours. how many bottles do we own? | owned, q0:containerCount, q1:packSize, q2:loose, q3:otherFull | 5 × 4 + 1 = 21","status":"computed","answer":"21"}
+{"unit":"bottles","status":"computed","answer":"0","explanation":"how many bottles do we have? we started with 21 bottles and sold 21. | physical, q0:opening, q1:sold | 21 − 21 = 0"}
+{"unit":"bottles","status":"computed","answer":"0","explanation":"of our 21 bottles, we sold 21. nothing else changed. what's left? | physical, q0:opening, q1:sold | 21 − 21 = 0"}
+{"explanation":"we had 0 bottles left. we restocked 21 bottles. how many are here now? | physical, q0:opening, q1:received | 0 + 21 − 0 − 0 = 21","unit":"bottles","answer":"21","status":"computed"}
+{"status":"clarify","explanation":"Confirm exactly how many of there are."}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"unit":"cans","status":"computed","answer":"37","explanation":"we counted 4 packs with 8 cans in each and 5 loose cans. how many cans altogether? | physical, q0:containerCount, q1:packSize, q2:loose | 4 × 8 + 5 = 37"}
+{"explanation":"we have 37 cans in stock. we own 29 and the supplier owns the rest. how many cans do we own? | owned, q0:physical, q1:storeShare | 37 − 8 = 29","unit":"cans","answer":"29","status":"computed"}
+{"unit":"cans","status":"computed","answer":"8","explanation":"we have 37 cans in stock. we own 29 and the supplier owns the rest. how many cans belong to the supplier? | supplier, q0:physical, q1:storeShare | 37 − 29 = 8"}
+{"explanation":"we counted 4 packs with 8 cans in each and 5 loose cans. one full pack belongs to our supplier. everything else is ours. how many cans do we own? | owned, q0:containerCount, q1:packSize, q2:loose, q3:otherFull | 3 × 8 + 5 = 29","unit":"cans","answer":"29","status":"computed"}
+{"unit":"cans","status":"computed","answer":"5","explanation":"how many cans do we have? we started with 29 cans and sold 24. | physical, q0:opening, q1:sold | 29 − 24 = 5"}
+{"unit":"cans","status":"computed","answer":"5","explanation":"of our 29 cans, we sold 24. nothing else changed. what's left? | physical, q0:opening, q1:sold | 29 − 24 = 5"}
+{"explanation":"we had 5 cans left. we restocked 24 cans. how many are here now? | physical, q0:opening, q1:received | 5 + 24 − 0 − 0 = 29","unit":"cans","answer":"29","status":"computed"}
+{"status":"clarify","explanation":"Confirm exactly how many of there are."}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"unit":"jars","status":"computed","answer":"28","explanation":"we counted 2 packs with 12 jars in each and 4 loose jars. how many jars altogether? | physical, q0:containerCount, q1:packSize, q2:loose | 2 × 12 + 4 = 28"}
+{"explanation":"we have 28 jars in stock. we own 16 and the supplier owns the rest. how many jars do we own? | owned, q0:physical, q1:storeShare | 28 − 12 = 16","unit":"jars","answer":"16","status":"computed"}
+{"unit":"jars","status":"computed","answer":"12","explanation":"we have 28 jars in stock. we own 16 and the supplier owns the rest. how many jars belong to the supplier? | supplier, q0:physical, q1:storeShare | 28 − 16 = 12"}
+{"explanation":"we counted 2 packs with 12 jars in each and 4 loose jars. one full pack belongs to our supplier. everything else is ours. how many jars do we own? | owned, q0:containerCount, q1:packSize, q2:loose, q3:otherFull | 1 × 12 + 4 = 16","unit":"jars","answer":"16","status":"computed"}
+{"unit":"jars","status":"computed","answer":"5","explanation":"how many jars do we have? we started with 16 jars and sold 11. | physical, q0:opening, q1:sold | 16 − 11 = 5"}
+{"unit":"jars","status":"computed","answer":"5","explanation":"of our 16 jars, we sold 11. nothing else changed. what's left? | physical, q0:opening, q1:sold | 16 − 11 = 5"}
+{"explanation":"we had 5 jars left. we restocked 11 jars. how many are here now? | physical, q0:opening, q1:received | 5 + 11 − 0 − 0 = 16","unit":"jars","answer":"16","status":"computed"}
+{"status":"clarify","explanation":"Confirm exactly how many of there are."}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"unit":"rolls","status":"computed","answer":"37","explanation":"we counted 4 packs with 8 rolls in each and 5 loose rolls. how many rolls altogether? | physical, q0:containerCount, q1:packSize, q2:loose | 4 × 8 + 5 = 37"}
+{"explanation":"we have 37 rolls in stock. we own 29 and the supplier owns the rest. how many rolls do we own? | owned, q0:physical, q1:storeShare | 37 − 8 = 29","unit":"rolls","answer":"29","status":"computed"}
+{"unit":"rolls","status":"computed","answer":"8","explanation":"we have 37 rolls in stock. we own 29 and the supplier owns the rest. how many rolls belong to the supplier? | supplier, q0:physical, q1:storeShare | 37 − 29 = 8"}
+{"explanation":"we counted 4 packs with 8 rolls in each and 5 loose rolls. one full pack belongs to our supplier. everything else is ours. how many rolls do we own? | owned, q0:containerCount, q1:packSize, q2:loose, q3:otherFull | 3 × 8 + 5 = 29","unit":"rolls","answer":"29","status":"computed"}
+{"unit":"rolls","status":"computed","answer":"0","explanation":"how many rolls do we have? we started with 29 rolls and sold 29. | physical, q0:opening, q1:sold | 29 − 29 = 0"}
+{"unit":"rolls","status":"computed","answer":"0","explanation":"of our 29 rolls, we sold 29. nothing else changed. what's left? | physical, q0:opening, q1:sold | 29 − 29 = 0"}
+{"explanation":"we had 0 rolls left. we restocked 29 rolls. how many are here now? | physical, q0:opening, q1:received | 0 + 29 − 0 − 0 = 29","unit":"rolls","answer":"29","status":"computed"}
+{"status":"clarify","explanation":"Confirm exactly how many of there are."}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"unit":"bars","status":"computed","answer":"29","explanation":"we counted 4 packs with 6 bars in each and 5 loose bars. how many bars altogether? | physical, q0:containerCount, q1:packSize, q2:loose | 4 × 6 + 5 = 29"}
+{"explanation":"we have 29 bars in stock. we own 23 and the supplier owns the rest. how many bars do we own? | owned, q0:physical, q1:storeShare | 29 − 6 = 23","unit":"bars","answer":"23","status":"computed"}
+{"unit":"bars","status":"computed","answer":"6","explanation":"we have 29 bars in stock. we own 23 and the supplier owns the rest. how many bars belong to the supplier? | supplier, q0:physical, q1:storeShare | 29 − 23 = 6"}
+{"explanation":"we counted 4 packs with 6 bars in each and 5 loose bars. one full pack belongs to our supplier. everything else is ours. how many bars do we own? | owned, q0:containerCount, q1:packSize, q2:loose, q3:otherFull | 3 × 6 + 5 = 23","unit":"bars","answer":"23","status":"computed"}
+{"unit":"bars","status":"computed","answer":"4","explanation":"how many bars do we have? we started with 23 bars and sold 19. | physical, q0:opening, q1:sold | 23 − 19 = 4"}
+{"unit":"bars","status":"computed","answer":"4","explanation":"of our 23 bars, we sold 19. nothing else changed. what's left? | physical, q0:opening, q1:sold | 23 − 19 = 4"}
+{"explanation":"we had 4 bars left. we restocked 19 bars. how many are here now? | physical, q0:opening, q1:received | 4 + 19 − 0 − 0 = 23","unit":"bars","answer":"23","status":"computed"}
+{"status":"clarify","explanation":"Confirm exactly how many of there are."}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"unit":"books","status":"computed","answer":"27","explanation":"we counted 2 packs with 12 books in each and 3 loose books. how many books altogether? | physical, q0:containerCount, q1:packSize, q2:loose | 2 × 12 + 3 = 27"}
+{"explanation":"we have 27 books in stock. we own 15 and the supplier owns the rest. how many books do we own? | owned, q0:physical, q1:storeShare | 27 − 12 = 15","unit":"books","answer":"15","status":"computed"}
+{"unit":"books","status":"computed","answer":"12","explanation":"we have 27 books in stock. we own 15 and the supplier owns the rest. how many books belong to the supplier? | supplier, q0:physical, q1:storeShare | 27 − 15 = 12"}
+{"explanation":"we counted 2 packs with 12 books in each and 3 loose books. one full pack belongs to our supplier. everything else is ours. how many books do we own? | owned, q0:containerCount, q1:packSize, q2:loose, q3:otherFull | 1 × 12 + 3 = 15","unit":"books","answer":"15","status":"computed"}
+{"unit":"books","status":"computed","answer":"2","explanation":"how many books do we have? we started with 15 books and sold 13. | physical, q0:opening, q1:sold | 15 − 13 = 2"}
+{"unit":"books","status":"computed","answer":"2","explanation":"of our 15 books, we sold 13. nothing else changed. what's left? | physical, q0:opening, q1:sold | 15 − 13 = 2"}
+{"explanation":"we had 2 books left. we restocked 13 books. how many are here now? | physical, q0:opening, q1:received | 2 + 13 − 0 − 0 = 15","unit":"books","answer":"15","status":"computed"}
+{"status":"clarify","explanation":"Confirm exactly how many of there are."}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"unit":"labels","status":"computed","answer":"44","explanation":"we counted 5 packs with 8 labels in each and 4 loose labels. how many labels altogether? | physical, q0:containerCount, q1:packSize, q2:loose | 5 × 8 + 4 = 44"}
+{"explanation":"we have 44 labels in stock. we own 36 and the supplier owns the rest. how many labels do we own? | owned, q0:physical, q1:storeShare | 44 − 8 = 36","unit":"labels","answer":"36","status":"computed"}
+{"unit":"labels","status":"computed","answer":"8","explanation":"we have 44 labels in stock. we own 36 and the supplier owns the rest. how many labels belong to the supplier? | supplier, q0:physical, q1:storeShare | 44 − 36 = 8"}
+{"explanation":"we counted 5 packs with 8 labels in each and 4 loose labels. one full pack belongs to our supplier. everything else is ours. how many labels do we own? | owned, q0:containerCount, q1:packSize, q2:loose, q3:otherFull | 4 × 8 + 4 = 36","unit":"labels","answer":"36","status":"computed"}
+{"unit":"labels","status":"computed","answer":"0","explanation":"how many labels do we have? we started with 36 labels and sold 36. | physical, q0:opening, q1:sold | 36 − 36 = 0"}
+{"unit":"labels","status":"computed","answer":"0","explanation":"of our 36 labels, we sold 36. nothing else changed. what's left? | physical, q0:opening, q1:sold | 36 − 36 = 0"}
+{"explanation":"we had 0 labels left. we restocked 36 labels. how many are here now? | physical, q0:opening, q1:received | 0 + 36 − 0 − 0 = 36","unit":"labels","answer":"36","status":"computed"}
+{"status":"clarify","explanation":"Confirm exactly how many of there are."}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"unit":"filters","status":"computed","answer":"25","explanation":"we counted 3 packs with 8 filters in each and 1 loose filters. how many filters altogether? | physical, q0:containerCount, q1:packSize, q2:loose | 3 × 8 + 1 = 25"}
+{"unit":"filters","status":"computed","answer":"17","explanation":"we have 25 filters in stock. we own 17 and the supplier owns the rest. how many filters do we own? | owned, q0:physical, q1:storeShare | 25 − 8 = 17"}
+{"explanation":"we have 25 filters in stock. we own 17 and the supplier owns the rest. how many filters belong to the supplier? | supplier, q0:physical, q1:storeShare | 25 − 17 = 8","unit":"filters","answer":"8","status":"computed"}
+{"unit":"filters","status":"computed","answer":"17","explanation":"we counted 3 packs with 8 filters in each and 1 loose filters. one full pack belongs to our supplier. everything else is ours. how many filters do we own? | owned, q0:containerCount, q1:packSize, q2:loose, q3:otherFull | 2 × 8 + 1 = 17"}
+{"explanation":"how many filters do we have? we started with 17 filters and sold 8. | physical, q0:opening, q1:sold | 17 − 8 = 9","unit":"filters","answer":"9","status":"computed"}
+{"unit":"filters","status":"computed","answer":"9","explanation":"of our 17 filters, we sold 8. nothing else changed. what's left? | physical, q0:opening, q1:sold | 17 − 8 = 9"}
+{"explanation":"we had 9 filters left. we restocked 8 filters. how many are here now? | physical, q0:opening, q1:received | 9 + 8 − 0 − 0 = 17","unit":"filters","answer":"17","status":"computed"}
+{"status":"clarify","explanation":"Confirm exactly how many of there are."}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"unit":"bags","status":"computed","answer":"75","explanation":"we counted 6 packs with 12 bags in each and 3 loose bags. how many bags altogether? | physical, q0:containerCount, q1:packSize, q2:loose | 6 × 12 + 3 = 75"}
+{"explanation":"we have 75 bags in stock. we own 63 and the supplier owns the rest. how many bags do we own? | owned, q0:physical, q1:storeShare | 75 − 12 = 63","unit":"bags","answer":"63","status":"computed"}
+{"unit":"bags","status":"computed","answer":"12","explanation":"we have 75 bags in stock. we own 63 and the supplier owns the rest. how many bags belong to the supplier? | supplier, q0:physical, q1:storeShare | 75 − 63 = 12"}
+{"explanation":"we counted 6 packs with 12 bags in each and 3 loose bags. one full pack belongs to our supplier. everything else is ours. how many bags do we own? | owned, q0:containerCount, q1:packSize, q2:loose, q3:otherFull | 5 × 12 + 3 = 63","unit":"bags","answer":"63","status":"computed"}
+{"unit":"bags","status":"computed","answer":"5","explanation":"how many bags do we have? we started with 63 bags and sold 58. | physical, q0:opening, q1:sold | 63 − 58 = 5"}
+{"unit":"bags","status":"computed","answer":"5","explanation":"of our 63 bags, we sold 58. nothing else changed. what's left? | physical, q0:opening, q1:sold | 63 − 58 = 5"}
+{"explanation":"we had 5 bags left. we restocked 58 bags. how many are here now? | physical, q0:opening, q1:received | 5 + 58 − 0 − 0 = 63","unit":"bags","answer":"63","status":"computed"}
+{"status":"clarify","explanation":"Confirm exactly how many of there are."}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"unit":"units","status":"computed","answer":"51","explanation":"we counted 6 packs with 8 units in each and 3 loose units. how many units altogether? | physical, q0:containerCount, q1:packSize, q2:loose | 6 × 8 + 3 = 51"}
+{"explanation":"we have 51 units in stock. we own 43 and the supplier owns the rest. how many units do we own? | owned, q0:physical, q1:storeShare | 51 − 8 = 43","unit":"units","answer":"43","status":"computed"}
+{"unit":"units","status":"computed","answer":"8","explanation":"we have 51 units in stock. we own 43 and the supplier owns the rest. how many units belong to the supplier? | supplier, q0:physical, q1:storeShare | 51 − 43 = 8"}
+{"explanation":"we counted 6 packs with 8 units in each and 3 loose units. one full pack belongs to our supplier. everything else is ours. how many units do we own? | owned, q0:containerCount, q1:packSize, q2:loose, q3:otherFull | 5 × 8 + 3 = 43","unit":"units","answer":"43","status":"computed"}
+{"unit":"units","status":"computed","answer":"0","explanation":"how many units do we have? we started with 43 units and sold 43. | physical, q0:opening, q1:sold | 43 − 43 = 0"}
+{"unit":"units","status":"computed","answer":"0","explanation":"of our 43 units, we sold 43. nothing else changed. what's left? | physical, q0:opening, q1:sold | 43 − 43 = 0"}
+{"explanation":"we had 0 units left. we restocked 43 units. how many are here now? | physical, q0:opening, q1:received | 0 + 43 − 0 − 0 = 43","unit":"units","answer":"43","status":"computed"}
+{"status":"clarify","explanation":"Confirm exactly how many of there are."}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}

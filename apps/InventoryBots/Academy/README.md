@@ -164,3 +164,7 @@ python3 apps/InventoryBots/Academy/practice.py --subject replenishment
 ### 2026-12-15 · Separate the question from the facts
 
 [First-run results, ownership unit correction and remaining gaps](records/2026-12-15/intent/README.md).
+
+### 2026-12-15 · Simulated shelves
+
+[Reproduce 100 synthetic scenarios and review the proposed camera rehearsal](records/2026-12-15/shelf-prep/README.md).

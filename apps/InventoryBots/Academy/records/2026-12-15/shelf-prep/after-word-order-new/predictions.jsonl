@@ -1,0 +1,12 @@
+{"unit":"shirts","explanation":"opened the shift with 132 shirts and sold 48 of them. how many shirts remain? | physical, q0:opening, q1:sold | 132 − 48 = 84","answer":"84","status":"computed"}
+{"status":"computed","unit":"shirts","answer":"84","explanation":"by lunch we'd sold 48 shirts out of the 132 we started with. no other changes. how many shirts were left at lunch? | physical, q0:sold, q1:opening | 132 − 48 = 84"}
+{"explanation":"we bought 15 cartons for $42.75 total. what's that per carton in cents? | unitCost, q0:purchased, q1:totalDollars | 4275 ÷ 15 = 285","unit":"cents","status":"computed","answer":"285"}
+{"explanation":"our invoice was $42.75 for 15 identical cartons, nothing else on it. what was the price of one carton in cents? | unitCost, q0:totalDollars, q1:purchased | 4275 ÷ 15 = 285","unit":"cents","status":"computed","answer":"285"}
+{"explanation":"29 of the 70 filters here belong to a supplier. we own the rest. how many filters are ours? | owned, q0:otherShare, q1:physical | 70 − 29 = 41","unit":"filters","status":"computed","answer":"41"}
+{"explanation":"there are 70 filters on the shelf. we own 41 and our supplier owns the rest. how many belong to the supplier? | supplier, q0:physical, q1:storeShare | 70 − 41 = 29","unit":"filters","status":"computed","answer":"29"}
+{"explanation":"the empty tray weighs 450 g. with the fruit it weighs 2.05 kg. what is the net weight of the fruit in grams? | physical, q0:tare, q1:grossKg | 2050 − (1 × 450) = 1600","unit":"g","status":"computed","answer":"1600"}
+{"unit":"g","status":"computed","answer":"1600","explanation":"the loaded tray is 2.05 kg and its tare is 450 g. what's the fruit weight in grams if it only contains fruit? | physical, q0:grossKg, q1:tare | 2050 − (1 × 450) = 1600"}
+{"unit":"candles","status":"computed","answer":"0","explanation":"we started with 14 candles, sold 14 of them. what's our count now? | physical, q0:opening, q1:sold | 14 − 14 = 0"}
+{"status":"clarify","explanation":"How much of the invoice was the delivery charge?"}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Check the gross and empty weights. The empty container cannot weigh more than the loaded one."}

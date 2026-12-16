@@ -1,0 +1,13 @@
+H1 correct computed 66 gloves
+H2 correct computed 66 gloves
+H3 correct computed 54 dollars
+H4 correct computed 675 cents
+H5 correct computed 215 washers
+H6 correct computed 215 washers
+H7 correct computed 900 g
+H8 correct computed 4 servings
+H9 correct computed 0 pies
+H10 withheld clarify How many units are both held for inspection and committed to orders? Confirm zero if none.
+H11 withheld clarify How many mL should go into each serving?
+H12 withheld clarify Please reconcile the scan count, duplicate scans and actual items that left the shop.
+{'correct': 9, 'withheld': 3}
