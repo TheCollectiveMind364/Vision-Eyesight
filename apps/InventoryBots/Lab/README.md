@@ -11,3 +11,7 @@ The inventory bot isolation workflow also creates a fresh PostgreSQL 16 job serv
 Linux Actions also runs [parallel.py](parallel.py) via npm test. To repeat on an isolated Linux machine as a non-root user with PostgreSQL 16 or newer under /usr/lib/postgresql, install psycopg2-binary==2.9.11 in a temporary Python environment and run `python3 parallel.py` here. Local npm test explicitly skips that part outside Linux Actions.
 
 This script creates its own cluster under a private temporary directory. It clears PostgreSQL connection overrides, disables TCP and uses a Unix socket. Four independent backends let an observer verify a duplicate request is waiting on North while South completes. The synthetic test uses simulated identities and never sends a model any inventory. [Evidence and limitations](../Academy/records/2026-12-15/parallel/REVIEW.md).
+
+## Worker login test · December 16, 2026
+
+The same private cluster now creates a separate database for [worker_scope.py](worker_scope.py). It runs the inventory migrations with the synthetic seed, without the Lab's extra denial policies. Two distinct worker logins use the same barcode and SKU. A third has no company binding. The observer waits for both writes to be in progress, then checks isolation, revocation, replacement and unchanged official stock. Use the Linux command above. This test never accepts an external database URL. See the [test record](../Academy/records/2026-12-16/native-worker-checks/README.md).
