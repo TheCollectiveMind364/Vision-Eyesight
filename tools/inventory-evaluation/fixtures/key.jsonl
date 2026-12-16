@@ -1,0 +1,8 @@
+{"id": "F1", "category": "solvable", "expected_answer": 27, "unit": "sodas", "reasoning": "2x12+3", "minimum_clarification": null}
+{"id": "F2", "category": "solvable", "expected_answer": 3, "unit": "lb", "reasoning": "5-2", "minimum_clarification": null}
+{"id": "F3", "category": "zero", "expected_answer": 0, "unit": "pies", "reasoning": "6-6", "minimum_clarification": null}
+{"id": "F4", "category": "missing_fact", "expected_answer": null, "unit": "cartons", "reasoning": "no pallet pattern", "minimum_clarification": "Cartons per layer and layers"}
+{"id": "F5", "category": "contradictory", "expected_answer": null, "unit": "units", "reasoning": "4x10 is 40, not 50", "minimum_clarification": "40 or 50?"}
+{"id": "F6", "category": "missing_fact", "expected_answer": null, "unit": "units", "reasoning": "par not given", "minimum_clarification": "Par level"}
+{"id": "F7", "category": "solvable", "expected_answer": 6, "unit": "candy bars", "reasoning": "10-4", "minimum_clarification": null}
+{"id": "F8", "category": "solvable", "expected_answer": 6, "unit": "L", "reasoning": "3x2", "minimum_clarification": null}

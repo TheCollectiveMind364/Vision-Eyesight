@@ -1,0 +1,34 @@
+{
+  "trial_id": "SYNTHETIC-A",
+  "run_type": "repeat",
+  "stock_stable": true,
+  "manual_seconds": 120,
+  "assisted_seconds": 90,
+  "manual_setup_seconds": 20,
+  "assisted_setup_seconds": 35,
+  "shop_isolation_verified": null,
+  "locked_identity_verified": null,
+  "items": [
+    {
+      "item_id": "ITEM-A",
+      "truth": 14,
+      "manual_final": 14,
+      "assisted_suggested": 16,
+      "assisted_final": 14
+    },
+    {
+      "item_id": "ITEM-B",
+      "truth": 8,
+      "manual_final": 8,
+      "assisted_suggested": 6,
+      "assisted_final": 8
+    },
+    {
+      "item_id": "ITEM-C",
+      "truth": 3,
+      "manual_final": 3,
+      "assisted_suggested": null,
+      "assisted_final": 3
+    }
+  ]
+}
