@@ -1520,6 +1520,7 @@ extension InventorySolver {
     private static func pairedFacts(_ s:String) throws -> LotRequest? {
         guard s.utf8.count <= 500, s.filter({ $0 == "?" }).count == 1,
               s.contains("sold ") || s.contains("invoice") || s.contains("tare ") ||
+              s.contains("all in for ") || s.contains("without the ") ||
               s.contains("owns the rest") || s.contains("own the rest") else { return nil }
         let ns = s as NSString
         let all = NSRange(location:0,length:ns.length)
@@ -1551,7 +1552,22 @@ extension InventorySolver {
         let target:CountGoal
         let requested = try match(#"(?:please |can you tell me )?(.+)"#,question)
         guard let q = requested?.range(at:1) else { return nil }
-        if let m = try match(#"how many ([a-z]+) (?:were left|are left|remain|remained)(?: at (lunch|noon|close|closing))?"#,q) {
+        if let m = try match(#"what (?:was|is) left at (close|closing|noon|lunch)"#,q) {
+            target = .remaining(item:"",time:field(m,1))
+        } else if try match(#"how many cents did (?:each one|each|they each) cost"#,q) != nil {
+            target = .cost(single:"")
+        } else if let m = try match(#"what (?:the |our )?(milk|juice|rice|flour|soup|water|fruit) weighs without the (jug|tub|tray|basket|pan|bowl|box|bottle) in grams"#,q) {
+            let vessel = field(m,2)
+            let gross = "(?:the )?full " + vessel + #" weighs ([0-9]+(?:\.[0-9]{1,3})?) kg"#
+            let tare = "(?:the )?empty " + vessel + #" weighs ([0-9]+) g"#
+            for first in [true,false] {
+                let pair = (first ? gross : tare) + #"(?: and |\. )"# + (first ? tare : gross)
+                if let f = try match(pair,body) {
+                    return .init(kind:first ? .kgNet : .tareFirst,match:f,groups:[1,2],unit:"g")
+                }
+            }
+            return nil
+        } else if let m = try match(#"how many ([a-z]+) (?:were left|are left|remain|remained)(?: at (lunch|noon|close|closing))?"#,q) {
             target = .remaining(item:field(m,1),time:field(m,2))
         } else if let m = try match(#"(?:what was|what is|what's) (?:the (?:price|cost) of one|the (?:price|cost) per|that per) ([a-z]+) in cents"#,q) {
             target = .cost(single:field(m,1))
@@ -1563,6 +1579,14 @@ extension InventorySolver {
 
         switch target {
         case .remaining(let item,let time):
+            if !time.isEmpty {
+                let cutoff = ["close","closing"].contains(time) ? "(?:close|closing)" : time
+                let opened = #"(?:we |i )?(?:came in to|started with|opened with) ([0-9]+) ("# + countedProducts + #")(?: this morning)?\. "#
+                let sales = "by " + cutoff + #",? (?:we|i)(?:'d| had)? sold ([0-9]+)(?: \2)?\. (?:nothing else moved|no other changes)"#
+                if let m = try match(opened + sales,body), item.isEmpty || field(m,2) == item {
+                    return .init(kind:.sale,match:m,groups:[1,3],unit:field(m,2))
+                }
+            }
             guard countedProducts.split(separator:"|").contains(Substring(item)) else { return nil }
             let timing = time.isEmpty ? "" : "by " + time + ",? "
             let sold = #"(?:(?:we|i)(?:'d| had)? )?sold ([0-9]+) "# + item
@@ -1576,6 +1600,12 @@ extension InventorySolver {
                 return .init(kind:.sale,match:m,groups:[1,2],unit:item)
             }
         case .cost(let single):
+            let quantityWord = "(?:[0-9]+|" + smallCounts.keys.sorted().joined(separator:"|") + ")"
+            if let m = try match(#"(?:it was|we paid|i paid) \$([0-9]+(?:\.[0-9]{1,2})?) all in for ("# + quantityWord + #") identical (trays|cases|boxes|cartons|jars|bottles|packs|units)"#,body) {
+                let plural = field(m,3)
+                guard single.isEmpty || single == (plural == "boxes" ? "box" : singleItem(plural)) else { return nil }
+                return .init(kind:.pricePerItem(totalFirst:true),match:m,groups:[1,2],unit:"cents")
+            }
             guard ["box","carton","tray","case","pack","bottle","jar","unit"].contains(single) else { return nil }
             let plural = single == "box" ? "boxes" : single + "s"
             let money = #"\$([0-9]+(?:\.[0-9]{1,2})?)"#

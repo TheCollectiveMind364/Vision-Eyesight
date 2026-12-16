@@ -289,6 +289,15 @@ import Foundation
                 }
             }
         }
+        try check("We opened with 55 books this morning. By closing we sold 18 books. No other changes",
+                  "What was left at close","physical",["opening","sold"],37,"books",
+                  [("at close","at noon"),("18 books","18 jars"),("18 books","56 books")])
+        try check("We paid $7.20 all in for six identical bottles",
+                  "How many cents did each cost","unitCost",["totalDollars","purchased"],120,"cents",
+                  [("six","zero"),("six","6.5"),("identical","mixed"),("bottles","bottles and caps")])
+        try check("The empty bowl weighs 180 g and the full bowl weighs 1.35 kg",
+                  "Can you tell me what the soup weighs without the bowl in grams","physical",["tare","grossKg"],1170,"g",
+                  [("full bowl","full pan"),("180 g","180 oz"),("1.35","0.12")])
         try check("There are 46 gloves on hand. We own 17 and our supplier owns the rest",
                   "How many gloves belong to the supplier","supplier",["physical","storeShare"],29,"gloves",
                   [("46","10"),("many gloves","many cans"),("the rest","half")])
