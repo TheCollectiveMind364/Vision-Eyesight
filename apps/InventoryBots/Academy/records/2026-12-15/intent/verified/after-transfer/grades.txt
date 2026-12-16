@@ -1,0 +1,21 @@
+G1 correct computed 104 jars
+G2 correct computed 1245 g
+G3 correct computed 32 baskets
+G4 withheld clarify How much does the mesh weigh in grams without the onions?
+G5 withheld clarify Confirm which quantities belong to this store.
+R1 correct computed 16 shots
+R2 correct computed 16 shots
+R3 correct computed 1885 mL
+R4 correct computed 1285 mL
+R5 withheld clarify How many mL go into each shot?
+C1 correct computed 45 cans
+C2 correct computed 42 cans
+C3 correct computed 0 muffins
+C4 withheld clarify The packs and loose pens disagree with the stated count. Can you recount the same items?
+C5 correct computed 0 cans
+W1 correct computed 0 boxes
+W2 correct computed 3 boxes
+W3 correct computed 71 cartons
+W4 withheld clarify How many units are both allocated and blocked? If none, confirm zero overlap.
+W5 correct computed 144 units
+{'correct': 15, 'withheld': 5}

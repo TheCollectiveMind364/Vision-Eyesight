@@ -1,0 +1,20 @@
+{"unit":"peaches","explanation":"we counted 8 trays with 11 peaches apiece and 9 loose peaches. how many peaches altogether? | physical, q0:containerCount, q1:packSize, q2:loose | 8 × 11 + 9 = 97","status":"computed","answer":"97"}
+{"answer":"97","unit":"peaches","explanation":"the fruit counter has 8 trays. between them there's 88 peaches, plus another 9 loose on the counter. what's our peach count? | physical, q0:containerCount, q1:physical, q2:loose | 88 + 9 = 97","status":"computed"}
+{"unit":"g","explanation":"with the basket, my lemons weigh 2.4 kg. the basket alone weighs 350 g. how many grams of lemons have i got? | physical, q0:grossKg, q1:tare | 2400 − (1 × 350) = 2050","status":"computed","answer":"2050"}
+{"explanation":"Is the packaged quantity for each container or the total across all containers?","status":"clarify"}
+{"unit":"pears","explanation":"our shelf had 27 pears. we marked down 6 and sold those same 6. how many pears are left on the shelf? | physical, q0:opening, q1:discounted, q2:sold | 27 − 6 = 21","status":"computed","answer":"21"}
+{"answer":"15","unit":"portions","explanation":"we have 925 ml of sauce left. at 60 ml per portion, how many whole portions can we make? | physical, q0:stockMeasure, q1:portionMeasure | floor(925 ÷ 60) = 15","status":"computed"}
+{"unit":"portions","explanation":"the kitchen has 925 ml of sauce. keep 100 ml back for staff. how many full 60 ml portions can go to customers? | physical, q0:stockMeasure, q1:held, q2:portionMeasure | floor(825 ÷ 60) = 13","status":"computed","answer":"13"}
+{"answer":"0","unit":"rolls","explanation":"we baked 57 rolls. staff ate 5, we sold 50, and the other 2 went in the trash. how many rolls are left from that bake? | physical, q0:opening, q1:staffUse, q2:sold, q3:discarded | 2 − 2 = 0","status":"computed"}
+{"status":"clarify","explanation":"How many loaves were sold?"}
+{"status":"clarify","explanation":"How many mL are left in the container, and how many mL per serving?"}
+{"explanation":"how many bottles do we have? we started with 64 bottles and sold 17. | physical, q0:opening, q1:sold | 64 − 17 = 47","status":"computed","unit":"bottles","answer":"47"}
+{"unit":"bottles","status":"computed","explanation":"we opened with 64 bottles. i rang up 17 but one was a duplicate scan. only 16 bottles left the shop. how many bottles remain? | physical, q0:opening, q1:scanned, q2:duplicateScan, q3:sold | 64 − 16 = 48","answer":"48"}
+{"explanation":"i bought 9 cases for $21 each. no tax or freight. what did the cases cost altogether in dollars? | physical, q0:containerCount, q1:unitDollars | 18900 ÷ 100 = 189","status":"computed","unit":"dollars","answer":"189"}
+{"unit":"batteries","status":"computed","explanation":"we have 6 packs with 36 batteries in total across all the packs, plus 5 loose batteries. how many batteries do we have? | physical, q0:containerCount, q1:physical, q2:loose | 36 + 5 = 41","answer":"41"}
+{"status":"clarify","explanation":"The packs and loose batteries disagree with the stated count. Can you recount the same items?"}
+{"unit":"boxes","status":"computed","explanation":"we received 7 pallets with 18 boxes each. we shipped 35 boxes from that delivery. how many boxes from it are left? | physical, q0:containerCount, q1:packSize, q2:issued | 126 − 35 = 91","answer":"91"}
+{"explanation":"there are 112 filters in our warehouse including 29 belonging to a client. we own the rest. how many filters do we own? | owned, q0:physical, q1:physical:other:partOf=q0 | 112 − 29 = 83","status":"computed","unit":"filters","answer":"83"}
+{"unit":"bolts","status":"computed","explanation":"bin k held 73 bolts. i transferred 28 to bin m, then brought back 9 of them to bin k. how many bolts remain in bin k? | sourceBalance, q0:opening, q1:transferredOut, q2:returnedToSource | 73 + 9 − 28 − 0 = 54","answer":"54"}
+{"status":"clarify","explanation":"How many labels were on hand before the delivery, and what else came in or went out?"}
+{"status":"clarify","explanation":"How many units are both held for inspection and committed to orders? Confirm zero if none."}

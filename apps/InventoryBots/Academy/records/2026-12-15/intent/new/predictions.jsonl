@@ -1,0 +1,12 @@
+{"answer":"49","status":"computed","explanation":"how many towels were left at close? we began with 75 towels. by close, we had sold 26 towels. no other changes. | physical, q0:opening, q1:sold | 75 − 26 = 49","unit":"towels"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"answer":"125","status":"computed","explanation":"can you tell me what was the cost of one jar in cents? our invoice for 9 identical jars totaled $11.25, nothing else on it. | unitCost, q0:purchased, q1:totalDollars | 1125 ÷ 9 = 125","unit":"cents"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"answer":"34","status":"computed","explanation":"there are 92 labels on the shelf. we own 34 and our supplier owns the rest. how many labels do we own? | owned, q0:physical, q1:storeShare | 92 − 58 = 34","unit":"labels"}
+{"status":"clarify","explanation":"Parser and evidence disagree."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"unit":"g","explanation":"the crate tare is 375 g and the loaded crate weighs 1.25 kg. what's the net fruit weight in grams if it only contains fruit? | physical, q0:tare, q1:grossKg | 1250 − (1 × 375) = 875","answer":"875","status":"computed"}
+{"unit":"rolls","status":"computed","answer":"0","explanation":"how many rolls were left at lunch? by lunch we'd sold 42 rolls out of the 42 we started with. | physical, q0:sold, q1:opening | 42 − 42 = 0"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
