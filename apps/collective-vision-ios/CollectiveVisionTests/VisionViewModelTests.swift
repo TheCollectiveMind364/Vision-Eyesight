@@ -23,8 +23,8 @@ struct VisionViewModelTests {
     @Test func faceProcessorAcceptsAValidFrameWhenNoFacesAreDetected() {
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: 48, height: 48))
         let image = renderer.image { context in
-            UIColor.gray.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 48, height: 48))
+            context.cgContext.setFillColor(UIColor.gray.cgColor)
+            context.cgContext.fill(CGRect(x: 0, y: 0, width: 48, height: 48))
         }
         let processed = FacePrivacyProcessor().process(image)
         #expect(processed != nil)
