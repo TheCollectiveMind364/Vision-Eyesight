@@ -59,7 +59,7 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     """
     static let prompt = makePrompt(packs:false)
     static let packPrompt = makePrompt(packs:true)
-    static let packCue = #"\b(?:cases|boxes|cartons|packs)\b"#
+    static let packCue = #"\b(?:cases|boxes|cartons|packs|crates|trays|open (?:case|box|carton|pack|crate|tray))\b"#
     private static func makePrompt(packs: Bool) -> String {
         let packGuide = """
     Count boxes, cartons, cases and packs as containerCount. An item count
@@ -69,6 +69,14 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
         let packExample = """
     I have [q0:2] cases with [q1:32] tags and [q2:5] loose tags. How many tags?
     {"scope":"physical","q0":"containerCount","q1":"packSize","q2":"loose"}
+    """
+        let packContrast = """
+    [q0:9] sealed boxes of [q1:16] pens. Of the pens packed inside, [q2:8] are visible. Total pens?
+    {"scope":"physical","q0":"containerCount","q1":"packSize","q2":"insidePack"}
+    A shelf has [q0:9] full boxes of [q1:16] pens. An extra opened box has [q2:8] pens remaining. Total pens?
+    {"scope":"physical","q0":"containerCount","q1":"packSize","q2":"openRemainder"}
+    [q0:1] open crate with capacity for [q1:30] pears is completely empty. Pears left?
+    {"scope":"physical","q0":"emptyContainer","q1":"packSize"}
     """
         let terms = packs ? vocabulary.replacingOccurrences(of:"Full bottle count =",with:packGuide + "\nFull bottle count =") : vocabulary
         return """
@@ -103,6 +111,7 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     {"scope":"available","q0":"physical","q1":"allocated","q2":"blocked","q3":"overlap"}
     Shift opening [q0:62], received [q1:18], sold [q2:21], wrote off [q3:7]. Closing balance?
     {"scope":"physical","q0":"opening","q1":"received","q2":"sold","q3":"discarded"}
+    \(packs ? packContrast : "")
     """
     }
     enum Issue: Error { case service, invalid }
