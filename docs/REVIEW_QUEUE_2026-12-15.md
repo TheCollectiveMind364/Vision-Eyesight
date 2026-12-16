@@ -2,6 +2,22 @@
 
 [James’s camera work](https://github.com/TheCollectiveMind364/Vision-Eyesight/pulls?q=is%3Apr+is%3Aopen+author%3Ajamesberry23641-ai) · [Inventory Manager](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177) · [All open drafts](https://github.com/TheCollectiveMind364/Vision-Eyesight/pulls)
 
+## Active queue · December 15, 2026 · 18:36 MST
+
+| Owner | Open review | Focus |
+| --- | --- | --- |
+| James | [#93](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/93) | Phone camera sources |
+| James | [#121](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/121) | Android face blur |
+| Codex | [#177](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177) | Inventory Manager and Academy |
+
+The tables below preserve the earlier snapshot. #106, #132 and #148 were consolidated in #177. Robbie authorized pausing 16 additional drafts to keep this queue focused. Their reviews and tests remain outstanding.
+
+- Camera and device work paused in #102, #104, #107, #108, #110, #111, #119, #149 and #178.
+- Privacy and tenant work paused in #97, #99, #100, #101 and #103. Revisit before rollout.
+- Validator and safety proposals paused in #139 and #142. The veto change still requires human review.
+
+Codex checked GitHub’s open PR list (19 before, three after), the 16 closure responses and each retained branch SHA with git ls-remote. All 16 matched the snapshot. Main remained at ec07dfe. No merges, branch deletions or runtime changes in this step. No application tests were run for this queue update. Reviewers can check the active list against GitHub and use the recovery steps below.
+
 ## Returning to a draft
 
 Open the numbered link to see the discussion, tests and original scope. Check the head commit and base first. Use **Reopen pull request** on the original draft when ready to resume. If a parent needs review too, start with that row first. Preserve links to any earlier findings. Recheck conflicts, privacy requirements, tests and human approvals before shipping.
