@@ -100,7 +100,7 @@ internal class AndroidPhoneCameraSource(
         }
 
         val output = WipingByteArrayOutputStream()
-        try {
+        return try {
             val converted = YuvImage(nv21, ImageFormat.NV21, width, height, null)
             check(converted.compressToJpeg(Rect(0, 0, width, height), 90, output)) {
                 "Could not convert camera frame to JPEG"
