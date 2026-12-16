@@ -1,0 +1,24 @@
+M01	grocery	45	apples	We started the day with 63 apples. We sold 15 and tossed 3. What's our count now?
+M02	restaurant	11	muffins	Can you tell me how many muffins are left? Baked 34, served 18 and gave away 5.
+M03	convenience	17	bottles	Bottles: started with 20, 9 came in, 12 sold. What's left?
+M04	warehouse	77	filters	We had 85 filters in stock, shipped 14, then received 6. How many are on hand now?
+M05	retail	0	shirts	What do we have left? We opened with 18 shirts and sold 18.
+M06	grocery	12	pears	There were 29 pears at opening. 13 sold and 4 went bad. How many pears do we have left?
+M07	restaurant	5	sandwiches	Prepped 28 sandwiches, sold 21, two went to staff. How many are left?
+M08	retail	38	candles	I started with 24 candles and got 16 more, then sold 2. What’s my count?
+M09	warehouse	29	bolts	At the start we had 40 bolts. We used 16, sorry, 11. What do we have now?
+M10	convenience	52	cans	How many cans have we got now? We had 72 cans, sold 23, make that 20.
+M11	retail	29	pens	I've got 36 pens on hand and 7 are reserved. How many pens can I sell?
+M12	warehouse	67	labels	How many labels are available to pick? 82 labels on hand, 15 allocated.
+M13	grocery	51	jars	I have 51 jars in stock. We set 6 aside. How many jars are physically here?
+M14	warehouse	65	towels	We're holding 12 towels for orders. There are 77 towels on hand. How many can we sell?
+M15	convenience	34	bars	We opened with 3 full boxes of 14 bars and sold 8. How many bars are left now?
+M16	grocery	50	rolls	What do we have left? We started with 5 sealed packs of 12 rolls, sold 7 and tossed 3.
+H01	convenience	?	-	Bottles: started with 20, 9 came in, 12 sold. The delivery was cancelled. What's left?
+H02	restaurant	?	-	Can you tell me how many muffins are left? Baked 34, served 18 and gave away 5 of those.
+H03	warehouse	?	-	We had 85 filters in stock, shipped 14, then received 6 gaskets. How many are on hand now?
+H04	retail	?	-	We opened with 18 shirts and might sell 18. What do we have left?
+H05	grocery	?	-	We started the day with 63 apples. We sold some and tossed 3. What's our count now?
+H06	retail	?	-	I've got 36 pens on hand and 7 are reserved. 5 are on hold too. How many pens can I sell?
+H07	grocery	?	-	How many jars are physically here? I have 51 jars in stock and 7 are still in transit.
+H08	convenience	?	-	We opened with 3 boxes of bars and sold 8. How many bars are left now?

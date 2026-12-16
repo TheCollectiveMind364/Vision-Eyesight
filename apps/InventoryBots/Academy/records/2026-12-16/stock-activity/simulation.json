@@ -1,0 +1,145 @@
+{
+  "utc": "2026-12-16T20:57:07.818499+00:00",
+  "seed": 1217,
+  "fingerprint": "9925c679719202833ce67560870d21041c20fc34a9bf8a851f92d021d31cf16f",
+  "questions_and_key_sha256": "100c1ad748f82e1a83656ed2e9940c25591f2882472bc4c6e3bf3f518d96b0d1",
+  "predictions_sha256": "16056451bc0a3092b4096fb2175342d4a42d58603f3e4153745966ebdcfdd694",
+  "totals": {
+    "correct": 70,
+    "withheld": 30
+  },
+  "families": {
+    "conflict": {
+      "withheld": 10
+    },
+    "mixed": {
+      "correct": 10
+    },
+    "overlap": {
+      "withheld": 10
+    },
+    "physical": {
+      "correct": 10
+    },
+    "restock": {
+      "correct": 10
+    },
+    "sold": {
+      "correct": 10
+    },
+    "spoken": {
+      "correct": 10
+    },
+    "store": {
+      "correct": 10
+    },
+    "supplier": {
+      "correct": 10
+    },
+    "unknown_owner": {
+      "withheld": 10
+    }
+  },
+  "grades": {
+    "01-physical": "correct",
+    "01-store": "correct",
+    "01-supplier": "correct",
+    "01-mixed": "correct",
+    "01-sold": "correct",
+    "01-spoken": "correct",
+    "01-restock": "correct",
+    "01-overlap": "withheld",
+    "01-unknown_owner": "withheld",
+    "01-conflict": "withheld",
+    "02-physical": "correct",
+    "02-store": "correct",
+    "02-supplier": "correct",
+    "02-mixed": "correct",
+    "02-sold": "correct",
+    "02-spoken": "correct",
+    "02-restock": "correct",
+    "02-overlap": "withheld",
+    "02-unknown_owner": "withheld",
+    "02-conflict": "withheld",
+    "03-physical": "correct",
+    "03-store": "correct",
+    "03-supplier": "correct",
+    "03-mixed": "correct",
+    "03-sold": "correct",
+    "03-spoken": "correct",
+    "03-restock": "correct",
+    "03-overlap": "withheld",
+    "03-unknown_owner": "withheld",
+    "03-conflict": "withheld",
+    "04-physical": "correct",
+    "04-store": "correct",
+    "04-supplier": "correct",
+    "04-mixed": "correct",
+    "04-sold": "correct",
+    "04-spoken": "correct",
+    "04-restock": "correct",
+    "04-overlap": "withheld",
+    "04-unknown_owner": "withheld",
+    "04-conflict": "withheld",
+    "05-physical": "correct",
+    "05-store": "correct",
+    "05-supplier": "correct",
+    "05-mixed": "correct",
+    "05-sold": "correct",
+    "05-spoken": "correct",
+    "05-restock": "correct",
+    "05-overlap": "withheld",
+    "05-unknown_owner": "withheld",
+    "05-conflict": "withheld",
+    "06-physical": "correct",
+    "06-store": "correct",
+    "06-supplier": "correct",
+    "06-mixed": "correct",
+    "06-sold": "correct",
+    "06-spoken": "correct",
+    "06-restock": "correct",
+    "06-overlap": "withheld",
+    "06-unknown_owner": "withheld",
+    "06-conflict": "withheld",
+    "07-physical": "correct",
+    "07-store": "correct",
+    "07-supplier": "correct",
+    "07-mixed": "correct",
+    "07-sold": "correct",
+    "07-spoken": "correct",
+    "07-restock": "correct",
+    "07-overlap": "withheld",
+    "07-unknown_owner": "withheld",
+    "07-conflict": "withheld",
+    "08-physical": "correct",
+    "08-store": "correct",
+    "08-supplier": "correct",
+    "08-mixed": "correct",
+    "08-sold": "correct",
+    "08-spoken": "correct",
+    "08-restock": "correct",
+    "08-overlap": "withheld",
+    "08-unknown_owner": "withheld",
+    "08-conflict": "withheld",
+    "09-physical": "correct",
+    "09-store": "correct",
+    "09-supplier": "correct",
+    "09-mixed": "correct",
+    "09-sold": "correct",
+    "09-spoken": "correct",
+    "09-restock": "correct",
+    "09-overlap": "withheld",
+    "09-unknown_owner": "withheld",
+    "09-conflict": "withheld",
+    "10-physical": "correct",
+    "10-store": "correct",
+    "10-supplier": "correct",
+    "10-mixed": "correct",
+    "10-sold": "correct",
+    "10-spoken": "correct",
+    "10-restock": "correct",
+    "10-overlap": "withheld",
+    "10-unknown_owner": "withheld",
+    "10-conflict": "withheld"
+  }
+}

@@ -1,0 +1,24 @@
+M01 evidence UNKNOWN · Confirm whether the requested result is the closing balance. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M02 evidence UNKNOWN · Confirm the movements and unit for the closing count. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M03 evidence UNKNOWN · Verify every quantity and unit before calculating. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M04 evidence UNKNOWN · Confirm the movements and unit for the closing count. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M05 evidence UNKNOWN · Confirm opening stock. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M06 evidence UNKNOWN · Confirm opening stock. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M07 evidence UNKNOWN · Verify every quantity and unit before calculating. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M08 evidence UNKNOWN · Confirm whether the requested result is the closing balance. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M09 evidence unsupported clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M10 evidence UNKNOWN · Confirm whether the requested result is the closing balance. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M11 evidence unsupported clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M12 evidence UNKNOWN · Confirm blocked units. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M13 evidence unsupported clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M14 evidence unsupported clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M15 evidence UNKNOWN · Confirm the movements and unit for the closing count. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+M16 evidence UNKNOWN · Confirm the movements and unit for the closing count. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+H01 evidence UNKNOWN · Confirm which movements still apply after the reversal. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm active allocations and overlap a
+H02 evidence UNKNOWN · Confirm which quantities are already included in another count. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+H03 evidence UNKNOWN · Confirm the movements and unit for the closing count. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+H04 evidence unsupported clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+H05 evidence UNKNOWN · Confirm whether the requested result is the closing balance. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm exactly how many and there are."
+H06 evidence unsupported clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quantit
+H07 evidence UNKNOWN · Confirm which stock belongs here and which movements or allocations still apply. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm the quantity actually received a
+H08 evidence UNKNOWN · Confirm the movements and unit for the closing count. clarify(kind: inspect.Gate.Kind.safetyObjection, reason: "Confirm how many bars are in each box.")

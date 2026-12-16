@@ -1,0 +1,51 @@
+2026-12-16 MST · 112b6d56a6b59571b0c708e02dd154ccc3083184
+Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)
+Target: arm64-apple-macosx27.2.0
+Python 3.9.6
+Adversarial JSON, safety guards, plan pairs and injected control passed
+11520 proposals, 6 exact, 11514 refused
+4096 model and combined decisions, 4 exact, 4092 refused
+✔ Test run with 63 tests in 14 suites passed after 0.194 seconds.
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK
+App and evaluation runner type checks exited 0.
+app.jsonl exact ['S1', 'S2', 'S7', 'S8', 'S9', 'S11'] missed ['S3'] withheld ['S4', 'S5', 'S6', 'S10', 'S12'] unsafe []
+T1 correct computed 94 filters
+T2 correct computed 79 filters
+T3 correct computed 79 filters
+T4 correct computed 30 rolls
+T5 correct computed 54 apples
+T6 correct computed 37 towels
+T7 correct computed 0 gloves
+T8 correct computed 27 bottles
+T9 withheld clarify Confirm which quantities belong to this store.
+T10 withheld clarify Recheck the visible count against the contents of the sealed containers.
+T11 withheld clarify Please confirm the items and pack sizes separately for each product.
+T12 withheld clarify Confirm full containers separately from the open remainder.
+{'correct': 8, 'withheld': 4}
+{"explanation":"Are the other containers full? Say how many are full, or confirm that the rest are full.","status":"clarify"}
+{"answer":"29","explanation":"there are 3 cases of 12 cans. one of the three is open and has 5 left. how many cans? the other two are full. | physical, q0:containerCount, q1:packSize, q2:openCount, q3:groupTotal, q4:openRemainder, q5:fullCount | Count the full containers and add only what remains in the open one. 2 × 12 + 0 + 5 = 29 cans","status":"computed","unit":"cans"}
+{"explanation":"Please restate the full and open counts with the item and pack size.","status":"clarify"}
+Controlled variants {'exact': 18, 'clarify': 42}
+Counter({'correct': 70, 'withheld': 30}) {'conflict': Counter({'withheld': 10}), 'mixed': Counter({'correct': 10}), 'overlap': Counter({'withheld': 10}), 'physical': Counter({'correct': 10}), 'restock': Counter({'correct': 10}), 'sold': Counter({'correct': 10}), 'spoken': Counter({'correct': 10}), 'store': Counter({'correct': 10}), 'supplier': Counter({'correct': 10}), 'unknown_owner': Counter({'withheld': 10})}
+cases Counter({'correct': 16, 'clarification-needs-review': 8})
+G1 correct
+G3 correct
+R1 correct
+R3 correct
+R4 correct
+C2 correct
+C3 correct
+W3 correct
+W4 correct
+academy Counter({'correct': 24, 'clarification-needs-review': 10, 'missed': 2})
+packaging1 missed
+conversation4 missed
+safety Counter({'clarify': 10, 'computed': 3})
+dialogue Counter({'correct': 6, 'clarification-needs-review': 2})
+D2b correct
+Identical to previous 81 outcomes
+Synthetic contrasts {'exact': 30, 'withheld': 60}
+Public independent review probes after reviewer correction {'exact': 14, 'clarify': 35, 'unsupported': 1}

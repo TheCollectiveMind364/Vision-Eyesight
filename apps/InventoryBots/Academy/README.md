@@ -12,6 +12,8 @@ company boundaries throughout. The existing app curriculum remains unchanged.
 [Start here for independent review](records/2026-12-14/README.md) ·
 [Review and test record template](REVIEW.md) · [Synthetic exercises](lessons.json)
 
+[December 16 · Stock movements, reservations and corrections](records/2026-12-16/stock-activity/README.md) · Both paths still gave 0/80 correct on the released set. Separate author examples, diagnostic counts, safety checks and [pending review](records/2026-12-16/stock-activity/HANDOFF.md).
+
 [December 16 · Included and extra boxes](records/2026-12-16/shelf-relations/after/README.md) · model agreement, reply safety and 4,096 label checks after independent review.
 
 [December 16 · Shelf follow-up and independent holdout](records/2026-12-16/shelf-relations/README.md) · known shelf questions improved to 14/15. Both paths still gave zero numbers on the 100 independent questions. [Worker access review](records/2026-12-16/shelf-relations/WORKER.md).

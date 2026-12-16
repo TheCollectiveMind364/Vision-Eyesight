@@ -1,0 +1,24 @@
+M01 computed sold 63 − 15 = 48 | discarded 48 − 3 = 45 apples number(inspect2.InventoryMath.Result(value: 45, equation: "we started the day with 63 apples. we s
+M02 computed issued 34 − 18 = 16 | donated 16 − 5 = 11 muffins number(inspect2.InventoryMath.Result(value: 11, equation: "can you tell me how many muffins are le
+M03 computed received 20 + 9 − 0 − 0 = 29 | sold 29 − 12 = 17 bottles number(inspect2.InventoryMath.Result(value: 17, equation: "bottles: started with 20, 9 came in, 12
+M04 computed transferredOut 85 − 14 = 71 | received 71 + 6 − 0 − 0 = 77 filters number(inspect2.InventoryMath.Result(value: 77, equation: "we had 85 filters in stock, shipped 14,
+M05 computed sold 18 − 18 = 0 shirts number(inspect2.InventoryMath.Result(value: 0, equation: "what do we have left? we opened with 18
+M06 computed sold 29 − 13 = 16 | discarded 16 − 4 = 12 pears number(inspect2.InventoryMath.Result(value: 12, equation: "there were 29 pears at opening. 13 sold
+M07 computed sold 28 − 21 = 7 | issued 7 − 2 = 5 sandwiches number(inspect2.InventoryMath.Result(value: 5, equation: "prepped 28 sandwiches, sold 21, two went
+M08 computed received 24 + 16 − 0 − 0 = 40 | sold 40 − 2 = 38 candles number(inspect2.InventoryMath.Result(value: 38, equation: "i started with 24 candles and got 16 mo
+M09 computed corrected issued 40 − 11 = 29 bolts number(inspect2.InventoryMath.Result(value: 29, equation: "at the start we had 40 bolts. we used 1
+M10 computed corrected sold 72 − 20 = 52 cans number(inspect2.InventoryMath.Result(value: 52, equation: "how many cans have we got now? we had 7
+M11 computed available 36 − 7 = 29 pens number(inspect2.InventoryMath.Result(value: 29, equation: "i\'ve got 36 pens on hand and 7 are res
+M12 computed available 82 − 15 = 67 labels number(inspect2.InventoryMath.Result(value: 67, equation: "how many labels are available to pick?
+M13 computed Physical count 51 includes the 6 held. jars number(inspect2.InventoryMath.Result(value: 51, equation: "i have 51 jars in stock. we set 6 aside
+M14 computed available 77 − 12 = 65 towels number(inspect2.InventoryMath.Result(value: 65, equation: "we\'re holding 12 towels for orders. th
+M15 computed packSize 3 × 14 + 0 = 42 | sold 42 − 8 = 34 bars number(inspect2.InventoryMath.Result(value: 34, equation: "we opened with 3 full boxes of 14 bars
+M16 computed packSize 5 × 12 + 0 = 60 | sold 60 − 7 = 53 | discarded 53 − 3 = 50 rolls number(inspect2.InventoryMath.Result(value: 50, equation: "what do we have left? we started with 5
+H01 evidence UNKNOWN · Confirm which movements still apply after the reversal. clarify(kind: inspect2.Gate.Kind.safetyObjection, reason: "Confirm active allocations and overlap
+H02 evidence UNKNOWN · Confirm which quantities are already included in another count. clarify(kind: inspect2.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quanti
+H03 evidence UNKNOWN · Confirm the movements and unit for the closing count. clarify(kind: inspect2.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quanti
+H04 evidence unsupported clarify(kind: inspect2.Gate.Kind.safetyObjection, reason: "Confirm scope, relationships and quanti
+H05 evidence UNKNOWN · Confirm whether the requested result is the closing balance. clarify(kind: inspect2.Gate.Kind.safetyObjection, reason: "How many were sold?")
+H06 evidence unsupported clarify(kind: inspect2.Gate.Kind.safetyObjection, reason: "How many items are included in both hol
+H07 evidence UNKNOWN · Confirm which stock belongs here and which movements or allocations still apply. clarify(kind: inspect2.Gate.Kind.safetyObjection, reason: "Confirm the quantity actually received
+H08 evidence UNKNOWN · Confirm the movements and unit for the closing count. clarify(kind: inspect2.Gate.Kind.safetyObjection, reason: "Confirm how many bars are in each box."

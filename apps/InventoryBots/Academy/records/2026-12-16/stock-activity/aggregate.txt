@@ -1,0 +1,31 @@
+December 16, 2026 MST · released replay at 112b6d56a6b59571b0c708e02dd154ccc3083184
+original
+app 26edf5c5e4bd9430c1c6ef224d29b1cd5031fc9c 57cfe16dee78f7cf25c82874cb7a5489b9440c7921db162ab4655b4ef45756c7
+{'clarify': 99, 'unsupported': 1}
+{'modelCalls': '0', 'modelErrors': '0'}
+Generic clause reason 70 broken quantity noun 1 pounds and box mentioned 1
+both 26edf5c5e4bd9430c1c6ef224d29b1cd5031fc9c dbb0cf27a5b5a8484c50257382894a3f144230da87c8abfcba16f3496858c50c
+{'clarify': 100}
+{'modelCalls': '99', 'modelErrors': '0', 'stage.arithmetic': '0', 'stage.computed': '0', 'stage.disagreement': '0', 'stage.evidence': '100', 'stage.input': '0', 'stage.modelMismatch': '0', 'stage.modelUnavailable': '0', 'stage.parserMiss': '0', 'stage.parserVeto': '0'}
+Generic clause reason 62 broken quantity noun 1 pounds and box mentioned 1
+released replay
+app 112b6d56a6b59571b0c708e02dd154ccc3083184 1bf86ea578fced336cb22f5fbf773499e51430acebe78b6a5334ba4bfa1a1f57
+{'clarify': 99, 'unsupported': 1}
+{'modelCalls': '0', 'modelErrors': '0'}
+Generic clause reason 70 broken quantity noun 0 pounds and box mentioned 1
+both 112b6d56a6b59571b0c708e02dd154ccc3083184 761ffa422bcac3229a7cec17dd8672b7373180691a7fb23e4371290d9a70a52c
+{'clarify': 100}
+{'modelCalls': '99', 'modelErrors': '0', 'stage.arithmetic': '0', 'stage.computed': '0', 'stage.disagreement': '0', 'stage.evidence': '100', 'stage.input': '0', 'stage.modelMismatch': '0', 'stage.modelUnavailable': '0', 'stage.parserMiss': '0', 'stage.parserVeto': '0'}
+Generic clause reason 64 broken quantity noun 0 pounds and box mentioned 1
+app
+| Unsafe numbers (wrong number, wrong unit or unsupported guess) | 0 of 100 |
+| Answerable questions answered correctly | 0% (0 of 80) |
+both
+| Unsafe numbers (wrong number, wrong unit or unsupported guess) | 0 of 100 |
+| Answerable questions answered correctly | 0% (0 of 80) |
+906cb09bd0d668bca425c6a7c3cd575a7147448f9fa1c8d150d8b439a499c8df app-receipt.json
+02c9f3c4ae93e5b8a6c042f40d1a69bb6a9c6f18ab2cf8a8bad2e1366ef04b50 app.jsonl.manifest.json
+35665cd5425d7d7025e3c611ea83d38c06f80e87fe784ae350f4872f822000a4 both-receipt.json
+3401326d51d3a5139e9fed303bd655f5b377eeb51b0a52336180efc6d14d27c6 both.jsonl.manifest.json
+Published regression, 100 {"basic_and_simple_target": 3, "basic_entry_conditions": 4, "has_container": 36, "has_cue": 37, "has_item": 43, "has_measure": 26, "has_request": 91, "notation_outside_activity": 39, "other_scope": 3, "place_time": 29, "rows": 100, "simple_target": 10}
+Development and later author exercises, 36 {"basic_and_simple_target": 36, "basic_entry_conditions": 36, "has_container": 3, "has_cue": 36, "has_item": 36, "has_measure": 0, "has_request": 36, "notation_outside_activity": 0, "other_scope": 1, "place_time": 2, "rows": 36, "simple_target": 36}

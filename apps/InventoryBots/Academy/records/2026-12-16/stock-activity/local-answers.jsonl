@@ -1,0 +1,36 @@
+{"answer":"45","status":"computed","unit":"apples","explanation":"we started the day with 63 apples. we sold 15 and tossed 3. what's our count now? | activity, apples, balance, physical, q0:opening, q1:sold, q2:discarded | sold 63 − 15 = 48 | discarded 48 − 3 = 45 apples"}
+{"status":"computed","explanation":"can you tell me how many muffins are left? baked 34, served 18 and gave away 5. | activity, muffins, balance, physical, q0:opening, q1:issued, q2:donated | issued 34 − 18 = 16 | donated 16 − 5 = 11 muffins","unit":"muffins","answer":"11"}
+{"answer":"17","status":"computed","unit":"bottles","explanation":"bottles: started with 20, 9 came in, 12 sold. what's left? | activity, bottles, balance, physical, q0:opening, q1:received, q2:sold | received 20 + 9 − 0 − 0 = 29 | sold 29 − 12 = 17 bottles"}
+{"explanation":"we had 85 filters in stock, shipped 14, then received 6. how many are on hand now? | activity, filters, balance, physical, q0:opening, q1:transferredOut, q2:received | transferredOut 85 − 14 = 71 | received 71 + 6 − 0 − 0 = 77 filters","status":"computed","unit":"filters","answer":"77"}
+{"explanation":"what do we have left? we opened with 18 shirts and sold 18. | activity, shirts, balance, physical, q0:opening, q1:sold | sold 18 − 18 = 0 shirts","status":"computed","unit":"shirts","answer":"0"}
+{"explanation":"there were 29 pears at opening. 13 sold and 4 went bad. how many pears do we have left? | activity, pears, balance, physical, q0:opening, q1:sold, q2:discarded | sold 29 − 13 = 16 | discarded 16 − 4 = 12 pears","status":"computed","unit":"pears","answer":"12"}
+{"explanation":"prepped 28 sandwiches, sold 21, two went to staff. how many are left? | activity, sandwiches, balance, physical, q0:opening, q1:sold, q2:issued | sold 28 − 21 = 7 | issued 7 − 2 = 5 sandwiches","status":"computed","unit":"sandwiches","answer":"5"}
+{"explanation":"i started with 24 candles and got 16 more, then sold 2. what's my count? | activity, candles, balance, physical, q0:opening, q1:received, q2:sold | received 24 + 16 − 0 − 0 = 40 | sold 40 − 2 = 38 candles","status":"computed","unit":"candles","answer":"38"}
+{"explanation":"at the start we had 40 bolts. we used 16, sorry, 11. what do we have now? | activity, bolts, balance, physical, q0:opening, q1:issued, q2:issued:replaceValue=q1 | corrected issued 40 − 11 = 29 bolts","status":"computed","unit":"bolts","answer":"29"}
+{"explanation":"how many cans have we got now? we had 72 cans, sold 23, make that 20. | activity, cans, balance, physical, q0:opening, q1:sold, q2:sold:replaceValue=q1 | corrected sold 72 − 20 = 52 cans","status":"computed","unit":"cans","answer":"52"}
+{"explanation":"i've got 36 pens on hand and 7 are reserved. how many pens can i sell? | activity, pens, hold, available, q0:physical, q1:allocated | available 36 − 7 = 29 pens","status":"computed","unit":"pens","answer":"29"}
+{"explanation":"how many labels are available to pick? 82 labels on hand, 15 allocated. | activity, labels, hold, available, q0:physical, q1:allocated | available 82 − 15 = 67 labels","status":"computed","unit":"labels","answer":"67"}
+{"explanation":"i have 51 jars in stock. we set 6 aside. how many jars are physically here? | activity, jars, hold, physical, q0:physical, q1:allocated | Physical count 51 includes the 6 held. jars","status":"computed","unit":"jars","answer":"51"}
+{"explanation":"we're holding 12 towels for orders. there are 77 towels on hand. how many can we sell? | activity, towels, hold, available, q0:allocated, q1:physical | available 77 − 12 = 65 towels","status":"computed","unit":"towels","answer":"65"}
+{"explanation":"we opened with 3 full boxes of 14 bars and sold 8. how many bars are left now? | activity, bars, balance, physical, q0:containerCount, q1:packSize, q2:sold | packSize 3 × 14 + 0 = 42 | sold 42 − 8 = 34 bars","status":"computed","unit":"bars","answer":"34"}
+{"explanation":"what do we have left? we started with 5 sealed packs of 12 rolls, sold 7 and tossed 3. | activity, rolls, balance, physical, q0:containerCount, q1:packSize, q2:sold, q3:discarded | packSize 5 × 12 + 0 = 60 | sold 60 − 7 = 53 | discarded 53 − 3 = 50 rolls","status":"computed","unit":"rolls","answer":"50"}
+{"explanation":"Confirm active allocations and overlap after cancellation.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"How many were sold?","status":"clarify"}
+{"explanation":"How many items are included in both holds? Confirm the total held without counting any twice.","status":"clarify"}
+{"explanation":"Confirm the quantity actually received at this location.","status":"clarify"}
+{"explanation":"Confirm how many bars are in each box.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"we had 37 sodas. twelve came in and six sold. what's on hand? | activity, sodas, balance, physical, q0:opening, q1:received, q2:sold | received 37 + 12 − 0 − 0 = 49 | sold 49 − 6 = 43 sodas","status":"computed","unit":"sodas","answer":"43"}
+{"explanation":"how many tools can we pick? we have 90 tools in stock and we set 12 aside. | activity, tools, hold, available, q0:physical, q1:allocated | available 90 − 12 = 78 tools","status":"computed","unit":"tools","answer":"78"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"pies: prepared 21, 5 were served, then 3 were donated. how many remain? | activity, pies, balance, physical, q0:opening, q1:issued, q2:donated | issued 21 − 5 = 16 | donated 16 − 3 = 13 pies","status":"computed","unit":"pies","answer":"13"}
+{"explanation":"how many gloves do we have left? i had eleven gloves and rang up eleven. | activity, gloves, balance, physical, q0:opening, q1:sold | sold 11 − 11 = 0 gloves","status":"computed","unit":"gloves","answer":"0"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"we started with 30 lemons, got 8 more, then sold 11, i mean 9. what is the count? | activity, lemons, balance, physical, q0:opening, q1:received, q2:sold, q3:sold:replaceValue=q2 | received 30 + 8 − 0 − 0 = 38 | corrected sold 38 − 9 = 29 lemons","status":"computed","unit":"lemons","answer":"29"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"The result is negative. Reconcile the quantities.","status":"clarify"}
