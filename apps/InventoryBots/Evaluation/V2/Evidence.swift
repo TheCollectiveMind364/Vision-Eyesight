@@ -45,7 +45,7 @@ extension Gate {
     // An accepted sentence must be entirely covered by a rule. Numeric labels
     // are one occurrence, even when their internal notation has several digits.
     static func index(_ s: String) throws -> [NSRange] {
-        let pattern = #"#\d+ can\b|\b(?:\d+w-\d+|\d+% milk|(?:sku|bin) (?=[a-z0-9-]*[0-9])[a-z0-9-]+|q[1-4]|\d+ oz bottle|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?= (?:(?:flats|trays|crates) of |full \d+ ml bottles|full bottles? belongs? to ))|one(?= was a duplicate scan)|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?= identical (?:trays|cases|boxes|cartons|jars|bottles|packs|units)\b)|a dozen|(?:two|three|four|five)(?= (?:full pallets|pallets|bins|crates|camera passes))|(?:a|another)(?= (?:sealed |full )?(?:pack|case|carton)\b)|\d+(?:\.\d+)?)\b|\b\d+(?:\.\d+)?(?=ml\b)"#
+        let pattern = #"#\d+ can\b|\b(?:\d+w-\d+|\d+% milk|(?:sku|bin) (?=[a-z0-9-]*[0-9])[a-z0-9-]+|q[1-4]|\d+ oz bottle|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?= (?:(?:flats|trays|crates) of |full \d+ ml bottles|full (?:bottles?|packs?) belongs? to ))|one(?= was a duplicate scan)|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?= identical (?:trays|cases|boxes|cartons|jars|bottles|packs|units)\b)|a dozen|(?:two|three|four|five)(?= (?:full pallets|pallets|bins|crates|camera passes))|(?:a|another)(?= (?:sealed |full )?(?:pack|case|carton)\b)|\d+(?:\.\d+)?)\b|\b\d+(?:\.\d+)?(?=ml\b)"#
         let spans = try NSRegularExpression(pattern:pattern).matches(in:s, range:NSRange(s.startIndex...,in:s)).map(\.range)
         // In "N items a carton" the article marks a rate, not another container.
         // Keep articles on their own, after "plus", and before "full" or "sealed".
@@ -97,6 +97,8 @@ extension Gate {
             let roles: [String]
             var scope = "physical"
             switch request.kind {
+            case .restock: roles = ["opening","received"]
+            case .ownedPacks: scope = "owned"; roles = ["containerCount","packSize","loose","otherFull"]
             case .soldFirst: roles = ["sold","opening"]
             case .ownership(let askSupplier,let statedSupplier):
                 scope = askSupplier ? "supplier" : "owned"

@@ -1271,7 +1271,7 @@ extension InventorySolver {
             case empty, soldOut, reserved, unreserved, delivery
             case kgNet, markdown, reservedPortions, batch, sale, correctedScan, purchase, owned
             case tareFirst, shareFirst, pricePerItem(totalFirst:Bool)
-            case soldFirst, ownership(askSupplier:Bool, statedSupplier:Bool)
+            case restock, ownedPacks, soldFirst, ownership(askSupplier:Bool, statedSupplier:Bool)
         }
         let kind: Kind
         let match: NSTextCheckingResult
@@ -1293,6 +1293,12 @@ extension InventorySolver {
             guard n.count == groups.count, n.allSatisfy({ (0...1_000_000).contains($0) }) else { throw invalid }
             let op: InventoryMath.Operation
             switch kind {
+            case .restock:
+                op = .shift(opening:n[0],receipts:n[1],sales:0,losses:0)
+            case .ownedPacks:
+                guard n[3] > 0 else { throw invalid }
+                let ours = try InventoryMath.calculate(.exclude(total:n[0],excluded:n[3]))
+                op = .packed(containers:ours.value,size:n[1],loose:n[2])
             case .tareFirst:
                 op = .net(gross:n[1],containers:1,tare:n[0])
             case .shareFirst, .soldFirst:
@@ -1384,6 +1390,22 @@ extension InventorySolver {
         let count = "(" + (["[0-9]+"] + smallCounts.keys.sorted()).joined(separator:"|") + ")"
         let item = "(" + countedProducts + ")"
         if let reading = try pairedFacts(s) { return reading }
+        if s.hasPrefix("of our "), let m = try full(#"of our ([0-9]+) "# + item +
+            #", (?:we|i) sold ([0-9]+)(?: of them)?\. (?:nothing else changed|no other changes)\. (?:what's left|how many \2 remain|how many are left)\?"#) {
+            return .init(kind:.sale,match:m,groups:[1,3],unit:field(m,2))
+        }
+        // Added stock is a movement. "Restocked to" would instead be a target.
+        if s.contains("restocked "), let m = try full(#"(?:we|i) had ([0-9]+) "# + item +
+            #" left\. (?:we|i) restocked ([0-9]+) \2\. how many (?:\2 )?(?:are here now|do we have now|are there now)\?"#) {
+            return .init(kind:.restock,match:m,groups:[1,3],unit:field(m,2))
+        }
+        if s.contains("full pack"), let m = try full(#"(?:we|i) counted ([0-9]+) packs with ([0-9]+) "# + item +
+            #" (?:in each|each) and ([0-9]+) loose \3\. "# + count +
+            #" full (pack belongs|packs belong) to (?:our supplier|the vendor|another shop)\. (?:everything else is ours|we own the rest)\. how many \3 do we own\?"#),
+           let excluded = Int(field(m,5)) ?? smallCounts[field(m,5)],
+           (excluded == 1) == (field(m,6) == "pack belongs") {
+            return .init(kind:.ownedPacks,match:m,groups:[1,2,4,5],unit:field(m,3))
+        }
         // Each short question refers only to the one named item and event.
         if s.contains("sold "), let m = try full(#"(?:(?:we|i) )?(?:started|began|opened)(?: the day| the shift)? with ([0-9]+) "# + item +
             #"(?:,| and|\. (?:we|i)) sold ([0-9]+)(?: of them| \2)?\. (?:what(?:'s| is) (?:my|our|the) count now|how many (?:\2 )?(?:remain|are left)(?: now)?)\?"#) {

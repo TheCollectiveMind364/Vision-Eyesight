@@ -71,10 +71,10 @@ extension Gate {
         let roles = Set(props.map(\.role))
         // A leading request and an explicitly included client lot have
         // complete grammars distinct from the trailing movement target.
-        if spans.count == 2, s.hasPrefix("how many ") || s.contains("including ") || s.contains("sold "),
+        if spans.count == 2, s.hasPrefix("how many ") || s.contains("including ") || s.contains("sold ") || s.contains("restocked "),
            let request = try InventorySolver.lotRequest(s) {
             switch request.kind {
-            case .sale, .soldFirst, .owned:
+            case .sale, .soldFirst, .owned, .restock:
                 guard let verified = try additional(s,spans), verified.labels == labels else {
                     throw Failure("Verify target, ownership and quantity roles.")
                 }

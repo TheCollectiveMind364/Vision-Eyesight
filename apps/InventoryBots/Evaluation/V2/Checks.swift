@@ -120,6 +120,15 @@ import Foundation
             else { fatalError("Missing specific clarification for " + text) }
         }
         let cases: [(String,[String],Int,String,[(String,String)])] = [
+            ("Of our 31 towels, I sold 8 of them. No other changes. How many towels remain?",
+             ["physical","q0:opening","q1:sold"],23,"towels",
+             [("8 of","32 of"),("sold","didn't sell"),("many towels","many jars")]),
+            ("I had 4 candles left. I restocked 18 candles. How many candles are there now?",
+             ["physical","q0:opening","q1:received"],22,"candles",
+             [("restocked 18","restocked to 18"),("18 candles","18 jars"),("restocked","might restock")]),
+            ("I counted 6 packs with 8 pencils each and 5 loose pencils. Two full packs belong to the vendor. We own the rest. How many pencils do we own?",
+             ["owned","q0:containerCount","q1:packSize","q2:loose","q3:otherFull"],37,"pencils",
+             [("Two","Seven"),("full packs","open packs"),("loose pencils","loose pens"),("We own the rest.","Some others are consigned.")]),
             ("Began the shift with 54 jars, sold 19 of them. What is our count now?",
              ["physical","q0:opening","q1:sold"],35,"jars",
              [("19","55"),("of them","cans"),("sold","never sold"),("the shift","yesterday")]),

@@ -18,7 +18,7 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     For bags by weight, bag count = containerCount, individual mass = stockMeasure,
     open remainder = loose. Usable yield = stockMeasure, serving size = portionMeasure.
     Raw starting mass = opening, raw material used = issued, finished output = finishedMeals.
-    A full bottle count belonging to others = otherFull under owned. A single
+    A full bottle or pack count belonging to others = otherFull under owned. A single
     opening count entirely sold without restock = soldAll under physical.
     A reservation exception is available under available. Outgoing from a delivery = issued.
     Scope supplier asks for their stock, owned asks for ours. Label the physical total and
@@ -220,7 +220,7 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
         if source.contains("staff ate") { roles.append("staffUse") }
         if source.contains("duplicate scan") { roles += ["scanned","duplicateScan"] }
         if source.contains("set aside") || source.contains("keep ") { roles.append("held") }
-        if source.contains("full bottle") { roles.append("otherFull") }
+        if source.contains("full bottle") || source.contains("full pack") { roles.append("otherFull") }
         if source.contains("stocked it") { roles.append("soldAll") }
         if source.contains("weigh ") && !source.contains("weight") { roles += ["gross","tare"] }
         if source.contains("camera passes") { roles.append("viewCount") }
