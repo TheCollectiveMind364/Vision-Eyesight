@@ -1,0 +1,20 @@
+{"answer":"97","explanation":"we counted 8 trays with 11 peaches apiece and 9 loose peaches. how many peaches altogether? | physical, q0:containerCount, q1:packSize, q2:loose | 8 × 11 + 9 = 97","unit":"peaches","status":"computed"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Is the packaged quantity for each container or the total across all containers?"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"answer":"15","status":"computed","unit":"portions","explanation":"we have 925 ml of sauce left. at 60 ml per portion, how many whole portions can we make? | physical, q0:stockMeasure, q1:portionMeasure | floor(925 ÷ 60) = 15"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"How many loaves were sold?"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"What was the count with each item counted once, excluding duplicate scans?"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"answer":"41","status":"computed","unit":"batteries","explanation":"we have 6 packs with 36 batteries in total across all the packs, plus 5 loose batteries. how many batteries do we have? | physical, q0:containerCount, q1:physical, q2:loose | 36 + 5 = 41"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"answer":"91","status":"computed","unit":"boxes","explanation":"we received 7 pallets with 18 boxes each. we shipped 35 boxes from that delivery. how many boxes from it are left? | physical, q0:containerCount, q1:packSize, q2:issued | 126 − 35 = 91"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"answer":"54","status":"computed","unit":"bolts","explanation":"bin k held 73 bolts. i transferred 28 to bin m, then brought back 9 of them to bin k. how many bolts remain in bin k? | sourceBalance, q0:opening, q1:transferredOut, q2:returnedToSource | 73 + 9 − 28 − 0 = 54"}
+{"status":"clarify","explanation":"How many labels were on hand before the delivery, and what else came in or went out?"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}

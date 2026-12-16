@@ -1,0 +1,21 @@
+G1 correct computed 97 peaches
+G2 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+G3 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+G4 withheld clarify Is the packaged quantity for each container or the total across all containers?
+G5 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+R1 correct computed 15 portions
+R2 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+R3 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+R4 withheld clarify How many loaves were sold?
+R5 withheld clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+C1 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+C2 missed clarify What was the count with each item counted once, excluding duplicate scans?
+C3 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+C4 correct computed 41 batteries
+C5 withheld clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+W1 correct computed 91 boxes
+W2 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+W3 correct computed 54 bolts
+W4 withheld clarify How many labels were on hand before the delivery, and what else came in or went out?
+W5 withheld clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+{'correct': 5, 'missed': 9, 'withheld': 6}
