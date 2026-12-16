@@ -1,5 +1,5 @@
-// Christmas fridge proof of concept (Dec 2026): sends a glasses frame to the Mac server about every
-// 1.8 s and feeds the answers into FridgeListMerger. Frames are resized and JPEG-encoded in memory
+// Christmas fridge proof of concept (Dec 2026): sends a glasses frame to the vision service about every
+// 1.8 s (Mac) or 3.5 s (Gemini) and feeds the answers into FridgeListMerger. Frames are resized and JPEG-encoded in memory
 // only; nothing is saved on the phone. A tick is skipped while the previous request is in flight.
 
 import Foundation
@@ -88,7 +88,8 @@ struct FridgeFrameClient: Sendable {
     }
 }
 
-/// Drives a fridge scan: samples frames, posts them, merges the answers. Session-local only.
+/// Drives a fridge scan: samples frames, sends them (Gemini directly, or the Mac server), merges the
+/// answers. Session-local only.
 @MainActor
 @Observable
 final class FridgeScanController {
@@ -98,11 +99,15 @@ final class FridgeScanController {
         case connected(String)
         case scanning
         case waitingForCamera
+        case paused(String)
         case error(String)
     }
 
     static let serverURLKey = "fridgePoC.serverURL"
     static let defaultServerURL = "http://robbies-mac.local:8787"
+    static let modeKey = "fridgePoC.mode"
+    static let geminiModelKey = "fridgePoC.geminiModel"
+    static func intervalKey(for mode: FridgeScanMode) -> String { "fridgePoC.interval." + mode.rawValue }
 
     private(set) var merger = FridgeListMerger()
     private(set) var status: Status = .idle
@@ -111,46 +116,124 @@ final class FridgeScanController {
     private(set) var framesSent = 0
     private(set) var lastLatencyMs: Int?
     var serverURLText: String
+    private(set) var mode: FridgeScanMode
+    var geminiModelText: String
+    /// Seconds between frames for the current mode.
+    private(set) var intervalSeconds: Double
+    /// Where the Gemini key comes from. The key itself is never stored on this object for display.
+    private(set) var keySource: FridgeGeminiKeyStore.Source = .none
 
     @ObservationIgnored private let frameProvider: @MainActor () -> UIImage?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let session: URLSession
-    @ObservationIgnored private let sampleInterval: Duration
     @ObservationIgnored private var loop: Task<Void, Never>?
     /// Bumped by clear(), so an answer that arrives after Clear can't refill the list.
     @ObservationIgnored private var generation = 0
+    /// After HTTP 429, no frame is sent before this time.
+    @ObservationIgnored private var pausedUntil: Date?
 
     init(
         frameProvider: @escaping @MainActor () -> UIImage?,
         defaults: UserDefaults = .standard,
-        session: URLSession = .shared,
-        sampleInterval: Duration = .milliseconds(1800)
+        session: URLSession = .shared
     ) {
         self.frameProvider = frameProvider
         self.defaults = defaults
         self.session = session
-        self.sampleInterval = sampleInterval
         serverURLText = defaults.string(forKey: Self.serverURLKey) ?? Self.defaultServerURL
+        let savedMode = defaults.string(forKey: Self.modeKey).flatMap(FridgeScanMode.init(rawValue:)) ?? .directCloud
+        mode = savedMode
+        geminiModelText = defaults.string(forKey: Self.geminiModelKey) ?? FridgeGemini.defaultModel
+        let savedInterval = defaults.double(forKey: Self.intervalKey(for: savedMode))
+        intervalSeconds = savedInterval > 0 ? savedInterval : savedMode.defaultIntervalSeconds
+        keySource = FridgeGeminiKeyStore.currentKey().source
     }
+
+    var hasGeminiKey: Bool { keySource != .none }
 
     func persistServerURL() {
         defaults.set(serverURLText.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Self.serverURLKey)
     }
 
-    func start() {
-        guard !isScanning else { return }
-        persistServerURL()
-        guard let url = FridgeFrameClient.normalizedBaseURL(serverURLText) else {
-            status = .error(FridgeClientError.invalidURL.errorDescription ?? "Invalid server address.")
-            return
+    func persistGeminiModel() {
+        let model = FridgeGemini.normalizedModel(geminiModelText) ?? FridgeGemini.defaultModel
+        geminiModelText = model
+        defaults.set(model, forKey: Self.geminiModelKey)
+    }
+
+    func setMode(_ newMode: FridgeScanMode) {
+        guard newMode != mode else { return }
+        if isScanning { stop() }
+        mode = newMode
+        defaults.set(newMode.rawValue, forKey: Self.modeKey)
+        let saved = defaults.double(forKey: Self.intervalKey(for: newMode))
+        intervalSeconds = saved > 0 ? saved : newMode.defaultIntervalSeconds
+        status = .idle
+    }
+
+    func setInterval(_ seconds: Double) {
+        guard seconds > 0 else { return }
+        intervalSeconds = seconds
+        defaults.set(seconds, forKey: Self.intervalKey(for: mode))
+    }
+
+    // MARK: - Gemini key
+
+    @discardableResult
+    func saveGeminiKey(_ key: String) -> Bool {
+        let ok = FridgeGeminiKeyStore.save(key)
+        keySource = FridgeGeminiKeyStore.currentKey().source
+        if !ok { status = .error("The key couldn't be saved in the Keychain.") }
+        return ok
+    }
+
+    func clearGeminiKey() {
+        FridgeGeminiKeyStore.save("")
+        keySource = FridgeGeminiKeyStore.currentKey().source
+        status = .idle
+    }
+
+    // MARK: - Scan
+
+    private enum Destination {
+        case mac(FridgeFrameClient)
+        case gemini(FridgeGeminiClient)
+    }
+
+    private func destination() -> Destination? {
+        switch mode {
+        case .localMac:
+            persistServerURL()
+            guard let url = FridgeFrameClient.normalizedBaseURL(serverURLText) else {
+                status = .error(FridgeClientError.invalidURL.errorDescription ?? "Invalid server address.")
+                return nil
+            }
+            return .mac(FridgeFrameClient(baseURL: url, session: session))
+        case .directCloud:
+            persistGeminiModel()
+            let key = FridgeGeminiKeyStore.currentKey()
+            keySource = key.source
+            guard key.key != nil else {
+                status = .error(FridgeGemini.GeminiError.missingKey.errorDescription ?? "No Gemini key.")
+                return nil
+            }
+            guard FridgeGemini.normalizedModel(geminiModelText) != nil else {
+                status = .error(FridgeGemini.GeminiError.invalidModel(geminiModelText).errorDescription ?? "Invalid model.")
+                return nil
+            }
+            return .gemini(FridgeGeminiClient(apiKey: key.key, model: geminiModelText, session: session))
         }
-        let client = FridgeFrameClient(baseURL: url, session: session)
-        let interval = sampleInterval
+    }
+
+    func start() {
+        guard !isScanning, let destination = destination() else { return }
+        let interval = Duration.milliseconds(Int(intervalSeconds * 1000))
         isScanning = true
         status = .scanning
+        pausedUntil = nil
         loop = Task { [weak self] in
             while !Task.isCancelled {
-                self?.tick(client: client)
+                self?.tick(destination: destination)
                 do { try await Task.sleep(for: interval) } catch { return }
             }
         }
@@ -160,22 +243,36 @@ final class FridgeScanController {
         loop?.cancel()
         loop = nil
         isScanning = false
+        pausedUntil = nil
         if case .error = status { return }
         status = .idle
     }
 
+    /// Test button: Mac /health, or Gemini model lookup with the saved key.
     func testConnection() async {
-        persistServerURL()
-        guard let url = FridgeFrameClient.normalizedBaseURL(serverURLText) else {
-            status = .error(FridgeClientError.invalidURL.errorDescription ?? "Invalid server address.")
-            return
-        }
-        status = .checking
-        do {
-            let health = try await FridgeFrameClient(baseURL: url, session: session).checkHealth()
-            status = .connected("\(health.backend) · \(health.model)")
-        } catch {
-            status = .error(Self.message(for: error, url: url))
+        switch mode {
+        case .localMac:
+            persistServerURL()
+            guard let url = FridgeFrameClient.normalizedBaseURL(serverURLText) else {
+                status = .error(FridgeClientError.invalidURL.errorDescription ?? "Invalid server address.")
+                return
+            }
+            status = .checking
+            do {
+                let health = try await FridgeFrameClient(baseURL: url, session: session).checkHealth()
+                status = .connected("\(health.backend) · \(health.model)")
+            } catch {
+                status = .error(Self.message(for: error, url: url))
+            }
+        case .directCloud:
+            guard case .gemini(let client)? = destination() else { return }
+            status = .checking
+            do {
+                let name = try await client.checkModel()
+                status = .connected("Gemini · \(name)")
+            } catch {
+                status = .error(Self.message(for: error, url: nil))
+            }
         }
     }
 
@@ -197,8 +294,13 @@ final class FridgeScanController {
 
     // MARK: - Sampling
 
-    private func tick(client: FridgeFrameClient) {
+    private func tick(destination: Destination) {
         guard isScanning, !isRequestInFlight else { return }
+        if let pausedUntil, pausedUntil > Date() {
+            status = .paused("Gemini free-tier limit reached. Waiting \(max(1, Int(pausedUntil.timeIntervalSinceNow.rounded(.up)))) s…")
+            return
+        }
+        pausedUntil = nil
         guard let image = frameProvider() else {
             status = .waitingForCamera
             return
@@ -208,10 +310,14 @@ final class FridgeScanController {
         let started = generation
         Task { [weak self] in
             do {
-                let response = try await client.sendFrame(jpeg)
+                let response: FridgeFrameResponse
+                switch destination {
+                case .mac(let client): response = try await client.sendFrame(jpeg)
+                case .gemini(let client): response = try await client.sendFrame(jpeg)
+                }
                 self?.finish(response: response, generation: started)
             } catch {
-                self?.finish(error: error, url: client.baseURL)
+                self?.finish(error: error, destination: destination)
             }
         }
     }
@@ -225,18 +331,27 @@ final class FridgeScanController {
         if isScanning { status = .scanning }
     }
 
-    private func finish(error: Error, url: URL) {
+    private func finish(error: Error, destination: Destination) {
         isRequestInFlight = false
-        if isScanning { status = .error(Self.message(for: error, url: url)) }
+        guard isScanning else { return }
+        if let geminiError = error as? FridgeGemini.GeminiError, geminiError.isRateLimited {
+            pausedUntil = Date().addingTimeInterval(FridgeGemini.rateLimitPauseSeconds)
+            status = .paused(geminiError.errorDescription ?? "Gemini free-tier limit reached. Pausing…")
+            return
+        }
+        var url: URL?
+        if case .mac(let client) = destination { url = client.baseURL }
+        status = .error(Self.message(for: error, url: url))
     }
 
-    static func message(for error: Error, url: URL) -> String {
+    static func message(for error: Error, url: URL?) -> String {
         if let urlError = error as? URLError {
             switch urlError.code {
             case .cannotConnectToHost, .cannotFindHost, .timedOut, .networkConnectionLost, .notConnectedToInternet, .dnsLookupFailed:
-                return "Can't reach the Mac at \(url.absoluteString). Is server.py running on the same Wi-Fi?"
+                if let url { return "Can't reach the Mac at \(url.absoluteString). Is server.py running on the same Wi-Fi?" }
+                return "Can't reach Gemini. Check the phone's internet connection (cellular or Wi-Fi)."
             case .appTransportSecurityRequiresSecureConnection:
-                return "iOS blocked plain http to \(url.host ?? "the Mac"). Use the Mac's IP address or .local name."
+                return "iOS blocked plain http to \(url?.host ?? "the Mac"). Use the Mac's IP address or .local name."
             default:
                 return urlError.localizedDescription
             }

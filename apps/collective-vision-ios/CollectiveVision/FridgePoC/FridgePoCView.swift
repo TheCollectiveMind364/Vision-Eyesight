@@ -1,5 +1,7 @@
 // Christmas fridge proof of concept (Dec 2026): investor demo screen.
 // Robbie wears the Meta glasses, looks into the fridge, and the list below fills itself.
+// Default mode is Direct Free Cloud (No Mac): frames go straight to Google's Gemini API over HTTPS,
+// so it works on cellular or any Wi-Fi. Local Mac Server stays available as the second option.
 // The list is session-local: it is never written to inventory and is gone after Clear or relaunch.
 
 import SwiftUI
@@ -9,7 +11,8 @@ struct FridgePoCView: View {
     @State private var controller: FridgeScanController
     @State private var renamingItem: FridgeItem?
     @State private var renameText = ""
-    @State private var showServerSettings = false
+    @State private var showSettings = true
+    @State private var keyDraft = ""
 
     init(vision: VisionViewModel) {
         self.vision = vision
@@ -22,12 +25,23 @@ struct FridgePoCView: View {
         NavigationStack {
             List {
                 Section {
+                    Picker("Mode", selection: Binding(
+                        get: { controller.mode },
+                        set: { controller.setMode($0) }
+                    )) {
+                        ForEach(FridgeScanMode.allCases) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+                Section {
                     preview
                         .listRowInsets(EdgeInsets())
                     controls
                 }
                 Section {
-                    serverBar
+                    settingsBar
                 }
                 Section {
                     if controller.merger.items.isEmpty {
@@ -122,7 +136,7 @@ struct FridgePoCView: View {
         let info = statusInfo
         return Text(info.text)
             .font(.caption.weight(.semibold))
-            .lineLimit(2)
+            .lineLimit(3)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(Capsule().fill(info.color.opacity(0.9)))
@@ -138,27 +152,103 @@ struct FridgePoCView: View {
             if let ms = controller.lastLatencyMs { return ("Scanning · \(ms) ms", .green) }
             return ("Scanning", .green)
         case .waitingForCamera: return ("Waiting for glasses camera", .orange)
+        case .paused(let message): return (message, .orange)
         case .error(let message): return (message, .red)
         }
     }
 
-    // MARK: - Server
+    // MARK: - Settings
 
-    private var serverBar: some View {
-        DisclosureGroup(isExpanded: $showServerSettings) {
-            TextField(FridgeScanController.defaultServerURL, text: $controller.serverURLText)
-                .keyboardType(.URL)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .onSubmit { controller.persistServerURL() }
-            Button("Test") { Task { await controller.testConnection() } }
-            Text("Run python3 server.py on the Mac (same Wi-Fi). Use --fake to test without a model.")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+    private var settingsBar: some View {
+        DisclosureGroup(isExpanded: $showSettings) {
+            switch controller.mode {
+            case .directCloud: directCloudSettings
+            case .localMac: macSettings
+            }
+            Picker("Seconds between frames", selection: Binding(
+                get: { controller.intervalSeconds },
+                set: { controller.setInterval($0) }
+            )) {
+                ForEach(intervalOptions, id: \.self) { seconds in
+                    Text(String(format: "%.1f s", seconds)).tag(seconds)
+                }
+            }
         } label: {
-            Label("Mac server: \(controller.serverURLText)", systemImage: "desktopcomputer")
+            Label(settingsLabel, systemImage: controller.mode == .directCloud ? "cloud" : "desktopcomputer")
                 .lineLimit(1)
         }
+    }
+
+    private var intervalOptions: [Double] {
+        var options = FridgeScanMode.intervalChoices
+        if !options.contains(controller.intervalSeconds) { options.append(controller.intervalSeconds) }
+        return options.sorted()
+    }
+
+    private var settingsLabel: String {
+        switch controller.mode {
+        case .directCloud:
+            return controller.hasGeminiKey ? "Gemini · key saved" : "Gemini · no key yet"
+        case .localMac:
+            return "Mac server: \(controller.serverURLText)"
+        }
+    }
+
+    @ViewBuilder
+    private var directCloudSettings: some View {
+        Text(keyStatusText)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        SecureField("Paste Google AI Studio key", text: $keyDraft)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+        HStack {
+            Button("Save Key") {
+                if controller.saveGeminiKey(keyDraft) { keyDraft = "" }
+            }
+            .disabled(keyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Spacer()
+            Button("Clear Key", role: .destructive) {
+                controller.clearGeminiKey()
+                keyDraft = ""
+            }
+            .disabled(controller.keySource != .keychain)
+        }
+        .buttonStyle(.borderless)
+        TextField(FridgeGemini.defaultModel, text: $controller.geminiModelText)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .onSubmit { controller.persistGeminiModel() }
+        Button("Test") {
+            controller.persistGeminiModel()
+            Task { await controller.testConnection() }
+        }
+        .buttonStyle(.borderless)
+        Text("Frames go from this phone to Google's Gemini API over HTTPS. Get a free key at aistudio.google.com. The key is kept in this phone's Keychain.")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+    }
+
+    private var keyStatusText: String {
+        switch controller.keySource {
+        case .keychain: return "Key saved in the Keychain."
+        case .buildSetting: return "Using the key from this build's local settings."
+        case .none: return "No key yet."
+        }
+    }
+
+    @ViewBuilder
+    private var macSettings: some View {
+        TextField(FridgeScanController.defaultServerURL, text: $controller.serverURLText)
+            .keyboardType(.URL)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .onSubmit { controller.persistServerURL() }
+        Button("Test") { Task { await controller.testConnection() } }
+            .buttonStyle(.borderless)
+        Text("Run python3 server.py on the Mac (same Wi-Fi). Use --fake to test without a model.")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
     }
 
     // MARK: - List
