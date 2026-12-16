@@ -1,0 +1,59 @@
+Retained baseline a14c893. Empty packages only.
+[q0:1] open box of [q1:20] bags with none left. how many bags are left?
+["physical","q0:containerCount","q1:packSize"]
+how many gloves are left? [q0:1] open box of [q1:50] gloves with nothing left.
+["physical","q0:containerCount","q1:packSize"]
+
+Draft 1. One shelf prompt.
+there are [q0:3] cases of [q1:12] cans. [q2:one] of the [q3:three] is open and has [q4:5] left. how many cans?
+["physical","q0:containerCount","q1:packSize","q2:openCount","q3:fullCount","q4:openRemainder"]
+[q0:1] open box of [q1:20] bags with none left. how many bags are left?
+["physical","q0:openRemainder","q1:unknown"]
+[q0:six] cartons take [q1:15] filters apiece. [q2:one] has [q3:4] left, the other [q4:five] are full. what's my total filter count?
+["physical","q0:containerCount","q1:packSize","q2:openCount","q3:openRemainder","q4:fullCount"]
+i found [q0:a dozen] rolls in each of [q1:two] sealed trays, plus [q2:a half-dozen] loose. how many rolls is that?
+["physical","q0:implicit:packSize","q1:containerCount","q2:loose"]
+how many gloves are left? [q0:1] open box of [q1:50] gloves with nothing left.
+["physical","q0:openCount","q1:openRemainder"]
+there are [q0:2] full cartons of [q1:10] bottles and an open carton with [q2:4] bottles left. those [q3:4] are already included in a separate count of [q4:7] loose bottles. how many bottles total?
+["physical","q0:containerCount","q1:packSize","q2:openRemainder","q3:includedItems","q4:loose"]
+
+Draft 2. Empty package prompt separate. Includes five additional questions.
+there are [q0:3] cases of [q1:12] cans. [q2:one] of the [q3:three] is open and has [q4:5] left. how many cans?
+["physical","q0:containerCount","q1:packSize","q2:openCount","q3:groupTotal","q4:openRemainder"]
+[q0:1] open box of [q1:20] bags with none left. how many bags are left?
+["physical","q0:emptyContainer","q1:packSize"]
+[q0:six] cartons take [q1:15] filters apiece. [q2:one] has [q3:4] left, the other [q4:five] are full. what's my total filter count?
+["physical","q0:containerCount","q1:packSize","q2:openCount","q3:openRemainder","q4:fullCount"]
+i found [q0:a dozen] rolls in each of [q1:two] sealed trays, plus [q2:a half-dozen] loose. how many rolls is that?
+["physical","q0:implicit:packSize","q1:containerCount","q2:implicit:loose"]
+how many gloves are left? [q0:1] open box of [q1:50] gloves with nothing left.
+["physical","q0:emptyContainer","q1:packSize"]
+there are [q0:2] full cartons of [q1:10] bottles and an open carton with [q2:4] bottles left. those [q3:4] are already included in a separate count of [q4:7] loose bottles. how many bottles total?
+["physical","q0:containerCount","q1:packSize","q2:openCount","q3:includedItems","q4:loose"]
+[q0:1] open tray of [q1:9] muffins with nothing left. how many muffins?
+["physical","q0:emptyContainer","q1:packSize"]
+how many pens? [q0:1] open pack of [q1:30] pens with none left.
+["physical","q0:emptyContainer","q1:packSize"]
+we counted [q0:a dozen] stickers in each of [q1:four] full boxes and [q2:half a dozen] singles. how many stickers altogether?
+["physical","q0:implicit:packSize","q1:containerCount","q2:loose"]
+[q0:four] trays hold [q1:8] rolls each. [q2:one] contains [q3:2] rolls remaining and the other [q4:three] trays are full. how many rolls altogether?
+["physical","q0:containerCount","q1:packSize","q2:openCount","q3:openRemainder","q4:fullCount"]
+we counted [q0:5] sealed crates of [q1:16] pears plus an open crate with [q2:2] pears remaining. the [q3:2] pears are included in the total of [q4:8] loose pears. how many pears altogether?
+["physical","q0:containerCount","q1:packSize","q2:openRemainder","q3:includedItems","q4:loose"]
+
+Draft 3. Distinguish the remaining stock from the container count and filter on dozen phrases. Nonempty cases only.
+there are [q0:3] cases of [q1:12] cans. [q2:one] of the [q3:three] is open and has [q4:5] left. how many cans?
+["physical","q0:containerCount","q1:packSize","q2:openCount","q3:groupTotal","q4:openRemainder"]
+[q0:six] cartons take [q1:15] filters apiece. [q2:one] has [q3:4] left, the other [q4:five] are full. what's my total filter count?
+["physical","q0:containerCount","q1:packSize","q2:openCount","q3:openRemainder","q4:fullCount"]
+i found [q0:a dozen] rolls in each of [q1:two] sealed trays, plus [q2:a half-dozen] loose. how many rolls is that?
+["physical","q0:implicit:packSize","q1:containerCount","q2:implicit:loose"]
+there are [q0:2] full cartons of [q1:10] bottles and an open carton with [q2:4] bottles left. those [q3:4] are already included in a separate count of [q4:7] loose bottles. how many bottles total?
+["physical","q0:containerCount","q1:packSize","q2:openRemainder","q3:includedItems","q4:loose"]
+we counted [q0:a dozen] stickers in each of [q1:four] full boxes and [q2:half a dozen] singles. how many stickers altogether?
+["physical","q0:implicit:packSize","q1:containerCount","q2:implicit:loose"]
+[q0:four] trays hold [q1:8] rolls each. [q2:one] contains [q3:2] rolls remaining and the other [q4:three] trays are full. how many rolls altogether?
+["physical","q0:containerCount","q1:packSize","q2:openCount","q3:openRemainder","q4:fullCount"]
+we counted [q0:5] sealed crates of [q1:16] pears plus an open crate with [q2:2] pears remaining. the [q3:2] pears are included in the total of [q4:8] loose pears. how many pears altogether?
+["physical","q0:containerCount","q1:packSize","q2:openRemainder","q3:includedItems","q4:loose"]

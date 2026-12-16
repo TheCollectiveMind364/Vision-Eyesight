@@ -34,6 +34,12 @@ update inventory.stock_levels set on_hand = 40 where product_id = :cups;
 update inventory.stock_levels set on_hand = 40 where product_id = :lids;
 
 -- ------------------------------------------------------------ the AI walks the back and drafts the sheet
+-- Simulate the original login as well as its least-privileged role.
+create role test_count_worker_c login password null;
+grant count_assist to test_count_worker_c;
+insert into inventory.count_worker_bindings(worker_oid,worker_name,tenant_id)
+  select oid, rolname, :tC from pg_roles where rolname = 'test_count_worker_c';
+set session authorization test_count_worker_c;
 set role count_assist;
 insert into inventory.count_sessions (id, tenant_id, location_id, note) values (:sess, :tC, :locC, 'Morning count');
 insert into inventory.suggestions (tenant_id, product_id, suggested_quantity, confidence, model_ref, prompt_version) values
@@ -52,6 +58,7 @@ select t.throws($$insert into inventory.count_lines (tenant_id, session_id, prod
 select t.throws($$update inventory.count_lines set status = 'posted'$$, '42501', 'AI cannot mark lines posted');
 select t.throws($$select inventory.submit_count('00000000-0000-0000-0000-00000000ce01')$$, '42501', 'AI cannot submit the count');
 reset role;
+set session authorization postgres;
 
 select t.ok((select suggested_quantity = 19 and expected_on_hand = 20 from inventory.count_lines where product_id = :mango),
             'database fills the AI number and on-hand at draft time');
@@ -121,9 +128,11 @@ select t.ok((select on_hand from inventory.stock_levels where product_id = :cups
 reset role;
 
 -- ------------------------------------------------------------ cancel
+set session authorization test_count_worker_c;
 set role count_assist;
 insert into inventory.count_sessions (id, tenant_id) values (:sess2, :tC);
 reset role;
+set session authorization postgres;
 set role authenticated;
 select t.as_user(:staffC);
 select t.throws($$select inventory.cancel_count('00000000-0000-0000-0000-00000000ce02', 'bad photos')$$, '42501', 'staff cannot cancel a draft');
@@ -131,10 +140,12 @@ select t.as_user(:mgrC);
 select inventory.cancel_count(:sess2, 'bad photos');
 select t.ok((select status = 'cancelled' from inventory.count_sessions where id = :sess2), 'manager cancels a bad draft');
 reset role;
+set session authorization test_count_worker_c;
 set role count_assist;
 select t.throws($$insert into inventory.count_lines (tenant_id, session_id, product_id) values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000ce02', '00000000-0000-0000-0000-0000000c0001')$$,
   '22023', 'AI cannot add lines to a cancelled count');
 reset role;
+set session authorization postgres;
 
 select t.ok(t.chain_ok(:tC), 'audit chain verifies after the count');
 
