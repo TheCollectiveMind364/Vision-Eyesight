@@ -1,0 +1,16 @@
+B01	convenience	21	bottles	Bottles in the cooler: 33, sorry, 30. We sold nine. How many left?
+B02	retail	14	shirts	Red shirts on the rack: 25, no sorry 20 — we sold 6. How many on the rack now?
+B03	grocery	0	apples	Apples on the shelf: sixteen, I mean twelve. Sold 12. How many are left on the shelf?
+B04	warehouse	12	pumps	I counted 32 pumps at opening. Make that 25. Shipped 13. How many pumps are still on hand?
+B05	restaurant	7	pies	How many pies remain? Pies in the display case: 19. Sold 12.
+B06	grocery	16	loaves	Morning count: 25 loaves, sold 4 and gave away 5. How many loaves left?
+B07	convenience	6	wraps	Wraps in the warmer: twenty-one. Sold thirteen and tossed two. How many are still in the warmer?
+B08	retail	18	notebooks	Notebooks on the endcap: 31. We sold 14, make that 13. What's left on the endcap?
+Y01	convenience	?	-	Bottles in the cooler: 33, 30. We sold nine. How many left?
+Y02	retail	?	-	Red shirts on the rack: 25, sorry, 20. We sold 6. How many blue shirts on the rack now?
+Y03	grocery	?	-	Apples on the shelf: sixteen, I mean twelve. Sold 10. How many are left in the bin?
+Y04	warehouse	?	-	I counted 32 pumps at opening. Make that 25. Shipped 13. Make that 8. How many pumps are still on hand?
+Y05	restaurant	?	-	How many pies remain? Pies in the display case: 19. Sold 12. Those were from yesterday.
+Y06	grocery	?	-	Morning count: 25 loaves, sold 4 and gave away 5 of those. How many loaves left?
+Y07	convenience	?	-	Wraps in the warmer: 21-23. Sold thirteen and tossed two. How many are still in the warmer?
+Y08	retail	?	-	Notebooks on the endcap: 31. Received 6 at the back. What's left on the endcap?

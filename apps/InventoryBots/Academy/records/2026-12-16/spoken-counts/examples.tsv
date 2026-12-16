@@ -1,0 +1,28 @@
+F01	grocery	14	loaves	We baked 39 loaves this morning, sold twenty and donated five. How many loaves are left?
+F02	restaurant	7	tacos	Tonight we made 31 fish tacos, sold 22, comped 2. How many tacos left?
+F03	warehouse	52	pumps	I had sixty pumps. I shipped eight by truck. How many are still on hand?
+F04	retail	32	pens	Pen count for today. We started with 45 pens and had a sale of 13. How many left now?
+F05	convenience	0	burritos	We put 17 burritos on the warmer, sold 12 then threw out 5. How many are left on the warmer?
+F06	grocery	36	lemons	How many lemons are left in the bin? We started with 51 lemons in the bin, 13 sold and two went bad.
+F07	warehouse	7	filters	Started today with twenty-three filters, used 18, sorry, sixteen. How many filters remain?
+F08	retail	80	notebooks	This morning we had 89 notebooks. 11 were delivered. Twenty were sold. How many do we have left?
+F09	restaurant	0	burgers	The cook prepared 16 burgers for dinner. Sold 14 and gave away the last 2. What's left?
+F10	grocery	13	chickens	We made 24 roast chickens and sold 11 of them. How many are left?
+F11	convenience	28	drinks	We had 40 cold drinks in the cooler, sold 16 and put in 4 more. How many drinks are still in the cooler?
+F12	restaurant	9	pies	Pies: we baked 22, sold 10, tossed 3 because they went bad. How many left?
+F13	retail	25	%	We started with 48 shirts. We sold 12. What percentage of the shirts did we sell?
+F14	grocery	60	%	Of the 35 pears we had, 21 sold. What percent sold?
+F15	warehouse	80	%	What percent have we sold? We received 50 valves and sold 40 of them.
+F16	restaurant	0	%	We made 17 meals today and sold zero. What percent of them sold?
+X01	grocery	?	-	Yesterday we made 24 roast chickens and sold 11 today. How many are left?
+X02	restaurant	?	-	We made 31 fish tacos, sold 22 beef tacos. How many tacos left?
+X03	warehouse	?	-	I had sixty pumps. I might ship eight by truck. How many are still on hand?
+X04	convenience	?	-	We put 17 burritos on the warmer and sold 12. How many are left in the cooler?
+X05	grocery	?	-	We started with 51 lemons in the bin, 13 sold and two of those went bad. How many lemons are left in the bin?
+X06	retail	?	-	We had 33 pens, sold 12 including 5 at the other shop. How many left?
+X07	restaurant	?	-	The cook prepared 16 burgers for dinner. Sold 11 and gave away the last 2. What's left?
+X08	warehouse	?	-	We had twenty six filters. Used seven, sorry, eight, sorry, nine. How many remain?
+X09	retail	?	-	We started with 48 shirts and sold 12. What percentage of the shirts did we keep?
+X10	grocery	?	-	We had 35 pears, received 12 more, 21 sold. What percent sold?
+X11	warehouse	?	-	We had 0 pumps, 0 sold. What percent sold?
+X12	restaurant	?	-	We made 14 meals today, sold 12 and comped two of those. How many are left?

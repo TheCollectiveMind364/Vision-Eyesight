@@ -1,0 +1,20 @@
+L01	grocery	24	oranges	We filled the fruit stand with 45 oranges. We sold 21. How many oranges are still there?
+L02	convenience	12	muffins	Muffins on the counter: 24, wait, make that 20. Eight sold. How many are there now?
+L03	retail	31	caps	Caps on the rack: 65, sorry, 56. Sold 25. How many caps are on the rack?
+L04	restaurant	7	burgers	We put 19 burgers on the grill, sold ten and tossed two. How many burgers left on the grill?
+L05	warehouse	62	bearings	How many bearings remain? At opening we had eighty bearings, shipped 18 by courier.
+L06	grocery	0	peppers	Peppers in the bin: twenty-nine. We sold the last twenty-nine. How many are left?
+L07	convenience	13	cans	There were 18 cans. We sold 3 and a couple were damaged and discarded. What's left?
+L08	retail	25	%	We had 8 lamps. Two sold. What percentage of them sold?
+L09	restaurant	16	bagels	I made 32 bagels for breakfast. Half of them sold. How many are left?
+L10	warehouse	44	filters	Had 72 filters at the start of the shift, issued 28. How many should I see now?
+L11	convenience	0	pies	Pies in the hot case: 13, make that 15. Sold nine and gave away six. What's left in the hot case?
+L12	grocery	24	apples	Apples: 3 full baskets holding 9 each, minus 3 that went bad. What's the count?
+L13	grocery	?	-	Red peppers on the display: 43, make that 41. Sold 9 green peppers. What's left?
+L14	warehouse	?	-	We had eighty bearings, sent 18 by courier and the courier brought some back. How many bearings remain?
+L15	convenience	?	-	Sodas in the cooler: 16. Twelve sold at the other store. How many are left in the cooler?
+L16	retail	?	-	We had 8 lamps. Two sold. What percentage of the entire department's inventory sold?
+L17	restaurant	?	-	We made 30 bagels for lunch and gave away the last 10. How many bagels remain?
+L18	warehouse	?	-	Filters on the rack: 12. Actually that was the requisition. Sent 8. How many remain?
+L19	convenience	?	-	Chips on the display: 14, maybe 24. Sold 9. What's left?
+L20	grocery	?	-	Peppers in the bin: 24. Peppers in the cooler: 18. Sold 6. How many remain in the bin?

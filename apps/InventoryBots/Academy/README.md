@@ -12,6 +12,8 @@ company boundaries throughout. The existing app curriculum remains unchanged.
 [Start here for independent review](records/2026-12-14/README.md) ·
 [Review and test record template](REVIEW.md) · [Synthetic exercises](lessons.json)
 
+[December 16 · Everyday counts and corrections](records/2026-12-16/spoken-counts/README.md) · The app and Qwen each scored 4/80 with zero unsafe numbers on the released regression. [Independent review requested](records/2026-12-16/spoken-counts/HANDOFF.md).
+
 [December 16 · Worker isolation on native PostgreSQL](records/2026-12-16/native-worker-checks/README.md) · 130 SQL assertions, two overlapping worker logins, revocation and same-name replacement. [Review requested](records/2026-12-16/native-worker-checks/HANDOFF.md).
 
 [December 16 · Stock movements, reservations and corrections](records/2026-12-16/stock-activity/README.md) · Both paths still gave 0/80 correct on the released set. Separate author examples, diagnostic counts, safety checks and [pending review](records/2026-12-16/stock-activity/HANDOFF.md).

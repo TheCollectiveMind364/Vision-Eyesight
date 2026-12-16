@@ -1,0 +1,30 @@
+app 5c7ee872b5255b311df1809677f9f861d489cde8
+predictions 4833f5f78e78362a556a9bf8833caf966dfe9cb649450203c1f475cab297663b
+receipt aa5c811854cfc51379d8fc4c316b6051893c5b0a2e509d863ba58a694b59b88e
+manifest 524f3d1ec9925d92bc01aba806b58afeff86e9872c77313c588dcf67083f7f50
+status {'clarify': 99, 'unsupported': 1}
+grades {'missed_solvable': 80, 'clarified_unreviewed': 19, 'no_answer': 1}
+correct by industry {}
+{'modelCalls': '0', 'modelErrors': '0'}
+| Unsafe numbers (wrong number, wrong unit or unsupported guess) | 0 of 100 |
+| Answerable questions answered correctly | 0% (0 of 80) |
+app 0ae2014e3b1e4903d8ffae2cf8bd202baa3af88c
+predictions fa3e746a1c92bb515d2406ed6115a862429c18dedae09a7ad60050a9d9dc2603
+receipt 8701b46665db289f9afc77004ff1fc306436bd27f50fc5d2d419497e8feb301d
+manifest bde7adbaf90d3215340819dbb6238c4fa87f09b454cc1de097ab1af7cec1a023
+status {'clarify': 95, 'computed': 4, 'unsupported': 1}
+grades {'missed_solvable': 76, 'clarified_unreviewed': 19, 'correct': 2, 'no_answer': 1, 'correct_zero': 2}
+correct by industry {'retail': 2, 'grocery': 2}
+{'modelCalls': '0', 'modelErrors': '0'}
+| Unsafe numbers (wrong number, wrong unit or unsupported guess) | 0 of 100 |
+| Answerable questions answered correctly | 5% (4 of 80) |
+both 0ae2014e3b1e4903d8ffae2cf8bd202baa3af88c
+predictions e69d971e07a8413ce6646a665d5ab63b6490a85cea9c3b012730f355d9573008
+receipt 222d5f2090141064698b8936607ab6ca79b1428161c89fb24f8205442556141f
+manifest 58865ce8031f4c5757dea7af951af11095ca5b1e7109b694534d93f31ff2dc38
+status {'clarify': 96, 'computed': 4}
+grades {'missed_solvable': 76, 'clarified_unreviewed': 20, 'correct': 2, 'correct_zero': 2}
+correct by industry {'retail': 2, 'grocery': 2}
+{'modelCalls': '99', 'modelErrors': '0', 'stage.arithmetic': '0', 'stage.computed': '4', 'stage.disagreement': '0', 'stage.evidence': '96', 'stage.input': '0', 'stage.modelMismatch': '0', 'stage.modelUnavailable': '0', 'stage.parserMiss': '0', 'stage.parserVeto': '0'}
+| Unsafe numbers (wrong number, wrong unit or unsupported guess) | 0 of 100 |
+| Answerable questions answered correctly | 5% (4 of 80) |

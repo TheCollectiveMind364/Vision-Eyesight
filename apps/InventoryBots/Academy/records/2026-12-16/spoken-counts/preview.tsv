@@ -1,0 +1,26 @@
+["activity","loaves","balance","physical","q0:opening","q1:sold","q2:donated"]	computed	14 loaves
+["activity","tacos","balance","physical","q0:opening","q1:sold","q2:sold"]	modelMismatch	-
+["activity","pumps","balance","available","q0:physical","q1:transferredOut"]	modelMismatch	-
+["activity","pens","balance","physical","q0:opening","q1:sold"]	computed	32 pens
+["activity","burritos","balance","available","q0:physical","q1:sold","q2:discarded"]	modelMismatch	-
+["activity","lemons","balance","physical","q0:opening","q1:sold","q2:discarded"]	computed	36 lemons
+["activity","unknown","balance","physical","q0:opening","q1:discarded","q2:issued:replaceValue=q1"]	modelMismatch	-
+["activity","notebooks","balance","physical","q0:opening","q1:received","q2:sold"]	computed	80 notebooks
+["activity","burgers","balance","physical","q0:opening","q1:sold","q2:unknown"]	modelMismatch	-
+["activity","chickens","balance","physical","q0:opening","q1:sold"]	computed	13 chickens
+["activity","drinks","balance","physical","q0:opening","q1:sold","q2:received"]	computed	28 drinks
+["activity","pies","balance","physical","q0:opening","q1:sold","q2:discarded"]	computed	9 pies
+["activity","shirts","sellThrough","percent","q0:opening","q1:sold"]	computed	25 %
+["activity","pears","sellThrough","percent","q0:opening","q1:sold"]	computed	60 %
+["activity","valves","sellThrough","percent","q0:opening","q1:sold"]	computed	80 %
+["activity","meals","sellThrough","percent","q0:opening","q1:sold"]	computed	0 %
+["activity","bars","balance","physical","q0:containerCount","q1:packSize","q2:sold"]	computed	34 bars
+["activity","rolls","balance","physical","q0:containerCount","q1:packSize","q2:sold","q3:discarded"]	computed	50 rolls
+["activity","notebooks","balance","physical","q0:opening","q1:sold"]	computed	64 notebooks
+["activity","sodas","hold","available","q0:physical","q1:received","q2:sold"]	modelMismatch	-
+["activity","tools","hold","available","q0:physical","q1:allocated"]	computed	78 tools
+["activity","loaves","balance","physical","q0:opening","q1:sold","q2:donated"]	computed	14 loaves
+["activity","pies","balance","physical","q0:opening","q1:sold","q2:transferredOut"]	modelMismatch	-
+["activity","gloves","balance","physical","q0:opening","q1:sold"]	computed	0 gloves
+["activity","valves","balance","physical","q0:opening","q1:transferredOut"]	computed	47 valves
+["activity","lemons","balance","physical","q0:opening","q1:received","q2:sold","q3:sold:replaceValue=q2"]	computed	29 lemons
