@@ -2,6 +2,7 @@
 // run against the simulated glasses.
 
 import Testing
+import UIKit
 @testable import CollectiveVision
 
 @MainActor
@@ -11,6 +12,22 @@ struct VisionViewModelTests {
         let adapter = MockGlassesAdapter()
         adapter.latency = .zero
         return (VisionViewModel(adapter: adapter), adapter)
+    }
+
+
+    @Test func faceProcessorWithholdsAnImageWithoutDecodedPixels() {
+        let processor = FacePrivacyProcessor()
+        #expect(processor.process(UIImage()) == nil)
+    }
+
+    @Test func faceProcessorAcceptsAValidFrameWhenNoFacesAreDetected() {
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 48, height: 48))
+        let image = renderer.image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 48, height: 48))
+        }
+        let processed = FacePrivacyProcessor().process(image)
+        #expect(processed != nil)
     }
 
     @Test func opensDisconnectedWithCameraOff() {
