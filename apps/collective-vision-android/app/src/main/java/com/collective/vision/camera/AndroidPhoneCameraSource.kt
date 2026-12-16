@@ -109,15 +109,13 @@ internal class AndroidPhoneCameraSource(
     }
 
     private fun analyze(image: ImageProxy) {
-        var rawBitmap: Bitmap? = null
         try {
             if (closed) return
             val now = SystemClock.uptimeMillis()
             // Bound inference/display work to approximately 5 frames per second.
             if (now - lastFrameAt < 200L) return
             lastFrameAt = now
-            rawBitmap = image.toNv21Bitmap()
-
+            val rawBitmap = image.toNv21Bitmap()
             val rawPixels = IntArray(rawBitmap.width * rawBitmap.height)
             val decision = try {
                 rawBitmap.getPixels(rawPixels, 0, rawBitmap.width, 0, 0, rawBitmap.width, rawBitmap.height)
@@ -131,12 +129,10 @@ internal class AndroidPhoneCameraSource(
             } finally {
                 rawPixels.fill(0)
                 rawBitmap.recycle()
-                rawBitmap = null
             }
 
             val released = decision as? FrameRelease.Released
             if (released == null) {
-                val withheld = decision as FrameRelease.Withheld
                 val noticeAt = SystemClock.uptimeMillis()
                 if (noticeAt - lastPrivacyNoticeAt >= 1_000L) {
                     lastPrivacyNoticeAt = noticeAt
@@ -167,7 +163,6 @@ internal class AndroidPhoneCameraSource(
             }
             if (!closed) onFrame(blurredBitmap, boxes) else blurredBitmap.recycle()
         } catch (error: Exception) {
-            rawBitmap?.recycle()
             onError("Could not process a phone-camera frame: ${error.message ?: "unsupported frame"}")
         } finally {
             image.close()
