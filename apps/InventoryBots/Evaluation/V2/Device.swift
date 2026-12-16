@@ -269,7 +269,11 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     {"item":"portions","operation":"balance","scope":"physical","q0":"opening","q1":"sold","q2":"issued"}
     """
     static let correctionNote = """
-    The first amount we had is opening. Use balance and physical for stock left.
+    The first amount we had or counted is opening. A product and location heading
+    followed by a count also gives opening. Use balance and physical for stock left.
+    A correction updates the immediately prior role. Read a sale after it separately.
+    Caps at the counter: [q0:18], I mean [q1:21]. Sold [q2:3].
+    {"item":"caps","operation":"balance","scope":"physical","q0":"opening","q1":"correctOpening","q2":"sold"}
     We had [q0:68] pens, used [q1:19], I mean [q2:21].
     {"item":"pens","operation":"balance","scope":"physical","q0":"opening","q1":"issued","q2":"correctIssue"}
     """

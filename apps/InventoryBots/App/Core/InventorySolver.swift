@@ -2218,9 +2218,9 @@ extension InventorySolver.Activity {
             let saved = index
             guard take("on","in","at") != nil else { return nil }
             take("the","our")
-            guard let place = take("roller grill","hot case","display case","warming tray","sales floor",
+            guard let place = take("roller grill","hot case","display case","warming tray","sales floor","front counter",
                                    "shelf","endcap","cooler","warmer","grill","rack","bin","display",
-                                   "freezer","counter","tray","cart","oven") else {
+                                   "freezer","counter","tray","cart","oven","roller","case") else {
                 index = saved
                 return nil
             }
@@ -2230,7 +2230,7 @@ extension InventorySolver.Activity {
 
     private static func tokens(_ source:String) -> [Token]? {
         guard source.utf8.count <= 500, source.contains("?"), cue(source),
-              let rx = try? NSRegularExpression(pattern:#"[a-z]+(?:'[a-z]+)?(?:-[a-z]+)?|[0-9]+|[.,;:?%]| +"#)
+              let rx = try? NSRegularExpression(pattern:#"[a-z]+(?:'[a-z]+)?(?:-[a-z]+)?|[0-9]+|[.,;:?%-]| +"#)
         else { return nil }
         let ns = source as NSString
         var last = 0, result:[Token] = []
@@ -2242,7 +2242,11 @@ extension InventorySolver.Activity {
                 if word.first?.isNumber == true, let prev = result.last,
                    [",","."].contains(prev.word), NSMaxRange(prev.range) == last { return nil }
                 if let prev = result.last, NSMaxRange(prev.range) == last,
-                   word.first?.isLetter == true || word.first?.isNumber == true { return nil }
+                   word.first?.isLetter == true || word.first?.isNumber == true {
+                    // A dash can precede a named action but is never a minus
+                    // sign, a numeric range, or a separator before a count.
+                    guard prev.word == "-", word.first?.isLetter == true else { return nil }
+                }
                 result.append(.init(word:word, range:m.range))
             }
             last = NSMaxRange(m.range)
@@ -2289,7 +2293,7 @@ extension InventorySolver.Activity {
                                       "have we got left","have we got","should be left","left","remain","remaining",
                                       "are","still")
                 targetPlace = ask.station()
-                guard phrase != nil || target != nil,
+                guard phrase != nil || target != nil || targetPlace != nil,
                       !["are","still","are still"].contains(phrase ?? "") || targetPlace != nil else { return nil }
             } else {
                 guard ask.take("what's left","what is left","what have we got left","what do i have left",
@@ -2316,21 +2320,25 @@ extension InventorySolver.Activity {
         }
         // A heading can identify a product or one bounded station. A heading
         // never licenses a different product, time period or location later.
-        let original = facts
-        if let name = facts.item(), facts.take(":") != nil { subject = name }
-        else {
-            facts = original
-            if let single = headings[facts.head],
-               facts.take(facts.head) != nil, facts.take("count") != nil {
-                if facts.take("for today") != nil { period = "today" }
-                guard facts.take(".",":") != nil else { return nil }
-                subject = single
-            } else {
-                facts = original
-                if let station = facts.take("roller grill","hot case","display case","cooler","warmer","shelf","endcap"),
-                   facts.take(":") != nil { place = station }
-                else { facts = original }
-            }
+        var countHeading = false
+        if facts.tokens.contains(where: { $0.word == ":" }) {
+            if let name = facts.item() {
+                subject = name
+                place = facts.station()
+                guard place != "case" else { return nil }
+            } else if let title = facts.take("morning count","opening count","starting count","opening stock","stock count") {
+                period = title
+            } else if let station = facts.take("roller grill","hot case","display case","cooler","warmer","shelf","endcap") {
+                place = station
+            } else { return nil }
+            guard facts.take(":") != nil else { return nil }
+            countHeading = true
+        } else if let single = headings[facts.head], facts.take(facts.head) != nil {
+            guard facts.take("count") != nil else { return nil }
+            if facts.take("for today") != nil { period = "today" }
+            guard facts.take(".") != nil else { return nil }
+            subject = single
+            countHeading = true
         }
         if let when = facts.take("this morning","this afternoon","this evening","tonight","today","at opening","at open") {
             guard time(when) else { return nil }
@@ -2344,28 +2352,39 @@ extension InventorySolver.Activity {
             let first = entries.isEmpty
             guard entries.count < 7, !lastRemoval else { return nil }
             if !first {
-                if facts.take(",",".",";") != nil { facts.take("and then","then","and") }
+                if facts.take("-") != nil {
+                    facts.take("and then","then","and")
+                    guard facts.head.first?.isLetter == true, integer(facts.head) == nil else { return nil }
+                } else if facts.take(",",".",";") != nil { facts.take("and then","then","and") }
                 else if facts.take("and then","and","then") == nil { return nil }
             }
-            let corrected = !first && facts.take("sorry","make that","i mean") != nil
+            let corrected = !first && facts.take("no sorry","no , sorry","sorry","make that","i mean") != nil
             if corrected { facts.take(",") }
             var role:Role?
             var requiresPlace = false
+            var observed = false
             var batch = false
             if corrected {
                 guard let prev = entries.last, !entries.contains(where: \.correction),
-                      [.sold,.received,.issued,.discarded].contains(prev.role) else { return nil }
+                      [.opening,.sold,.received,.issued,.discarded].contains(prev.role) else { return nil }
                 role = prev.role
             } else {
                 let actor = facts.take("we","i","the cook","the chef","our cook","our chef","chef","the team")
                 if first {
-                    if facts.take("started today with","opened today with","began today with") != nil {
+                    if facts.take("counted","recorded","found") != nil {
+                        role = .opening; observed = true
+                    } else if facts.take("started today with","opened today with","began today with") != nil {
                         guard time("today") else { return nil }
+                        role = .opening
+                    } else if facts.take("started tonight with","opened tonight with","started tonight","opened tonight") != nil {
+                        guard time("tonight") else { return nil }
                         role = .opening
                     } else if facts.take("started the day with","started out with","started with","opened with","began with",
                                   "had in stock","had","started off with","there were") != nil { role = .opening }
                     else if facts.take("prepared","made","cooked","baked","prepped","grilled","roasted","fried","brewed") != nil {
                         role = .opening; batch = true
+                    } else if place != nil && facts.take("put on","put in") != nil {
+                        role = .opening
                     } else if facts.take("put out","put","placed","loaded","stocked","set out") != nil {
                         role = .opening; requiresPlace = true
                     } else if percentage && facts.take("received","bought","got in","ordered and received") != nil {
@@ -2391,14 +2410,18 @@ extension InventorySolver.Activity {
             if !corrected {
                 if first {
                     if role == nil {
-                        guard facts.take("at opening","to start","at open","at the start") != nil else { return nil }
+                        guard facts.take("at opening","to start","at open","at the start") != nil || countHeading
+                        else { return nil }
                         role = .opening
                     } else if batch && percentage { facts.take("we had","we received","we made","we bought") }
                     if batch && !percentage { facts.take("for breakfast","for lunch","for dinner","for service") }
                     if let openingPlace = facts.station() {
-                        guard place == nil || place == openingPlace else { return nil }
+                        guard openingPlace != "case", place == nil || place == openingPlace else { return nil }
                         place = openingPlace
-                    } else if requiresPlace { return nil }
+                    } else if requiresPlace && place == nil { return nil }
+                    if observed && place == nil && !countHeading {
+                        guard facts.take("at opening","at open","at the start","to start","at the start of the shift") != nil else { return nil }
+                    }
                     guard time(facts.take("today","tonight","this morning","this afternoon","this evening","at opening","at open")) else { return nil }
                 } else if role == nil {
                     if facts.take("sold","were sold","went through the register") != nil { role = .sold }
@@ -2429,10 +2452,13 @@ extension InventorySolver.Activity {
         }
         guard let description = subject, let noun = description.split(separator:" ").last.map(String.init),
               target == nil || target == noun || target == description,
-              targetPlace == nil || targetPlace == place,
+              targetPlace == nil || targetPlace == place ||
+                (targetPlace == "case" && ["display case","hot case"].contains(place ?? "")) ||
+                (targetPlace == "roller" && place == "roller grill"),
               place == nil || (!roles.contains(.transferredOut) && (!roles.contains(.received) || restockedStation)),
               entries.count >= 2, roles.contains(.opening),
               proposed == nil || proposed?.count == entries.count else { return nil }
+        if roles == [.opening] { return nil }
         if percentage {
             guard roles == [.opening,.sold], entries.count == 2, place == nil else { return nil }
         } else if roles.contains(.sold) && (roles.contains(.transferredOut) || source.contains("served")) { return nil }

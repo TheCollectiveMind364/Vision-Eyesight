@@ -549,6 +549,10 @@ import Foundation
         let left = "How many cookies are left?"
         let sale = "We had 20 notebooks. Sold 5."
         let scenarios = [
+            ("Jars in the cooler: twenty, sorry, twenty-four. Sold seven. How many left in the cooler?", "17", "jars",
+             ["activity","jars","balance","physical","q0:opening","q1:opening:replaceValue=q0","q2:sold"]),
+            ("Blue shirts on the rack: 19, no sorry 15 — we sold 5. How many on the rack now?", "10","shirts",
+             ["activity","shirts","balance","physical","q0:opening","q1:opening:replaceValue=q0","q2:sold"]),
             (opening + ", sold thirty and gave away 7. " + left, "5", "cookies",
              ["activity","cookies","balance","physical","q0:opening","q1:sold","q2:donated"]),
             ("How many are still on the rack? We put 28 hats on the rack, sold eleven.", "17", "hats",
@@ -560,6 +564,11 @@ import Foundation
             ("I opened today with 60 cables, used 30, sorry, 24. How many are still on hand?", "36","cables",
              ["activity","cables","balance","physical","q0:opening","q1:issued","q2:issued:replaceValue=q1"])
         ]
+        let badRef = ["activity","jars","balance","physical","q0:opening","q1:opening:replaceValue=q1","q2:sold"]
+        for path in [Gate.Path.model,.both] {
+            let bad = try JSONEncoder().encode(badRef)
+            if case .number = Gate.evaluate(scenarios[0].0,path:path,json:bad) { fatalError("Wrong replacement") }
+        }
         for (q,answer,unit,labels) in scenarios {
             let data = try JSONEncoder().encode(labels)
             for path in Gate.Path.allCases {
@@ -581,6 +590,14 @@ import Foundation
             }
         }
         for q in [
+            "Jars in the cooler: 20, sorry, 24. Sold seven. How many left on the rack?",
+            "Jars in the cooler: 20 to 24. Sold seven. How many left in the cooler?",
+            "Jars in the cooler: 20-24. Sold seven. How many left in the cooler?",
+            "Jars in the cooler: 20, sorry 24, make that 25. Sold seven. How many left in the cooler?",
+            "Jars in the cooler: 20. Sold seven. How many left in the store?",
+            "Blue shirts on the rack: 19. We sold five. How many red shirts remain?",
+            "Blue shirts on the rack: 19. We sold five. Received 6. How many on the rack?",
+            "Jars in the cooler: 15. Sold 1,500. How many are left?",
             opening + ", sold 12 vanilla cookies. " + left,
             opening + ", sold 9 tonight. " + left,
             opening + ", sold 12.5 and gave away 4. " + left,
