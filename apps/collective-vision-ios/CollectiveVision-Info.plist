@@ -48,6 +48,10 @@
   <string>Collective Vision can use coarse phone location while a count is running to help distinguish revisited areas. Location is optional and is not used in the background.</string>
   <key>NSLocalNetworkUsageDescription</key>
   <string>Collective Vision uses your local network to receive the camera stream from your glasses.</string>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key><true/>
+  </dict>
   <key>NSBonjourServices</key>
   <array><string>_bonjour._tcp</string></array>
   <key>UIApplicationSceneManifest</key>

@@ -66,7 +66,7 @@ struct CollectiveVisionApp: App {
 /// purchases, then review differences. Hive is the node admin screen.
 /// Tabs past the fifth appear under "More" on iPhone.
 struct RootTabs: View {
-    enum AppTab: Hashable { case vision, hive, count, inventory, deliveries, purchases, review }
+    enum AppTab: Hashable { case vision, fridge, hive, count, inventory, deliveries, purchases, review }
 
     let vision: VisionViewModel
     let count: CountSessionViewModel
@@ -93,6 +93,8 @@ struct RootTabs: View {
     private var screenShowsOwnCameraIndicator: Bool {
         switch selection {
         case .vision: return true
+        // Christmas fridge PoC shows its own live preview while the camera runs.
+        case .fridge: return vision.isCameraLive
         case .count: return (count.phase == .running || count.phase == .paused) && vision.isCameraLive
         case .hive, .inventory, .deliveries, .purchases, .review: return false
         }
@@ -102,6 +104,10 @@ struct RootTabs: View {
         TabView(selection: $selection) {
             Tab("Vision", systemImage: "eyeglasses", value: AppTab.vision) {
                 VisionScreen(model: vision, wearables: wearables)
+            }
+            // Christmas fridge proof of concept (Dec 2026): glasses frames -> Mac vision model -> live list.
+            Tab("Fridge", systemImage: "refrigerator", value: AppTab.fridge) {
+                FridgePoCView(vision: vision)
             }
             Tab("Hive", systemImage: "network", value: AppTab.hive) {
                 HiveAdminScreen(model: hive)
