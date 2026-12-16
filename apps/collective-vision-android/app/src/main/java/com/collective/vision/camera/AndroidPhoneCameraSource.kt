@@ -111,9 +111,9 @@ internal class AndroidPhoneCameraSource(
                     ?: error("Could not decode converted camera frame")
             } finally {
                 bytes.fill(0)
-                output.wipe()
             }
         } finally {
+            output.wipe()
             nv21.fill(0)
         }
     }
