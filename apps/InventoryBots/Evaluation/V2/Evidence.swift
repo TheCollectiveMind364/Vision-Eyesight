@@ -77,7 +77,7 @@ extension Gate {
                 if role == "label" || role == "conversionFactor" { n = 0 }
                 else if implied { n = literal == "a dozen" ? 12 : 1 }
                 else if role == "duplicateScan", literal == "one" { n = 1 }
-                else if role == "grossKg" || role == "unitDollars" {
+                else if ["grossKg","unitDollars","totalDollars"].contains(role) {
                     guard let scaled = InventorySolver.scaledAmount(literal,places:role == "grossKg" ? 3 : 2),
                           scaled <= 1_000_000 else { throw Failure("Check amount or precision.") }
                     n = scaled
@@ -97,12 +97,22 @@ extension Gate {
             let roles: [String]
             var scope = "physical"
             switch request.kind {
+            case .tareFirst: roles = ["tare","grossKg"]
+            case .shareFirst: scope = "owned"; roles = ["otherShare","physical"]
+            case .pricePerItem(let first):
+                scope = "unitCost"
+                roles = first ? ["totalDollars","purchased"] : ["purchased","totalDollars"]
+            case .correctedScan:
+                let f = try bind(request.match,request.groups,["opening","scanned","duplicateScan","sold"])
+                return build(f,request.unit) {
+                    do { return try request.calculate(f.map(\.value)) }
+                    catch { throw Failure(InventorySolver.LotRequest.scanQuestion) }
+                }
             case .kgNet: roles = ["grossKg","tare"]
             case .markdown: roles = ["opening","discounted","sold"]
             case .reservedPortions: roles = ["stockMeasure","held","portionMeasure"]
             case .batch: roles = ["opening","staffUse","sold","discarded"]
             case .sale: roles = ["opening","sold"]
-            case .correctedScan: roles = ["opening","scanned","duplicateScan","sold"]
             case .purchase: roles = ["containerCount","unitDollars"]
             case .owned:
                 let f = try bind(request.match,request.groups,["physical","physical"])

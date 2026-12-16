@@ -21,6 +21,8 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
     A full bottle count belonging to others = otherFull under owned. A single
     opening count entirely sold without restock = soldAll under physical.
     A reservation exception is available under available. Outgoing from a delivery = issued.
+    When another owner’s share precedes the total, use otherShare then physical under owned.
+    For cost per item in cents, label a dollar total totalDollars and the quantity purchased under unitCost.
     Use grossKg for gross kilograms and tare for the empty container in grams.
     A markdown is discounted, staff consumption is staffUse, a scan count is scanned,
     repeated scans are duplicateScan, and the confirmed outflow is sold.
@@ -206,6 +208,7 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
             fields["scope"] = ["type":"string","enum":["accepted","missing","conflict"]] as [String:Any]
         }
         if source.contains("store-owned") || source.contains("store owned") { roles.append("consigned:other") }
+        if source.contains(" of the ") { roles.append("otherShare") }
         if source.contains(" kg") { roles.append("grossKg") }
         if source.contains("$") { roles.append("unitDollars") }
         if source.contains("marked down") || source.contains("discounted") { roles.append("discounted") }
@@ -218,7 +221,8 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
         if source.contains("camera passes") { roles.append("viewCount") }
         if source.contains("meals") { roles.append("finishedMeals") }
         if source.contains("held") || source.contains("hold") || source.contains("reserved") { roles += ["held","available"] }
-        if source.contains("cents") && source.contains("cost") {
+        if source.contains("cents") && (source.contains("cost") || source.contains("$")) {
+            if source.contains("$") { roles.append("totalDollars") }
             roles += ["unitCents","totalCents","purchased","sellingPrice"]
             fields["scope"] = ["type":"string","enum":["inventoryCost","wasteCost","unitCost","missing","conflict"]] as [String:Any]
         }

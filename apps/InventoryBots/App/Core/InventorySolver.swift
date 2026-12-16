@@ -49,12 +49,14 @@ enum InventorySolver {
             let ns = normalized as NSString
             let inputs = request.groups.enumerated().compactMap { position, i -> Int? in
                 let raw = ns.substring(with:request.match.range(at:i))
-                if position == 0, case .kgNet = request.kind { return scaledAmount(raw,places:3) }
-                if position == 1, case .purchase = request.kind { return scaledAmount(raw,places:2) }
+                if let places = request.precision(at:position) { return scaledAmount(raw,places:places) }
                 return Int(raw) ?? smallCounts[raw]
             }
             do { return .computed(try request.calculate(inputs)) }
-            catch { return .clarify("Check the amounts, container capacity and count.") }
+            catch {
+                if case .correctedScan = request.kind { return .clarify(LotRequest.scanQuestion) }
+                return .clarify("Check the amounts, container capacity and count.")
+            }
         }
         if let reading = conversationalCount(question) { return reading }
         if let placement = displayPlacement(question) { return placement }
@@ -1259,21 +1261,39 @@ extension InventorySolver {
     }
 
     struct LotRequest {
+        static let scanQuestion = "Please reconcile the scan count, duplicate scans and actual items that left the shop."
         enum Kind {
             case produce, combinedContents, net, servings, stockFirst, volume(String), ownedVolume
             case empty, soldOut, reserved, unreserved, delivery
             case kgNet, markdown, reservedPortions, batch, sale, correctedScan, purchase, owned
+            case tareFirst, shareFirst, pricePerItem(totalFirst:Bool)
         }
         let kind: Kind
         let match: NSTextCheckingResult
         let groups: [Int]
         let unit: String
 
+        // Keep quantities in spoken order. Only the measured field changes scale.
+        func precision(at index:Int) -> Int? {
+            switch kind {
+            case .kgNet where index == 0, .tareFirst where index == 1: return 3
+            case .purchase where index == 1: return 2
+            case .pricePerItem(let first) where index == (first ? 0 : 1): return 2
+            default: return nil
+            }
+        }
+
         func calculate(_ n: [Int]) throws -> InventoryMath.Result {
             let invalid = InventoryMath.Problem.invalid("Reconcile the lot quantities.")
             guard n.count == groups.count, n.allSatisfy({ (0...1_000_000).contains($0) }) else { throw invalid }
             let op: InventoryMath.Operation
             switch kind {
+            case .tareFirst:
+                op = .net(gross:n[1],containers:1,tare:n[0])
+            case .shareFirst:
+                op = .exclude(total:n[1],excluded:n[0])
+            case .pricePerItem(let first):
+                op = .unitCost(totalCents:n[first ? 0 : 1],quantity:n[first ? 1 : 0])
             case .kgNet:
                 op = .net(gross:n[0],containers:1,tare:n[1])
             case .sale, .owned:
@@ -1290,7 +1310,9 @@ extension InventorySolver {
                 op = .exclude(total:left.value,excluded:n[3])
             case .correctedScan:
                 let sold = try InventoryMath.calculate(.exclude(total:n[1],excluded:n[2]))
-                guard n[2] > 0, sold.value == n[3] else { throw invalid }
+                guard n[2] > 0, sold.value == n[3] else {
+                    throw InventoryMath.Problem.invalid("The scans after removing duplicates disagree with the physical outflow.")
+                }
                 op = .exclude(total:n[0],excluded:n[3])
             case .purchase:
                 let cents = try InventoryMath.calculate(.totalCost(quantity:n[0],unitCents:n[1]))
@@ -1348,6 +1370,31 @@ extension InventorySolver {
         }
         let count = "(" + (["[0-9]+"] + smallCounts.keys.sorted()).joined(separator:"|") + ")"
         let item = "(" + countedProducts + ")"
+        // Each short question refers only to the one named item and event.
+        if s.contains("sold "), let m = try full(#"(?:(?:we|i) )?(?:started|began|opened)(?: the day| the shift)? with ([0-9]+) "# + item +
+            #"(?:,| and|\. (?:we|i)) sold ([0-9]+)(?: of them| \2)?\. (?:what(?:'s| is) (?:my|our|the) count now|how many (?:\2 )?(?:remain|are left)(?: now)?)\?"#) {
+            return .init(kind:.sale,match:m,groups:[1,3],unit:field(m,2))
+        }
+        if s.contains("$"), s.contains("in cents") {
+            let money = #"\$([0-9]+(?:\.[0-9]{1,2})?)"#
+            let purchase = #"([0-9]+) (?:identical )?(boxes|trays|cases|cartons|packs|bottles|jars|units)"#
+            let target = #"\. (?:what's|what is) (?:that|the cost|the price) per ([a-z]+) in cents\?"#
+            for first in [true,false] {
+                let clause = first ? money + " for " + purchase : purchase + " for " + money + " total"
+                if let m = try full(#"(?:we|i) "# + (first ? "paid " : "bought ") + clause + target) {
+                    let plural = field(m,first ? 3 : 2)
+                    guard field(m,4) == (plural == "boxes" ? "box" : singleItem(plural)) else { return nil }
+                    return .init(kind:.pricePerItem(totalFirst:first),match:m,groups:first ? [1,2] : [1,3],unit:"cents")
+                }
+            }
+        }
+        if s.contains(" of the "), let m = try full(#"([0-9]+) of the ([0-9]+) "# + item +
+            #"(?: here| in stock| on hand)? (?:belong to|are owned by) (?:our repair customer|a customer|a client|the vendor|a supplier|another store)\. (?:we own (?:all the others|the rest)|the rest are ours)\. how many (?:\3 )?(?:are ours|do we own)\?"#) {
+            return .init(kind:.shareFirst,match:m,groups:[1,2],unit:field(m,3))
+        }
+        if s.contains("empty "), let m = try full(#"the empty (pan|bowl|tub|basket|tray|crate|box|bag) weighs ([0-9]+) g\. with the (food|fruit|soup|rice|flour|apples|lemons|tomatoes|grapes|berries)(?:,)? (?:it's|it weighs|the \1 weighs) ([0-9]+(?:\.[0-9]{1,3})?) kg\. (?:what's|what is) the net weight of the \3 in grams\?"#) {
+            return .init(kind:.tareFirst,match:m,groups:[2,4],unit:"g")
+        }
         if s.contains(" loose "), let m = try full(#"the (fruit counter|deli|counter|display|stand) has ([0-9]+) (?:trays|bins|baskets|boxes)\. (?:between them there(?:'s| are)|together they hold|between them they hold) ([0-9]+) "# + item + #",? plus (?:another )?([0-9]+) loose on the (counter|display|stand)\. (?:what's (?:our|the) ([a-z]+) count|how many \4 altogether)\?"#) {
             let area = field(m,1)
             guard area == field(m,6) || (["fruit counter","deli"].contains(area) && field(m,6)=="counter"),

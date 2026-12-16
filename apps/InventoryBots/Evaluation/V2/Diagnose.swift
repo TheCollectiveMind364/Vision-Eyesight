@@ -51,6 +51,9 @@ extension Gate {
                   let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) else { return nil }
             return (0..<m.numberOfRanges).map { m.range(at: $0).location == NSNotFound ? "" : (s as NSString).substring(with: m.range(at: $0)) }
         }
+        if let m = first(#"^(?:we have|i have|the kitchen has) \d+ ml of [a-z]+\. (?:set aside \d+ ml|keep \d+ ml back) for (?:later|staff)\. how many (?:whole|full) (serving|portion|shot|pour)s can (?:we|i) (?:sell|serve)\?\z"#) {
+            return "How many mL should go into each \(m[1])?"
+        }
         if s.contains("some were sold"), let m = first(#"^(?:our|the) (?:pastry |bakery |bread )?(?:rack|stand|display|shelf|tray) (?:started|opened) with \d+ ([a-z]+)\. some were sold\. how many \1 (?:are left|remain)\?\z"#) {
             return "How many \(m[1]) were sold?"
         }

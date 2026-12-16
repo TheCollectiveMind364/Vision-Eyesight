@@ -110,6 +110,8 @@ import Foundation
 
     static func lotChecks() throws {
         for (text,cue) in [
+            ("I have 710 mL of stock. Keep 105 mL back for staff. How many full portions can I sell?", "each portion"),
+            ("We started with 42 jars. We scanned 18 but 2 were duplicate scans. Only 15 jars left the store. How many jars remain?", "duplicate scans"),
             ("How many full portions can we get from 650 mL of broth?", "each portion"),
             ("The box of apples weighs 452 g including the liner. How much do the apples weigh in grams?", "liner"),
             ("We counted 3 boxes of 12 books and 7 loose books. Our count for those same books was 42. How many books are there?", "disagree")
@@ -118,6 +120,21 @@ import Foundation
             else { fatalError("Missing specific clarification for " + text) }
         }
         let cases: [(String,[String],Int,String,[(String,String)])] = [
+            ("Began the shift with 54 jars, sold 19 of them. What is our count now?",
+             ["physical","q0:opening","q1:sold"],35,"jars",
+             [("19","55"),("of them","cans"),("sold","never sold"),("the shift","yesterday")]),
+            ("I paid $26.40 for 12 identical boxes. What is the cost per box in cents?",
+             ["unitCost","q0:totalDollars","q1:purchased"],220,"cents",
+             [("12 identical","0 identical"),("per box","per tray"),("$26.40","$26.401"),("boxes.","boxes each.")]),
+            ("We bought 12 boxes for $26.40 total. What's the price per box in cents?",
+             ["unitCost","q0:purchased","q1:totalDollars"],220,"cents",
+             [("total","each"),("total","before shipping"),("cents","dollars")]),
+            ("15 of the 83 books on hand are owned by another store. The rest are ours. How many books do we own?",
+             ["owned","q0:otherShare","q1:physical"],68,"books",
+             [("15 of","90 of"),("books do","jars do"),("are ours","may be ours")]),
+            ("The empty bowl weighs 125 g. With the rice, it weighs 1.075 kg. What is the net weight of the rice in grams?",
+             ["physical","q0:tare","q1:grossKg"],950,"g",
+             [("125 g","1200 g"),("125 g","125 oz"),("of the rice","of the soup"),("1.075","1.0751")]),
             ("The display has 4 bins. Between them they hold 37 pears plus 2 loose on the display. What's the pear count?",
              ["physical","q0:containerCount","q1:physical","q2:loose"],39,"pears",
              [("pear count","apple count"),("on the display","on the stand")]),
