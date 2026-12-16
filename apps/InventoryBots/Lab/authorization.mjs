@@ -21,7 +21,7 @@ try {
   const login = n => admin("set role authenticated; set request.jwt.claim.sub='" + user(n) + "'")
   const issue = async (n,s=n,code='007') => (await db.query(
     'select inventory.request_lookup($1,$2,$3) as ticket',[company(n),site(s),code])).rows[0].ticket
-  const run = async (n,t) => (await db.query('select * from inventory.consume_lookup($1,$2)',[company(n),t])).rows
+  const run = async (n,t) => (await db.query('select * from inventory.consume_lookup($1,$2,$3)',[company(n),site(n),t])).rows
   let denied = 0
   async function reject(promise) {
     await assert.rejects(promise,{code:'42501'})

@@ -1,0 +1,14 @@
+Wed Dec 16 04:39:26 UTC 2026
+PASS ungranted store, wrong company and two wrong-store barcode lookups
+PASS 50 outstanding tickets, 50 mismatched contexts denied, 50 exact results in shuffled order
+PASS 1 redemption, 9 replays denied, no residual tickets or identity. PGlite serializes transactions.
+PASS same barcode, distinct balances 14 and 7, unknown barcode empty
+PASS expiry, membership revocation, role downgrade and site removal
+PASS worker isolation and anonymous denial. 27 expected denials overall
+User 1 visible stock [ 14 ]
+User 2 visible stock [ 7 ]
+User 3 visible stock []
+PASS — revoked user sees no stock
+1488bbd59a968953259f7eebaa8bd9dafaf23461cfcf02b202c812783863c5b0  stores.mjs
+02c854400e6c450491b1bff8894c29591a377214cc99ccbdd0860a1c61eba893  authorization.mjs
+8f88f3372bd5ee0db8387ae5f7f048ad3f08cc2777bf58cf7e142f1516305e55  authorization.sql

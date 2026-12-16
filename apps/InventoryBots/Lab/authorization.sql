@@ -59,15 +59,15 @@ begin
   return token;
 end $$;
 
--- Consume only for the original authenticated person and selected company.
+-- Consume only for the original authenticated person and selected company and store.
 -- No caller-supplied product, destination, role, SQL or replacement site.
-create function inventory.consume_lookup(c uuid, token uuid)
+create function inventory.consume_lookup(c uuid, selected_site uuid, token uuid)
 returns table(product uuid, quantity integer)
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare j job_private.lookup;
 begin
   select * into j from job_private.lookup
-    where ticket=token and company=c and person=auth.uid();
+    where ticket=token and company=c and site=selected_site and person=auth.uid();
   if not found then raise insufficient_privilege using message='Lookup unavailable'; end if;
   perform job_private.require_access(j.company,j.site);
   delete from job_private.lookup where ticket=j.ticket and expires>clock_timestamp();
@@ -77,8 +77,8 @@ begin
     where p.tenant_id=j.company and p.location_id=j.site and p.barcode=j.barcode;
 end $$;
 revoke all on function job_private.require_access(uuid,uuid),
- inventory.request_lookup(uuid,uuid,text), inventory.consume_lookup(uuid,uuid)
+ inventory.request_lookup(uuid,uuid,text), inventory.consume_lookup(uuid,uuid,uuid)
  from public, anon, authenticated, count_assist;
 grant execute on function inventory.request_lookup(uuid,uuid,text),
- inventory.consume_lookup(uuid,uuid) to authenticated;
+ inventory.consume_lookup(uuid,uuid,uuid) to authenticated;
 commit;
