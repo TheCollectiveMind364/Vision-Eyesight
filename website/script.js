@@ -282,3 +282,52 @@ if (runSample && resetSample) {
   runSample.addEventListener('click', () => renderSampleCount(true));
   resetSample.addEventListener('click', () => renderSampleCount(false));
 }
+
+
+// Ember's lightweight, visitor-controlled voice and page-awareness layer.
+// Browser speech is used only after a visitor explicitly enables it.
+const emberGuidePanel = document.querySelector('.ember-guide');
+const emberHello = document.querySelector('.ember-say-hello');
+const speechAvailable = 'speechSynthesis' in window;
+let emberVoiceEnabled = false;
+
+function speakAsEmber(message) {
+  if (!speechAvailable || !emberVoiceEnabled || !message) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(message);
+  utterance.rate = 0.96;
+  utterance.pitch = 1.02;
+  const voices = window.speechSynthesis.getVoices();
+  const preferred = voices.find((voice) => /en-US/i.test(voice.lang) && /female|samantha|ava|aria|jenny/i.test(voice.name))
+    || voices.find((voice) => /en-US/i.test(voice.lang));
+  if (preferred) utterance.voice = preferred;
+  emberGuidePanel?.classList.add('is-speaking');
+  utterance.onend = () => emberGuidePanel?.classList.remove('is-speaking');
+  utterance.onerror = () => emberGuidePanel?.classList.remove('is-speaking');
+  window.speechSynthesis.speak(utterance);
+}
+
+emberHello?.addEventListener('click', () => {
+  if (!speechAvailable) {
+    emberHello.textContent = 'Speech is not supported in this browser';
+    return;
+  }
+  emberVoiceEnabled = true;
+  speakAsEmber("Hello, welcome to The Collective. I'm Ember, your AI guide. I can help you explore our mission, programs, applications, and the future we're building together.");
+});
+
+document.querySelectorAll('.program-card a, .main-nav a, .eco-card a, .principle-list a').forEach((link) => {
+  link.addEventListener('pointerenter', () => emberGuidePanel?.classList.add('is-attending'));
+  link.addEventListener('pointerleave', () => emberGuidePanel?.classList.remove('is-attending'));
+  link.addEventListener('click', () => {
+    const label = (link.textContent || '').trim().replace(/\\s+/g, ' ');
+    if (label && emberVoiceEnabled) speakAsEmber('Let me take you to ' + label + '.');
+  });
+});
+
+document.addEventListener('pointerdown', (event) => {
+  if (event.pointerType === 'touch' && emberGuidePanel && !emberGuidePanel.contains(event.target)) {
+    emberGuidePanel.classList.add('is-attending');
+    window.setTimeout(() => emberGuidePanel.classList.remove('is-attending'), 900);
+  }
+});
