@@ -359,7 +359,12 @@ const sectionIntros = {
   platform: 'This section explores the wider Collective Vision platform and its connected ideas.',
   principles: 'Our principles keep people, consent, privacy, and accountability at the center.',
   ember: 'This is my home on The Collective website. I am an AI guide, not a person.',
-  shops: 'Here is the food-business workflow direction. It is not a live inventory service.'
+  shops: 'Here is the food-business workflow direction. It is not a live inventory service.',
+  approach: 'These examples show how useful tools can support people while leaving review and decisions in human hands.',
+  build: 'This is the project build overview. We distinguish verified work from ideas and future plans.',
+  'count-demo': 'This is a sample inventory workflow. It uses example data only and never changes a real shop record.',
+  join: 'There are many ways to take part, from sharing ideas to helping test and review the work.',
+  participate: 'Your experience and questions can help shape what The Collective builds next.'
 };
 if ('IntersectionObserver' in window && emberGuideDescription) {
   const sectionObserver = new IntersectionObserver((entries) => {
