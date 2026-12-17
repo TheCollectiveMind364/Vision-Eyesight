@@ -3,6 +3,10 @@ import Foundation
 // Validate the follow-up independently of Qwen. All "yes" taps are synthetic.
 @main struct Checks {
     static func main() throws {
+        precondition(Set(SpokenModel.actions.values) == Set(SpokenModel.roles))
+        precondition(SpokenModel.actions.count == SpokenModel.roles.count)
+        precondition(SpokenModel.actions["sold"] == "sold" && SpokenModel.actions["used"] == "issued")
+        precondition(SpokenModel.actions["donated"] == "donated" && SpokenModel.actions["discarded"] == "discarded")
         let batch = try String(contentsOfFile:CommandLine.arguments[1],encoding:.utf8)
         let keys = try String(contentsOfFile:CommandLine.arguments[2],encoding:.utf8)
         let expected = Dictionary(uniqueKeysWithValues:keys.split(separator:"\n").map { line in
