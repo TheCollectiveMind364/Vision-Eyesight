@@ -61,3 +61,8 @@ Before enabling public chat, configure these values in the Render service dashbo
 - `EMBER_MODEL`: keep the model configured by the repository until its compatibility has been reviewed.
 
 After Render reports the service healthy at `/health`, copy its HTTPS service URL into `website/ember-chat-config.js` as `window.EMBER_API_URL`. That public file may contain only the service URL, never the provider key. Test CORS, the no-key 503 response, rate limits, and one real chat request before enabling it for visitors. A successful health check alone does not mean AI chat is configured.
+
+
+### Why the Render service uses the repository root
+
+The service intentionally does **not** set `rootDir: Ember/service`. Its startup loads approved persona and knowledge files from sibling directories (`Ember/persona`, `Ember/knowledge`) and shared policy documents from the repository root and `docs/`. Render does not make files outside a configured root directory available at build/runtime, so the blueprint keeps the repository root as its working tree and uses `npm --prefix Ember/service` for install/start. A build filter limits redeploys to the service and its approved prompt/knowledge inputs. See [Render's monorepo root-directory guidance](https://render.com/docs/monorepo-support).
