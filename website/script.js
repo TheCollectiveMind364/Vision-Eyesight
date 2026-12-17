@@ -102,7 +102,7 @@ tabs.forEach((tab, index) => {
 });
 
 
-// James merged the hyper-realistic portrait on December 7, 2026. website/ember-3d.jpg is the portrait on the page, the chat launcher, and the chat header. website/ember.svg stays in the repository.
+// Canonical Ember artwork is attached to GitHub Issue #182 and reused unchanged across the guide, launcher, and chat header.
 const emberGuide = document.querySelector('.ember-guide');
 const emberDismiss = document.querySelector('.ember-dismiss');
 emberDismiss?.addEventListener('click', () => {
@@ -133,7 +133,7 @@ function initializeEmberChat() {
   launcher.setAttribute('aria-expanded', 'false');
   launcher.setAttribute('aria-controls', 'ember-chat-panel');
   const disconnected = !apiBase;
-  launcher.innerHTML = '<span class="ember-launcher-orb"><img src="ember-3d.jpg" alt=""></span><span>Talk with Ember</span>' +
+  launcher.innerHTML = '<span class="ember-launcher-orb"><img src="https://github.com/user-attachments/assets/aa24f8ff-8d66-47e5-8c80-b6a6427277f1" alt=""></span><span>Talk with Ember</span>' +
     (disconnected ? '<span class="ember-launcher-note">AI · not connected</span>' : '') +
     '<span class="ember-launcher-pulse" aria-hidden="true"></span>';
   launcher.setAttribute('aria-label', disconnected
@@ -147,7 +147,7 @@ function initializeEmberChat() {
   panel.hidden = true;
   panel.innerHTML = `
     <header class="ember-chat-header">
-      <div class="ember-chat-avatar"><img src="ember-3d.jpg" alt="Ember, an AI guide, shown as a rendered portrait, not a photograph of a person"></div>
+      <div class="ember-chat-avatar"><img src="https://github.com/user-attachments/assets/aa24f8ff-8d66-47e5-8c80-b6a6427277f1" alt="Ember, an AI guide, shown as a rendered portrait, not a photograph of a person"></div>
       <div class="ember-chat-heading"><strong>Ember</strong><span><i></i> THE COLLECTIVE AI GUIDE</span></div><button class="ember-voice-toggle" type="button" aria-pressed="false">Voice off</button>
       <button class="ember-chat-close" type="button" aria-label="Close chat">×</button>
     </header>
