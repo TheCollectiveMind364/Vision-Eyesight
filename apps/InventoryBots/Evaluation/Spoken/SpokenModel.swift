@@ -57,6 +57,13 @@ enum SpokenModel {
     added, removed, sold and waste require actual movements in the past.
     capacity describes the size of a container. Use unknown if unclear.
     A recipe states a requirement perItem. It does not mean stock was removed.
+    Copy the label structure, never these values or item names:
+    [q0:6] liters on hand / [q1:200] ml per jar / whole jars
+    {"scope":"portions","item":"jars","q0":"supply","q1":"perItem"}
+    [q0:200] ml per jar / [q1:6] liters on hand / whole jars
+    {"scope":"portions","item":"jars","q0":"perItem","q1":"supply"}
+    [q0:13] pounds in storage / [q1:4] pounds sold / amount left
+    {"scope":"balance","item":"unknown","q0":"supply","q1":"sold"}
     """
     static func read(_ marked:String) async throws -> Readback.Proposal {
         let matches = try NSRegularExpression(pattern:#"\[q[0-9]+:"#).matches(in:marked,range:NSRange(marked.startIndex...,in:marked))
