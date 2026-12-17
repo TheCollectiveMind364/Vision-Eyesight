@@ -6,13 +6,16 @@ struct ProductObservation: Equatable, Sendable {
     struct Candidate: Sendable {
         let text: String
         let confidence: Float
-        init(_ text: String, _ confidence: Float) {
+        let top: Double
+        init(_ text: String, _ confidence: Float, top: Double = 1) {
+            self.top = top
             self.text = text
             self.confidence = confidence
         }
     }
 
     let label: [String]
+    let readingOrder: [String]
     let codes: [String]
     let unverifiedCode: Bool
     let kind: String?
@@ -46,6 +49,7 @@ struct ProductObservation: Equatable, Sendable {
 
     init(lines: [Candidate], barcodes: [String], categories: [Candidate]) {
         var seen = Set<String>()
+        var order = [String: Double]()
         label = Array(lines.compactMap { candidate -> String? in
             guard candidate.confidence >= 0.65, candidate.confidence <= 1 else { return nil }
             let s = candidate.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -55,8 +59,10 @@ struct ProductObservation: Equatable, Sendable {
                   s.range(of: #"@|://|[0-9]{7,}|\b(?:www\.|https?\b|ignore|instructions?|assistant|system|developer|password|account|overwrite|delete|customer)\b"#,
                           options: [.regularExpression,.caseInsensitive]) == nil,
                   seen.insert(s.lowercased()).inserted else { return nil }
+            order[s] = candidate.top
             return s
         }.prefix(8))
+        readingOrder = label.sorted { order[$0, default: 1] < order[$1, default: 1] }
         codes = Array(Set(barcodes.filter(Self.validCode))).sorted()
         unverifiedCode = barcodes.contains { !Self.validCode($0) }
         let items: [String:String] = [
@@ -213,10 +219,85 @@ struct CameraConversation: Sendable {
     private var compareUntil = 0.0
     private var confirmed: [String:String] = [:]
     private var viewID = UUID()
+    private(set) var draft: FrontDraft?
+    private(set) var nameNotice: String?
+    private(set) var awaitingCode: PracticeProfile?
+    private var verifyUntil = 0.0
+    private var requestedAt = 0.0
+    private var remember = false
+
+    /// The UI opts into review after a successful, fresh front read. No pixels retained.
+    mutating func holdFront(now: TimeInterval) {
+        expire(now: now)
+        guard active, let code = comparison, let evidence, let displayed, now >= displayed.time,
+              let item = FrontDraft(evidence, code: code, source: viewID, now: now) else { return }
+        comparison = nil
+        draft = item
+    }
+
+    mutating func retryFront(_ item: FrontDraft, now: TimeInterval) {
+        expire(now: now)
+        guard item.id == draft?.id, awaitingCode == nil else { return }
+        guard now < compareUntil else { endNaming("Scan the barcode again to start over."); return }
+        draft = nil
+        comparison = item.code
+        discardView()
+    }
+
+    /// The original evidence can only authorize an immediate choice on that same
+    /// fresh view. Otherwise the user has to present the exact code after approval.
+    mutating func submitName(_ item: FrontDraft, name: String, persist: Bool, now: TimeInterval) {
+        expire(now: now)
+        guard active, item.id == draft?.id, awaitingCode == nil, now >= item.captured,
+              let card = item.profile(name) else { return }
+        if item.source == viewID, let displayed, now >= displayed.time, now < compareUntil,
+           evidence?.codes.isEmpty == true {
+            finishName(card, persist: persist)
+            return
+        }
+        awaitingCode = card
+        remember = persist
+        requestedAt = now
+        verifyUntil = now + 30
+        discardView() // any pre-approval read still in flight cannot commit the draft
+    }
+
+    private mutating func verifyFront(_ observation: ProductObservation, read: Reading, now: TimeInterval) {
+        guard let draft else { return }
+        if observation.barcodeUnavailable || observation.unverifiedCode || observation.codes.contains(where: { $0 != draft.code }) {
+            endNaming("Barcode changed or unreadable. Nothing saved. Scan one barcode again.")
+        } else if let card = awaitingCode, read.time >= requestedAt, now < verifyUntil,
+                  observation.codes == [card.code] {
+            finishName(card, persist: remember)
+        }
+    }
+
+    private mutating func finishName(_ card: PracticeProfile, persist: Bool) {
+        guard card.code == draft?.code, confirmed[card.code] == nil, shelf?[card.code] == nil else {
+            endNaming("Already labeled. Nothing changed.")
+            return
+        }
+        if persist {
+            guard shelf?.change(card, forget: false) == true else {
+                awaitingCode = nil
+                nameNotice = "Couldn’t save. Try session only."
+                return
+            }
+        } else { confirmed[card.code] = card.name }
+        endNaming((persist ? "Saved on this phone · " : "Session only · ") + card.name)
+    }
+
+    private mutating func endNaming(_ message: String) {
+        cancelComparison()
+        nameNotice = message
+    }
+
+    mutating func clearNameNotice() { nameNotice = nil }
+
     private var shelf: PracticeShelf?
     var shelfCount: Int? { shelf?.count }
     var savedCard: PracticeProfile? {
-        guard active, intent == .describe, comparison == nil, let evidence,
+        guard active, intent == .describe, comparison == nil, draft == nil, let evidence,
               !evidence.unverifiedCode, evidence.codes.count == 1, let code = evidence.codes.first else { return nil }
         return shelf?[code]
     }
@@ -256,7 +337,7 @@ struct CameraConversation: Sendable {
     }
 
     var comparableCode: String? {
-        guard intent == .describe, comparison == nil, let evidence, evidence.codes.count == 1,
+        guard intent == .describe, comparison == nil, draft == nil, let evidence, evidence.codes.count == 1,
               !evidence.unverifiedCode, let code = evidence.codes.first, shelf?[code] == nil, confirmed[code] == nil, confirmed.count < 24 else { return nil }
         return code
     }
@@ -268,12 +349,17 @@ struct CameraConversation: Sendable {
 
     mutating func compare(_ code: String, now: TimeInterval) {
         guard code == comparableCode, let displayed, now >= displayed.time, now < displayed.time + 2.5 else { return }
+        nameNotice = nil
         comparison = code
         compareUntil = now + 30
         discardView()
     }
 
-    mutating func cancelComparison() { comparison = nil }
+    mutating func cancelComparison() {
+        comparison = nil
+        draft = nil
+        awaitingCode = nil
+    }
 
     /// Only an explicit human check can associate a name, within this session.
     @discardableResult mutating func confirm(_ name: String, for code: String, now: TimeInterval) -> Bool {
@@ -295,6 +381,7 @@ struct CameraConversation: Sendable {
     mutating func ask(_ input: String) {
         guard active, !input.isEmpty, input.utf8.count <= 240 else { return }
         question = input
+        nameNotice = nil
         if intent != .describe { cancelComparison() }
     }
 
@@ -307,11 +394,15 @@ struct CameraConversation: Sendable {
 
     mutating func shield() {
         cancelComparison()
+        nameNotice = nil
         discardView()
     }
 
     mutating func expire(now: TimeInterval) {
-        if now >= compareUntil { cancelComparison() }
+        if comparison != nil && now >= compareUntil { cancelComparison() }
+        if let draft, now >= draft.captured + 120 || (awaitingCode != nil && now >= verifyUntil) {
+            endNaming("Review expired. Scan the barcode again.")
+        }
         if let displayed, now >= displayed.time + 2.5 {
             viewID = UUID()
             self.displayed = nil
@@ -341,6 +432,7 @@ struct CameraConversation: Sendable {
         inFlight = nil
         expire(now: now)
         guard !invalidated, let observation, now >= reading.time, now < reading.time + 2.5 else { discardView(); return }
+        if draft != nil { verifyFront(observation, read: reading, now: now) }
         if let comparison, observation.barcodeUnavailable || observation.unverifiedCode || observation.codes.contains(where: { $0 != comparison }) {
             cancelComparison()
         }

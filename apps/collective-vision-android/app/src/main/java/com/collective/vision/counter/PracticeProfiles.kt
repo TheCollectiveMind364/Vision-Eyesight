@@ -97,3 +97,53 @@ internal class PracticeShelf(private val directory: File, private val allowed: (
         val lock = Any()
     }
 }
+
+/** Stable review of one accepted front. All names, measurements and hints come from that front. */
+internal class FrontDraft private constructor(
+    val code: String, val source: Any, val captured: Long, val size: String, val kind: String,
+    val lines: List<String>, val choices: List<String>
+) {
+    fun profile(name: String): PracticeProfile? {
+        val trimmed = name.trim(' ')
+        if (name.toByteArray().size > 160 || trimmed.length > 64) return null
+        return PracticeProfile(code, trimmed, size, kind).takeIf { it.valid() }
+    }
+    companion object {
+        private val noise = Regex("""(?i)\([0-9]+\)|\b(best served|serve chilled|shake well|keep refrigerated|please drink|enjoy responsibly|return for|scan here)\b""")
+        fun create(obs: Observation, code: String, source: Any, now: Long): FrontDraft? {
+            if (obs.codes.isNotEmpty() || obs.barcodeFailed || obs.unverifiedCode) return null
+            val prominent = obs.front.filter { it.toByteArray().size <= 160 && !noise.containsMatchIn(it) }.take(3)
+            val raw = obs.readingOrder.filter { it in prominent }
+            if (raw.isEmpty()) return null
+            val whole = raw.joinToString(" ")
+            val options = mutableListOf(spelling(whole))
+            if (raw.size == 3) options.add(spelling(raw.takeLast(2).joinToString(" ")))
+            options.addAll(listOf(spelling(raw.last()), whole) + raw)
+            val choices = options.distinctBy { it.lowercase() }.filter {
+                it.toByteArray().size <= 160 && it.length <= 64 && PracticeProfile(code,it,obs.profileSize,"").valid()
+            }.take(3)
+            if (choices.isEmpty()) return null
+            return FrontDraft(code, source, now, obs.profileSize, obs.kind?.takeIf { it in packages }.orEmpty(), raw, choices)
+        }
+
+        // Offer one unambiguous inserted/deleted letter, never silently rewrite a barcode or saved name.
+        private val words = "almond apple apricot bacon balsamic banana barley basil berry biscuit black blackberry blue blueberry bread butter caramel carrot cashew cheddar cheese cherry chicken chili chocolate cinnamon classic coffee cola coconut cookie cookies corn cranberry cracker crackers cream creamy cucumber dark decaf double drink espresso extra flour fresh garlic ginger grape grapefruit green ground hazelnut honey juice lager latte lemon lemonade light lime mango maple melon milk mint mocha muffin mushroom natural noodle noodles onion orange organic original pasta peach peanut pear pepper pineapple plain potato powder premium pumpkin raspberry regular roast roasted salted sauce soda sparkling spicy spinach strawberry sugar sweet syrup toasted tomato vanilla water wheat white yogurt".split(" ").toSet()
+        fun spelling(line: String) = line.split(' ').joinToString(" ") { token ->
+            val key = token.lowercase()
+            if (key.length !in 5..16 || key.any { it !in 'a'..'z' } || key in words ||
+                token !in listOf(key,key.uppercase(),key.replaceFirstChar { it.uppercaseChar() })) return@joinToString token
+            val match = words.singleOrNull { word ->
+                if (kotlin.math.abs(word.length-key.length) != 1) return@singleOrNull false
+                val (short,long) = if (word.length < key.length) word to key else key to word
+                var i = 0
+                for (c in long) if (i < short.length && short[i] == c) i++
+                i == short.length
+            } ?: return@joinToString token
+            when (token) {
+                key -> match
+                key.uppercase() -> match.uppercase()
+                else -> match.replaceFirstChar { it.uppercaseChar() }
+            }
+        }
+    }
+}

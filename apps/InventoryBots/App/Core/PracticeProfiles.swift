@@ -131,3 +131,71 @@ struct PracticeShelf: Sendable {
         return "Possible match · " + card.name + " · " + size + "\nShow the barcode to check."
     }
 }
+
+/// One accepted front, kept separately from live answers. Never combine different frames.
+struct FrontDraft: Sendable {
+    let id = UUID()
+    let code: String
+    let source: UUID
+    let captured: TimeInterval
+    let size: String
+    let package: String
+    let lines: [String]
+    let choices: [String]
+
+    init?(_ observation: ProductObservation, code: String, source: UUID, now: TimeInterval) {
+        guard observation.codes.isEmpty, !observation.barcodeUnavailable, !observation.unverifiedCode else { return nil }
+        let front = observation.frontLines.filter {
+            $0.utf8.count <= 160 && $0.range(of: #"(?i)\([0-9]+\)|\b(best served|serve chilled|shake well|keep refrigerated|please drink|enjoy responsibly|return for|scan here)\b"#, options: .regularExpression) == nil
+        }
+        // Take the most prominent lettering first, then restore reading order.
+        let prominent = Array(front.prefix(3))
+        let raw = observation.readingOrder.filter { prominent.contains($0) }
+        guard !raw.isEmpty else { return nil }
+        self.code = code
+        self.source = source
+        captured = now
+        size = observation.profileSize
+        package = ["can","bottle","carton","box","package","jar","bag","cup","mug"].first { $0 == (observation.kind ?? "") } ?? ""
+        lines = raw
+        let whole = raw.joined(separator: " ")
+        var options = [Self.spelling(whole)]
+        if raw.count == 3 { options.append(Self.spelling(raw.suffix(2).joined(separator: " "))) }
+        options += [Self.spelling(raw.last!), whole] + raw
+        var seen = Set<String>()
+        choices = Array(options.filter { name in
+            name.utf8.count <= 160 && name.count <= 64 && seen.insert(name.lowercased()).inserted &&
+            PracticeProfile(code: code, name: name, size: observation.profileSize, package: "").valid
+        }.prefix(3))
+        guard !choices.isEmpty else { return nil }
+    }
+
+    func profile(_ name: String) -> PracticeProfile? {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard name.utf8.count <= 160, trimmed.utf16.count <= 64 else { return nil }
+        let card = PracticeProfile(code: code, name: trimmed, size: size, package: package)
+        return card.valid ? card : nil
+    }
+
+    // Conservative, offline spelling hints. Only one unambiguous extra or missing
+    // letter in a common word. Preserve the original on screen, including brands.
+    private static let words = Set("almond apple apricot bacon balsamic banana barley basil berry biscuit black blackberry blue blueberry bread butter caramel carrot cashew cheddar cheese cherry chicken chili chocolate cinnamon classic coffee cola coconut cookie cookies corn cranberry cracker crackers cream creamy cucumber dark decaf double drink espresso extra flour fresh garlic ginger grape grapefruit green ground hazelnut honey juice lager latte lemon lemonade light lime mango maple melon milk mint mocha muffin mushroom natural noodle noodles onion orange organic original pasta peach peanut pear pepper pineapple plain potato powder premium pumpkin raspberry regular roast roasted salted sauce soda sparkling spicy spinach strawberry sugar sweet syrup toasted tomato vanilla water wheat white yogurt".split(separator: " ").map(String.init))
+    static func spelling(_ line: String) -> String {
+        line.components(separatedBy: " ").map { token in
+            let key = token.lowercased()
+            guard (5...16).contains(key.utf8.count), key.utf8.allSatisfy({ (97...122).contains($0) }),
+                  token == key || token == key.uppercased() || token == key.capitalized,
+                  !words.contains(key) else { return token }
+            let matches = words.filter { word in
+                guard abs(word.utf8.count - key.utf8.count) == 1 else { return false }
+                let (short, long) = word.count < key.count ? (word, key) : (key, word)
+                var i = short.startIndex
+                for c in long where i < short.endIndex && short[i] == c { i = short.index(after: i) }
+                return i == short.endIndex
+            }
+            guard matches.count == 1, let match = matches.first else { return token }
+            if token == key.uppercased() { return match.uppercased() }
+            return token == key ? match : match.capitalized
+        }.joined(separator: " ")
+    }
+}

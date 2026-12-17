@@ -106,7 +106,6 @@ class AskCameraActivity : ComponentActivity() {
         } catch (_: Exception) { null })
         var frame by mutableStateOf<CounterFrame?>(null)
         var revision by mutableIntStateOf(0)
-        var selection by mutableStateOf<PracticeReview?>(null)
         var removal by mutableStateOf<PracticeProfile?>(null)
         var feedback by mutableStateOf("")
         private val reader = CounterReader()
@@ -177,7 +176,6 @@ class AskCameraActivity : ComponentActivity() {
             generation++
             bot.shield()
             removal = null
-            selection = null
             feedback = ""
             frame = null
             status = message
@@ -206,6 +204,7 @@ class AskCameraActivity : ComponentActivity() {
                     if (live === this && !closed) {
                         if (!sameScope()) { stop(); return@post }
                         bot.receive(request, result, elapsedRealtime())
+                        bot.holdFront(elapsedRealtime())
                         checkDialogs()
                         revision++
                     }
@@ -214,17 +213,18 @@ class AskCameraActivity : ComponentActivity() {
         }
 
         private fun checkDialogs() {
-            selection?.let { if (it != bot.review(it.profile.name)) selection = null }
+            bot.nameNotice?.let {
+                feedback = it
+                feedbackUntil = elapsedRealtime() + 5000
+                bot.clearNameNotice()
+            }
             if (removal != bot.savedCard) removal = null
         }
 
-        fun verify(choice: PracticeReview, persist: Boolean) {
-            if (live !== this || !sameScope()) return
-            selection = null
-            feedback = if (bot.accept(choice, persist, elapsedRealtime())) {
-                if (persist) "Saved on this phone. Show the barcode to check." else "Confirmed for this session."
-            } else "Couldn’t confirm. Check the front again or use this session only."
-            feedbackUntil = elapsedRealtime() + 3000
+        fun submit(item: FrontDraft, name: String, persist: Boolean) {
+            if (live !== this || !sameScope()) { if (live === this) stop(); return }
+            bot.submitName(item, name, persist, elapsedRealtime())
+            checkDialogs()
             revision++
         }
 
@@ -241,7 +241,6 @@ class AskCameraActivity : ComponentActivity() {
             generation++
             ui.removeCallbacks(watchdog)
             frame = null
-            selection = null
             bot.stop()
             useCase?.let { analysis -> analysis.clearAnalyzer(); provider?.unbind(analysis) }
             previewQueue.shutdown()
@@ -253,6 +252,7 @@ class AskCameraActivity : ComponentActivity() {
     @Composable private fun Screen() {
         val feed = live
         val picture = feed?.frame
+        val revision = feed?.revision ?: 0
         Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
                verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -260,14 +260,14 @@ class AskCameraActivity : ComponentActivity() {
                 Text("Ask camera", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 if (feed != null) TextButton(onClick = { stop() }) { Text("Stop") }
             }
-            Box(Modifier.fillMaxWidth().height(290.dp).background(Color.Black), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(if (feed?.bot?.draft != null) 150.dp else 290.dp).background(Color.Black), contentAlignment = Alignment.Center) {
                 if (picture != null) {
                     Image(picture.bitmap.asImageBitmap(), "Live product view", Modifier.fillMaxSize())
                     Text("● Live", Modifier.align(Alignment.TopStart).background(Color.Black).padding(8.dp))
                 } else Text(status, Modifier.padding(16.dp))
             }
             if (feed == null) Button(onClick = ::begin) { Text("Start camera") }
-            else if (picture != null) Answer(feed, feed.revision)
+            else if (picture != null) Answer(feed, revision)
             if (feed != null) {
                 Text(feed.bot.shelfCount?.let { "Practice library · $it of 128 saved on this phone" }
                     ?: "Practice library unavailable · Session only", style = MaterialTheme.typography.labelMedium)
@@ -280,10 +280,12 @@ class AskCameraActivity : ComponentActivity() {
     @Composable private fun Answer(feed: Feed, @Suppress("UNUSED_PARAMETER") revision: Int) {
         val bot = feed.bot
         val code = bot.comparison
+        val draft = bot.draft
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Counter · " + bot.question.title, color = MaterialTheme.colorScheme.primary)
-                if (code == null) {
+                if (draft != null) NamePicker(feed, draft, bot.awaitingCode)
+                else if (code == null) {
                     Text(bot.answer ?: if (bot.pending != null) "Reading… Keep the label steady."
                          else "Hold one product steady. I’ll read it as you turn it.")
                     bot.savedCard?.let { card ->
@@ -293,15 +295,14 @@ class AskCameraActivity : ComponentActivity() {
                         Button(onClick = { bot.compare(value, elapsedRealtime()); feed.revision++ }) { Text("Check front label") }
                     }
                 } else {
-                    Text("Turn this same package to the front. Choose the name only if it matches barcode $code.")
-                    bot.options.forEach { line ->
-                        OutlinedButton(onClick = { feed.selection = bot.review(line) }) { Text(line) }
-                    }
+                    Text("Turn this same package to the front. Hold the name steady until the choices appear.")
+                    Text("Barcode · $code")
                     TextButton(onClick = { bot.cancel(); feed.revision++ }) { Text("Cancel comparison") }
                 }
                 if (feed.feedback.isNotEmpty()) Text(feed.feedback)
             }
         }
+        if (draft != null) return
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Question.entries.filter { it != Question.OTHER }.forEach { q ->
                 FilterChip(selected = bot.question == q, onClick = { bot.ask(q); feed.revision++ }, label = { Text(q.title) })
@@ -312,25 +313,56 @@ class AskCameraActivity : ComponentActivity() {
                 label = { Text("Ask about this product") }, singleLine = true, modifier = Modifier.weight(1f))
             TextButton(enabled = input.isNotBlank(), onClick = { bot.ask(Question.parse(input)); input = ""; feed.revision++ }) { Text("Ask") }
         }
-        feed.selection?.let { choice ->
-            val card = choice.profile
-            AlertDialog(onDismissRequest = { feed.selection = null },
-                title = { Text("Check this practice product") },
-                text = { Text("${card.summary}\nBarcode · ${card.code}\nSame package? Saved labels are visible to anyone using practice on this phone.") },
-                confirmButton = {
-                    Column(horizontalAlignment = Alignment.End) {
-                        if ((bot.shelfCount ?: 128) < 128) {
-                            Button(onClick = { feed.verify(choice, true) }) { Text("Remember on this phone") }
-                        }
-                        TextButton(onClick = { feed.verify(choice, false) }) { Text("Use name for this session") }
-                    }
-                }, dismissButton = { TextButton(onClick = { feed.selection = null }) { Text("Cancel") } })
-        }
         feed.removal?.let { card ->
             AlertDialog(onDismissRequest = { feed.removal = null }, title = { Text("Remove this practice product?") },
                 text = { Text("${card.summary}\nBarcode · ${card.code}") },
                 confirmButton = { TextButton(onClick = { feed.forget(card) }) { Text("Forget on this phone") } },
                 dismissButton = { TextButton(onClick = { feed.removal = null }) { Text("Cancel") } })
         }
+    }
+
+    @Composable private fun NamePicker(feed: Feed, item: FrontDraft, waiting: PracticeProfile?) {
+        val bot = feed.bot
+        var name by remember(item) { mutableStateOf("") }
+        val focus = androidx.compose.ui.platform.LocalFocusManager.current
+        fun confirm(persist: Boolean) {
+            focus.clearFocus()
+            feed.submit(item, name, persist)
+        }
+        if (waiting != null) {
+            Text("Show the same barcode again", style = MaterialTheme.typography.titleMedium)
+            Text(waiting.summary)
+            Text("I’ll finish when the code matches. Nothing saved yet.")
+            Text(waiting.code)
+        } else {
+            Text("Which name matches?", style = MaterialTheme.typography.titleMedium)
+            Text("You can lower the phone. Choose a name or correct it below.")
+            item.choices.forEach { choice ->
+                OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { focus.clearFocus(); name = choice }) {
+                    Text(choice, Modifier.weight(1f))
+                    if (choice == name) Text("✓")
+                }
+            }
+            Text("Label text · " + item.lines.joinToString(" / "), style = MaterialTheme.typography.bodySmall)
+            val approved = item.profile(name)
+            OutlinedTextField(value = name, onValueChange = { if (it.toByteArray().size <= 160) name = it },
+                label = { Text("Enter or edit product name") }, singleLine = true,
+                modifier = Modifier.fillMaxWidth(), isError = name.isNotEmpty() && approved == null,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(autoCorrectEnabled = false))
+            if (name.isNotEmpty() && approved == null)
+                Text("Use a short product name without measurements, links or private details.", style = MaterialTheme.typography.bodySmall)
+            Text(listOf("Barcode · " + item.code, item.size, if (item.kind.isEmpty()) "" else "Possible " + item.kind)
+                .filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+            if ((bot.shelfCount ?: 128) < 128) {
+                Text("Only confirm the same package. Anyone using practice on this phone can see saved labels.",
+                     style = MaterialTheme.typography.bodySmall)
+                Button(enabled = approved != null, onClick = { confirm(true) }) { Text("Remember on this phone") }
+            }
+            TextButton(enabled = approved != null, onClick = { confirm(false) }) { Text("Use name for this session") }
+            TextButton(onClick = { focus.clearFocus(); bot.retryFront(item, elapsedRealtime()); feed.revision++ }) {
+                Text("Read front again")
+            }
+        }
+        TextButton(onClick = { focus.clearFocus(); bot.cancel(); feed.revision++ }) { Text("Cancel comparison") }
     }
 }

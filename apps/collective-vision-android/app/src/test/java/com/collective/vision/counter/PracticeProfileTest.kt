@@ -70,4 +70,55 @@ class PracticeProfileTest {
             }
         } finally { dir.deleteRecursively() }
     }
+
+    @Test fun editedNamesAreExplicitAndRawSpellingSurvives() {
+        val obs = read("RIDGE FARM", "Fresh", "Apricopt Juice", "Fresh (31)", "Net vol 300 mL")
+        val item = checkNotNull(FrontDraft.create(obs, code, Any(), 1))
+        assertEquals("Apricopt Juice", item.lines.last())
+        assertEquals(listOf("RIDGE FARM Fresh Apricot Juice", "Fresh Apricot Juice", "Apricot Juice"), item.choices)
+        assertEquals("RIDGE FARM Apricot Nectar · 300 mL · Possible bottle", item.profile("RIDGE FARM Apricot Nectar")?.summary)
+        assertEquals("APRICOT Apricot apricot ApriCopt 90proof", FrontDraft.spelling("APRICOPT Apricopt apricopt ApriCopt 90proof"))
+        assertEquals("Vanilla", FrontDraft.spelling("Vanila"))
+        for (bad in listOf("", "abc\ndef", "private@example.org", "Nutrition Facts", "300 mL", "12345678", "x".repeat(65))) {
+            assertNull(item.profile(bad))
+        }
+        for (bad in listOf(read("Nutrition Facts"),read("Best served cold"),
+            Observation(listOf(Candidate("FARM",1f)), null, emptyList()),
+            Observation(listOf(Candidate("FARM",1f)),listOf("0200000000012"),emptyList()))) {
+            assertNull(FrontDraft.create(bad, code, Any(), 1))
+        }
+    }
+
+    @Test fun recheckCannotOutliveCancelStopBusinessSwitchOrDifferentBarcode() {
+        val dir = Files.createTempDirectory("draft").toFile()
+        try {
+            val still = Scene(IntArray(144) { 80 },true)
+            for (action in listOf("cancel", "stop", "conflict", "invalid", "switch")) {
+                var allowed = true
+                val bot = LiveCounter(PracticeShelf(dir) { allowed })
+                bot.receive(checkNotNull(bot.preview(still,0)), Observation(emptyList(), listOf(code), emptyList()),100)
+                bot.compare(code,200)
+                bot.receive(checkNotNull(bot.preview(still,1000)), read("FARM TEA"),1100)
+                bot.holdFront(1100)
+                val draft = checkNotNull(bot.draft)
+                bot.submitName(draft,"FARM TEA",true,4000)
+                assertNotNull(bot.awaitingCode)
+                val check = checkNotNull(bot.preview(still,5000))
+                if (action == "cancel") bot.cancel()
+                if (action == "stop") bot.stop()
+                if (action == "switch") allowed = false
+                val codes = when (action) {
+                    "conflict" -> listOf(code,"0200000000028")
+                    "invalid" -> listOf(code,"0200000000012")
+                    else -> listOf(code)
+                }
+                bot.receive(check, Observation(emptyList(),codes,emptyList()),5100)
+                if (action == "switch") bot.stop()
+                bot.submitName(draft,"FARM TEA",true,5200)
+                assertNull(bot.draft)
+                assertNull(bot.awaitingCode)
+                assertEquals(0, PracticeShelf(dir) { true }.count)
+            }
+        } finally { dir.deleteRecursively() }
+    }
 }

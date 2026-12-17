@@ -17,7 +17,6 @@ import AVFoundation
 
     var canAsk: Bool { frame != nil && conversation.active }
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
-    @Published var review: PracticeReview?
     @Published var removal: PracticeProfile?
     @Published var feedback = ""
     private var feedbackUntil = 0.0
@@ -73,6 +72,7 @@ import AVFoundation
                 guard let self, self.conversation.token == id else { return }
                 let elapsed = self.now - self.lastFrame
                 self.conversation.expire(now: self.now)
+                self.reportNameDecision()
                 if let reading = self.conversation.inFlight, self.now - reading.time > 15 {
                     self.stop(message: "Reading took too long. Start the camera again.")
                     return
@@ -107,7 +107,6 @@ import AVFoundation
         frame = nil
         removal = nil
         conversation.shield()
-        review = nil
         feedback = ""
     }
 
@@ -129,8 +128,9 @@ import AVFoundation
         case .failure(let reason): stop(message: reason)
         case .observation(let request, let observation):
             conversation.receive(observation, for: request, now: now)
+            conversation.holdFront(now: now)
+            reportNameDecision()
         }
-        if let review, conversation.review(review.profile.name) != review { self.review = nil }
         if removal != conversation.savedCard { removal = nil }
     }
 
@@ -149,15 +149,24 @@ import AVFoundation
 
     func cancelComparison() {
         conversation.cancelComparison()
-        review = nil
     }
 
-    func confirm(_ choice: PracticeReview, persist: Bool) {
-        let saved = conversation.accept(choice, persist: persist, now: now)
-        review = nil
-        feedback = saved ? (persist ? "Saved on this phone. Show the barcode to check." : "Confirmed for this session.") :
-            "Couldn’t confirm. Check the front again or use this session only."
-        feedbackUntil = now + 3
+    func submit(_ item: FrontDraft, name: String, persist: Bool) {
+        conversation.submitName(item, name: name, persist: persist, now: now)
+        reportNameDecision()
+    }
+
+    func retry(_ item: FrontDraft) {
+        feedback = ""
+        conversation.retryFront(item, now: now)
+        reportNameDecision()
+    }
+
+    private func reportNameDecision() {
+        guard let result = conversation.nameNotice else { return }
+        conversation.clearNameNotice()
+        feedback = result
+        feedbackUntil = now + 5
     }
 
     func forget(_ card: PracticeProfile) {
@@ -182,7 +191,7 @@ struct AskCamera: View {
                     if counter.canAsk && phase == .active {
                         liveResult
                     }
-                    actions
+                    if counter.conversation.draft == nil { actions }
                     if counter.conversation.active {
                         Text(counter.conversation.shelfCount.map { "Practice library · " + String($0) + " of 128 saved on this phone" }
                             ?? "Practice library unavailable · Session only")
@@ -231,7 +240,7 @@ struct AskCamera: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: typing ? 150 : 300)
+        .frame(height: typing || counter.conversation.draft != nil ? 150 : 300)
         .overlay(alignment: .topLeading) {
             if counter.frame != nil {
                 Label("Live", systemImage: "video.fill")
@@ -249,28 +258,12 @@ struct AskCamera: View {
         return VStack(alignment: .leading, spacing: 10) {
             Label("Counter · " + (live.intent?.rawValue ?? "Ask camera"), systemImage: "shippingbox")
                 .font(.subheadline.bold()).foregroundStyle(.secondary)
-            if let code = live.comparison {
-                Text("Turn this same package to the front. Choose the name only if it matches.")
+            if let draft = live.draft {
+                FrontNamePicker(counter: counter, item: draft).id(draft.id)
+            } else if let code = live.comparison {
+                Text("Turn this same package to the front. Hold the name steady until the choices appear.")
                 Text(verbatim: "Barcode · " + code).font(.caption.monospacedDigit())
-                ForEach(live.suggestions, id: \.self) { name in
-                    Button { counter.review = live.review(name) } label: {
-                        Text(verbatim: name).frame(maxWidth: .infinity, alignment: .leading)
-                    }.buttonStyle(.bordered)
-                }
                 Button("Cancel comparison") { counter.cancelComparison() }
-                    .confirmationDialog("Check this practice product", isPresented: Binding(
-                        get: { counter.review != nil },
-                        set: { if !$0 { counter.review = nil } }
-                    ), titleVisibility: .visible, presenting: counter.review) { choice in
-                        if let count = live.shelfCount, count < 128 {
-                            Button("Remember on this phone") { counter.confirm(choice, persist: true) }
-                        }
-                        Button("Use name for this session") { counter.confirm(choice, persist: false) }
-                        Button("Cancel", role: .cancel) {}
-                    } message: { choice in
-                        Text(verbatim: choice.profile.summary + "\nBarcode · " + choice.profile.code +
-                            "\nSame package? Saved labels are visible to anyone using practice on this phone.")
-                    }
             } else {
                 Text(verbatim: live.answer ?? (live.inFlight != nil ? "Reading… Keep the label steady." :
                     "Hold one product steady. I’ll read it as you turn it."))
@@ -326,5 +319,72 @@ struct AskCamera: View {
 
     private func submit() { typing = false; counter.ask(counter.input) }
     private func close() { counter.stop(); dismiss() }
+}
+
+/// The text belongs to this one draft, never to a later camera reading.
+private struct FrontNamePicker: View {
+    @ObservedObject var counter: CameraCounter
+    let item: FrontDraft
+    @State private var name = ""
+    @FocusState private var editing: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let card = counter.conversation.awaitingCode {
+                Text("Show the same barcode again").font(.headline)
+                Text(verbatim: card.summary)
+                Text("I’ll finish when the code matches. Nothing saved yet.")
+                Text(verbatim: card.code).font(.body.monospacedDigit())
+            } else {
+                Text("Which name matches?").font(.headline)
+                Text("You can lower the phone. Choose a name or correct it below.")
+                    .font(.subheadline)
+                ForEach(item.choices, id: \.self) { choice in
+                    Button {
+                        editing = false
+                        name = choice
+                    } label: {
+                        HStack {
+                            Text(verbatim: choice).multilineTextAlignment(.leading)
+                            Spacer()
+                            if name == choice { Image(systemName: "checkmark.circle.fill") }
+                        }
+                        .frame(minHeight: 32)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                Text(verbatim: "Label text · " + item.lines.joined(separator: " / "))
+                    .font(.footnote).foregroundStyle(.secondary)
+                TextField("Enter or edit product name", text: $name)
+                    .textFieldStyle(.roundedBorder).focused($editing).autocorrectionDisabled()
+                    .submitLabel(.done).onSubmit { editing = false }
+                    .onChange(of: name) { old, value in
+                        if value.utf8.count > 160 { name = old }
+                    }
+                let approved = item.profile(name)
+                if !name.isEmpty && approved == nil {
+                    Text("Use a short product name without measurements, links or private details.")
+                        .font(.footnote)
+                }
+                Text(verbatim: (["Barcode · " + item.code, item.size, item.package.isEmpty ? "" : "Possible " + item.package])
+                    .filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.footnote.monospacedDigit())
+                if let count = counter.conversation.shelfCount, count < 128 {
+                    Text("Only confirm the same package. Anyone using practice on this phone can see saved labels.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Button("Remember on this phone") { confirm(true) }
+                        .buttonStyle(.borderedProminent).disabled(approved == nil)
+                }
+                Button("Use name for this session") { confirm(false) }.disabled(approved == nil)
+                Button("Read front again") { editing = false; counter.retry(item) }
+            }
+            Button("Cancel comparison", role: .cancel) { editing = false; counter.cancelComparison() }
+        }
+    }
+
+    private func confirm(_ persist: Bool) {
+        editing = false
+        counter.submit(item, name: name, persist: persist)
+    }
 }
 #endif

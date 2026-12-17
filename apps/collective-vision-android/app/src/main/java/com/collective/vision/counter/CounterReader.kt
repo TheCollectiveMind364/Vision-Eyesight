@@ -92,7 +92,7 @@ internal class CounterReader(
             return Observation(null, barcodes, emptyList())
         }
         val lines = await { text.value.process(image) }?.textBlocks?.flatMap { it.lines }
-            ?.sortedByDescending { it.boundingBox?.height() ?: 0 }?.map { Candidate(it.text, it.confidence) }
+            ?.sortedByDescending { it.boundingBox?.height() ?: 0 }?.map { Candidate(it.text, it.confidence, it.boundingBox?.top ?: Int.MAX_VALUE) }
         if (!valid()) return null
         // A code or conflict already determines the description. Avoid another model in this case.
         val categories = if (hasCode || question != Question.DESCRIBE) emptyList() else

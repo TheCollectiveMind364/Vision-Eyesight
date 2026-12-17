@@ -41,7 +41,7 @@ struct ProductCameraFrame: Sendable {
                 $0.boundingBox.height > $1.boundingBox.height
             }.compactMap { line -> ProductObservation.Candidate? in
                 guard let result = line.topCandidates(1).first else { return nil }
-                return .init(result.string, result.confidence)
+                return .init(result.string, result.confidence, top: 1 - Double(line.boundingBox.maxY))
             }
         }, classify: {
             let types = VNClassifyImageRequest()

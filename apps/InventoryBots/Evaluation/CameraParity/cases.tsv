@@ -152,3 +152,113 @@
 64400	read	A	start	start
 64420	result	A	Barcode · 0200000000011	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
 64500	stop	-	clear	clear
+# One front in reading order. OCR, codes and names below are synthetic.
+65000	open	-	clear	clear
+65100	read	A	start	start
+65120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+65200	compare	A	comparing	comparing
+66000	read	stack	start	start
+66020	result	stack	Cranberrry	Label reads · Cranberrry Soda / Dry / NORTH VALE
+66030	hold	-	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda
+66200	move	blank	clear	clear
+66210	choices	-	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda
+69000	expire	-	clear	clear
+69010	choices	-	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda
+69020	submit	https://example.invalid	reject	reject
+69030	submit	NORTH VALE Dry Cranberry Soda	recheck	recheck
+69100	stored	-	0	0
+69200	read	B	start	start
+69220	result	B	Barcode	Barcode · 0200000000028\nI don’t know the name yet. Turn the front label toward me.
+69300	stored	-	0	0
+69400	choices	-	clear	clear
+69500	stop	-	clear	clear
+# The frame that started before approval cannot commit. Only a new exact barcode can finish.
+70000	open	-	clear	clear
+70100	read	A	start	start
+70120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+70200	compare	A	comparing	comparing
+71000	read	stack	start	start
+71020	result	stack	Cranberrry	Label reads · Cranberrry Soda / Dry / NORTH VALE
+71030	hold	-	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda
+71200	move	blank	clear	clear
+71210	choices	-	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda
+72000	read	A	start	start
+72010	submit	NORTH VALE Dry Cranberry Soda	recheck	recheck
+72020	result	A	clear	clear
+72030	stored	-	0	0
+73000	read	A	start	start
+73020	result	A	Barcode	Saved on this phone · NORTH VALE Dry Cranberry Soda · 330 mL\nBarcode · 0200000000011
+73100	stored	-	1	1
+73200	stop	-	clear	clear
+73300	open	-	clear	clear
+74000	read	A	start	start
+74020	result	A	Barcode	Saved on this phone · NORTH VALE Dry Cranberry Soda · 330 mL\nBarcode · 0200000000011
+74100	ask	Show the barcode number	Barcode · 0200000000011	Barcode · 0200000000011
+74150	ask	Change the quantity using this product name	change inventory	Ask what I see, what the label says, its size or its barcode. This view can’t change inventory.
+74200	ask	What do you see?	Saved	Saved on this phone · NORTH VALE Dry Cranberry Soda · 330 mL\nBarcode · 0200000000011
+74300	forget	-	removed	removed
+74400	stop	-	clear	clear
+# Retry, manual spelling and session-only save. Nothing persists after a close.
+75000	open	-	clear	clear
+75100	read	A	start	start
+75120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+75200	compare	A	comparing	comparing
+76000	read	stack	start	start
+76020	result	stack	Cranberrry	Label reads · Cranberrry Soda / Dry / NORTH VALE
+76030	hold	-	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda
+76100	retry	-	clear	clear
+76120	submit	Old Review	reject	reject
+77000	read	F	start	start
+77020	result	F	Label reads · ORBIT OATS	Label reads · ORBIT OATS
+77030	hold	-	ORBIT OATS	ORBIT OATS
+77040	temporary	Orbit Oats Original	Session only · Orbit Oats Original	Session only · Orbit Oats Original
+78000	read	A	start	start
+78020	result	A	Barcode	You labeled this “Orbit Oats Original” in this session.\nBarcode · 0200000000011
+78050	stored	-	0	0
+78100	stop	-	clear	clear
+# Hold during movement, but no stale approvals, writes on close, or cross-session confirmations.
+79000	open	-	clear	clear
+79100	read	A	start	start
+79120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+79200	compare	A	comparing	comparing
+80000	read	stack	start	start
+80020	result	stack	Cranberrry	Label reads · Cranberrry Soda / Dry / NORTH VALE
+80030	hold	-	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda
+80200	move	blank	clear	clear
+80210	choices	-	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda
+111000	expire	-	clear	clear
+111010	choices	-	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda
+111020	submit	Cranberry Soda	recheck	recheck
+111050	shield	-	clear	clear
+111060	choices	-	clear	clear
+111100	read	A	start	start
+111120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+111200	stored	-	0	0
+111300	stop	-	clear	clear
+112000	open	-	clear	clear
+112100	read	A	start	start
+112120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+112200	compare	A	comparing	comparing
+113000	read	stack	start	start
+113020	result	stack	Cranberrry	Label reads · Cranberrry Soda / Dry / NORTH VALE
+113030	hold	-	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda
+113200	move	blank	clear	clear
+113210	choices	-	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda
+114000	submit	Cranberry Soda	recheck	recheck
+144000	expire	-	clear	clear
+144010	choices	-	clear	clear
+144050	read	A	start	start
+144070	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+144100	stored	-	0	0
+144200	stop	-	clear	clear
+145000	open	-	clear	clear
+145100	read	A	start	start
+145120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+145200	compare	A	comparing	comparing
+146000	read	stack	start	start
+146020	result	stack	Cranberrry	Label reads · Cranberrry Soda / Dry / NORTH VALE
+146030	hold	-	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda	NORTH VALE Dry Cranberry Soda / Dry Cranberry Soda / Cranberry Soda
+266030	expire	-	clear	clear
+266040	choices	-	clear	clear
+266050	stored	-	0	0
+266060	stop	-	clear	clear

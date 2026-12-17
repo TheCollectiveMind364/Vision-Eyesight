@@ -1,5 +1,7 @@
 # Collective Vision — Android app
 
+**December 16, 2026 · [Review whole label names on both phones](../InventoryBots/Academy/records/2026-12-16/label-review/README.md)** · [Paired build and test status](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177). Earlier previews below use the original picker.
+
 **December 16, 2026 · [Current Counter preview](../InventoryBots/Academy/records/2026-12-16/practice-profiles/README.md)** · [Latest verified profile build](https://github.com/TheCollectiveMind364/Vision-Eyesight/actions/runs/49950052810). In offline practice choose a front label and verify its barcode to remember it across sessions. The option is disabled in a signed-in business. Keep your existing inventory app installed.
 
 **December 16, 2026 · [Get Vision Counter Preview and compare iPhone](../InventoryBots/Academy/records/2026-12-16/android-counter/README.md)** · In the preview use **Inventory → Ask camera** for local live practice. It has a separate package ID. Keep the original app and its data. [Paired update checks](../InventoryBots/Evaluation/CameraParity/README.md).

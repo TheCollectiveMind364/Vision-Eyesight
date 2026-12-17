@@ -81,4 +81,48 @@ struct PracticeProfileTests {
             #expect(try PracticeShelf(directory: dir).count == 0)
         }
     }
+
+    @Test func wholeNameSuggestionKeepsRawSpellingAndAllowsAReviewedEdit() throws {
+        let original = read(["RIDGE FARM", "Fresh", "Apricopt Juice", "Fresh (31)", "Net vol 300 mL"])
+        let item = try #require(FrontDraft(original, code: code, source: UUID(), now: 1))
+        #expect(item.lines.last == "Apricopt Juice")
+        #expect(item.choices == ["RIDGE FARM Fresh Apricot Juice", "Fresh Apricot Juice", "Apricot Juice"])
+        #expect(item.profile("RIDGE FARM Apricot Nectar")?.summary == "RIDGE FARM Apricot Nectar · 300 mL · Possible bottle")
+        #expect(FrontDraft.spelling("APRICOPT Apricopt apricopt ApriCopt 90proof") == "APRICOT Apricot apricot ApriCopt 90proof")
+        #expect(FrontDraft.spelling("Vanila") == "Vanilla")
+        for bad in ["", "abc\ndef", "private@example.org", "Nutrition Facts", "300 mL", "12345678", String(repeating: "x", count: 65)] {
+            #expect(item.profile(bad) == nil)
+        }
+        for bad in [read(["Nutrition Facts"]), read(["Best served cold"]), read(["FARM"], [other]), read(["FARM"], ["0200000000012"])] {
+            #expect(FrontDraft(bad, code: code, source: UUID(), now: 1) == nil)
+        }
+    }
+
+    @Test func recheckCannotOutliveCancelStopOrDifferentBarcode() throws {
+        let dir = try temp()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let still = CameraScene(grid: Array(repeating: 80, count: 144), portrait: true)
+        for action in ["cancel", "stop", "conflict", "invalid", "switch"] {
+            var bot = CameraConversation()
+            _ = bot.start(shelf: try PracticeShelf(directory: dir))
+            let first = bot.preview(still, now: 0)
+            bot.receive(read([], [code]), for: try #require(first), now: 0.1)
+            bot.compare(code, now: 0.2)
+            let next = bot.preview(still, now: 1)
+            bot.receive(read(["FARM TEA"]), for: try #require(next), now: 1.1)
+            bot.holdFront(now: 1.1)
+            let draft = try #require(bot.draft)
+            bot.submitName(draft, name: "FARM TEA", persist: true, now: 4)
+            #expect(bot.awaitingCode != nil)
+            let check = bot.preview(still, now: 5)
+            if action == "cancel" { bot.cancelComparison() }
+            if action == "stop" { bot.stop() }
+            if action == "switch" { _ = bot.start() }
+            let codes = action == "conflict" ? [code, other] : (action == "invalid" ? [code,"0200000000012"] : [code])
+            bot.receive(read([], codes), for: try #require(check), now: 5.1)
+            bot.submitName(draft, name: "FARM TEA", persist: true, now: 5.2)
+            #expect(bot.draft == nil && bot.awaitingCode == nil)
+            #expect(try PracticeShelf(directory: dir).count == 0)
+        }
+    }
 }

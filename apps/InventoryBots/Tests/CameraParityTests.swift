@@ -42,6 +42,7 @@ private func runCameraCases(_ path: String) throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: directory) }
+    var held: FrontDraft?
     var review: PracticeReview?
     var bot = CameraConversation()
     _ = bot.start()
@@ -63,10 +64,26 @@ private func runCameraCases(_ path: String) throws {
         case "result":
             let codes = ["A":[a], "B":[b], "X":[a,b], "invalid":["0200000000012"]]
             let lines = ["F","can","small"].contains(arg) ? ["ORBIT OATS",arg == "small" ? "250 mL" : "750 mL"] : []
-            let evidence = ProductObservation(lines: lines.map { .init($0, 0.9) }, barcodes: codes[arg] ?? [],
+            let words: [ProductObservation.Candidate] = arg == "stack" ? [
+                .init("Cranberrry Soda", 0.95, top: 0.6), .init("Dry", 0.9, top: 0.4),
+                .init("NORTH VALE", 0.9, top: 0.2), .init("DRY (72)", 0.9, top: 0.3),
+                .init("330 mL", 1), .init("Nutrition Facts", 1)
+            ] : lines.map { .init($0, 0.9) }
+            let evidence = ProductObservation(lines: words, barcodes: codes[arg] ?? [],
                                                categories: arg == "can" ? [.init("can", 0.9)] : [])
             bot.receive(evidence, for: pending!, now: time)
             pending = nil
+        case "hold":
+            bot.holdFront(now: time)
+            held = bot.draft
+            outcome = held?.choices.joined(separator: " / ") ?? "reject"
+        case "choices": outcome = bot.draft?.choices.joined(separator: " / ") ?? "clear"
+        case "submit", "temporary":
+            if let held { bot.submitName(held, name: arg, persist: fields[1] == "submit", now: time) }
+            outcome = bot.awaitingCode != nil ? "recheck" : bot.nameNotice ?? "reject"
+            bot.clearNameNotice()
+        case "retry": if let held { bot.retryFront(held, now: time) }
+        case "stored": outcome = String(bot.shelfCount ?? -1)
         case "ask": bot.ask(arg)
         case "compare":
             let code = arg == "B" ? b : a
@@ -97,5 +114,5 @@ private func runCameraCases(_ path: String) throws {
         print(fields[0], fields[1], actual.replacingOccurrences(of: "\n", with: "\\n"))
         #endif
     }
-    guard checked >= 152 else { throw CaseFailure(reason: "Incomplete session") }
+    guard checked >= 258 else { throw CaseFailure(reason: "Incomplete session") }
 }
