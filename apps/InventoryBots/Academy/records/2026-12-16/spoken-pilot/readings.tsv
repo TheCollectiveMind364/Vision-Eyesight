@@ -1,0 +1,12 @@
+A01	balance	rolls	opening=12 sold=9 discarded=3
+A02	balance	apples	opening=24 sold=16
+A03	balance	cans	opening=12 received=7
+A04	balance	bottles	opening=36 transferredOut=12
+A05	balance	muffins	opening=18 sold=12 discarded=6
+A06	balance	eggs	opening=24 issued=18 discarded=6
+A07	balance	shirts	opening=30 sold=24 donated=6
+A08	balance	buns	opening=12 sold=5 discarded=2
+A09	packs	cans	containerCount=3 packSize=12 loose=3
+A10	packs	pens	containerCount=2 packSize=6 loose=3
+A11	packs	jars	containerCount=4 packSize=6 loose=2
+A12	packs	eggs	containerCount=3 packSize=12 loose=4

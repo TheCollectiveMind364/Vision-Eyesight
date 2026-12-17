@@ -618,6 +618,29 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
         else if activity && !packs && !holds { system = movementPrompt }
         else if activity { system = activityPrompt + (packs ? "\n" + packageNote : "") }
         else { system = packs ? packPrompt : prompt }
+        let obj = try await requestLabels(system:system,marked:marked,format:format,keys:keys)
+        var labels = [obj["scope"]!]
+        if activity {
+            guard let item = obj["item"], let operation = obj["operation"],
+                  nouns.contains(item) || item == "unknown",
+                  operations.contains(operation) else { throw Issue.invalid }
+            labels = ["activity",item,operation] + labels
+        }
+        for (i,key) in markers.enumerated() {
+            let choice = obj[key]!
+            if let role = replacements[choice] {
+                guard correction, i > 0 else { throw Issue.invalid }
+                labels.append("\(key):\(role):replaceValue=q\(i-1)")
+            } else {
+                labels.append(key + ":" + choice)
+            }
+        }
+        return try JSONEncoder().encode(labels)
+    }
+
+    // The offline readback experiment uses the same local transport,
+    // decoding bounds and exact key checks as the standard interpreter.
+    static func requestLabels(system:String, marked:String, format:[String:Any], keys:[String]) async throws -> [String:String] {
         let data = try await request("chat/completions", [
             "model":name, "stream":false, "temperature":0,"seed":42,"max_tokens":256,
             "messages":[["role":"system","content":system],["role":"user","content":marked]],
@@ -638,22 +661,6 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
               reply.response.filter({ $0 == "," }).count == keys.count-1 else { throw Issue.invalid }
         let obj = try JSONDecoder().decode([String:String].self, from:Data(reply.response.utf8))
         guard Set(keys) == Set(obj.keys) else { throw Issue.invalid }
-        var labels = [obj["scope"]!]
-        if activity {
-            guard let item = obj["item"], let operation = obj["operation"],
-                  nouns.contains(item) || item == "unknown",
-                  operations.contains(operation) else { throw Issue.invalid }
-            labels = ["activity",item,operation] + labels
-        }
-        for (i,key) in markers.enumerated() {
-            let choice = obj[key]!
-            if let role = replacements[choice] {
-                guard correction, i > 0 else { throw Issue.invalid }
-                labels.append("\(key):\(role):replaceValue=q\(i-1)")
-            } else {
-                labels.append(key + ":" + choice)
-            }
-        }
-        return try JSONEncoder().encode(labels)
+        return obj
     }
 }
