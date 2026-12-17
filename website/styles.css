@@ -119,3 +119,5 @@ html{overflow-x:clip}
 .ember-guide-portrait img{transform:translate3d(var(--ember-pointer-x,0),var(--ember-pointer-y,0),0) scale(1.035);transition:transform .22s ease,filter .4s ease}
 .ember-guide.is-attending .ember-guide-portrait{border-color:#f5c46b;box-shadow:0 0 26px #dba64a55}
 @media(prefers-reduced-motion:reduce){.ember-guide-portrait img{transform:none;transition:none}}
+
+.ember-voice-toggle:disabled{opacity:.4;cursor:not-allowed}
