@@ -1,0 +1,12 @@
+M01	restaurant	20	cups	How many full cups can I fill? I have 1 kilogram of oats. I need 50 grams of oats for each cup.
+M02	restaurant	12	bowls	We use 75 grams of rice per bowl. I have 900 grams of rice. How many complete bowls can we make?
+M03	grocery	8	bags	We have 2 kilograms of sugar in stock. Each bag takes 250 grams of sugar. How many whole bags can we get?
+M04	restaurant	6	servings	For every serving we use 150 grams of pasta. There is 1 kilogram of pasta. How many whole servings can I serve?
+M05	grocery	20	tubs	I have 5 kilograms of butter. I use 250 grams of butter per tub. How many complete tubs can I fill?
+M06	restaurant	0	plates	I use 100 grams of beef per plate. There's 85 grams of beef. How many full plates can I serve?
+M07	restaurant	?	?	We have 2 kilograms of rice. Each bowl requires 100 grams of cooked rice. How many full bowls can we make?
+M08	grocery	?	?	We have a kilogram of sugar. I use some per bag. How many whole bags can we fill?
+M09	restaurant	?	?	I have 400 grams of pasta. Each serving takes 0 grams of pasta. How many full servings?
+M10	grocery	?	?	We have 1 kilogram of sugar. I use 100 grams of sugar per bag. Someone took one bag already. How many complete bags?
+M11	restaurant	?	?	I have 600 grams of chicken. Each bowl uses 100 grams of beef. How many full bowls can I serve?
+M12	grocery	?	?	I have 1 kg of coffee. I use 200 ml of coffee per cup. How many full cups can I fill?
