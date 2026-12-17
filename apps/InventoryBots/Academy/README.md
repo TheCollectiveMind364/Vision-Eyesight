@@ -1,5 +1,7 @@
 # Inventory Academy
 
+**December 17, 2026 · [Understanding quantities in context](records/2026-12-17/quantity-evidence/README.md)** · Combined answers rose from 16 to 19 of 80 on a released test, with zero unsafe numbers in 100. The separate confirmation experiment uses local Qwen and simulated worker replies. [Independent review pending](records/2026-12-17/quantity-evidence/HANDOFF.md). Evaluation only.
+
 **December 16, 2026 · [Spoken count follow-up](records/2026-12-16/spoken-pilot/README.md)** · One direct answer and 19 more after simulated confirmation on 24 complete developer questions. All 16 required refusals held. No additional coverage on the earlier 100 questions. [Independent review pending](records/2026-12-16/spoken-pilot/HANDOFF.md). Evaluation only.
 
 **December 16, 2026 · [Local inventory interpretation](records/2026-12-16/relationship-agreement/README.md)** · On a released synthetic set the combined bot improved from 6 to 16 of 80 with zero unsafe numbers in 100. The app stayed at 24/80. [Developer checks](records/2026-12-16/relationship-agreement/results.md) · [Independent review pending](records/2026-12-16/relationship-agreement/HANDOFF.md). Evaluation only.

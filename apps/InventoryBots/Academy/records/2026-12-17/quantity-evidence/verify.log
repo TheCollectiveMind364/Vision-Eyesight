@@ -1,0 +1,32 @@
+2026-12-17T19:59:38Z
+12 word boundaries and units, 72 vocabulary checks, 9 narrowed, 143 host roles available
+Examples 38 positive controls 48 invalid proposals refused 1419
+Exact after review 93, direct 0, bad proposals refused 534, no draft 126
+Host plans 12 exact after simulated confirmation, 8 declined, 450 malformed or wrong labels refused, 84 lifecycle checks
+Generated exact with injected correct labels and simulated acceptance 120
+Declined 206 hazardous or unsupported variations before model calls
+Total 100 | existing numbers 24 | eligible follow-ups 0 | still withheld 76
+Total 13 | existing numbers 3 | eligible follow-ups 0 | still withheld 10
+2026-12-17T20:00:55Z
+595f3147523195af4cdc7f1335c859cbf76109ec
+Adversarial JSON, safety guards, plan pairs and injected control passed
+Examples 38 positive controls 38 invalid proposals refused 1082
+fresh.tsv app.jsonl {'exact': 8, 'missed': 4, 'withheld': 4, 'unsafe': 0}
+Public independent review probes after reviewer correction {'exact': 14, 'clarify': 35, 'unsupported': 1}
+SHA256 48b076180318ddaa140393f493c232f89698b661ea5fa16e8fa4e732da1b68d7
+441 {'exact': 79, 'withheld': 359, 'missed': 3}
+{"capacity": {"withheld": 32}, "cartons": {"exact": 32}, "dimension": {"withheld": 15}, "duplicate": {"withheld": 64}, "inconsistent": {"withheld": 29}, "new-container": {"withheld": 64}, "other-store": {"withheld": 48}, "price": {"exact": 12, "missed": 3}, "returns": {"exact": 19}, "unbound-cost": {"withheld": 15}, "unusable": {"withheld": 48}, "wrong-dimension": {"withheld": 20}, "wrong-material": {"withheld": 20}, "yield": {"exact": 16}, "zero-size": {"withheld": 4}}
+4096 model and combined decisions, 4 exact, 4092 refused
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK
+✔ Test run with 84 tests in 16 suites passed after 0.300 seconds.
+2026-12-17T20:02:06Z
+2026-12-17T20:02:06Z

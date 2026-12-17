@@ -1,0 +1,16 @@
+{"first":"withheld","marked":"i've got [q0:five] pears loose plus [q1:four] sealed trays of [q2:six] pears. how many pears in all?","proposal":{"item":"pears","roles":["loose","containerCount","packSize"],"task":"packs"},"review":"4 trays of 6 plus 5 loose pears. Is that right?","simulatedAnswer":"29","simulatedUnit":"pears"}
+{"first":"withheld"}
+{"first":"withheld","marked":"we opened with [q0:twenty] mugs. i rang up [q1:three] and [q2:four] broke. what's left?","proposal":{"item":"mugs","roles":["opening","sold","issued"],"task":"balance"}}
+{"first":"already answered"}
+{"first":"withheld"}
+{"first":"withheld","marked":"we made [q0:two dozen] bagels this morning, sold [q1:eighteen] and gave away the remaining [q2:six]. what's left?","proposal":{"item":"bagels","roles":["opening","sold","discarded"],"task":"balance"}}
+{"first":"withheld","marked":"there's [q0:7] kg of oats available. for each bag we need [q1:500] grams of oats. how many full bags does that yield?","proposal":{"item":"bags","roles":["unknown","portion"],"task":"portions"}}
+{"first":"withheld","marked":"how many jars is that? i counted [q0:two] full boxes of [q1:eighteen] jars plus [q2:four] singles.","proposal":{"item":"jars","roles":["containerCount","packSize","loose"],"task":"packs"},"review":"2 boxes of 18 plus 4 loose jars. Is that right?","simulatedAnswer":"40","simulatedUnit":"jars"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld","marked":"we have [q0:2] full cases with [q1:ten] bottles apiece. [q2:four] single bottles. how many bottles are there?","proposal":{"item":"bottles","roles":["containerCount","packSize","loose"],"task":"balance"}}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}

@@ -1,5 +1,7 @@
 # Collective Vision · Start here
 
+**December 17, 2026 · [Understanding quantities in context](apps/InventoryBots/Academy/records/2026-12-17/quantity-evidence/README.md)** · Combined answers rose from 16 to 19 of 80 on a released test, with zero unsafe numbers in 100. The separate confirmation experiment uses local Qwen and simulated worker replies. [Independent review pending](apps/InventoryBots/Academy/records/2026-12-17/quantity-evidence/HANDOFF.md). Evaluation only.
+
 **December 16, 2026 · [Local inventory interpretation](apps/InventoryBots/Academy/records/2026-12-16/relationship-agreement/README.md)** · On a released synthetic set the combined bot improved from 6 to 16 of 80 with zero unsafe numbers in 100. The app stayed at 24/80. [Developer checks](apps/InventoryBots/Academy/records/2026-12-16/relationship-agreement/results.md) · [Independent review pending](apps/InventoryBots/Academy/records/2026-12-16/relationship-agreement/HANDOFF.md). Evaluation only.
 
 **December 16, 2026 · [Phone and glasses product matching](apps/InventoryBots/Academy/records/2026-12-16/phone-matching/README.md)** · Stay in the selected camera mode. A hard-to-read code never opens the other camera. [466 paired events and catalog checks](apps/InventoryBots/Academy/records/2026-12-16/phone-matching/CHECKS.md) · [Independent review pending](apps/InventoryBots/Academy/records/2026-12-16/phone-matching/HANDOFF.md). Voice, handoff and physical glasses tests remain open.
