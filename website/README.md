@@ -43,3 +43,8 @@ These are interface enhancements, not proof of a deployed conversational AI back
 The current portrait asset remains `website/ember-3d.jpg`. The supplied full-body Ember reference should be added as a separately approved original image asset before it replaces or supplements that portrait. Do not redraw, retouch, or alter Ember's appearance.
 
 Natural full-body walking, facial animation, and studio-quality generated speech require a properly rigged character and a dedicated animation/voice pipeline. CSS motion and browser speech are an initial interaction layer, not a substitute for that production work.
+## Vercel public domain
+
+The connected Vercel project is `vision-eyesight` and its verified project domain is `https://vision-eyesight.vercel.app/`. Production updates should be released from the reviewed `main` branch after the website PR is approved. Preview deployments are expected for review branches, but a preview must be checked against the exact commit before it is shared as current.
+
+Do not promote a preview to production until the character assets, page content, privacy notice, Ember backend state, and mobile layout have been reviewed.
