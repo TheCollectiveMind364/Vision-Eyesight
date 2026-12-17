@@ -62,7 +62,7 @@ private func runCameraCases(_ path: String) throws {
             if let request { pending = request }
             if fields[1] == "read" { outcome = request == nil ? "skip" : "start" }
         case "result":
-            let codes = ["A":[a], "B":[b], "X":[a,b], "invalid":["0200000000012"]]
+            let codes = ["upc":["200000000011"], "A":[a], "B":[b], "X":[a,b], "invalid":["0200000000012"]]
             let lines = ["F","can","small"].contains(arg) ? ["ORBIT OATS",arg == "small" ? "250 mL" : "750 mL"] : []
             let words: [ProductObservation.Candidate] = arg.hasPrefix("front:")
                 ? arg.dropFirst(6).split(separator: "|").map { .init(String($0), 0.95) }
@@ -79,6 +79,13 @@ private func runCameraCases(_ path: String) throws {
             bot.holdFront(now: time)
             held = bot.draft
             outcome = held?.choices.joined(separator: " / ") ?? "reject"
+        case "proposal":
+            bot.holdFront(now: time)
+            held = bot.draft
+            outcome = (bot.draft ?? bot.partial)?.proposedName ?? "none"
+        case "edit":
+            if let held { bot.editFront(held, now: time) }
+            outcome = bot.editingName ? "editing" : "reject"
         case "inspect":
             bot.holdFront(now: time)
             held = bot.draft
@@ -123,5 +130,5 @@ private func runCameraCases(_ path: String) throws {
         print(fields[0], fields[1], actual.replacingOccurrences(of: "\n", with: "\\n"))
         #endif
     }
-    guard checked >= 413 else { throw CaseFailure(reason: "Incomplete session") }
+    guard checked >= 466 else { throw CaseFailure(reason: "Incomplete session") }
 }

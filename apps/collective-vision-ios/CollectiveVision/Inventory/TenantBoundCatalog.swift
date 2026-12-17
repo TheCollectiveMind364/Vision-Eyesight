@@ -42,7 +42,14 @@ struct LabelCatalogMatch: Equatable, Sendable {
 
 protocol TenantBoundCatalog: Sendable {
     func matchBarcode(rawValue: String, tenantId: UUID, context: TenantContext?) -> BarcodeCatalogMatch
+    func matchDecoded(_ code: String, retail: Bool, tenantId: UUID, context: TenantContext?) -> BarcodeCatalogMatch
     func matchLabelLines(lines: [String], tenantId: UUID, context: TenantContext?) -> LabelCatalogMatch
+}
+
+extension TenantBoundCatalog {
+    func matchDecoded(_ code: String, retail: Bool, tenantId: UUID, context: TenantContext?) -> BarcodeCatalogMatch {
+        matchBarcode(rawValue: code, tenantId: tenantId, context: context)
+    }
 }
 
 enum BusinessCatalogPath {
@@ -110,12 +117,16 @@ struct FileTenantBoundCatalog: TenantBoundCatalog {
     var bytes: any TenantInventoryBytes
 
     func matchBarcode(rawValue: String, tenantId: UUID, context: TenantContext?) -> BarcodeCatalogMatch {
+        matchDecoded(rawValue, retail: true, tenantId: tenantId, context: context)
+    }
+
+    func matchDecoded(_ rawValue: String, retail: Bool, tenantId: UUID, context: TenantContext?) -> BarcodeCatalogMatch {
         guard gateAllows(tenantId: tenantId, context: context) else {
             return BarcodeCatalogMatch(productId: nil, refused: true)
         }
         let needle = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return BarcodeCatalogMatch(productId: nil, refused: false) }
-        return BarcodeCatalogMatch(productId: uniqueBarcodeOrSku(in: readProducts(tenantId), rawValue: needle), refused: false)
+        return BarcodeCatalogMatch(productId: uniqueBarcodeOrSku(in: readProducts(tenantId), rawValue: needle, allowAliases: retail), refused: false)
     }
 
     func matchLabelLines(lines: [String], tenantId: UUID, context: TenantContext?) -> LabelCatalogMatch {
@@ -151,17 +162,9 @@ struct CatalogProduct: Equatable, Sendable {
     var barcode: String?
 }
 
-func uniqueBarcodeOrSku(in products: [CatalogProduct], rawValue: String) -> UUID? {
-    let needle = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !needle.isEmpty else { return nil }
-    let hits = products.filter { product in
-        let barcode = product.barcode?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let sku = product.sku.trimmingCharacters(in: .whitespacesAndNewlines)
-        let barcodeHit = !barcode.isEmpty && barcode.caseInsensitiveCompare(needle) == .orderedSame
-        let skuHit = !sku.isEmpty && sku.caseInsensitiveCompare(needle) == .orderedSame
-        return barcodeHit || skuHit
-    }
-    return hits.count == 1 ? hits[0].id : nil
+func uniqueBarcodeOrSku(in products: [CatalogProduct], rawValue: String, allowAliases: Bool = true) -> UUID? {
+    RetailCode.unique(products, value: rawValue, allowAliases: allowAliases,
+                      barcode: { $0.barcode }, sku: { $0.sku })?.id
 }
 
 let labelScoreFloor = 0.45

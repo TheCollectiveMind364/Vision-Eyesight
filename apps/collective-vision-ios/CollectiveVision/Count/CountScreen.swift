@@ -153,7 +153,7 @@ struct CountScreen: View {
 
             Section {
                 if session.countedItems.isEmpty && session.identifiedItems.isEmpty {
-                    Text("Looking for items…").foregroundStyle(.secondary)
+                    Text("Looking for items… Turn one barcode toward the glasses and hold it steady.").foregroundStyle(.secondary)
                 } else if session.countedItems.isEmpty {
                     Text("No visual counts yet.").foregroundStyle(.secondary)
                 }

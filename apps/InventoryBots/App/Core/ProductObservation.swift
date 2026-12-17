@@ -126,7 +126,7 @@ struct ProductObservation: Equatable, Sendable {
                 self = .describe
             } else if phrase.range(of: #"^(?:please )?(?:what is |what s |read |show |tell me )?(?:me )?(?:the |this )?(?:bar ?code|upc|ean)(?: number)?$"#,options: .regularExpression) != nil {
                 self = .code
-            } else if ["read label","read the label","what does the label say","what s on the label","what does it say","read this","can you read the label","what does this label say"].contains(phrase) {
+            } else if ["read label","read the label","what does the label say","what s on the label","what does it say","read this","can you read the label","show this label","please show this label","what does this label say"].contains(phrase) {
                 self = .label
             } else if ["what size","what size is it","what size is this","what s the size","what is the size","how big is it","what size is this package"].contains(phrase) {
                 self = .size
@@ -227,13 +227,23 @@ struct CameraConversation: Sendable {
     private var requestedAt = 0.0
     private var remember = false
 
-    /// The UI opts into review after a successful, fresh front read. No pixels retained.
+    private(set) var editingName = false
+    func scanningFront(now: TimeInterval) -> Bool { !editingName && awaitingCode == nil && now < compareUntil }
+
+    mutating func editFront(_ item: FrontDraft, now: TimeInterval) {
+        expire(now: now)
+        guard active, item.id == draft?.id, awaitingCode == nil else { return }
+        editingName = true
+    }
+
+    /// A live candidate can improve until selection. No pixels or joined views are retained.
     mutating func holdFront(now: TimeInterval) {
         expire(now: now)
-        guard active, let code = comparison, let evidence, let displayed, now >= displayed.time,
+        guard active, scanningFront(now: now), let code = comparison ?? draft?.code,
+              let evidence, let displayed, now >= displayed.time,
               let item = FrontDraft(evidence, code: code, source: viewID, now: now) else { return }
-        if let partial {
-            guard item.completes(partial) else { return }
+        if let first = partial ?? draft {
+            guard item.improves(first) else { return }
             // Selecting a different reading always requires a new barcode after approval.
             viewID = UUID()
         } else if item.incomplete {
@@ -249,6 +259,7 @@ struct CameraConversation: Sendable {
         expire(now: now)
         guard item.id == draft?.id, awaitingCode == nil else { return }
         guard now < compareUntil else { endNaming("Scan the barcode again to start over."); return }
+        editingName = false
         draft = nil
         comparison = item.code
         discardView()
@@ -307,6 +318,7 @@ struct CameraConversation: Sendable {
     mutating func clearNameNotice() { nameNotice = nil }
 
     private var shelf: PracticeShelf?
+    private var repeatedQuestion: String?
     var shelfCount: Int? { shelf?.count }
     var savedCard: PracticeProfile? {
         guard active, intent == .describe, comparison == nil, draft == nil, let evidence,
@@ -340,7 +352,10 @@ struct CameraConversation: Sendable {
     var answer: String? {
         guard active, let evidence else { return nil }
         if let savedCard { return savedCard.savedAnswer }
-        if intent == .describe, comparison == nil, let hint = shelf?.suggestion(evidence) { return hint }
+        if intent == .describe, comparison == nil, draft == nil {
+            if let hint = shelf?.suggestion(evidence) { return hint }
+            if let repeatedQuestion { return repeatedQuestion }
+        }
         if intent == .describe, !evidence.unverifiedCode, evidence.codes.count == 1, let code = evidence.codes.first,
            let name = confirmed[code] {
             return "You labeled this “" + name + "” in this session.\nBarcode · " + code
@@ -350,7 +365,7 @@ struct CameraConversation: Sendable {
 
     var comparableCode: String? {
         guard intent == .describe, comparison == nil, draft == nil, let evidence, evidence.codes.count == 1,
-              !evidence.unverifiedCode, let code = evidence.codes.first, shelf?[code] == nil, confirmed[code] == nil, confirmed.count < 24 else { return nil }
+              !evidence.unverifiedCode, let code = evidence.codes.first, shelf?.contains(code) != true, confirmed[code] == nil, confirmed.count < 24 else { return nil }
         return code
     }
 
@@ -368,6 +383,7 @@ struct CameraConversation: Sendable {
     }
 
     mutating func cancelComparison() {
+        editingName = false
         comparison = nil
         partial = nil
         draft = nil
@@ -394,11 +410,13 @@ struct CameraConversation: Sendable {
     mutating func ask(_ input: String) {
         guard active, !input.isEmpty, input.utf8.count <= 240 else { return }
         question = input
+        if intent != .describe { repeatedQuestion = nil }
         nameNotice = nil
         if intent != .describe { cancelComparison() }
     }
 
     private mutating func discardView() {
+        repeatedQuestion = nil
         viewID = UUID()
         evidence = nil
         displayed = nil
@@ -457,6 +475,14 @@ struct CameraConversation: Sendable {
         }
         // An unchanged scene grid can hide a label swap or disappearing text.
         if comparison != nil || draft != nil, let evidence, evidence != observation { viewID = UUID() }
+        // Vote only across two separate fresh reads of an unchanged scene. No merged text.
+        repeatedQuestion = nil
+        if comparison == nil, draft == nil, intent == .describe, reading.intent == .describe,
+           let displayed, displayed.intent == .describe, reading.time > displayed.time,
+           now < displayed.time + 2.5, !reading.scene.changed(from: displayed.scene),
+           evidence == observation {
+            repeatedQuestion = shelf?.question(observation)
+        }
         evidence = observation
         displayed = reading
     }

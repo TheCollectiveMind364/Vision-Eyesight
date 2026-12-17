@@ -30,7 +30,7 @@ private fun runCases(args: Array<String>, directory: File) {
                 if (event == "read") outcome = if (request == null) "skip" else "start"
             }
             "result" -> {
-                val codes = mapOf("A" to listOf(a), "B" to listOf(b), "X" to listOf(a,b), "invalid" to listOf("0200000000012"))
+                val codes = mapOf("upc" to listOf("200000000011"), "A" to listOf(a), "B" to listOf(b), "X" to listOf(a,b), "invalid" to listOf("0200000000012"))
                 val lines = if (arg.startsWith("front:")) {
                     arg.removePrefix("front:").split('|').map { Candidate(it, 0.95f) }
                 } else if (arg in listOf("F", "can", "small")) listOf(
@@ -48,6 +48,15 @@ private fun runCases(args: Array<String>, directory: File) {
                 bot.holdFront(now)
                 held = bot.draft
                 outcome = held?.choices?.joinToString(" / ") ?: "reject"
+            }
+            "proposal" -> {
+                bot.holdFront(now)
+                held = bot.draft
+                outcome = (held ?: bot.partial)?.proposedName ?: "none"
+            }
+            "edit" -> {
+                held?.let { bot.editFront(it, now) }
+                outcome = if (bot.editingName) "editing" else "reject"
             }
             "inspect" -> {
                 bot.holdFront(now)
@@ -90,5 +99,5 @@ private fun runCases(args: Array<String>, directory: File) {
         checked++
         println("$ms $event ${actual.replace("\n", "\\n")}")
     }
-    check(checked >= 413)
+    check(checked >= 466)
 }

@@ -14,6 +14,33 @@ struct PracticeProfileTests {
         return url
     }
 
+    @Test func longerFlavorIsNotAnImprovement() throws {
+        let first = try #require(FrontDraft(read(["NORTH BANK", "PEAR JUICE"]), code: code, source: UUID(), now: 1))
+        let different = try #require(FrontDraft(read(["NORTH BANK", "APPLE LIME JUICE"]), code: code, source: UUID(), now: 2))
+        #expect(!different.improves(first))
+    }
+
+    @Test func repeatedViewsAndPackageQuestions() {
+        var votes = RepeatedCode()
+        func vote(_ code: String?, now: TimeInterval) -> Bool { votes.read(code, now: now) }
+        #expect(!vote(code, now: 0))
+        #expect(!vote(code, now: 0))
+        #expect(vote("200000000011", now: 1))
+        #expect(!vote(nil, now: 2))
+        #expect(!vote(code, now: 3))
+        #expect(!vote(other, now: 4))
+        #expect(!vote(other, now: 6.5))
+        #expect(!vote("0200000000029", now: 7))
+        #expect(!vote("0200000000029", now: 8))
+        #expect(!RetailCode.equivalent("12345670", "0000012345670"))
+        #expect(LabelCue.display("BAY ROAD IPA iTea") == "Bay Road IPA iTea")
+        let names = ["River Pear Soda", "River Pear Soda Six Pack", "River Lime Soda"]
+        #expect(LabelCue.prompt(["RIVER"], names: names) == nil)
+        #expect(LabelCue.prompt(["River", "Pear Soda"], names: names) == "Is that one item or a multipack? Show the package barcode.")
+        #expect(LabelCue.prompt(["River Lime Soda"], names: names) == "Could this be River Lime Soda? Show the barcode to check.")
+        #expect(LabelCue.prompt(["River Orange Soda"], names: names) == nil)
+    }
+
     @Test func extractOnlyReviewedFrontAndUnambiguousMeasurement() throws {
         let obs = read(["NORTH", "LEMON TEA", "Net wt 350 g", "Nutrition Facts", "customer@example.org"])
         let card = try #require(obs.profile(code, "NORTH LEMON TEA"))

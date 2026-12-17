@@ -74,8 +74,10 @@ internal class CounterReader(
         // for both barcode and lettering, retaining the entire field of view.
         val source = frame.bitmap
         val longest = maxOf(source.width, source.height)
-        val scaled = if (longest <= 640) source else Bitmap.createScaledBitmap(source,
-            maxOf(1, source.width * 640 / longest), maxOf(1, source.height * 640 / longest), true)
+        // Barcode-only reads on glasses need the narrow bars. Keep the normal OCR budget.
+        val limit = if (question == Question.CODE) 1280 else 640
+        val scaled = if (longest <= limit) source else Bitmap.createScaledBitmap(source,
+            maxOf(1, source.width * limit / longest), maxOf(1, source.height * limit / longest), true)
         if (!valid()) return null
         val image = InputImage.fromBitmap(scaled, 0)
         val barcodes = await { codes.value.process(image) }?.mapNotNull { barcode ->

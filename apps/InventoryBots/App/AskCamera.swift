@@ -156,6 +156,10 @@ import AVFoundation
         reportNameDecision()
     }
 
+    func edit(_ item: FrontDraft) {
+        conversation.editFront(item, now: now)
+    }
+
     func retry(_ item: FrontDraft) {
         feedback = ""
         conversation.retryFront(item, now: now)
@@ -240,7 +244,7 @@ struct AskCamera: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: typing || counter.conversation.draft != nil ? 150 : 300)
+        .frame(height: typing || counter.conversation.editingName ? 150 : 300)
         .overlay(alignment: .topLeading) {
             if counter.frame != nil {
                 Label("Live", systemImage: "video.fill")
@@ -259,11 +263,22 @@ struct AskCamera: View {
             Label("Counter · " + (live.intent?.rawValue ?? "Ask camera"), systemImage: "shippingbox")
                 .font(.subheadline.bold()).foregroundStyle(.secondary)
             if let draft = live.draft {
-                FrontNamePicker(counter: counter, item: draft).id(draft.id)
+                if live.editingName || live.awaitingCode != nil {
+                    FrontNamePicker(counter: counter, item: draft).id(draft.id)
+                } else {
+                    let reading = live.scanningFront(now: ProcessInfo.processInfo.systemUptime)
+                    Text(reading ? (draft.incomplete ? "Still looking for the full name" : "Best reading so far")
+                                 : "Last reading").font(.subheadline)
+                    Text(verbatim: draft.proposedName).font(.title3.bold())
+                    if reading { Text("Keep the flavor and size in view, or lower the phone to review.").font(.footnote) }
+                    Button("Use or edit name") { counter.edit(draft) }
+                        .buttonStyle(.borderedProminent).id(draft.id)
+                    Button("Cancel comparison") { counter.cancelComparison() }
+                }
             } else if let code = live.comparison {
                 if let partial = live.partial {
-                    Text(verbatim: "I can read “" + partial.lines.joined(separator: " ") + "”.")
-                    Text("Show the flavor or product name. I’ll hold this reading if I can’t see more.")
+                    Text(verbatim: "I can read “" + partial.proposedName + "”.")
+                    Text("Show the flavor or product name. I’m still reading.")
                 } else {
                     Text("Show the front of this package, including the flavor or product name.")
                 }
@@ -341,26 +356,7 @@ private struct FrontNamePicker: View {
                 Text("I’ll finish when the code matches. Nothing saved yet.")
                 Text(verbatim: card.code).font(.body.monospacedDigit())
             } else {
-                Text(item.incomplete ? "I only caught part of the name" : "Which name matches?").font(.headline)
-                Text(item.incomplete ? "Check the full name. You can edit it or read the front again."
-                                     : "You can lower the phone. Choose a name or correct it below.")
-                    .font(.subheadline)
-                ForEach(item.choices, id: \.self) { choice in
-                    Button {
-                        editing = false
-                        name = choice
-                    } label: {
-                        HStack {
-                            Text(verbatim: choice).multilineTextAlignment(.leading)
-                            Spacer()
-                            if name == choice { Image(systemName: "checkmark.circle.fill") }
-                        }
-                        .frame(minHeight: 32)
-                    }
-                    .buttonStyle(.bordered)
-                }
-                Text(verbatim: "Label text · " + item.lines.joined(separator: " / "))
-                    .font(.footnote).foregroundStyle(.secondary)
+                Text(item.incomplete ? "Complete the product name" : "Check the name").font(.headline)
                 TextField("Enter or edit product name", text: $name)
                     .textFieldStyle(.roundedBorder).focused($editing).autocorrectionDisabled()
                     .submitLabel(.done).onSubmit { editing = false }
@@ -386,6 +382,7 @@ private struct FrontNamePicker: View {
             }
             Button("Cancel comparison", role: .cancel) { editing = false; counter.cancelComparison() }
         }
+        .onAppear { if name.isEmpty && !item.incomplete { name = item.proposedName } }
     }
 
     private func confirm(_ persist: Bool) {

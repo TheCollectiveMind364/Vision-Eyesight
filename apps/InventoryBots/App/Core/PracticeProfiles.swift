@@ -65,7 +65,21 @@ struct PracticeShelf: Sendable {
     private let file: URL
     private var records: [String: PracticeProfile]
     var count: Int { records.count }
-    subscript(_ code: String) -> PracticeProfile? { records[code] }
+    subscript(_ code: String) -> PracticeProfile? {
+        RetailCode.unique(Array(records.values), value: code, barcode: { $0.code }, sku: { _ in "" })
+    }
+    func contains(_ code: String) -> Bool { records.keys.contains { RetailCode.equivalent($0, code) } }
+
+    func question(_ obs: ProductObservation) -> String? {
+        guard !records.isEmpty, obs.codes.isEmpty, !obs.unverifiedCode, !obs.textUnavailable,
+              !obs.barcodeUnavailable, obs.sizes.isEmpty || !obs.profileSize.isEmpty else { return nil }
+        let size = obs.profileSize
+        let names = records.values.filter {
+            (size.isEmpty || $0.size.isEmpty || $0.size == size) &&
+            ($0.package.isEmpty || obs.kind == nil || $0.package == obs.kind)
+        }.map(\.name)
+        return LabelCue.prompt(obs.readingOrder.filter(obs.frontLines.contains), names: names)
+    }
 
     init(directory: URL) throws {
         file = directory.appendingPathComponent("practice-v1.tsv")
@@ -100,7 +114,7 @@ struct PracticeShelf: Sendable {
             guard next[card.code] == card else { return false }
             next.removeValue(forKey: card.code)
         } else {
-            guard next[card.code] == nil, next.count < 128 else { return false }
+            guard !contains(card.code), next.count < 128 else { return false }
             next[card.code] = card
         }
         let data = Data(([Self.header] + next.values.map(\.row).sorted()).joined(separator: "\n").utf8)
@@ -123,6 +137,9 @@ struct PracticeShelf: Sendable {
         let lines = observation.frontLines
         guard !size.isEmpty, (1...2).contains(lines.count) else { return nil }
         let title = lines.joined(separator: " ")
+        guard !records.values.contains(where: {
+            $0.name.lowercased().hasPrefix(title.lowercased() + " ")
+        }) else { return nil }
         let matches = records.values.filter { card in
             card.size == size && title == card.name &&
             (card.package.isEmpty || observation.kind == nil || observation.kind == card.package)
@@ -143,6 +160,28 @@ struct FrontDraft: Sendable {
     let lines: [String]
     let choices: [String]
     let incomplete: Bool
+    var proposedName: String { LabelCue.display(choices[0]) }
+
+    // Reconsider a weak read only from a whole, stronger view of the same front.
+    func improves(_ first: FrontDraft) -> Bool {
+        if completes(first) { return true }
+        guard !incomplete, code == first.code, !first.conflicts(with: size),
+              first.package.isEmpty || package.isEmpty || first.package == package,
+              let anchor = first.lines.first?.lowercased(), anchor.count >= 4,
+              first.lines.count == 1, lines.first?.lowercased() == anchor, lines.count > 1 else { return false }
+        func supported(_ draft: FrontDraft) -> Int {
+            draft.choices[0].lowercased().split(separator: " ").filter { Self.words.contains(String($0)) }.count
+        }
+        return supported(self) > supported(first)
+    }
+
+    private static func fragment(_ line: String) -> Bool {
+        let tokens = line.lowercased().split(separator: " ")
+        return tokens.count >= 3 && tokens.allSatisfy {
+            $0.count <= 3 && $0.allSatisfy(\.isLetter) && !words.contains(String($0))
+        }
+    }
+
     private static let maker = #"(?i)\b(?:brewing|bottling|distilling|roasting|packing|beverages?|foods?|baking|trading)\s+(?:company|co|corporation|corp|ltd|inc|llc)\b|\b(?:brewed|packed|bottled|canned|produced|roasted|made|packaged|imported|marketed)(?: and (?:packed|bottled|canned))?\s+(?:by|for)\b|\b(?:llc|inc|ltd|corp|corporation)\.?$"#
     private static let modifiers: Set<String> = ["hard", "dry", "fresh", "organic", "original", "classic", "natural", "premium", "extra", "light", "sparkling"]
 
@@ -168,7 +207,7 @@ struct FrontDraft: Sendable {
         guard observation.codes.isEmpty, !observation.barcodeUnavailable, !observation.unverifiedCode else { return nil }
         // Keep maker credits in Read label but never use them to build a name.
         let printed = observation.frontLines
-        let names = printed.filter { $0.range(of: Self.maker, options: .regularExpression) == nil }
+        let names = printed.filter { !Self.fragment($0) && $0.range(of: Self.maker, options: .regularExpression) == nil }
         let front = names.filter {
             $0.utf8.count <= 160 && $0.range(of: #"(?i)\([0-9]+\)|\b(best served|serve chilled|shake well|keep refrigerated|please drink|enjoy responsibly|return for|scan here)\b"#, options: .regularExpression) == nil
         }
@@ -207,7 +246,7 @@ struct FrontDraft: Sendable {
 
     // Conservative, offline spelling hints. Only one unambiguous extra or missing
     // letter in a common word. Preserve the original on screen, including brands.
-    private static let words = Set("almond apple apricot bacon balsamic banana barley basil berry biscuit black blackberry blue blueberry bread butter caramel carrot cashew cheddar cheese cherry chicken chili chocolate cinnamon classic coffee cola coconut cookie cookies corn cranberry cracker crackers cream creamy cucumber dark decaf double drink espresso extra flour fresh garlic ginger grape grapefruit green ground hazelnut honey juice lager latte lemon lemonade light lime mango maple melon milk mint mocha muffin mushroom natural noodle noodles onion orange organic original pasta peach peanut pear pepper pineapple plain potato powder premium pumpkin raspberry regular roast roasted salted sauce soda sparkling spicy spinach strawberry sugar sweet syrup toasted tomato vanilla water wheat white yogurt".split(separator: " ").map(String.init))
+    private static let words = Set("ice tea mix bar oil sea pie bbq ipa almond apple apricot bacon balsamic banana barley basil berry biscuit black blackberry blue blueberry bread butter caramel carrot cashew cheddar cheese cherry chicken chili chocolate cinnamon classic coffee cola coconut cookie cookies corn cranberry cracker crackers cream creamy cucumber dark decaf double drink espresso extra flour fresh garlic ginger grape grapefruit green ground hazelnut honey juice lager latte lemon lemonade light lime mango maple melon milk mint mocha muffin mushroom natural noodle noodles onion orange organic original pasta peach peanut pear pepper pineapple plain potato powder premium pumpkin raspberry regular roast roasted salted sauce soda sparkling spicy spinach strawberry sugar sweet syrup toasted tomato vanilla water wheat white yogurt".split(separator: " ").map(String.init))
     static func spelling(_ line: String) -> String {
         line.components(separatedBy: " ").map { token in
             let key = token.lowercased()

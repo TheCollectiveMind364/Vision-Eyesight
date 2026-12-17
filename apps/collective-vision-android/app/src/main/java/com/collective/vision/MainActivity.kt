@@ -1,6 +1,7 @@
 package com.collective.vision
 
 import android.Manifest
+import com.collective.vision.counter.GlassesProductCheck
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -89,6 +90,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private val productCheck by lazy { GlassesProductCheck(lifecycleScope, filesDir) }
     private var showAccountAccess by mutableStateOf(true)
     private var sdkReady by mutableStateOf(false)
     private var registered by mutableStateOf(false)
@@ -188,6 +190,8 @@ class MainActivity : ComponentActivity() {
                     cameraLabel = cameraLabel,
                     statusMessage = statusMessage,
                     previewImage = previewImage,
+                    productMessage = productCheck.message,
+                    onCheckProduct = { if (previewActive) productCheck.start() },
                     onOpenEyes = ::openEyes,
                     onStartVision = ::startVision,
                     onPauseVision = ::pauseVision,
@@ -206,7 +210,13 @@ class MainActivity : ComponentActivity() {
         statusMessage = "Live view cleared. No residual frame remains."
     }
 
+    override fun onPause() {
+        productCheck.clear()
+        super.onPause()
+    }
+
     private fun clearPreviewBitmap() {
+        productCheck.clear()
         previewImage = null
         previewBuffer?.recycle()
         previewBuffer = null
@@ -378,6 +388,7 @@ class MainActivity : ComponentActivity() {
                 addedCamera.stream.videoStream.collect { frame ->
                     // Compressed frames are not decoded and are not shown. A later decoder
                     // must pass pixels through FramePrivacyGate before display.
+                    val captured = SystemClock.elapsedRealtime()
                     if (frame.isCompressed) return@collect
                     val pixels = frameConverter.toArgb(frame.width, frame.height, frame.buffer)
                     if (pixels == null) {
@@ -422,12 +433,14 @@ class MainActivity : ComponentActivity() {
                                 previewBuffer?.recycle()
                                 previewBuffer = bitmap
                                 previewImage = bitmap.asImageBitmap()
+                                productCheck.offer(bitmap, captured)
                                 previewActive = true
                                 cameraLabel = "Camera live — faces blurred before display"
                                 statusMessage = FaceBlurCopy.GLASSES_FLOWING
                                 finishCameraStart(token)
                             }
                             is FrameRelease.Withheld -> {
+                                productCheck.clear()
                                 if (decision.blackPixels != null) clearPreviewBitmap()
                                 cameraLabel = if (decision.blackPixels != null) {
                                     FaceBlurCopy.GLASSES_WITHHELD_LABEL
@@ -517,6 +530,8 @@ fun CollectiveVisionScreen(
     onStopVision: () -> Unit,
     onOpenInventory: () -> Unit,
     onOpenInventorySync: () -> Unit,
+    productMessage: String? = null,
+    onCheckProduct: () -> Unit = {},
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF090B0D)) {
         Column(
@@ -611,6 +626,12 @@ fun CollectiveVisionScreen(
                         )
                     }
                 }
+            }
+
+            if (previewActive && previewImage != null) {
+                if (productMessage == null) {
+                    Button(onClick = onCheckProduct) { Text("Check barcode") }
+                } else Text(productMessage, color = Color.White, fontWeight = FontWeight.Bold)
             }
 
             Text(

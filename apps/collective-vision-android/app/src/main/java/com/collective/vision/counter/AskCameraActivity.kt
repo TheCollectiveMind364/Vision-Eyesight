@@ -260,7 +260,7 @@ class AskCameraActivity : ComponentActivity() {
                 Text("Ask camera", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 if (feed != null) TextButton(onClick = { stop() }) { Text("Stop") }
             }
-            Box(Modifier.fillMaxWidth().height(if (feed?.bot?.draft != null) 150.dp else 290.dp).background(Color.Black), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(if (feed?.bot?.editingName == true) 150.dp else 290.dp).background(Color.Black), contentAlignment = Alignment.Center) {
                 if (picture != null) {
                     Image(picture.bitmap.asImageBitmap(), "Live product view", Modifier.fillMaxSize())
                     Text("● Live", Modifier.align(Alignment.TopStart).background(Color.Black).padding(8.dp))
@@ -284,7 +284,17 @@ class AskCameraActivity : ComponentActivity() {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Counter · " + bot.question.title, color = MaterialTheme.colorScheme.primary)
-                if (draft != null) NamePicker(feed, draft, bot.awaitingCode)
+                if (draft != null && (bot.editingName || bot.awaitingCode != null)) NamePicker(feed, draft, bot.awaitingCode)
+                else if (draft != null) {
+                    val reading = bot.scanningFront(elapsedRealtime())
+                    Text(if (!reading) "Last reading" else if (draft.incomplete) "Still looking for the full name" else "Best reading so far")
+                    Text(draft.proposedName, style = MaterialTheme.typography.titleLarge)
+                    if (reading) Text("Keep the flavor and size in view, or lower the phone to review.", style = MaterialTheme.typography.bodySmall)
+                    key(draft) {
+                        Button(onClick = { bot.editFront(draft, elapsedRealtime()); feed.revision++ }) { Text("Use or edit name") }
+                    }
+                    TextButton(onClick = { bot.cancel(); feed.revision++ }) { Text("Cancel comparison") }
+                }
                 else if (code == null) {
                     Text(bot.answer ?: if (bot.pending != null) "Reading… Keep the label steady."
                          else "Hold one product steady. I’ll read it as you turn it.")
@@ -297,8 +307,8 @@ class AskCameraActivity : ComponentActivity() {
                 } else {
                     val partial = bot.partial
                     if (partial != null) {
-                        Text("I can read “" + partial.lines.joinToString(" ") + "”.")
-                        Text("Show the flavor or product name. I’ll hold this reading if I can’t see more.")
+                        Text("I can read “" + partial.proposedName + "”.")
+                        Text("Show the flavor or product name. I’m still reading.")
                     } else {
                         Text("Show the front of this package, including the flavor or product name.")
                     }
@@ -329,7 +339,7 @@ class AskCameraActivity : ComponentActivity() {
 
     @Composable private fun NamePicker(feed: Feed, item: FrontDraft, waiting: PracticeProfile?) {
         val bot = feed.bot
-        var name by remember(item) { mutableStateOf("") }
+        var name by remember(item) { mutableStateOf(if (item.incomplete) "" else item.proposedName) }
         val focus = androidx.compose.ui.platform.LocalFocusManager.current
         fun confirm(persist: Boolean) {
             focus.clearFocus()
@@ -341,17 +351,8 @@ class AskCameraActivity : ComponentActivity() {
             Text("I’ll finish when the code matches. Nothing saved yet.")
             Text(waiting.code)
         } else {
-            Text(if (item.incomplete) "I only caught part of the name" else "Which name matches?",
+            Text(if (item.incomplete) "Complete the product name" else "Check the name",
                 style = MaterialTheme.typography.titleMedium)
-            Text(if (item.incomplete) "Check the full name. You can edit it or read the front again."
-                 else "You can lower the phone. Choose a name or correct it below.")
-            item.choices.forEach { choice ->
-                OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { focus.clearFocus(); name = choice }) {
-                    Text(choice, Modifier.weight(1f))
-                    if (choice == name) Text("✓")
-                }
-            }
-            Text("Label text · " + item.lines.joinToString(" / "), style = MaterialTheme.typography.bodySmall)
             val approved = item.profile(name)
             OutlinedTextField(value = name, onValueChange = { if (it.toByteArray().size <= 160) name = it },
                 label = { Text("Enter or edit product name") }, singleLine = true,

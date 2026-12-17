@@ -9,6 +9,34 @@ class PracticeProfileTest {
     private fun read(vararg lines: String) = Observation(lines.map { Candidate(it, 0.94f) },
         emptyList(), listOf(Candidate("bottle", 0.8f)))
 
+    @Test fun longerFlavorIsNotAnImprovement() {
+        val first = checkNotNull(FrontDraft.create(read("NORTH BANK", "PEAR JUICE"), code, Any(), 1000))
+        val different = checkNotNull(FrontDraft.create(read("NORTH BANK", "APPLE LIME JUICE"), code, Any(), 2000))
+        assertFalse(different.improves(first))
+    }
+
+    @Test fun repeatedViewsAndPackageQuestions() {
+        val votes = RepeatedCode()
+        assertFalse(votes.read(code, 0))
+        assertFalse(votes.read(code, 0))
+        assertTrue(votes.read("200000000011", 1000))
+        assertFalse(votes.read(null, 2000))
+        assertFalse(votes.read(code, 3000))
+        assertFalse(votes.read("0200000000028", 4000))
+        assertFalse(votes.read("0200000000028", 6500))
+        assertFalse(votes.read("0200000000029", 7000))
+        assertFalse(votes.read("0200000000029", 8000))
+        assertFalse(RetailCode.equivalent("12345670", "0000012345670"))
+        assertEquals("Bay Road IPA iTea", LabelCue.display("BAY ROAD IPA iTea"))
+        val names = listOf("River Pear Soda", "River Pear Soda Six Pack", "River Lime Soda")
+        assertNull(LabelCue.prompt(listOf("RIVER"), names))
+        assertEquals("Is that one item or a multipack? Show the package barcode.",
+            LabelCue.prompt(listOf("River", "Pear Soda"), names))
+        assertEquals("Could this be River Lime Soda? Show the barcode to check.",
+            LabelCue.prompt(listOf("River Lime Soda"), names))
+        assertNull(LabelCue.prompt(listOf("River Orange Soda"), names))
+    }
+
     @Test fun onlyVisibleWordsAndUnambiguousMeasurements() {
         val obs = read("NORTH", "LEMON TEA", "Net wt 350 g", "Nutrition Facts", "customer@example.org")
         assertEquals("NORTH LEMON TEA · 350 g · Possible bottle", obs.profile(code, "NORTH LEMON TEA")?.summary)

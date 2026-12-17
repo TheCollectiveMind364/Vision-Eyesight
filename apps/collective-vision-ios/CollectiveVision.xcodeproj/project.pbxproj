@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BBCE00000000000000000001 /* RetailCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBCE00000000000000000002 /* RetailCode.swift */; };
 		DADA00000000000000000001 /* MWDATCore in Frameworks */ = {isa = PBXBuildFile; productRef = DADA00000000000000000004 /* MWDATCore */; };
 		DADA00000000000000000002 /* MWDATCamera in Frameworks */ = {isa = PBXBuildFile; productRef = DADA00000000000000000005 /* MWDATCamera */; };
 /* End PBXBuildFile section */
@@ -22,6 +23,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		BBCE00000000000000000002 /* RetailCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../InventoryBots/App/Core/RetailCode.swift; sourceTree = SOURCE_ROOT; };
 		C0A000000000000000000011 /* CollectiveVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CollectiveVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0A000000000000000000012 /* CollectiveVisionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CollectiveVisionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -63,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				C0A000000000000000000021 /* CollectiveVision */,
+				BBCE00000000000000000002 /* RetailCode.swift */,
 				C0A000000000000000000022 /* CollectiveVisionTests */,
 				C0A000000000000000000003 /* Products */,
 			);
@@ -189,6 +192,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BBCE00000000000000000001 /* RetailCode.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

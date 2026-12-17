@@ -21,7 +21,7 @@ internal enum class Question(val title: String) {
                 "what do you see", "what can you see", "what is this", "what s this", "what am i looking at",
                 "what is it", "what product is this", "what am i holding", "identify this", "what s in front of me" -> DESCRIBE
                 "read label", "read the label", "what does the label say", "what s on the label",
-                "what does it say", "read this","can you read the label","what does this label say" -> LABEL
+                "what does it say", "read this","can you read the label","show this label","please show this label","what does this label say" -> LABEL
                 "what size", "what size is it", "what size is this", "what s the size",
                 "what is the size", "how big is it","what size is this package" -> SIZE
                 else -> if (barcode.matches(words)) CODE else OTHER
@@ -59,6 +59,7 @@ internal class Observation(lines: List<Candidate>?, barcodes: List<String>?, cat
     val front = if (barcodeFailed || codes.size > 1) emptyList() else label.filter {
         it.count(Char::isLetter) >= 3 && !details.containsMatchIn(it)
     }
+    val hasMeasure get() = label.any { size.containsMatchIn(it) }
     val profileSize: String get() {
         val value = label.flatMap { size.findAll(it).map { m -> m.value } }.singleOrNull() ?: return ""
         val prefix = Regex("""(?i)^net (?:wt\.?|weight|vol\.?|volume)\s+""")
@@ -131,14 +132,22 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
     private var requestedAt = 0L
     private var remember = false
 
+    var editingName = false
+        private set
+    fun scanningFront(now: Long) = !editingName && awaitingCode == null && now < deadline
+    fun editFront(item: FrontDraft, now: Long) {
+        expire(now)
+        if (active && item === draft && awaitingCode == null) editingName = true
+    }
+
     fun holdFront(now: Long) {
         expire(now)
-        val code = comparison ?: return
-        if (!active || now < (shown?.start ?: return)) return
+        val code = comparison ?: draft?.code ?: return
+        if (!active || !scanningFront(now) || now < (shown?.start ?: return)) return
         val item = FrontDraft.create(evidence ?: return, code, viewID, now) ?: return
-        val first = partial
+        val first = partial ?: draft
         if (first != null) {
-            if (!item.completes(first)) return
+            if (!item.improves(first)) return
             // A replacement reading must be verified by barcode after approval.
             viewID = Any()
         } else if (item.incomplete) {
@@ -154,6 +163,7 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
         expire(now)
         if (item !== draft || awaitingCode != null) return
         if (now >= deadline) { endNaming("Scan the barcode again to start over."); return }
+        editingName = false
         draft = null
         comparison = item.code
         clearView()
@@ -237,6 +247,7 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
     private var invalid = false
     private var shown: Read? = null
     private var evidence: Observation? = null
+    private var repeatedQuestion: String? = null
     private var deadline = 0L
     var pending: Read? = null
         private set
@@ -250,8 +261,9 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
         val obs = evidence ?: return null
         val code = obs.single
         savedCard?.let { return it.savedAnswer }
-        if (question == Question.DESCRIBE && comparison == null) {
+        if (question == Question.DESCRIBE && comparison == null && draft == null) {
             shelf?.suggestion(obs)?.let { return it }
+            if (shelf?.available == true) repeatedQuestion?.let { return it }
         }
         if (question == Question.DESCRIBE && !obs.unverifiedCode && code != null) {
             names[code]?.let { return "You labeled this “$it” in this session.\nBarcode · $code" }
@@ -259,13 +271,14 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
         return obs.answer(question)
     }
     val comparable: String? get() = evidence?.single?.takeIf {
-        question == Question.DESCRIBE && comparison == null && draft == null && evidence?.unverifiedCode == false && shelf?.get(it) == null && it !in names && names.size < CounterSessionPolicy.MAX_LINKS
+        question == Question.DESCRIBE && comparison == null && draft == null && evidence?.unverifiedCode == false && shelf?.contains(it) != true && it !in names && names.size < CounterSessionPolicy.MAX_LINKS
     }
     val options: List<String> get() = evidence?.takeIf { comparison != null && partial == null && it.codes.isEmpty() }?.profileNames.orEmpty()
 
     fun ask(q: Question) {
         if (!active) return
         nameNotice = null
+        if (q != Question.DESCRIBE) repeatedQuestion = null
         question = q
         if (q != Question.DESCRIBE) cancel()
     }
@@ -284,8 +297,8 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
         cancel()
         return true
     }
-    fun cancel() { comparison = null; partial = null; draft = null; awaitingCode = null }
-    private fun clearView() { viewID = Any(); invalid = true; evidence = null; shown = null }
+    fun cancel() { editingName = false; comparison = null; partial = null; draft = null; awaitingCode = null }
+    private fun clearView() { repeatedQuestion = null; viewID = Any(); invalid = true; evidence = null; shown = null }
     fun shield() { cancel(); nameNotice = null; clearView() }
     fun stop() { active = false; shield(); names.clear(); shelf = null; pending = null }
     fun expire(now: Long) {
@@ -322,6 +335,13 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
         if ((comparison != null || draft != null) && evidence != null && (evidence?.readingOrder != obs.readingOrder ||
                 evidence?.profileSize != obs.profileSize || evidence?.kind != obs.kind ||
                 evidence?.codes != obs.codes)) viewID = Any()
+        val previous = shown
+        repeatedQuestion = if (comparison == null && draft == null && question == Question.DESCRIBE &&
+            read.intent == Question.DESCRIBE && previous?.intent == Question.DESCRIBE &&
+            read.start > previous.start && now - previous.start in 0 until EXPIRY_MS &&
+            !read.scene.changed(previous.scene) && evidence?.readingOrder == obs.readingOrder &&
+            evidence?.kind == obs.kind && evidence?.codes == obs.codes &&
+            evidence?.barcodeFailed == false && evidence?.unverifiedCode == false) shelf?.question(obs) else null
         evidence = obs
         shown = read
     }

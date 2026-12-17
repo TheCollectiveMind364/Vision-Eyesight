@@ -42,7 +42,20 @@ internal class PracticeShelf(private val directory: File, private val allowed: (
     private var records = load()
     val available get() = allowed()
     val count get() = if (available) records.size else 0
-    operator fun get(code: String) = if (available) records[code] else null
+    operator fun get(code: String) = if (available)
+        RetailCode.unique(records.values.toList(), code, barcode = { it.code }, sku = { "" }) else null
+    fun contains(code: String) = available && records.keys.any { RetailCode.equivalent(it, code) }
+
+    fun question(obs: Observation): String? {
+        if (!available || records.isEmpty() || obs.codes.isNotEmpty() || obs.unverifiedCode ||
+            obs.barcodeFailed || (obs.hasMeasure && obs.profileSize.isEmpty())) return null
+        val size = obs.profileSize
+        val names = records.values.filter {
+            (size.isEmpty() || it.size.isEmpty() || it.size == size) &&
+                (it.kind.isEmpty() || obs.kind == null || obs.kind == it.kind)
+        }.map { it.name }
+        return LabelCue.prompt(obs.readingOrder.filter { it in obs.front }, names)
+    }
     private fun load(): Map<String, PracticeProfile> {
         check(allowed())
         if (!file.exists()) return emptyMap()
@@ -66,7 +79,7 @@ internal class PracticeShelf(private val directory: File, private val allowed: (
             if (forget) {
                 if (next.remove(card.code) != card) return false
             } else {
-                if (next.size >= 128 || next.put(card.code, card) != null) return false
+                if (next.size >= 128 || contains(card.code) || next.put(card.code, card) != null) return false
             }
             val temp = File.createTempFile("profile", ".part", directory)
             try {
@@ -86,6 +99,7 @@ internal class PracticeShelf(private val directory: File, private val allowed: (
         // A shared brand by itself cannot stand in for a different flavor.
         if (size.isEmpty() || obs.front.size !in 1..2) return null
         val title = obs.front.joinToString(" ")
+        if (records.values.any { it.name.startsWith("$title ", ignoreCase = true) }) return null
         val card = records.values.singleOrNull {
             it.size == size && it.name == title && (it.kind.isEmpty() || obs.kind == null || obs.kind == it.kind)
         } ?: return null
@@ -103,6 +117,16 @@ internal class FrontDraft private constructor(
     val code: String, val source: Any, val captured: Long, val size: String, val kind: String,
     val lines: List<String>, val choices: List<String>, val incomplete: Boolean
 ) {
+    val proposedName get() = LabelCue.display(choices.first())
+    fun improves(first: FrontDraft): Boolean {
+        if (completes(first)) return true
+        val anchor = first.lines.first().lowercase()
+        if (incomplete || code != first.code || first.conflicts(size) ||
+            (first.kind.isNotEmpty() && kind.isNotEmpty() && first.kind != kind) ||
+            anchor.length < 4 || first.lines.size != 1 || lines.first().lowercase() != anchor || lines.size <= 1) return false
+        fun supported(item: FrontDraft) = item.choices.first().lowercase().split(' ').count { it in words }
+        return supported(this) > supported(first)
+    }
     fun completes(first: FrontDraft): Boolean {
         if (incomplete || !first.incomplete || code != first.code ||
             (first.kind.isNotEmpty() && kind.isNotEmpty() && first.kind != kind) ||
@@ -121,13 +145,17 @@ internal class FrontDraft private constructor(
         return PracticeProfile(code, trimmed, size, kind).takeIf { it.valid() }
     }
     companion object {
+        private fun fragment(line: String): Boolean {
+            val tokens = line.lowercase().split(' ').filter { it.isNotEmpty() }
+            return tokens.size >= 3 && tokens.all { it.length <= 3 && it.all(Char::isLetter) && it !in words }
+        }
         private val maker = Regex("""(?i)\b(?:brewing|bottling|distilling|roasting|packing|beverages?|foods?|baking|trading)\s+(?:company|co|corporation|corp|ltd|inc|llc)\b|\b(?:brewed|packed|bottled|canned|produced|roasted|made|packaged|imported|marketed)(?: and (?:packed|bottled|canned))?\s+(?:by|for)\b|\b(?:llc|inc|ltd|corp|corporation)\.?$""")
         private val modifiers = setOf("hard", "dry", "fresh", "organic", "original", "classic", "natural", "premium", "extra", "light", "sparkling")
         private val noise = Regex("""(?i)\([0-9]+\)|\b(best served|serve chilled|shake well|keep refrigerated|please drink|enjoy responsibly|return for|scan here)\b""")
         fun create(obs: Observation, code: String, source: Any, now: Long): FrontDraft? {
             if (obs.codes.isNotEmpty() || obs.barcodeFailed || obs.unverifiedCode) return null
             // Keep producer text readable without offering it as a product name.
-            val names = obs.front.filterNot { maker.containsMatchIn(it) }
+            val names = obs.front.filterNot { fragment(it) || maker.containsMatchIn(it) }
             val prominent = names.filter { it.toByteArray().size <= 160 && !noise.containsMatchIn(it) }.take(3)
             val printed = obs.readingOrder.filter { it in prominent }
             val raw = printed.dropLastWhile { it.lowercase() in modifiers }
@@ -146,7 +174,7 @@ internal class FrontDraft private constructor(
         }
 
         // Offer one unambiguous inserted/deleted letter, never silently rewrite a barcode or saved name.
-        private val words = "almond apple apricot bacon balsamic banana barley basil berry biscuit black blackberry blue blueberry bread butter caramel carrot cashew cheddar cheese cherry chicken chili chocolate cinnamon classic coffee cola coconut cookie cookies corn cranberry cracker crackers cream creamy cucumber dark decaf double drink espresso extra flour fresh garlic ginger grape grapefruit green ground hazelnut honey juice lager latte lemon lemonade light lime mango maple melon milk mint mocha muffin mushroom natural noodle noodles onion orange organic original pasta peach peanut pear pepper pineapple plain potato powder premium pumpkin raspberry regular roast roasted salted sauce soda sparkling spicy spinach strawberry sugar sweet syrup toasted tomato vanilla water wheat white yogurt".split(" ").toSet()
+        private val words = "ice tea mix bar oil sea pie bbq ipa almond apple apricot bacon balsamic banana barley basil berry biscuit black blackberry blue blueberry bread butter caramel carrot cashew cheddar cheese cherry chicken chili chocolate cinnamon classic coffee cola coconut cookie cookies corn cranberry cracker crackers cream creamy cucumber dark decaf double drink espresso extra flour fresh garlic ginger grape grapefruit green ground hazelnut honey juice lager latte lemon lemonade light lime mango maple melon milk mint mocha muffin mushroom natural noodle noodles onion orange organic original pasta peach peanut pear pepper pineapple plain potato powder premium pumpkin raspberry regular roast roasted salted sauce soda sparkling spicy spinach strawberry sugar sweet syrup toasted tomato vanilla water wheat white yogurt".split(" ").toSet()
         fun spelling(line: String) = line.split(' ').joinToString(" ") { token ->
             val key = token.lowercase()
             if (key.length !in 5..16 || key.any { it !in 'a'..'z' } || key in words ||

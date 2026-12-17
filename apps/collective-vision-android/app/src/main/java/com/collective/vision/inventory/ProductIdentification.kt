@@ -128,7 +128,9 @@ object ProductIdentification {
         val barcodeMatch = if (code.isEmpty()) {
             BarcodeCatalogMatch(productId = null, refused = false)
         } else {
-            catalog.matchBarcode(code, tenantId, context)
+            val retail = (symbology == "ean13" && code.length == 13) ||
+                (symbology == "upca" && code.length == 12) || (symbology == "itf" && code.length == 14)
+            catalog.matchDecoded(code, retail, tenantId, context)
         }
         if (barcodeMatch.refused) return unavailable(code, symbology, lines, IdentificationCopy.REFUSED)
         barcodeMatch.productId?.let { productId ->
