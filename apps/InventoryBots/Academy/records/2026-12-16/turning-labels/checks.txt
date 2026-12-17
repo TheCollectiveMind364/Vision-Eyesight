@@ -1,0 +1,28 @@
+Codex • record assembled 2026-12-17T03:08:51Z
+a451a9dc58679869065a5ad13d8f6f7fa6a8904d
+✔ Test run with 82 tests in 16 suites passed after 0.219 seconds.
+Time: 0.15
+
+OK (11 tests)
+
+Both phone implementations passed 279 session events.
+     413
+Matching Swift and Kotlin event responses. First 258 unchanged.
+Apple Vision synthetic label console transcription
+LabelRead partial ["WILLOW RIDGE", "Hard", "BIDGE BREWING COMPANY", "350 g"] => WILLOW RIDGE
+LabelRead full ["WILLOW RIDGE", "Hard", "BIDGE BREWING COMPANY", "Plum Soda", "350 g"] => WILLOW RIDGE Hard Plum Soda
+LabelRead partial ["SILVER LAKE", "Fresh", "PACKED BY SILVER LAKE", "350 g"] => SILVER LAKE
+LabelRead full ["SILVER LAKE", "Fresh", "PACKED BY SILVER LAKE", "Pear Juice", "350 g"] => SILVER LAKE Fresh Pear Juice
+LabelRead partial ["RIDGE FARM", "Organic", "VALE ROASTING CO.", "350 g"] => RIDGE FARM
+LabelRead full ["RIDGE FARM", "Organic", "VALE ROASTING CO.", "Ground Coffee", "350 g"] => RIDGE FARM Organic Ground Coffee
+LabelTotals full 3 of 3, partial 3 of 3, sizes 6 of 6, maker lines in choices 0
+Program ended with exit code: 0
+GitHub Android job 153997665183
+BUILD SUCCESSFUL in 3m 38s
+Starting 5 tests on emulator-5554 - 16
+Finished 5 tests on emulator-5554 - 16
+BUILD SUCCESSFUL in 1m 38s
+Artifact collective-vision-debug-apk.zip successfully finalized. Artifact ID 17073873076
+667a89b275970103a7e4338e6bd4bda5de6b40fa7036fedcb1240fc2b2cd2411  artifact.zip
+1fde50e77078d03bd5af4478ea02f532e1361190f6fe88b4dcb7822f0b64daff  app.apk
+094529e99b6c00afcafb3372599b2931ede8975ab95daf7b9516d5fc5c801c7b  InventoryBots-a451a9dc.app.zip

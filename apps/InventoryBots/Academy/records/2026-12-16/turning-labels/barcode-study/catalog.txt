@@ -1,0 +1,19 @@
+Wrong company and missing context refused before file access
+200000000011 1
+0200000000011 miss
+200000000028 2
+0200000000028 miss
+20000000001 miss
+River 1,3,2
+River Pear Soda 1,2,3
+River Pear Soda Six Pack 2,1,3
+ZRX TXK VQ (none)
+Offline trial / single / River Pear Soda
+Offline trial / pack / River Pear Soda Six Pack
+Offline trial / mixed / rescan
+Offline trial / incomplete / rescan
+Offline trial / bad check digit / rescan
+Offline trial / missing / rescan
+Offline trial / unlisted / review
+Offline trial / duplicate alias / review
+Offline trial / conflicting SKU / review

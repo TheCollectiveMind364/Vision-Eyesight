@@ -1,5 +1,7 @@
 # Collective Vision · Start here
 
+**December 16, 2026 · [Barcode lookup from the phone and glasses](apps/InventoryBots/Academy/records/2026-12-16/turning-labels/barcode-study/README.md)** · Research only. [413 paired events](apps/InventoryBots/Academy/records/2026-12-16/turning-labels/CHECKS.md) passed, but a physical label still produced a bad name. [Device gap](apps/InventoryBots/Academy/records/2026-12-16/turning-labels/README.md) · [Review pending](apps/InventoryBots/Academy/records/2026-12-16/turning-labels/HANDOFF.md).
+
 **December 16, 2026 · [Stable, editable name choices on both phones](apps/InventoryBots/Academy/records/2026-12-16/label-review/README.md)** · [258 paired events and native reader checks](apps/InventoryBots/Academy/records/2026-12-16/label-review/CHECKS.md) · [Device review pending](apps/InventoryBots/Academy/records/2026-12-16/label-review/HANDOFF.md).
 
 **December 16, 2026 · [Product memory on both phones](apps/InventoryBots/Academy/records/2026-12-16/practice-profiles/README.md)** · In standalone practice, review the front label and choose whether to remember it on this phone. A confirmed barcode can be recalled after closing. Company use remains blocked. [152 paired events and test results](apps/InventoryBots/Academy/records/2026-12-16/practice-profiles/CHECKS.md) · [Review requested](apps/InventoryBots/Academy/records/2026-12-16/practice-profiles/HANDOFF.md).
