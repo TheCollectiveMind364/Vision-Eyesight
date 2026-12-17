@@ -12,3 +12,4 @@ C09	packs	bolts	containerCount,packSize,loose
 C10	packs	bottles	containerCount,packSize,loose
 C11	packs	oranges	containerCount,packSize,loose
 C12	balance	rolls	opening,sold
+F11	afterReturns	shirts	opening,sold,restocked
