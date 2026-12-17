@@ -1,0 +1,20 @@
+{"first":"withheld","proposal":["activity","rolls","balance","physical","q0:opening","q1:sold","q2:discarded"],"review":"Is this the count you meant? We started with 12 rolls, sold 9, tossed 3. How many rolls are left?","simulatedAnswer":"0","simulatedUnit":"rolls","transcript":"we started with 12 rolls, sold 9 and tossed 3. what's left?"}
+{"first":"withheld","proposal":["physical","q0:openRemainder","q1:sold"],"transcript":"24 apples at open. sold 16. anything left?"}
+{"first":"withheld","proposal":["physical","q0:physical","q1:received"],"transcript":"i counted 12 cans and we got 7 more. how many cans are left?"}
+{"first":"withheld","proposal":["activity","bottles","balance","physical","q0:opening","q1:transferredOut"],"review":"Is this the count you meant? We started with 36 bottles, shipped 12. How many bottles are left?","simulatedAnswer":"24","simulatedUnit":"bottles","transcript":"i started with 36 bottles and shipped 12. how many bottles remain?"}
+{"first":"withheld","proposal":["physical","q0:opening","q1:sold","q2:discarded"],"review":"Is this the count you meant? We started with 18 muffins, sold 12, tossed 6. How many muffins are left? You said the last removal emptied the stock.","simulatedAnswer":"0","simulatedUnit":"muffins","transcript":"i had 18 muffins to start. i sold 12 and binned the last 6. any left?"}
+{"first":"withheld","proposal":["activity","eggs","balance","physical","q0:opening","q1:issued","q2:discarded"],"review":"Is this the count you meant? We started with 24 eggs, used 18, tossed 6. How many eggs are left?","simulatedAnswer":"0","simulatedUnit":"eggs","transcript":"there were 24 eggs at the start. used 18 and broke 6. what's left?"}
+{"first":"withheld","proposal":["physical","q0:opening","q1:sold","q2:discarded"],"review":"Is this the count you meant? We started with 30 shirts, sold 24, donated 6. How many shirts are left? You said the last removal emptied the stock.","simulatedAnswer":"0","simulatedUnit":"shirts","transcript":"started with 30 shirts. sold 24 and donated the remaining 6. anything left?"}
+{"first":"withheld","proposal":["activity","buns","balance","physical","q0:opening","q1:sold","q2:discarded"],"review":"Is this the count you meant? We started with 12 buns, sold 5, tossed 2. How many buns are left?","simulatedAnswer":"5","simulatedUnit":"buns","transcript":"what's left? we made 12 buns, sold 5 and tossed 2."}
+{"first":"withheld","proposal":["physical","q0:containerCount","q1:packSize","q2:loose"],"review":"Is this the count you meant? 3 cases of 12 plus 3 loose cans. How many cans?","simulatedAnswer":"39","simulatedUnit":"cans","transcript":"3 cases of 12 plus 3 loose cans. how many cans?"}
+{"first":"withheld","proposal":["physical","q0:containerCount","q1:packSize","q2:loose"],"review":"Is this the count you meant? 2 boxes of 6 plus 3 loose pens. How many pens?","simulatedAnswer":"15","simulatedUnit":"pens","transcript":"i've got 2 boxes of 6 and 3 loose pens. how many pens do i have?"}
+{"first":"withheld","proposal":["physical","q0:containerCount","q1:packSize","q2:loose"],"review":"Is this the count you meant? 4 cartons of 6 plus 2 loose jars. How many jars?","simulatedAnswer":"26","simulatedUnit":"jars","transcript":"how many jars? 4 full cartons with 6 jars each and 2 loose jars."}
+{"first":"withheld","proposal":["physical","q0:containerCount","q1:packSize","q2:loose"],"transcript":"3 cartons of 12 eggs and 4 loose eggs. how many eggs in all?"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}

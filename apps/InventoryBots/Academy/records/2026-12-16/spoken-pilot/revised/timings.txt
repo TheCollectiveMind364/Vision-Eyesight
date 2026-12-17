@@ -1,0 +1,5 @@
+trial model server ms 5094.8 843.02 826.57 909.05 1139.56 1047.13 1088.71 1096.99 1128.03 1129.6 1365.72 1082.76
+calls 12 median 1093 max 5095
+follow model server ms 1115.06 1138.13 1015.55 1221.27 1189.98 1261.2 792.24 1020.89
+calls 8 median 1127 max 1261
+Other calls outside the two exercises 0

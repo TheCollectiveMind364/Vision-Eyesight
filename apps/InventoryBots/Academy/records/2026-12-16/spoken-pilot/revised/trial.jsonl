@@ -1,0 +1,20 @@
+{"first":"withheld","marked":"we started with [q0:a dozen] rolls, sold [q1:nine] and tossed [q2:three]. what's left?","proposal":{"item":"rolls","roles":["opening","sold","discarded"],"task":"balance"},"review":"We started with 12 rolls, sold 9, tossed 3. Is that right?","simulatedAnswer":"0","simulatedUnit":"rolls"}
+{"first":"withheld","marked":"[q0:two dozen] apples at open. sold [q1:sixteen]. anything left?","proposal":{"item":"apples","roles":["containerCount","sold"],"task":"balance"}}
+{"first":"withheld","marked":"i counted [q0:a dozen] cans and we got [q1:seven] more. how many cans are left?","proposal":{"item":"cans","roles":["opening","received"],"task":"balance"},"review":"We started with 12 cans, received 7. Is that right?","simulatedAnswer":"19","simulatedUnit":"cans"}
+{"first":"withheld","marked":"i started with [q0:three dozen] bottles and shipped [q1:a dozen]. how many bottles remain?","proposal":{"item":"bottles","roles":["opening","transferredOut"],"task":"balance"},"review":"We started with 36 bottles, shipped 12. Is that right?","simulatedAnswer":"24","simulatedUnit":"bottles"}
+{"first":"withheld","marked":"i had [q0:eighteen] muffins to start. i sold [q1:a dozen] and binned the last [q2:six]. any left?","proposal":{"item":"muffins","roles":["opening","sold","discarded"],"task":"balance"},"review":"We started with 18 muffins, sold 12, tossed 6. The last removal cleared the stock. Is that right?","simulatedAnswer":"0","simulatedUnit":"muffins"}
+{"first":"withheld","marked":"there were [q0:two dozen] eggs at the start. used [q1:eighteen] and broke [q2:six]. what's left?","proposal":{"item":"eggs","roles":["opening","issued","discarded"],"task":"balance"},"review":"We started with 24 eggs, used 18, tossed 6. Is that right?","simulatedAnswer":"0","simulatedUnit":"eggs"}
+{"first":"withheld","marked":"started with [q0:thirty] shirts. sold [q1:twenty four] and donated the remaining [q2:six]. anything left?","proposal":{"item":"shirts","roles":["opening","sold","donated"],"task":"balance"},"review":"We started with 30 shirts, sold 24, donated 6. The last removal cleared the stock. Is that right?","simulatedAnswer":"0","simulatedUnit":"shirts"}
+{"first":"withheld","marked":"what's left? we made [q0:a dozen] buns, sold [q1:five] and tossed [q2:two].","proposal":{"item":"buns","roles":["opening","sold","discarded"],"task":"balance"},"review":"We started with 12 buns, sold 5, tossed 2. Is that right?","simulatedAnswer":"5","simulatedUnit":"buns"}
+{"first":"withheld","marked":"[q0:three] cases of [q1:a dozen] plus [q2:three] loose cans. how many cans?","proposal":{"item":"cans","roles":["containerCount","packSize","loose"],"task":"packs"},"review":"3 cases of 12 plus 3 loose cans. Is that right?","simulatedAnswer":"39","simulatedUnit":"cans"}
+{"first":"withheld","marked":"i've got [q0:two] boxes of [q1:six] and [q2:three] loose pens. how many pens do i have?","proposal":{"item":"pens","roles":["containerCount","packSize","loose"],"task":"packs"},"review":"2 boxes of 6 plus 3 loose pens. Is that right?","simulatedAnswer":"15","simulatedUnit":"pens"}
+{"first":"withheld","marked":"how many jars? [q0:four] full cartons with [q1:six] jars each and [q2:two] loose jars.","proposal":{"item":"jars","roles":["containerCount","packSize","loose"],"task":"packs"},"review":"4 cartons of 6 plus 2 loose jars. Is that right?","simulatedAnswer":"26","simulatedUnit":"jars"}
+{"first":"withheld","marked":"[q0:three] cartons of [q1:a dozen] eggs and [q2:four] loose eggs. how many eggs in all?","proposal":{"item":"eggs","roles":["containerCount","packSize","loose"],"task":"packs"},"review":"3 cartons of 12 plus 4 loose eggs. Is that right?","simulatedAnswer":"40","simulatedUnit":"eggs"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}

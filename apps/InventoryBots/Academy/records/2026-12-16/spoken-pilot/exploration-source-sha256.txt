@@ -1,0 +1,2 @@
+483edd97dc3bd41181db79a858fdd2c158c9ce97717a398dccafa5f041cb8380  Evaluation/Spoken/Readback.swift
+78a973fc88b96163d9819bf53926e857d2e79245d937491ccf33f8d97c95780a  Evaluation/Spoken/Trial.swift
