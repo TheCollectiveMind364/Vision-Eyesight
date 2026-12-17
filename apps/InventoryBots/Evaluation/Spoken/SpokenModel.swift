@@ -1,6 +1,6 @@
 import Foundation
 
-// One vocabulary across both tasks. No host task, preferred item, converted
+// The vocabulary depends only on observable units. No host task, preferred item, converted
 // values, expected labels or template for the readback enter the request.
 enum SpokenModel {
     static let tasks = ["packs","balance","missing","conflict"]
@@ -37,22 +37,32 @@ enum SpokenModel {
     {"scope":"balance","item":"pizzas","q0":"start","q1":"sold","q2":"discarded"}
     """
 
+    static let measureNote = """
+    For a full-serving request use portions. Select the plural item being made.
+    Mark the total available ingredient supply as stock and a single serving's
+    requirement as portion, in whichever order they appear. Never convert.
+    """
     static func read(_ marked:String) async throws -> Readback.Proposal {
         let matches = try NSRegularExpression(pattern:#"\[q[0-9]+:"#).matches(in:marked,range:NSRange(marked.startIndex...,in:marked))
         guard (2...6).contains(matches.count) else { throw Device.Issue.invalid }
         let markers = matches.indices.map { "q\($0)" }
         let items = Set(marked.split(whereSeparator:{ !$0.isLetter }).map(String.init))
             .intersection(InventorySolver.Activity.words).sorted() + ["unknown"]
+        let measured = marked.range(of:#"\] (?:kg|kilograms?|g|grams?|lbs?|pounds?|ml|milliliters?)\b"#,
+                                    options:.regularExpression) != nil
+        let choices = measured ? tasks + ["portions"] : tasks
+        let vocabulary = measured ? actions.merging(["stock":"stock","portion":"portion"]) { first,_ in first } : actions
+        let instructions = measured ? prompt + "\n" + measureNote : prompt
         let keys = ["scope","item"] + markers
         func field(_ choices:[String]) -> [String:Any] { ["type":"string","enum":choices] }
-        var fields = ["scope":field(tasks),"item":field(items)]
-        for marker in markers { fields[marker] = field(actions.keys.sorted()) }
+        var fields = ["scope":field(choices),"item":field(items)]
+        for marker in markers { fields[marker] = field(vocabulary.keys.sorted()) }
         let schema: [String:Any] = ["type":"object","properties":fields,"required":keys,"additionalProperties":false]
-        let response = try await Device.requestLabels(system:prompt,marked:marked,format:schema,keys:keys)
-        guard let task = response["scope"], tasks.contains(task), let item = response["item"], items.contains(item)
+        let response = try await Device.requestLabels(system:instructions,marked:marked,format:schema,keys:keys)
+        guard let task = response["scope"], choices.contains(task), let item = response["item"], items.contains(item)
         else { throw Device.Issue.invalid }
-        let selected = markers.compactMap { response[$0].flatMap { actions[$0] } }
-        guard selected.count == markers.count, selected.allSatisfy(roles.contains) else { throw Device.Issue.invalid }
+        let selected = markers.compactMap { response[$0].flatMap { vocabulary[$0] } }
+        guard selected.count == markers.count, selected.allSatisfy(vocabulary.values.contains) else { throw Device.Issue.invalid }
         return .init(task:task,item:item,roles:selected)
     }
 }
