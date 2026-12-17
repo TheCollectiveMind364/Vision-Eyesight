@@ -1,0 +1,24 @@
+F01	restaurant	20	bowls	We have 3 kg of oats. Each bowl requires 150 g of oats. How many full bowls can we make?
+F02	grocery	32	bags	Each bag needs 125 g of sugar. We have 4 kg of sugar. How many whole bags can we fill?
+F03	restaurant	12	cups	We have 3 lb of coffee and each cup uses 4 oz of coffee. How many full cups?
+F04	grocery	14	lb	We have 3 full 4 lb sacks plus 1 open sack with 2 lb left. How many pounds total?
+F05	restaurant	21	pours	We have 2 full 500 ml bottles and 1 open bottle with 50 ml left. We pour 50 ml. How many full pours?
+F06	retail	3.5	dollars	We paid $2 per hat for 5 hats and $4 per hat for 15 hats. What's the weighted average cost per hat?
+F07	convenience	2.5	dollars	We paid $20 for 8 sodas and $10 for 4 sodas. What's the average cost per soda?
+F08	restaurant	40	%	A burger sells for $15. Food cost is $6. What's the food cost percentage?
+F09	warehouse	7	boxes	Bolts come 25 per box. We need 5 for each of 33 shelves. How many boxes should we order?
+F10	grocery	27	jars	Jars: 3 full boxes of 8 plus 3 loose jars. How many jars total?
+F11	retail	28	shirts	We had 40 shirts, sold 18 and 6 were returned in good shape. How many shirts can we sell?
+F12	grocery	4	bags	I’ve got 2 kilograms of flour. It takes 500 grams of flour for each bag. How many complete bags will that make?
+F13	restaurant	5	bowls	How many full bowls can I serve? For every bowl I need 200 g of rice. There’s 1 kg of rice in stock.
+F14	warehouse	27	jars	I counted 3 jars loose and 3 sealed boxes with 8 jars apiece. How many jars is that?
+F15	retail	7	hats	What’s left? At opening I counted 20 hats, then 10 were sold and 3 got donated.
+F16	restaurant	0	rolls	Baked 24 rolls this morning. 19 sold and we tossed the last five. How many rolls are left?
+F17	warehouse	?	?	We have 3 full 4 lb sacks and 1 open sack with 5 lb left. How many pounds total?
+F18	grocery	?	?	We have 3 kg of oats. Each bowl requires 150 g of flour. How many full bowls can we make?
+F19	restaurant	?	?	We have 3 lb of rice. Each bowl takes 150 ml of rice. How many whole bowls?
+F20	retail	?	?	We paid $2 per hat for 5 hats and $4 per hat for 15 hats. The second order was canceled. What is our weighted average cost?
+F21	convenience	?	?	How many cans do we own? Six boxes, four cans in each. Some are vendor stock.
+F22	restaurant	?	?	We have 2 kg of cooked rice. Every plate uses 100 g of dry rice. How many whole plates?
+F23	grocery	?	?	I have 4 kg of sugar. Some went to the other store. I use 100 g of sugar per bag. How many complete bags?
+F24	warehouse	?	?	How many bolts should we buy? Usually 25 per box and we might need 2 per shelf.

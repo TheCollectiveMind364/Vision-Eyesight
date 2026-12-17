@@ -459,15 +459,87 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
         {"scope":"parOrder","q0":"total","q1":"part"}
         """)
     static let domains = [commercial,lots,rates,measures,counts,levels]
+    /// Give the interpreter local, independently observable facts. Never
+    /// inspect a Gate plan, the calculator or a previous answer here.
+    enum QuantityForm: String {
+        case money, measure, percent, count, unspecified
+        static let measurePattern = #"^(?:lb|lbs|pounds?|kg|kilograms?|grams?|g|ml|milliliters?|liters?|fl oz|oz)\b"#
+        static let containerPattern = #"^(?:(?:full|open|sealed|unopened|empty|partial)\b|(?:boxes|packs|trays|bags|sacks|cases|crates|bottles|cartons|drums|jars|cans|tubs)\b)"#
+
+        static func inspect(_ text:NSString, _ span:NSRange) -> QuantityForm {
+            let prefix = text.substring(to:span.location)
+            let tail = text.substring(from:NSMaxRange(span)).trimmingCharacters(in:.whitespaces)
+            if prefix.hasSuffix("$") { return .money }
+            if tail.hasPrefix("%") { return .percent }
+            if tail.range(of:measurePattern, options:.regularExpression) != nil { return .measure }
+            if tail.range(of:containerPattern, options:.regularExpression) != nil { return .count }
+            return .unspecified
+        }
+
+        // Exclude dimensionally impossible labels, never select a single
+        // meaning. Even a clear measurement may be stock, usage or a loss.
+        func options(_ domain:Domain) -> [String] {
+            let allowed:Set<String>
+            switch (domain.name,self) {
+            case ("measures",.measure): allowed = ["stock","capacity","portion","remainder","tare","sold"]
+            case ("measures",.count): allowed = ["containerCount","openCount","quantity"]
+            case ("lots",.money): allowed = ["firstCost","secondCost"]
+            case ("commercial",.money): allowed = ["unitCost","unitPrice","base","part"]
+            default: return domain.roles
+            }
+            let result = domain.roles.filter { $0 == "unknown" || allowed.contains($0) }
+            return result.count >= 3 && result.contains("unknown") ? result : domain.roles
+        }
+    }
+
+    // Task descriptions express relationships, independent of word order.
+    // The same schema and all refusal choices apply to every question.
+    static let relationshipNotes = [
+        "measures": """
+        Read the units, then choose the relationship. For portions, mark the
+        bulk amount stock and the amount for ONE finished item portion, in
+        whichever order they occur. A unit after a number describes an amount.
+        In a package count, full packages use containerCount, their size capacity.
+        An open package has its own openCount only if a number states how many
+        are open. Its measured contents are remainder. A stock total using these
+        labels is openWeight. A request for drinks from these amounts is pours
+        and also has a portion. Never treat a package count as a weight.
+        """,
+        "lots": """
+        Check the payment basis, independently for each lot.
+        Dollar amount FOR a count (no per-item rate) means lotAverage.
+        Dollar amount PER item or EACH means weightedCost, even if a
+        number of items follows. Track each price with its own quantity.
+        """,
+        "commercial": """
+        Identify the requested result before labeling each amount.
+        foodPercent uses two money fields: base and part. Mark the
+        selling price base, ingredient expense part. Neither is a unitPrice
+        in this ratio. Choose by meaning, never by magnitude or position.
+        """,
+        "counts": """
+        Pick the relationship and then use only its roles, in source order.
+        order: packSize (pieces per box), usage (pieces per job), quantity (jobs).
+        packs: containerCount, packSize, loose. Loose or singles belong here.
+        extraOpen: containerCount, packSize, openRemainder. Requires a partial
+        container, not just separate pieces. Never infer one from addition.
+        """,
+        "levels": """
+        For available stock following returns, choose afterReturns and label the
+        original quantity opening, sales sold and sellable returns restocked.
+        A return with no disposition needs clarification.
+        """
+    ]
+
     static func domain(_ s:String) -> Domain? {
         func has(_ p:String) -> Bool { s.range(of:p,options:.regularExpression) != nil }
         if s.contains("$") && !s.contains("cents") {
             return has(#"\b(?:fifo|weighted|average)\b"#) ? lots : commercial
         }
-        if has(#"\b(?:layaway|cycle count|sellable condition|came back|par level|par for)\b"#) { return levels }
+        if has(#"\b(?:layaway|cycle count|sellable condition|came back|restocked|returned in good shape|par level|par for)\b"#) { return levels }
         if has(#"\b(?:reorder|fill rate|unsold|sell[- ]through)\b"#) { return rates }
-        if has(#"\b(?:lb|pounds?|kg|ml|oz|g)\b"#) &&
-           has(#"\b(?:plates|uses|takes|pallet|open|tubs|pours|sold|orders|fill|portions|servings)\b"#) { return measures }
+        if has(#"\b(?:lbs?|pounds?|kg|ml|oz|g)\b"#) &&
+           has(#"\b(?:full|whole|complete|each|plates|uses|takes|pallet|open|tubs|pours|sold|orders|fill|portions|servings)\b"#) { return measures }
         if has(#"\b(?:kits|each carton|each crate|each box|should we order|do we order)\b"#) ||
            (s.contains(":") && has(#"\b(?:cartons|cases|trays|boxes|bags|packs|crates)\b"#)
             && has(#"\b(?:loose|plus|open|per)\b"#)) { return counts }
@@ -591,7 +663,8 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
         }
         let spans = try Gate.index(source)
         for (i,k) in markers.enumerated() {
-            var choices = roles
+            let form = QuantityForm.inspect(source as NSString, spans[i])
+            var choices = domain.map { form.options($0) } ?? roles
             // The spelling marks a dozen expression independently of its role.
             // Leave size, package count, loose quantity and abstention open.
             if shelf && domain == nil {
@@ -609,7 +682,9 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
         }
         let format: [String:Any] = ["type":"object","properties":fields,"required":keys,"additionalProperties":false]
         let system: String
-        if let domain { system = domain.instructions }
+        if let domain {
+            system = domain.instructions + (relationshipNotes[domain.name].map { "\n" + $0 } ?? "")
+        }
         else if correction { system = correctionPrompt + (activity ? "\n" + activityHeader + "\n" + correctionNote : "") }
         else if empty { system = emptyPrompt }
         else if shelf { system = shelfPrompt }

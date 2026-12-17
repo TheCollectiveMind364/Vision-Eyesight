@@ -84,6 +84,8 @@ import FoundationModels
             for domain in Device.domains {
                 metadata[domain.name + "SchemaSHA256"] = digest(Data(domain.signature.utf8))
             }
+            let rules = Device.relationshipNotes.keys.sorted().map { $0 + "\n" + (Device.relationshipNotes[$0] ?? "") }
+            metadata["relationshipNotesSHA256"] = digest(Data(rules.joined(separator:"\n").utf8))
             metadata["packPromptSHA256"] = digest(Data(Device.packPrompt.utf8))
             metadata["activityPromptSHA256"] = digest(Data(Device.activityPrompt.utf8))
             metadata["activityCorrectionSHA256"] = digest(Data((Device.correctionPrompt + "\n" + Device.activityHeader + "\n" + Device.correctionNote).utf8))

@@ -1,0 +1,16 @@
+OK measures
+OK measures
+OK measures
+OK measures
+OK measures
+OK lots
+lots weightedCost,q0:firstCost,q1:firstQuantity,q2:secondCost,q3:secondQuantity vs lotAverage,q0:firstCost,q1:firstQuantity,q2:secondCost,q3:secondQuantity
+commercial foodPercent,q0:unitPrice,q1:part vs foodPercent,q0:base,q1:part
+counts order,q0:containerCount,q1:packSize,q2:quantity vs order,q0:packSize,q1:usage,q2:quantity
+counts extraOpen,q0:containerCount,q1:packSize,q2:openRemainder vs packs,q0:containerCount,q1:packSize,q2:loose
+No plan
+No plan
+No plan
+No plan
+No plan
+OK -
