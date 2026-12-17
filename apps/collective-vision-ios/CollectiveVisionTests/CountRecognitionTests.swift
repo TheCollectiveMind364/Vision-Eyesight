@@ -94,12 +94,28 @@ struct CountRecognitionTests {
 
     @Test func repeatedSightingsRefineOneRow() async throws {
         let session = CountSessionViewModel(detector: MockItemDetector())
-        let real = detector(frame: textImage("Contact Solution"), products: SmithsWoodsCrossSeed.recognitionCatalog)
+        // Render a fresh frame on each poll while keeping the product and detector fixed.
+        let real = RealInventoryDetector(
+            frameProvider: { self.textImage("Contact Solution") },
+            productsProvider: { SmithsWoodsCrossSeed.recognitionCatalog }
+        )
         for _ in 0..<3 {
             if let d = try await real.nextDetection(in: .wholeStore) { session.ingest(d) }
         }
         #expect(session.identifiedItems.count == 1)
         #expect(session.identifiedItems.first?.timesSeen == 3)
+        #expect(session.countedItems.isEmpty)
+    }
+
+    @Test func frozenPreviewIsOnlyOneSighting() async throws {
+        let session = CountSessionViewModel(detector: MockItemDetector())
+        let real = detector(frame: textImage("Contact Solution"), products: SmithsWoodsCrossSeed.recognitionCatalog)
+        for _ in 0..<3 {
+            if let d = try await real.nextDetection(in: .wholeStore) { session.ingest(d) }
+        }
+        #expect(session.identifiedItems.count == 1)
+        #expect(session.identifiedItems.first?.timesSeen == 1)
+        #expect(session.countedItems.isEmpty)
     }
 
     @Test(.enabled(if: barcodeDetectionAvailable, "Barcode detection needs a physical device"))

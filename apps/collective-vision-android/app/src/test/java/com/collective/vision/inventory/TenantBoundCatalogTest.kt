@@ -22,6 +22,14 @@ class TenantBoundCatalogTest {
     private val cheese = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4"
     private val butter = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5"
 
+    @Test fun oneCaptureCannotConfirmItselfEvenAcrossFormats() {
+        val samples = com.collective.vision.counter.RepeatedCode()
+        for (code in listOf("200000000011", "0200000000011", "00200000000011")) {
+            assertFalse(samples.read(code, 500))
+        }
+        assertTrue(samples.read("0200000000011", 1350))
+    }
+
     @Test fun onePackageAcrossDecoderFormats() {
         val bottle = CatalogProduct(soda, "River Pear", "P", "200000000011")
         val pack = CatalogProduct(cola, "River Pear Six Pack", "P6", "200000000028")
