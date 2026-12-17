@@ -77,3 +77,34 @@ html{overflow-x:clip}
 .ember-dismiss{min-width:24px;min-height:24px}
 :focus-visible{outline:2px solid #f7d18a;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
+
+
+/* Collective main-site experience — additive layer */
+.programs-section{border-top:1px solid rgba(255,255,255,.07)}
+.program-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:30px}
+.program-card{position:relative;min-height:260px;padding:25px;background:linear-gradient(145deg,#171b1e,#0d1013);border:1px solid #dba64a2b;transition:transform .3s,border-color .3s,box-shadow .3s}
+.program-card:hover,.program-card:focus-within{transform:translateY(-5px);border-color:#dba64a99;box-shadow:0 14px 38px #0008,0 0 24px #dba64a14}
+.program-state{display:inline-block;color:#d9b36f;font:600 9px var(--font);letter-spacing:1.2px}
+.program-icon{margin:22px 0 12px;color:#efbd61;font:34px var(--display);text-shadow:0 0 18px #dba64a55}
+.program-card h3{margin:0 0 10px;font:600 21px var(--display);color:#f5e5c5}
+.program-card p{font-size:12px;line-height:1.8;color:#aab2b7}
+.program-card a{display:inline-block;margin-top:8px;color:#efbd61;font-size:11px;font-weight:700}
+.ember-say-hello{display:block;margin-top:9px;padding:0;border:0;background:none;color:#efbd61;font:600 10px var(--font);cursor:pointer}
+.ember-say-hello span{padding-left:5px}
+.ember-guide{width:min(390px,calc(100vw - 32px));grid-template-columns:104px 1fr;overflow:hidden}
+.ember-guide-portrait{height:128px;position:relative;border-color:#eab85e99;box-shadow:0 0 24px #dba64a22}
+.ember-guide-portrait img{object-position:50% 18%;animation:emberPresence 5.5s ease-in-out infinite}
+.ember-guide-copy strong{color:#f3d69c}
+.ember-guide-copy a,.ember-guide-copy button{cursor:pointer}
+.ember-guide.is-speaking .ember-guide-portrait{box-shadow:0 0 28px #f0b94f77}
+.ember-guide.is-attending{border-color:#f2c36f;box-shadow:0 0 32px #dba64a33}
+@keyframes emberPresence{0%,100%{transform:scale(1) translateY(0);filter:brightness(1)}50%{transform:scale(1.035) translateY(-3px);filter:brightness(1.12)}}
+.ember-chat-voice-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 13px 8px}
+.ember-chat-voice-row button{border:1px solid #dba64a66;border-radius:20px;padding:7px 11px;background:#171b1e;color:#e9c47e;font:600 10px var(--font);cursor:pointer}
+.ember-chat-voice-row button[aria-pressed="true"]{background:#5e421e;color:#fff0c9;border-color:#e7b65c}
+.ember-chat-form .ember-mic{width:31px;height:31px;flex:0 0 31px;border:1px solid #dba64a66;background:#171b1e;color:#e9c47e;font-size:14px}
+.ember-chat-form .ember-mic[aria-pressed="true"]{background:#70451d;box-shadow:0 0 15px #dba64a77}
+.ember-chat-panel{border-color:#dba64a99}
+@media(max-width:800px){.program-grid{grid-template-columns:1fr 1fr}.ember-guide{grid-template-columns:82px 1fr}.ember-guide-portrait{height:104px}}
+@media(max-width:520px){.program-grid{grid-template-columns:1fr}.program-card{min-height:0}.ember-guide{width:min(360px,calc(100vw - 24px));grid-template-columns:74px 1fr}.ember-guide-portrait{height:94px}}
+@media(prefers-reduced-motion:reduce){.program-card,.ember-guide-portrait img{transition:none;animation:none!important}}
