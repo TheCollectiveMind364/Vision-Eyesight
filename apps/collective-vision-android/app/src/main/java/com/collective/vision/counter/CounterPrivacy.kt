@@ -6,9 +6,21 @@ import com.collective.vision.camera.*
  * The synthetic canary must detect its face. Every real face withholds the entire view.
  */
 internal fun counterGate(finder: FaceBoxFinder, canary: CanaryFrame, now: () -> Long): FramePrivacyGate {
+    // The gate serializes finder calls. Retain the baseline's five-frame hold
+    // without storing face coordinates or returning a pixelated face.
+    var held = 0
     val strict = FaceBoxFinder { pixels, width, height, rotation, budget ->
         val boxes = finder.findFaces(pixels, width, height, rotation, budget)
-        if (pixels !== canary.pixels && boxes.isNotEmpty()) throw FaceGateDetectException()
+        if (pixels !== canary.pixels) {
+            if (boxes.isNotEmpty()) {
+                held = HELD_FACE_EMPTY_FRAMES
+                throw FaceGateDetectException()
+            }
+            if (held > 0) {
+                held--
+                throw FaceGateDetectException()
+            }
+        }
         boxes
     }
     return FramePrivacyGate(finder = strict, canary = canary, clock = now)

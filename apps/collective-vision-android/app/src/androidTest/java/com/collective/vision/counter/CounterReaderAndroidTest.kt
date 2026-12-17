@@ -17,9 +17,11 @@ class CounterReaderAndroidTest {
     private val code = "0200000000011"
 
     private fun label(): Bitmap {
-        val bitmap = Bitmap.createBitmap(1280,720,Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(640,480,Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.WHITE)
+        canvas.translate(0f,60f)
+        canvas.scale(0.5f,0.5f)
         val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
             typeface = Typeface.DEFAULT_BOLD
@@ -44,11 +46,12 @@ class CounterReaderAndroidTest {
             CounterReader().use { reader ->
                 // ML Kit may need to warm up. Every try must pass the real face gate.
                 var released = 0
+                val reasons = mutableListOf<String>()
                 var decoded = 0
-                for (attempt in 1..4) {
-                    val checked = CounterFrame.checkUpright(bitmap)
+                for (attempt in 1..12) {
+                    val checked = CounterFrame.checkUpright(bitmap) { reasons.add(it.name) }
                     if (checked == null) {
-                        SystemClock.sleep(350)
+                        SystemClock.sleep(300)
                         continue
                     }
                     released++
@@ -64,7 +67,7 @@ class CounterReaderAndroidTest {
                     assertFalse(observation.answer(Question.COUNT).any(Char::isDigit))
                     return
                 }
-                fail("Synthetic reader unavailable or incorrect after four attempts. Released $released, decoded $decoded")
+                fail("Synthetic reader unavailable or incorrect at 640x480. Released $released, decoded $decoded. Withheld $reasons")
             }
         } finally { bitmap.recycle() }
     }

@@ -37,7 +37,7 @@ internal class CounterFrame private constructor(val bitmap: Bitmap, val scene: S
         }
 
         // Both the instrumented synthetic label and live CameraX pixels enter here.
-        fun checkUpright(upright: Bitmap): CounterFrame? {
+        fun checkUpright(upright: Bitmap, blocked: (WithholdReason) -> Unit = {}): CounterFrame? {
             val w = upright.width
             val h = upright.height
             val pixels = IntArray(w * h)
@@ -45,7 +45,10 @@ internal class CounterFrame private constructor(val bitmap: Bitmap, val scene: S
                 upright.getPixels(pixels, 0, w, 0, 0, w, h)
                 gate.release(pixels, w, h, rotationDegrees = 0)
             } finally { pixels.fill(0) }
-            return (result as? FrameRelease.Released)?.frame?.let { released(it) }
+            return when (result) {
+                is FrameRelease.Released -> released(result.frame)
+                is FrameRelease.Withheld -> { blocked(result.reason); null }
+            }
         }
 
         private fun released(frame: ReleasedFrame): CounterFrame {

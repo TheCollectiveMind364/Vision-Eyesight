@@ -19,6 +19,7 @@ class CounterPrivacyTest {
         },sentinel) { 0L }
         assertTrue(gate.release(input,4,4) is FrameRelease.Withheld)
         seen = false
+        repeat(5) { assertTrue(gate.release(input,4,4) is FrameRelease.Withheld) }
         val result = gate.release(input,4,4) as FrameRelease.Released
         assertNotSame(input, result.frame.pixels)
         assertArrayEquals(input, result.frame.pixels)

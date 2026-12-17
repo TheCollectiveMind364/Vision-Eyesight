@@ -141,7 +141,7 @@ class AskCameraActivity : ComponentActivity() {
                 if (live === this && !closed) {
                     try {
                         val camera = future.get()
-                        val analysis = ImageAnalysis.Builder().setTargetResolution(Size(1280,720))
+                        val analysis = ImageAnalysis.Builder().setTargetResolution(Size(640,480))
                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
                         provider = camera
                         useCase = analysis
