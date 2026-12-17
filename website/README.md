@@ -52,3 +52,7 @@ Do not promote a preview to production until the character assets, page content,
 ## Canonical Ember image — owner decision, December 16, 2026
 
 The saved full-body reference named **Ember** is now the one authoritative visual identity for every Collective website and application. Her appearance must not be changed. Do not regenerate, redraw, retouch, restyle, recolor, or substitute a different image. Only proportional crops/resizing for responsive layout are allowed. The shared master is planned at `assets/brand/ember/ember-master.jpg`; the binary source still needs to be committed and the website switched to it. Until then, the existing `ember-3d.jpg` remains a legacy display asset and must not be described as the newly approved master. See [the canonical visual standard](../assets/brand/EMBER_VISUAL_STANDARD.md).
+
+## Canonical Ember artwork — GitHub Issue #182
+
+The exact approved full-body Ember image is attached to [GitHub Issue #182](https://github.com/TheCollectiveMind364/Vision-Eyesight/issues/182). The website now references that original issue attachment directly for the guide portrait, feature image, chat launcher, and chat header. Do not replace it with the legacy `ember-3d.jpg` or `ember.svg`. Preserve the original appearance; only responsive proportional sizing/cropping is permitted. The shared binary asset should still be vendored into the repository when a binary-safe upload path is available, so the site does not depend indefinitely on an issue attachment URL.
