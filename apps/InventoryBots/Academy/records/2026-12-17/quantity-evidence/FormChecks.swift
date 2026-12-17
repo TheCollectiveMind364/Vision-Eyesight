@@ -3,6 +3,8 @@ import Foundation
 @main struct FormChecks {
     static func main() throws {
         typealias Form = Device.QuantityForm
+        // Additional return hints disrupted unrelated stock level tasks.
+        precondition(Device.relationshipNotes[Device.levels.name] == nil)
         var filtered = 0, amounts = 0
         for (q,kind) in [("$2.50 each", Form.money), ("5 full bottles", .count), ("3 open jars", .count),
                          ("8 ml",.measure), ("55 pounds",.measure), ("200 g",.measure),

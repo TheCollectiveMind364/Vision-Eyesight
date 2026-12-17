@@ -523,11 +523,6 @@ final class Device: NSObject, URLSessionTaskDelegate, Sendable {
         packs: containerCount, packSize, loose. Loose or singles belong here.
         extraOpen: containerCount, packSize, openRemainder. Requires a partial
         container, not just separate pieces. Never infer one from addition.
-        """,
-        "levels": """
-        For available stock following returns, choose afterReturns and label the
-        original quantity opening, sales sold and sellable returns restocked.
-        A return with no disposition needs clarification.
         """
     ]
 
