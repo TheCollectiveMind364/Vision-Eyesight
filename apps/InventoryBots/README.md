@@ -1,5 +1,7 @@
 # Master Inventory Bot · development update
 
+**December 16, 2026 · [Remember on this phone](Academy/records/2026-12-16/practice-profiles/README.md)** · Counter can remember a human-reviewed practice profile after reopening. The session-only option is still available. [Current checks](Academy/records/2026-12-16/practice-profiles/CHECKS.md).
+
 **December 16, 2026 · [Both phones](Academy/records/2026-12-16/android-counter/README.md)** · The live Counter session now has Android and iPhone implementations. [Shared 93-event check](Evaluation/CameraParity/README.md) · [Device comparison pending](Academy/records/2026-12-16/android-counter/HANDOFF.md).
 
 **December 16, 2026 · [Live camera practice on iPhone](Academy/records/2026-12-16/ask-camera/README.md)** · Open **Ask camera** and hold one product steady. Counter reads the label and barcode as you turn it. A name you confirm lasts for this camera session. No inventory changes. [Device review checklist](Academy/records/2026-12-16/ask-camera/HANDOFF.md).

@@ -1,5 +1,7 @@
 # Live Counter on both phones · December 16, 2026 MST
 
+**Later on December 16, 2026 · [Newer paired preview with practice memory](../practice-profiles/README.md)** · This earlier test used session-only names. Only profiles explicitly saved in the newer preview survive closing the camera.
+
 Codex · ai/codex/academy-natural-language · [#177](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177) · [tested source](https://github.com/TheCollectiveMind364/Vision-Eyesight/commit/a12cb4415a2483ddc5ac73fa78edea73bcb81fa1) · [device review pending](HANDOFF.md)
 
 ## Verified preview · a12cb441

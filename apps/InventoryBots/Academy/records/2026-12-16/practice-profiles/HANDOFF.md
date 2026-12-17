@@ -1,0 +1,11 @@
+# Independent review requested · December 16, 2026 MST
+
+Status pending. Use the [code map and practice steps](README.md), [test record](CHECKS.md) and [actual replies](answers.txt). Reproduce the results with synthetic labels only. Record the revision, date, OS, device family and independent findings. Keep photos, credentials, real inventory, hardware IDs and private labels out of review evidence.
+
+- Verify the same update on a real iPhone and Android phone. Test the preview APK as an update to the previous preview. Do not uninstall an inventory app. Verify that the preview and original storage stay separate.
+- Confirm a fictional barcode and front, restart the app and verify exact recall. Repeat with session-only and cancel. Check a cold restart, locking and resuming, changing companies and interrupted permission prompts. Check the library is unavailable in a signed-in Android business. Verify the standalone practice library is never read by a company desk.
+- Open the dialog and swap two products with different sizes or shapes. Try confirming the old selection after returning to the first view. Test two identical fronts with different codes, reused brands and different flavors, several printed measurements, a sealed pack, a single unit, unreadable codes and explicit stock commands. Never accept a stale selection or an unverified count.
+- Time at least ten trials on each device from first barcode to a reviewable front and from reopening to exact recall. Include first use, dim light and a curved label. Record misses, wrong suggestions, stale answers, p50 and p95. The earlier emulator missed the full-label deadline. Run separate timer checks before describing real-time performance.
+- Inspect a disposable library using synthetic data. Reject any automatically saved photo, unrelated OCR or raw customer data. Check duplicate, invalid and over-limit files, two open readers and permissions changes. Challenge the assumption of one personal practice device before any business pilot.
+
+Hold customer use. If needed, disable the persistent action and use session-only practice on both platforms. Preserve reviewed profiles and existing inventory. No database migration or stock rollback is required.
