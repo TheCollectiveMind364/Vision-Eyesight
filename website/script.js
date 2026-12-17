@@ -337,3 +337,44 @@ document.addEventListener('pointerdown', (event) => {
     window.setTimeout(() => emberGuidePanel.classList.remove('is-attending'), 900);
   }
 });
+
+const emberPortrait = document.querySelector('.ember-guide-portrait img');
+const emberGuideDescription = document.querySelector('.ember-guide-copy p');
+const sectionIntros = {
+  home: 'Welcome. I can guide you through The Collective and the projects taking shape.',
+  mission: 'This is the purpose behind The Collective: for the people, for all the children, and for the future.',
+  programs: 'Here are the programs and projects, with their current status clearly labeled.',
+  platform: 'This section explores the wider Collective Vision platform and its connected ideas.',
+  principles: 'Our principles keep people, consent, privacy, and accountability at the center.',
+  ember: 'This is my home on The Collective website. I am an AI guide, not a person.',
+  shops: 'Here is the food-business workflow direction. It is not a live inventory service.'
+};
+if ('IntersectionObserver' in window && emberGuideDescription) {
+  const sectionObserver = new IntersectionObserver((entries) => {
+    const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+    const message = visible && sectionIntros[visible.target.id];
+    if (message) emberGuideDescription.textContent = message;
+  }, { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] });
+  Object.keys(sectionIntros).forEach((id) => {
+    const section = document.getElementById(id);
+    if (section) sectionObserver.observe(section);
+  });
+}
+if (emberPortrait) {
+  document.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    const rect = emberPortrait.parentElement.getBoundingClientRect();
+    const x = Math.max(-5, Math.min(5, ((event.clientX - rect.left) / rect.width - 0.5) * 10));
+    const y = Math.max(-4, Math.min(4, ((event.clientY - rect.top) / rect.height - 0.5) * 8));
+    emberPortrait.style.setProperty('--ember-pointer-x', x + 'px');
+    emberPortrait.style.setProperty('--ember-pointer-y', y + 'px');
+  }, { passive: true });
+}
+document.querySelectorAll('.eco-card, .program-card, .principle-list article, .hero-actions a, .brand-mark').forEach((target) => {
+  target.addEventListener('pointerenter', () => emberGuidePanel?.classList.add('is-attending'));
+  target.addEventListener('pointerleave', () => emberGuidePanel?.classList.remove('is-attending'));
+  target.addEventListener('pointerdown', () => {
+    emberGuidePanel?.classList.add('is-attending');
+    window.setTimeout(() => emberGuidePanel?.classList.remove('is-attending'), 850);
+  });
+});
