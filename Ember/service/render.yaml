@@ -2,6 +2,7 @@ services:
   - type: web
     name: ember-website-ai
     runtime: node
+    plan: free
     buildCommand: npm --prefix Ember/service install
     startCommand: npm --prefix Ember/service start
     buildFilter:
@@ -14,6 +15,7 @@ services:
         - docs/PRESERVATION_AND_CHANGE_POLICY.md
         - docs/PROJECT_INDEX.md
     healthCheckPath: /health
+    autoDeployTrigger: commit
     envVars:
       - key: NODE_ENV
         value: production
