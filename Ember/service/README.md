@@ -66,3 +66,8 @@ After Render reports the service healthy at `/health`, copy its HTTPS service UR
 ### Why the Render service uses the repository root
 
 The service intentionally does **not** set `rootDir: Ember/service`. Its startup loads approved persona and knowledge files from sibling directories (`Ember/persona`, `Ember/knowledge`) and shared policy documents from the repository root and `docs/`. Render does not make files outside a configured root directory available at build/runtime, so the blueprint keeps the repository root as its working tree and uses `npm --prefix Ember/service` for install/start. A build filter limits redeploys to the service and its approved prompt/knowledge inputs. See [Render's monorepo root-directory guidance](https://render.com/docs/monorepo-support).
+
+
+### Free-plan availability and shared usage
+
+The Free plan is for staging/prototype use, not a reliable always-on public assistant. Render spins a Free web service down after 15 minutes without inbound traffic; its next request can take about a minute to wake it. Free web services share the workspace's 750 monthly instance hours. The existing Hive free service and this new Ember free service draw from that same allowance, so do not add keep-alive pings. If the workspace exhausts the included hours, Render suspends Free web services until the next month. Check the Render usage dashboard before syncing the second service and do not upgrade compute automatically. See [Render Free instance limits](https://render.com/docs/free).
