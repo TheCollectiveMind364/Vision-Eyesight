@@ -6,7 +6,7 @@ work="$(mktemp -d)"
 swiftc -module-cache-path "$work/swift" -parse-as-library -D COUNTER_CLI ../../App/Core/ProductObservation.swift ../../Tests/CameraParityTests.swift -o "$work/ios"
 "$work/ios" cases.tsv > "$work/ios.txt"
 android=../../../collective-vision-android/app/src/main/java/com/collective/vision/counter
-kotlinc "$android/LiveCounter.kt" ../../../collective-vision-android/app/src/test/java/com/collective/vision/counter/Check.kt -jvm-target 17 -d "$work/android.jar"
+kotlinc "$android/LiveCounter.kt" "$android/CounterSessionPolicy.kt" ../../../collective-vision-android/app/src/test/java/com/collective/vision/counter/Check.kt -jvm-target 17 -d "$work/android.jar"
 kotlin -classpath "$work/android.jar" com.collective.vision.counter.CheckKt cases.tsv > "$work/android.txt"
 diff -u "$work/ios.txt" "$work/android.txt"
 test "$(wc -l < "$work/ios.txt")" -eq "$(grep -c '^[0-9]' cases.tsv)"

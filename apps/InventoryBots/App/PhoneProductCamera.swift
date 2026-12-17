@@ -3,13 +3,13 @@ import AVFoundation
 import CoreImage
 import Foundation
 
-/// Preview privacy checks and product reading run on separate serial queues.
+/// Preview preparation and product reading run on separate serial queues.
 /// A single read can be in flight without stopping the live preview. The lock
 /// only guards revocation so a pending start/recognition can be cancelled
 /// immediately from the main actor, without waiting for Vision.
 final class PhoneProductCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     enum Event: Sendable {
-        case preview(CheckedProductFrame)
+        case preview(ProductCameraFrame)
         case shielded(String)
         case observation(CameraConversation.Reading, ProductObservation?)
         case failure(String)
@@ -144,18 +144,15 @@ final class PhoneProductCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDe
                 send(.shielded("Couldn’t read the frame."), id, deliver)
                 return
             }
-            do {
-                let frame = try CheckedProductFrame.check(raw)
-                send(.preview(frame), id, deliver)
-            } catch CheckedProductFrame.Blocked.face {
-                send(.shielded("Preview hidden. Keep people out of the frame."), id, deliver)
-            } catch {
-                send(.shielded("Privacy check unavailable. Point at one product and retry."), id, deliver)
+            guard let frame = ProductCameraFrame(raw) else {
+                send(.shielded("Couldn’t prepare this view. Retrying…"), id, deliver)
+                return
             }
+            send(.preview(frame), id, deliver)
         }
     }
 
-    func read(_ frame: CheckedProductFrame, request: CameraConversation.Reading, for id: UUID,
+    func read(_ frame: ProductCameraFrame, request: CameraConversation.Reading, for id: UUID,
               receive: @escaping Receiver) {
         analysis.async { [self] in
             guard active(id) else { return }

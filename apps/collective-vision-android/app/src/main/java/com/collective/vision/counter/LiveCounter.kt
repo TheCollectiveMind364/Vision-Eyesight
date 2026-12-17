@@ -13,7 +13,7 @@ internal enum class Question(val title: String) {
         private val barcode = Regex("""(please )?(what is |what s |read |show |tell me )?(me )?(the |this )?(bar ?code|upc|ean)( number)?""")
 
         fun parse(text: String): Question {
-            if (text.toByteArray().size > 240) return OTHER
+            if (text.toByteArray().size > CounterSessionPolicy.MAX_QUESTION_BYTES) return OTHER
             val words = text.lowercase().replace(Regex("""[ ?!.,’']+"""), " ").trim()
             if (command.containsMatchIn(words)) return OTHER
             if (stock.containsMatchIn(words)) return COUNT
@@ -129,7 +129,7 @@ internal class LiveCounter {
         return obs.answer(question)
     }
     val comparable: String? get() = evidence?.single?.takeIf {
-        question == Question.DESCRIBE && comparison == null && it !in names && names.size < 24
+        question == Question.DESCRIBE && comparison == null && it !in names && names.size < CounterSessionPolicy.MAX_LINKS
     }
     val options: List<String> get() = evidence?.takeIf { comparison != null && it.codes.isEmpty() }?.front?.take(4).orEmpty()
 

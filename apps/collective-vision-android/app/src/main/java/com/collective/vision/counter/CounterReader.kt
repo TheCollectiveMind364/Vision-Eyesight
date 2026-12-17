@@ -3,7 +3,6 @@ package com.collective.vision.counter
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import androidx.camera.core.ImageProxy
-import com.collective.vision.camera.*
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
@@ -18,56 +17,30 @@ import java.util.concurrent.TimeUnit
 
 internal class CounterFrame private constructor(val bitmap: Bitmap, val scene: Scene) {
     companion object {
-        // One isolated source. Input and synthetic face verification run off the UI thread.
-        private val gate by lazy {
-            counterGate(MlKitBundledFaceFinder(), SyntheticFaceFixtures.canaryFrame(), android.os.SystemClock::elapsedRealtime)
-        }
-
-        fun checked(proxy: ImageProxy): CounterFrame? {
+        fun fromCamera(proxy: ImageProxy): CounterFrame {
             val rotation = proxy.imageInfo.rotationDegrees
-            require(rotation in listOf(0,90,180,270))
+            require(rotation in listOf(0, 90, 180, 270))
             val raw = proxy.toBitmap()
-            try {
-                val upright = if (rotation == 0) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height,
+            val upright = if (rotation == 0) raw else {
+                val rotated = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height,
                     Matrix().apply { postRotate(rotation.toFloat()) }, true)
-                try {
-                    return checkUpright(upright)
-                } finally { if (upright !== raw) upright.recycle() }
-            } finally { raw.recycle() }
-        }
-
-        // Both the instrumented synthetic label and live CameraX pixels enter here.
-        fun checkUpright(upright: Bitmap, blocked: (WithholdReason) -> Unit = {}): CounterFrame? {
-            val w = upright.width
-            val h = upright.height
-            val pixels = IntArray(w * h)
-            val result = try {
-                upright.getPixels(pixels, 0, w, 0, 0, w, h)
-                gate.release(pixels, w, h, rotationDegrees = 0)
-            } finally { pixels.fill(0) }
-            return when (result) {
-                is FrameRelease.Released -> released(result.frame)
-                is FrameRelease.Withheld -> { blocked(result.reason); null }
+                if (rotated !== raw) raw.recycle()
+                rotated
             }
+            return fromUpright(upright)
         }
 
-        private fun released(frame: ReleasedFrame): CounterFrame {
-            val pixels = PreviewFrame.argb(frame)
-            val w = frame.width
-            val h = frame.height
+        // Preview and readers share one in-memory bitmap. Sample only a small
+        // brightness grid to reject results for a scene that has moved away.
+        fun fromUpright(bitmap: Bitmap): CounterFrame {
+            val sample = Bitmap.createScaledBitmap(bitmap, 12, 12, true)
             try {
-                val grid = IntArray(144) { index ->
-                    var light = 0
-                    for (y in 0..3) for (x in 0..3) {
-                        val row = ((index / 12 * 4 + y) * h / 48)
-                        val col = ((index % 12 * 4 + x) * w / 48)
-                        val color = pixels[row*w + col]
-                        light += (color shr 16 and 255) * 3 + (color shr 8 and 255) * 6 + (color and 255)
-                    }
-                    light / 160
+                val grid = IntArray(144) { i ->
+                    val color = sample.getPixel(i % 12, i / 12)
+                    ((color shr 16 and 255) * 3 + (color shr 8 and 255) * 6 + (color and 255)) / 10
                 }
-                return CounterFrame(Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888), Scene(grid, h > w))
-            } finally { pixels.fill(0) }
+                return CounterFrame(bitmap, Scene(grid, bitmap.height > bitmap.width))
+            } finally { if (sample !== bitmap) sample.recycle() }
         }
     }
 }

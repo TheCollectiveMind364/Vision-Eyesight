@@ -180,7 +180,7 @@ struct CameraScene: Equatable, Sendable {
 }
 
 /// One uninterrupted, read-only live session. Intent follows the feed.
-/// Evidence always comes from a single recent privacy-checked frame.
+/// Evidence always comes from a single recent camera frame.
 struct CameraConversation: Sendable {
     struct Reading: Equatable, Sendable {
         let id = UUID()

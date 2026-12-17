@@ -2,50 +2,28 @@ import CoreGraphics
 import Foundation
 import Vision
 
-/// Only this gate can release pixels to the viewfinder or product reader.
-/// Withhold the entire frame if a face is detected or detection fails.
-struct CheckedProductFrame: Sendable {
+/// One in-memory view for foreground product practice. No face detector or photo library.
+struct ProductCameraFrame: Sendable {
     let image: CGImage
-
-    enum Blocked: Error { case face, unavailable }
-
-    static func check(_ raw: CGImage) throws -> Self {
-        let face = VNDetectFaceRectanglesRequest()
-        do { try VNImageRequestHandler(cgImage: raw, orientation: .up).perform([face]) }
-        catch { throw Blocked.unavailable }
-        return try release(raw, faceCount: face.results?.count)
-    }
-
     let scene: CameraScene
 
-    private init(_ image: CGImage) throws {
+    init?(_ image: CGImage) {
+        guard image.width > 0, image.height > 0 else { return nil }
         self.image = image
         guard let context = CGContext(data: nil, width: 12, height: 12, bitsPerComponent: 8,
                                       bytesPerRow: 12, space: CGColorSpaceCreateDeviceGray(),
                                       bitmapInfo: CGImageAlphaInfo.none.rawValue),
-              let data = context.data else { throw Blocked.unavailable }
+              let data = context.data else { return nil }
         context.interpolationQuality = .low
         context.draw(image, in: CGRect(x: 0, y: 0, width: 12, height: 12))
         scene = CameraScene(grid: Array(UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self),
                                                            count: 144)), portrait: image.height > image.width)
     }
 
-    private static func release(_ raw: CGImage, faceCount: Int?) throws -> Self {
-        guard let faceCount else { throw Blocked.unavailable }
-        guard faceCount == 0 else { throw Blocked.face }
-        return try Self(raw)
-    }
-
-    #if CAMERA_FIXTURE_CHECKS
-    static func permitsForTest(_ raw: CGImage, faceCount: Int?) -> Bool {
-        (try? release(raw, faceCount: faceCount)) != nil
-    }
-    #endif
-
     /// No full-frame data, OCR text or codes leave this local question flow.
     func read(isActive: () -> Bool) throws -> ProductObservation {
         guard isActive() else { throw CancellationError() }
-        // Isolate failures. Never rerun the privacy check on a different view.
+        // Isolate reader failures while using the same view for every request.
         func run(_ request: VNRequest) throws {
             try VNImageRequestHandler(cgImage: image, orientation: .up).perform([request])
         }

@@ -17,11 +17,9 @@ class CounterReaderAndroidTest {
     private val code = "0200000000011"
 
     private fun label(): Bitmap {
-        val bitmap = Bitmap.createBitmap(640,480,Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(1280,720,Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.WHITE)
-        canvas.translate(0f,60f)
-        canvas.scale(0.5f,0.5f)
         val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
             typeface = Typeface.DEFAULT_BOLD
@@ -40,34 +38,27 @@ class CounterReaderAndroidTest {
         return bitmap
     }
 
-    @Test fun bundledModelsReadSyntheticLabelAfterPrivacyCheck() {
+    @Test fun bundledModelsReadLiveCounterLabel() {
         val bitmap = label()
         try {
             CounterReader().use { reader ->
-                // ML Kit may need to warm up. Every try must pass the real face gate.
-                var released = 0
-                val reasons = mutableListOf<String>()
-                var decoded = 0
-                for (attempt in 1..12) {
-                    val checked = CounterFrame.checkUpright(bitmap) { reasons.add(it.name) }
-                    if (checked == null) {
-                        SystemClock.sleep(300)
-                        continue
-                    }
-                    released++
-                    assertNull(reader.read(checked) { false })
+                val view = CounterFrame.fromUpright(bitmap)
+                assertNull(reader.read(view) { false })
+                var outcome = "No response within the live deadline"
+                // Allow cold start, then require all three facts on the same fresh frame.
+                for (attempt in 1..4) {
                     val start = SystemClock.elapsedRealtime()
                     val observation = try {
-                        reader.read(checked) { SystemClock.elapsedRealtime() - start < LiveCounter.EXPIRY_MS }
+                        reader.read(view) { SystemClock.elapsedRealtime() - start < LiveCounter.EXPIRY_MS }
                     } catch (_: java.util.concurrent.TimeoutException) { null } ?: continue
-                    if (observation.single != code) continue
-                    decoded++
-                    assertTrue(observation.answer(Question.LABEL).contains("ORBIT",ignoreCase=true))
-                    assertTrue(observation.answer(Question.SIZE).contains("750"))
+                    val name = observation.answer(Question.LABEL).contains("ORBIT",ignoreCase=true)
+                    val size = observation.answer(Question.SIZE).contains("750")
+                    val barcode = observation.single == code
                     assertFalse(observation.answer(Question.COUNT).any(Char::isDigit))
-                    return
+                    if (name && size && barcode) return
+                    outcome = "Name=$name size=$size barcode=$barcode"
                 }
-                fail("Synthetic reader unavailable or incorrect at 640x480. Released $released, decoded $decoded. Withheld $reasons")
+                fail("Synthetic label check failed. $outcome")
             }
         } finally { bitmap.recycle() }
     }

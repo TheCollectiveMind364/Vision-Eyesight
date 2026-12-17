@@ -119,11 +119,11 @@ class AskCameraActivity : ComponentActivity() {
                 if (live !== this@Feed) return
                 val now = elapsedRealtime()
                 val lag = now - lastFrame
-                if (lag > 8000L || bot.pending?.let { now - it.start > 15000L } == true) {
+                if (lag > CounterSessionPolicy.START_TIMEOUT_MS || bot.pending?.let { now - it.start > CounterSessionPolicy.READ_TIMEOUT_MS } == true) {
                     stop("The camera stopped responding. Start again.")
                     return
                 }
-                if (lag > 2000L && frame != null) hide("Waiting for a fresh view.")
+                if (lag > CounterSessionPolicy.STALE_PREVIEW_MS && frame != null) hide("Waiting for a fresh view.")
                 bot.expire(now)
                 if (feedbackUntil <= now) feedback = ""
                 if (bot.comparison == null) selection = null
@@ -141,7 +141,7 @@ class AskCameraActivity : ComponentActivity() {
                 if (live === this && !closed) {
                     try {
                         val camera = future.get()
-                        val analysis = ImageAnalysis.Builder().setTargetResolution(Size(640,480))
+                        val analysis = ImageAnalysis.Builder().setTargetResolution(Size(1280,720))
                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
                         provider = camera
                         useCase = analysis
@@ -151,10 +151,10 @@ class AskCameraActivity : ComponentActivity() {
                                 if (closed || time - previous < LiveCounter.PREVIEW_MS ||
                                     !delivering.compareAndSet(false, true)) return@setAnalyzer
                                 previous = time
-                                val checked = try { CounterFrame.checked(image) } catch (_: Exception) { null }
+                                val frame = try { CounterFrame.fromCamera(image) } catch (_: Exception) { null }
                                 ui.post {
                                     try {
-                                        if (live === this && !closed) show(checked, time)
+                                        if (live === this && !closed) show(frame, time)
                                     } finally { delivering.set(false) }
                                 }
                             } finally { image.close() }
@@ -176,9 +176,9 @@ class AskCameraActivity : ComponentActivity() {
         }
 
         private fun show(view: CounterFrame?, time: Long) {
-            if (view == null || elapsedRealtime() - time >= 2000L) {
+            if (view == null || elapsedRealtime() - time >= CounterSessionPolicy.STALE_PREVIEW_MS) {
                 if (view == null) lastFrame = elapsedRealtime()
-                hide("View hidden. Keep people out of frame. The privacy check must pass.")
+                hide("Waiting for a fresh frame.")
                 return
             }
             lastFrame = time
@@ -235,7 +235,7 @@ class AskCameraActivity : ComponentActivity() {
             }
             Box(Modifier.fillMaxWidth().height(290.dp).background(Color.Black), contentAlignment = Alignment.Center) {
                 if (picture != null) {
-                    Image(picture.bitmap.asImageBitmap(), "Checked product view", Modifier.fillMaxSize())
+                    Image(picture.bitmap.asImageBitmap(), "Live product view", Modifier.fillMaxSize())
                     Text("● Live", Modifier.align(Alignment.TopStart).background(Color.Black).padding(8.dp))
                 } else Text(status, Modifier.padding(16.dp))
             }
@@ -273,7 +273,7 @@ class AskCameraActivity : ComponentActivity() {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(value = input, onValueChange = { if (it.toByteArray().size <= 240) input = it },
+            OutlinedTextField(value = input, onValueChange = { if (it.toByteArray().size <= CounterSessionPolicy.MAX_QUESTION_BYTES) input = it },
                 label = { Text("Ask about this product") }, singleLine = true, modifier = Modifier.weight(1f))
             TextButton(enabled = input.isNotBlank(), onClick = { bot.ask(Question.parse(input)); input = ""; feed.revision++ }) { Text("Ask") }
         }

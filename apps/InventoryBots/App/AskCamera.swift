@@ -6,7 +6,7 @@ import AVFoundation
 /// enters the general chat history, company records, reports or model prompts.
 @MainActor final class CameraCounter: ObservableObject {
     @Published private(set) var conversation = CameraConversation()
-    @Published private(set) var frame: CheckedProductFrame?
+    @Published private(set) var frame: ProductCameraFrame?
     @Published private(set) var notice = "Starting camera…"
     @Published private(set) var needsAccess = false
     @Published var input = ""
