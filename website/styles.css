@@ -136,3 +136,7 @@ html{overflow-x:clip}
 .ember-tap-ripple{position:fixed;z-index:60;width:18px;height:18px;border:1px solid #f2c36f;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%) scale(.35);animation:emberTapRipple .65s ease-out forwards;box-shadow:0 0 14px #dba64a66}
 @keyframes emberTapRipple{to{opacity:0;transform:translate(-50%,-50%) scale(2.8)}}
 @media(prefers-reduced-motion:reduce){.ember-guide.is-attending{transform:none}.ember-tap-ripple{display:none}}
+
+/* Keep Ember's source pixels visually unchanged: no brightness, saturation, tint, or filters. */
+.ember-guide-portrait img,.ember-feature-art img,.ember-launcher-orb img,.ember-chat-avatar img{filter:none!important}
+.ember-guide.is-attending .ember-guide-portrait img{filter:none!important}
