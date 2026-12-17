@@ -121,3 +121,9 @@ html{overflow-x:clip}
 @media(prefers-reduced-motion:reduce){.ember-guide-portrait img{transform:none;transition:none}}
 
 .ember-voice-toggle:disabled{opacity:.4;cursor:not-allowed}
+
+/* Canonical full-body Ember image from GitHub Issue #182; preserve the original 2:3 proportions. */
+.ember-guide-portrait img,.ember-feature-art img{object-fit:contain!important;object-position:center center!important;background:#090b0e}
+.ember-guide-portrait{background:radial-gradient(circle at 50% 55%,#9d641e20,transparent 70%),#090b0e}
+.ember-feature-art{background:radial-gradient(circle at 50% 55%,#9d641e28,transparent 70%),#090b0e}
+.ember-guide.is-attending .ember-guide-portrait img{filter:brightness(1.08) drop-shadow(0 0 10px #dba64a55)}
