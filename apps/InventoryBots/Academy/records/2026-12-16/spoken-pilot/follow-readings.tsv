@@ -1,0 +1,12 @@
+B01	balance	pears	opening=12 sold=4 discarded=2
+B02	balance	hats	opening=25 sold=18
+B03	balance	bagels	opening=24 sold=20 donated=4
+B04	packs	filters	containerCount=5 packSize=12 loose=4
+B05	balance	sodas	opening=18 received=6 sold=12
+B06	balance	onions	opening=13 issued=7 discarded=6
+B07	balance	muffins	opening=20 sold=9
+B08	packs	stickers	containerCount=3 packSize=10 loose=7
+B09	balance	valves	opening=12 transferredOut=2
+B10	packs	cans	containerCount=5 packSize=6 loose=3
+B11	balance	apples	opening=24 transferredOut=8
+B12	balance	cookies	opening=30 sold=24 discarded=6

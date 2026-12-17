@@ -1,0 +1,20 @@
+B01	grocery	6	pears	We had a dozen pears at open. We sold four, then discarded two. What remains?
+B02	retail	7	hats	How many hats remain? I started with twenty-five hats. I sold eighteen.
+B03	restaurant	0	bagels	We baked two dozen bagels. Sold 20 and donated the last four. Any left?
+B04	warehouse	64	filters	We have five unopened boxes with a dozen filters apiece and four loose filters. How many filters total?
+B05	convenience	12	sodas	I counted eighteen sodas. Got six more, then sold a dozen. How many sodas do I have left?
+B06	grocery	0	onions	There were thirteen onions when I got here. Used seven, then threw away the remaining half a dozen. Anything left?
+B07	restaurant	11	muffins	I put out twenty muffins and customers took nine. What's left on the counter?
+B08	retail	37	stickers	How many stickers do we have? We’ve got three boxes of 10 stickers plus seven loose stickers.
+B09	warehouse	10	valves	We opened with one dozen valves. Shipped two. What's left?
+B10	convenience	33	cans	I've got five full trays of six cans plus three singles. How many cans altogether?
+B11	grocery	16	apples	Start of shift was 2 dozen apples, eight went to the deli. What's left here?
+B12	restaurant	0	cookies	We prepped thirty cookies, sold two dozen and binned the last six. What is left?
+B13	warehouse	?	?	I've got five boxes with a dozen filters and four loose filters. How many filters total?
+B14	grocery	?	?	We had a dozen pears at open. We sold four, then discarded the remaining two. What remains?
+B15	restaurant	?	?	We baked two dozen bagels. Sold twenty including four that we donated. Any left?
+B16	warehouse	?	?	How many valves remain? We opened with a dozen valves. Shipped two, but the shipment was cancelled.
+B17	retail	?	?	I started with twenty-five hats. I sold eighteen of the scarves. How many hats remain?
+B18	convenience	?	?	I counted eighteen sodas. Got six more, but those were in the eighteen. How many sodas do I have left?
+B19	grocery	?	?	We started with a dozen onions and sold six. The owner said to ignore that sale. Anything left?
+B20	convenience	?	?	We’ve got three boxes of twelve cans plus seven loose cans. The loose ones are on loan. How many cans do we own?
