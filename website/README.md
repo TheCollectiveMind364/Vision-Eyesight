@@ -28,3 +28,18 @@ For deployment to succeed, GitHub Pages must be enabled for the repository with 
 ## Domain
 
 No custom domain is configured in this directory. Add a `CNAME` file and update DNS only after the domain has been selected and verified.
+
+## Ember website experience
+
+The current website layer adds:
+- A visitor-facing Ember guide panel and a short browser-generated spoken greeting.
+- Optional spoken replies through the visitor's browser speech synthesis after the visitor turns voice on.
+- Optional speech-to-text input where the browser supports the Web Speech API. Browser speech recognition may process audio through the browser/device provider; the site does not upload or store microphone recordings itself.
+- Pointer and touch reactions that highlight the guide while visitors explore navigation and program links.
+- Program cards describing Collective Vision, Hive, smart-glasses interoperability, Ember, learning, accessibility, and wellbeing.
+
+These are interface enhancements, not proof of a deployed conversational AI backend. `website/ember-chat-config.js` must contain only the public Ember service URL. If it is empty, chat messages are not sent. Do not add provider keys to website files.
+
+The current portrait asset remains `website/ember-3d.jpg`. The supplied full-body Ember reference should be added as a separately approved original image asset before it replaces or supplements that portrait. Do not redraw, retouch, or alter Ember's appearance.
+
+Natural full-body walking, facial animation, and studio-quality generated speech require a properly rigged character and a dedicated animation/voice pipeline. CSS motion and browser speech are an initial interaction layer, not a substitute for that production work.
