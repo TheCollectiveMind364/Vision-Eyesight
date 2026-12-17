@@ -21,9 +21,9 @@ internal enum class Question(val title: String) {
                 "what do you see", "what can you see", "what is this", "what s this", "what am i looking at",
                 "what is it", "what product is this", "what am i holding", "identify this", "what s in front of me" -> DESCRIBE
                 "read label", "read the label", "what does the label say", "what s on the label",
-                "what does it say", "read this" -> LABEL
+                "what does it say", "read this","can you read the label" -> LABEL
                 "what size", "what size is it", "what size is this", "what s the size",
-                "what is the size", "how big is it" -> SIZE
+                "what is the size", "how big is it","what size is this package" -> SIZE
                 else -> if (barcode.matches(words)) CODE else OTHER
             }
         }
@@ -38,6 +38,7 @@ internal class Observation(lines: List<Candidate>?, barcodes: List<String>?, cat
         private val details = Regex("""facts\b|trition|recycl|disposal|deposit|calories|servings?|sugars?|carbohydrate|protein|sodium|total fat|ingredients?|distributed|manufactured|allergen|contains\b|best (by|before)|%|net (wt|weight)|\b[0-9.,]+\s*(fl\s?oz|oz|lbs?|ml|cl|l|kg|g|mg)\b""", RegexOption.IGNORE_CASE)
         private val size = Regex("""(?<![\w.,/+-])[0-9]{1,5}([.,][0-9]{1,3})?\s*(fl\s?oz|oz|lb|lbs|ml|cl|l|kg|g|mg)\b""", RegexOption.IGNORE_CASE)
         private val kinds = setOf("bottle","can","carton","box","package","jar","bag","cup","mug","apple","orange","banana","bread")
+        fun needsObjectHint(codes: List<String>?): Boolean = codes.orEmpty().none(::valid)
         private fun valid(code: String): Boolean {
             if (code.length !in listOf(8,12,13,14) || code.any { it !in '0'..'9' } || code.all { it == '0' }) return false
             return code.reversed().mapIndexed { i, c -> (c - '0') * if (i % 2 == 0) 1 else 3 }.sum() % 10 == 0
@@ -58,14 +59,14 @@ internal class Observation(lines: List<Candidate>?, barcodes: List<String>?, cat
         .map { it.text.lowercase() }.firstOrNull { it in kinds }
 
     fun answer(question: Question): String {
-        if (question == Question.COUNT) return "I can’t verify a count from this view. Products can hide behind each other."
-        if (question == Question.OTHER) return "Ask about a label, size or barcode. This view can’t change inventory."
-        if (codes.size > 1) return "I see different barcodes. Frame one product."
+        if (question == Question.COUNT) return "I can’t verify a count from this view. Labels can repeat and products can hide behind each other."
+        if (question == Question.OTHER) return "Ask what I see, what the label says, its size or its barcode. This view can’t change inventory."
+        if (codes.size > 1) return "I see different barcodes. Frame one product so I don’t mix up its details."
         if (textFailed && question in listOf(Question.LABEL, Question.SIZE)) return "Label reader unavailable. I’ll retry."
         return when (question) {
             Question.CODE -> if (barcodeFailed) "Barcode reader unavailable. I’ll retry."
-                else single?.let { "Barcode · $it" } ?: "Show the full retail barcode in good light."
-            Question.LABEL -> if (label.isEmpty()) "I can’t read the label yet." else "Visible text\n" + label.joinToString("\n")
+                else single?.let { "Barcode · $it" } ?: "I can’t verify a retail barcode. Show the full barcode in good light."
+            Question.LABEL -> if (label.isEmpty()) "I can’t read the label yet. Turn the product toward the camera." else "Visible text\n" + label.joinToString("\n")
             Question.SIZE -> label.flatMap { size.findAll(it).map { m -> m.value } }.joinToString(" / ")
                 .takeIf { it.isNotEmpty() }?.let { "Printed measurements · $it\nCheck which one describes the whole package." }
                 ?: "No clear size marking. Show the printed weight or volume."

@@ -54,14 +54,26 @@ internal class CounterReader : AutoCloseable {
     private val text = lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     private val labels = lazy { ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS) }
 
+    // The ML Kit task may outlive a timeout. Never queue up another full frame behind it.
+    private var outstanding: Task<*>? = null
     private fun <T> await(task: () -> Task<T>): T? = try {
-        Tasks.await(task(), LiveCounter.EXPIRY_MS, TimeUnit.MILLISECONDS)
+        val work = task()
+        outstanding = work
+        Tasks.await(work, LiveCounter.EXPIRY_MS, TimeUnit.MILLISECONDS)
     } catch (_: java.util.concurrent.ExecutionException) { null }
       catch (_: RuntimeException) { null }
+      finally { if (outstanding?.isComplete == true) outstanding = null }
 
     fun read(frame: CounterFrame, valid: () -> Boolean): Observation? {
+        if (!valid() || outstanding?.isComplete == false) return null
+        // Keep the preview full size. Bound work on the same upright pixels used
+        // for both barcode and lettering, retaining the entire field of view.
+        val source = frame.bitmap
+        val longest = maxOf(source.width, source.height)
+        val scaled = if (longest <= 640) source else Bitmap.createScaledBitmap(source,
+            maxOf(1, source.width * 640 / longest), maxOf(1, source.height * 640 / longest), true)
         if (!valid()) return null
-        val image = InputImage.fromBitmap(frame.bitmap, 0)
+        val image = InputImage.fromBitmap(scaled, 0)
         val barcodes = await { codes.value.process(image) }?.mapNotNull { barcode ->
             val raw = barcode.rawValue ?: return@mapNotNull null
             when (barcode.format) {
@@ -74,7 +86,9 @@ internal class CounterReader : AutoCloseable {
         val lines = await { text.value.process(image) }?.textBlocks?.flatMap { it.lines }
             ?.sortedByDescending { it.boundingBox?.height() ?: 0 }?.map { Candidate(it.text, it.confidence) }
         if (!valid()) return null
-        val categories = await { labels.value.process(image) }.orEmpty().take(8).map { Candidate(it.text, it.confidence) }
+        // A code or conflict already determines the description. Avoid another model in this case.
+        val categories = if (!Observation.needsObjectHint(barcodes)) emptyList() else
+            await { labels.value.process(image) }.orEmpty().take(8).map { Candidate(it.text, it.confidence) }
         return if (valid()) Observation(lines, barcodes, categories) else null
     }
 

@@ -10,7 +10,9 @@ fun main(args: Array<String>) {
     var checked = 0
     File(args.single()).forEachLine { row ->
         if (row.startsWith("#") || row.isBlank()) return@forEachLine
-        val (ms, event, arg, expected) = row.split('\t')
+        val fields = row.split('\t')
+        check(fields.size == 5) { "Invalid case: $row" }
+        val (ms, event, arg, expected, exact) = fields
         val now = ms.toLong()
         val scene = Scene(IntArray(144) { if (arg == "blank") 230 else 80 },true)
         var outcome: String? = null
@@ -39,9 +41,9 @@ fun main(args: Array<String>) {
             else -> error("Unsupported event")
         }
         val actual = outcome ?: bot.answer ?: "clear"
-        check(expected in actual && (expected != "count" || actual.none(Char::isDigit))) { "$row returned $actual" }
+        check(actual == exact.replace("\\n", "\n") && expected in actual && (expected != "count" || actual.none(Char::isDigit))) { "$row returned $actual" }
         checked++
-        println("$ms $event $expected")
+        println("$ms $event ${actual.replace("\n", "\\n")}")
     }
-    check(checked >= 65)
+    check(checked >= 78)
 }

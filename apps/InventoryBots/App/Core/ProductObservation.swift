@@ -25,7 +25,8 @@ struct ProductObservation: Equatable, Sendable {
         guard isActive() else { throw CancellationError() }
         let words = try? text()
         guard isActive() else { throw CancellationError() }
-        let classes = try? classify()
+        // A verified barcode (including a conflict) takes precedence over object hints.
+        let classes = values?.contains(where: Self.validCode) == true ? nil : try? classify()
         guard isActive() else { throw CancellationError() }
         var result = Self(lines: words ?? [], barcodes: values ?? [], categories: classes ?? [])
         result.barcodeUnavailable = values == nil
@@ -108,9 +109,9 @@ struct ProductObservation: Equatable, Sendable {
                 self = .describe
             } else if phrase.range(of: #"^(?:please )?(?:what is |what s |read |show |tell me )?(?:me )?(?:the |this )?(?:bar ?code|upc|ean)(?: number)?$"#,options: .regularExpression) != nil {
                 self = .code
-            } else if ["read label","read the label","what does the label say","what s on the label","what does it say","read this"].contains(phrase) {
+            } else if ["read label","read the label","what does the label say","what s on the label","what does it say","read this","can you read the label"].contains(phrase) {
                 self = .label
-            } else if ["what size","what size is it","what size is this","what s the size","what is the size","how big is it"].contains(phrase) {
+            } else if ["what size","what size is it","what size is this","what s the size","what is the size","how big is it","what size is this package"].contains(phrase) {
                 self = .size
             } else { return nil }
         }

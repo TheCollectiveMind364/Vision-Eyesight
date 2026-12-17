@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CounterPrivacyTest {
+    @Test fun skipOnlyUnusedObjectHints() {
+        assertFalse(Observation.needsObjectHint(listOf("0200000000011")))
+        assertFalse(Observation.needsObjectHint(listOf("0200000000011", "0200000000028")))
+        assertTrue(Observation.needsObjectHint(listOf("0200000000012")))
+        assertTrue(Observation.needsObjectHint(emptyList()))
+        assertTrue(Observation.needsObjectHint(null))
+    }
+
     @Test fun liveSessionMatchesTheSameCasesAsIOS() {
         main(arrayOf("../../InventoryBots/Evaluation/CameraParity/cases.tsv"))
     }

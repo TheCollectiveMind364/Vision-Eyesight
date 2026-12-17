@@ -8,6 +8,16 @@ import Foundation
 import Testing
 @testable import BotCore
 
+@Test func objectHintsOnlyWhenTheBarcodeCannotIdentifyTheView() throws {
+    for codes in [["0200000000011"], ["0200000000011","0200000000028"], ["0200000000012"], []] {
+        var hints = 0
+        let result = try ProductObservation.inspect(isActive: { true }, codes: { codes },
+            text: { [.init("ORBIT OATS", 1)] }, classify: { hints += 1; return [.init("can", 1)] })
+        #expect(hints == (result.codes.isEmpty ? 1 : 0))
+        #expect(result.answer(.label).contains(result.codes.count > 1 ? "different barcodes" : "ORBIT OATS"))
+    }
+}
+
 @Test func sharedPhoneSession() throws {
     let suite = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     try runCameraCases(suite.appendingPathComponent("../Evaluation/CameraParity/cases.tsv").path)
@@ -24,7 +34,7 @@ private func runCameraCases(_ path: String) throws {
     var checked = 0
     for row in input.split(separator: "\n") where !row.hasPrefix("#") {
         let fields = row.split(separator: "\t").map(String.init)
-        guard fields.count == 4 else { throw CaseFailure(reason: String(row)) }
+        guard fields.count == 5 else { throw CaseFailure(reason: String(row)) }
         let time = Double(fields[0])! / 1000, arg = fields[2], expected = fields[3]
         let view = CameraScene(grid: Array(repeating: arg == "blank" ? 230 : 80, count: 144), portrait: true)
         var outcome: String?
@@ -51,13 +61,14 @@ private func runCameraCases(_ path: String) throws {
         default: fatalError("Unsupported event")
         }
         let actual = outcome ?? bot.answer ?? "clear"
-        guard actual.contains(expected), expected != "count" || !actual.contains(where: \.isNumber) else {
+        let exact = fields[4].replacingOccurrences(of: "\\n", with: "\n")
+        guard actual == exact, actual.contains(expected), expected != "count" || !actual.contains(where: \.isNumber) else {
             throw CaseFailure(reason: "\(row) returned \(actual)")
         }
         checked += 1
         #if COUNTER_CLI
-        print(fields[0], fields[1], expected)
+        print(fields[0], fields[1], actual.replacingOccurrences(of: "\n", with: "\\n"))
         #endif
     }
-    guard checked >= 65 else { throw CaseFailure(reason: "Incomplete session") }
+    guard checked >= 78 else { throw CaseFailure(reason: "Incomplete session") }
 }

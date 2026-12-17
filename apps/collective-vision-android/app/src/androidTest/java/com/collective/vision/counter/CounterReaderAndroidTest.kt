@@ -46,11 +46,19 @@ class CounterReaderAndroidTest {
                 assertNull(reader.read(view) { false })
                 var outcome = "No response within the live deadline"
                 // Allow cold start, then require all three facts on the same fresh frame.
-                for (attempt in 1..4) {
+                val attempts = mutableListOf<String>()
+                for (attempt in 1..6) {
                     val start = SystemClock.elapsedRealtime()
                     val observation = try {
                         reader.read(view) { SystemClock.elapsedRealtime() - start < LiveCounter.EXPIRY_MS }
-                    } catch (_: java.util.concurrent.TimeoutException) { null } ?: continue
+                    } catch (_: java.util.concurrent.TimeoutException) { null }
+                    val elapsed = SystemClock.elapsedRealtime() - start
+                    attempts.add("try $attempt took $elapsed ms")
+                    if (observation == null) {
+                        if (elapsed < 100L) SystemClock.sleep(250L)
+                        continue
+                    }
+                    assertTrue(elapsed < LiveCounter.EXPIRY_MS)
                     val name = observation.answer(Question.LABEL).contains("ORBIT",ignoreCase=true)
                     val size = observation.answer(Question.SIZE).contains("750")
                     val barcode = observation.single == code
@@ -58,7 +66,7 @@ class CounterReaderAndroidTest {
                     if (name && size && barcode) return
                     outcome = "Name=$name size=$size barcode=$barcode"
                 }
-                fail("Synthetic label check failed. $outcome")
+                fail("Synthetic label check failed. $outcome. $attempts")
             }
         } finally { bitmap.recycle() }
     }
