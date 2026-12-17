@@ -176,6 +176,10 @@ function initializeEmberChat() {
   const status = panel.querySelector('.ember-chat-status');
   const sendButton = form.querySelector('button[type="submit"]');
   const voiceToggle = panel.querySelector('.ember-voice-toggle');
+  const micButton = panel.querySelector('.ember-mic');
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) { micButton?.setAttribute('disabled', 'disabled'); micButton?.setAttribute('title', 'Voice input is not supported in this browser.'); }
+  else { const recognition = new SpeechRecognition(); recognition.lang = 'en-US'; recognition.interimResults = false; recognition.maxAlternatives = 1; micButton?.addEventListener('click', () => { try { recognition.start(); micButton.setAttribute('aria-pressed', 'true'); status.textContent = 'Listening…'; } catch { status.textContent = 'Voice input is already active.'; } }); recognition.addEventListener('result', (event) => { input.value = event.results?.[0]?.[0]?.transcript || ''; input.dispatchEvent(new Event('input', { bubbles: true })); status.textContent = 'Sending your voice message…'; form.requestSubmit(); }); recognition.addEventListener('error', () => { status.textContent = 'Voice input unavailable. You can type instead.'; }); recognition.addEventListener('end', () => micButton?.setAttribute('aria-pressed', 'false')); }
   voiceToggle?.addEventListener('click', () => { emberVoiceEnabled = !emberVoiceEnabled; voiceToggle.setAttribute('aria-pressed', String(emberVoiceEnabled)); voiceToggle.textContent = emberVoiceEnabled ? 'Voice on' : 'Voice off'; if (!emberVoiceEnabled && speechAvailable) window.speechSynthesis.cancel(); status.textContent = emberVoiceEnabled ? 'Ember will speak replies aloud.' : 'Spoken replies are off.'; });
 
   function openChat(open) {
