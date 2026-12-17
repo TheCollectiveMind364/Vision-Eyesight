@@ -81,3 +81,8 @@ This is a 2D presence effect, **not true walking, skeletal animation, lip-sync, 
 ### Visitor voice control
 
 The Ember voice button is a visitor-controlled on/off switch. The first activation opts in and speaks the greeting; activating it again cancels speech and opts out. Navigation narration is only spoken while the visitor has opted in. Speech is canceled when the page is hidden or unloaded. Unsupported browsers receive a disabled control with an explanatory label. The page must never start spoken audio automatically.
+
+
+### Accessibility and touch targets
+
+The chat controls and main navigation include visible keyboard-focus states. Primary chat controls use a minimum 44px target where practical for touch accessibility. Decorative animation respects the visitor's reduced-motion preference; focus outlines remain visible.
