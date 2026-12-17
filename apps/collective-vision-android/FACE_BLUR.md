@@ -1,7 +1,5 @@
 # Android on-device face blur
 
-**December 16, 2026 · [Live Ask camera update](../InventoryBots/Academy/records/2026-12-16/android-counter/README.md)** · The table below records the December 14 baseline. Live Counter practice now opens the rear phone camera and displays the direct feed with permission. It does not automatically detect or blur faces. Keep people and private details out of view. The separate glasses and imported-photo paths retain their checks.
-
 **Status:** Prototype in the app. Not measured on a phone. Not a claim that the recall or drop-rate floors are met.
 
 **Date:** 2026-12-14
