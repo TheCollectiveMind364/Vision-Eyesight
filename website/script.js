@@ -159,7 +159,7 @@ function initializeEmberChat() {
       <label class="ember-chat-sr" for="ember-chat-input">Your message</label>
       <textarea id="ember-chat-input" rows="1" maxlength="2000" placeholder="Ask Ember something..." required></textarea><button class="ember-mic" type="button" aria-label="Speak a message" aria-pressed="false">🎙</button><button type="submit" aria-label="Send message">↑</button>
     </form>
-    <p class="ember-chat-disclaimer">AI can make mistakes. Please don't share passwords or sensitive personal information.</p>
+    <p class="ember-chat-disclaimer">AI can make mistakes. Optional voice input may be processed by your browser's speech service. Do not share passwords or sensitive personal information.</p>
   `;
 
   const intro = panel.querySelector('.ember-message-assistant');
