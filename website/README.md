@@ -76,3 +76,8 @@ This is a 2D presence effect, **not true walking, skeletal animation, lip-sync, 
 - [ ] Confirm voice features are opt-in and unsupported browsers get a clear disabled state.
 - [ ] Verify all links, page metadata, mobile layout, and browser console before deployment.
 - [ ] Do not promote to production until Ember's service is securely configured and the public-facing claims are reviewed.
+
+
+### Visitor voice control
+
+The Ember voice button is a visitor-controlled on/off switch. The first activation opts in and speaks the greeting; activating it again cancels speech and opts out. Navigation narration is only spoken while the visitor has opted in. Speech is canceled when the page is hidden or unloaded. Unsupported browsers receive a disabled control with an explanatory label. The page must never start spoken audio automatically.
