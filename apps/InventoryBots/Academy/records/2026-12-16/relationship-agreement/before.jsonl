@@ -1,0 +1,16 @@
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"P1","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"P2","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"P3","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"P4","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"R1","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"R2","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"R3","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm how many are there right now.","id":"R4","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm whether to count containers or individual items.","id":"C1","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"C2","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"C3","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · What is the exact quantity for the unspecified group?","id":"C4","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"M1","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm full containers separately from the open remainder.","id":"M2","path":"both","status":"clarify"}
+{"answer":"0","explanation":"we filled the display with 22 bags. we sold 22. how many bags are left on the display? | activity, bags, balance, physical, q0:opening, q1:sold | sold 22 − 22 = 0 bags","id":"M3","path":"both","status":"computed","unit":"bags"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · How many individual items are left in the open bag? Were they already counted elsewhere?","id":"M4","path":"both","status":"clarify"}

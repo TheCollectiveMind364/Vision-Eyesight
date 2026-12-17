@@ -1,0 +1,13 @@
+["packSpend","q0:quantity","q1:unitCost"]	modelMismatch	-
+["missing","q0:discount","q1:discount"]	modelMismatch	-
+["fillPercent","q0:unknown","q1:unknown"]	modelMismatch	-
+["reorder","q0:unknown","q1:leadTime","q2:buffer"]	modelMismatch	-
+["conflict","q0:quantity","q1:quantity"]	modelMismatch	-
+["conflict","q0:openRemainder","q1:containerCount","q2:loose"]	modelMismatch	-
+["grossWeight","q0:openCount","q1:containerCount","q2:remainder"]	modelMismatch	-
+["packSpend","q0:quantity","q1:quantity"]	modelMismatch	-
+["conflict","q0:unknown","q1:unknown","q2:unknown","q3:unknown"]	modelMismatch	-
+["kits","q0:packSize","q1:containerCount","q2:usage"]	modelMismatch	-
+["conflict","q0:openCount","q1:containerCount"]	modelMismatch	-
+["missing","q0:total","q1:sold","q2:restocked"]	modelMismatch	-
+["missing","q0:total","q1:part"]	modelMismatch	-

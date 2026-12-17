@@ -1,0 +1,16 @@
+P1	retail	22.5	dollars	What was the total cost? We bought 18 brushes at $1.25 each.
+P2	grocery	44	dollars	We paid $2.75 per tin. We bought 16 tins. How much did we spend?
+P3	retail	30	dollars	What's the discounted price? The scarf costs $40, now 25% off.
+P4	retail	?	?	We bought 9 frames at $4 each. The store gave us a credit. What did we spend after the credit?
+R1	warehouse	65	%	We shipped 26 of 40 ordered units. What's the fill rate as a percent?
+R2	grocery	19	bags	What is the reorder point in bags? We sell 7 bags each week and lead time is 2 weeks. We hold 5 bags as a buffer.
+R3	restaurant	30	%	A salad sells for $10. Our food cost is $3. What's our food cost percentage?
+R4	warehouse	?	?	The order shipped in two loads. We sent 42 cartons. What's the order fill rate?
+C1	convenience	87	packs	Gum: 5 cartons of 16 packs and 7 loose packs. How many packs in total?
+C2	warehouse	35	washers	Washers: 3 full trays of 11 plus an open tray with 2 left. How many washers total?
+C3	grocery	34	cups	How many cups do we have? Fruit cups: 3 cases of 10 in the back, plus 4 cups in the cooler.
+C4	retail	?	?	Ribbons: 8 boxes of 12 plus 5 loose rolls. Some of the boxes are empty. How many rolls?
+M1	restaurant	17	lb	We have 3 full 5 lb bags and an open bag with 2 lb left. How many pounds do we have?
+M2	restaurant	31	pours	Lime: 2 full 750 ml bottles and an open bottle with 50 ml left. We pour 50 ml. How many full pours?
+M3	grocery	0	bags	We filled the display with 22 bags. We sold 22. How many bags are left on the display?
+M4	restaurant	?	?	We have 3 full 5 lb bags and an open bag. How many pounds do we have?

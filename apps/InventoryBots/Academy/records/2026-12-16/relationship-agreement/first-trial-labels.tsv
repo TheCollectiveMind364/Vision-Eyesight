@@ -1,0 +1,13 @@
+["spend","q0:quantity","q1:unitCost"]	computed	22.5 dollars
+["discount","q0:unitPrice","q1:discount"]	computed	30 dollars
+["fillPercent","q0:part","q1:base"]	computed	65 %
+["reorder","q0:base","q1:demand","q2:buffer"]	modelMismatch	-
+["foodPercent","q0:unitPrice","q1:unitCost"]	modelMismatch	-
+["extraOpen","q0:containerCount","q1:packSize","q2:openRemainder"]	computed	35 washers
+["openWeight","q0:containerCount","q1:capacity","q2:remainder"]	computed	17 lb
+["spend","q0:unitCost","q1:quantity"]	computed	15 dollars
+["weightedCost","q0:firstCost","q1:firstQuantity","q2:secondCost","q3:secondQuantity"]	modelMismatch	-
+["order","q0:containerCount","q1:packSize","q2:containerCount"]	modelMismatch	-
+["portions","q0:portion","q1:stock"]	computed	12 plates
+["afterReturns","q0:opening","q1:sold","q2:restocked"]	computed	18 lamps
+["forSale","q0:total","q1:part"]	computed	19 shirts
