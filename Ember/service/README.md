@@ -49,3 +49,15 @@ After deployment, set `EMBER_API_URL` in `website/ember-chat-config.js` to the s
 ## Public endpoint hardening note
 
 The in-process per-source rate-limit table is swept for expired entries and capped at 10,000 keys to prevent unbounded memory growth from many distinct source addresses. Request body limits are enforced by UTF-8 byte length, not JavaScript character count. These are defense-in-depth controls only; use hosting-level rate limiting/WAF controls before substantial public traffic. The in-memory rate limiter resets on restart and is not a distributed quota.
+
+
+## Render Blueprint deployment
+
+The root-level `render.yaml` now includes this service as `ember-website-ai` on Render's **Free** plan, separate from the Hive service. Sync the existing Render Blueprint to create it; do not change the Hive service or upgrade plans.
+
+Before enabling public chat, configure these values in the Render service dashboard (never in Git):
+- `OPENAI_API_KEY`: the owner's provider API key, stored as a secret.
+- `EMBER_ALLOWED_ORIGINS`: the exact public website origin, initially `https://vision-eyesight.vercel.app`. Add any separately approved production website origin as needed; do not use a wildcard.
+- `EMBER_MODEL`: keep the model configured by the repository until its compatibility has been reviewed.
+
+After Render reports the service healthy at `/health`, copy its HTTPS service URL into `website/ember-chat-config.js` as `window.EMBER_API_URL`. That public file may contain only the service URL, never the provider key. Test CORS, the no-key 503 response, rate limits, and one real chat request before enabling it for visitors. A successful health check alone does not mean AI chat is configured.
