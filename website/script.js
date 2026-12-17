@@ -333,6 +333,17 @@ document.querySelectorAll('.program-card a, .main-nav a, .eco-card a, .principle
 });
 
 document.addEventListener('pointerdown', (event) => {
+  if (event.pointerType === 'mouse' || event.pointerType === 'touch') {
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      const ripple = document.createElement('span');
+      ripple.className = 'ember-tap-ripple';
+      ripple.setAttribute('aria-hidden', 'true');
+      ripple.style.left = event.clientX + 'px';
+      ripple.style.top = event.clientY + 'px';
+      document.body.append(ripple);
+      ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+    }
+  }
   if (event.pointerType === 'touch' && emberGuidePanel && !emberGuidePanel.contains(event.target)) {
     emberGuidePanel.classList.add('is-attending');
     window.setTimeout(() => emberGuidePanel.classList.remove('is-attending'), 900);
@@ -354,7 +365,13 @@ if ('IntersectionObserver' in window && emberGuideDescription) {
   const sectionObserver = new IntersectionObserver((entries) => {
     const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
     const message = visible && sectionIntros[visible.target.id];
-    if (message) emberGuideDescription.textContent = message;
+    if (message) {
+      emberGuideDescription.textContent = message;
+      emberGuidePanel?.setAttribute('data-current-section', visible.target.id);
+      emberGuidePanel?.classList.add('is-attending');
+      window.clearTimeout(emberGuidePanel?._attentionTimer);
+      if (emberGuidePanel) emberGuidePanel._attentionTimer = window.setTimeout(() => emberGuidePanel.classList.remove('is-attending'), 700);
+    }
   }, { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] });
   Object.keys(sectionIntros).forEach((id) => {
     const section = document.getElementById(id);
