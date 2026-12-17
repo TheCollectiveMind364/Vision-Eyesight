@@ -124,3 +124,16 @@ including failures and untested assumptions. Link the record from the PR.
 Prepare independent review handoffs for material decisions and safety or
 evaluation changes. Keep self-tests distinct from completed independent review.
 Preserve the separate approved curriculum and private evaluation sets.
+
+## 12. Paired phone releases · December 16, 2026
+
+Robbie requires iOS and Android updates together. Implement shared mobile features
+on both platforms in the same delivery in the active PR. Include both apps' tests,
+the same release revision, dated results and a pending or completed human review.
+For live Counter changes add a successful question and a refusal to the
+[shared session](apps/InventoryBots/Evaluation/CameraParity/README.md).
+Run the paired checks and both native builds before distributing an update.
+If either build, package verification or required test fails, hold both,
+record the blocker and fix it in that PR. Never count a dummy edit as a port.
+Keep API and hardware differences explicit. A paired build does not establish
+identical performance, feature completeness, device installation or store approval.

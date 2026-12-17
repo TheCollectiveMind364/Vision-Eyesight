@@ -243,7 +243,8 @@ struct AskCamera: View {
                         Text(verbatim: "Does “" + name + "” belong to barcode " + code + "? This clears when you close the camera.")
                     }
             } else {
-                Text(verbatim: live.answer ?? "Hold one product steady. I’ll read it as you turn it.")
+                Text(verbatim: live.answer ?? (live.inFlight != nil ? "Reading… Keep the label steady." :
+                    "Hold one product steady. I’ll read it as you turn it."))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let code = live.comparableCode {
                     Button("Check front label") { typing = false; counter.compare(code) }

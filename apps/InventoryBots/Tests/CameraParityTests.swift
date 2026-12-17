@@ -70,5 +70,5 @@ private func runCameraCases(_ path: String) throws {
         print(fields[0], fields[1], actual.replacingOccurrences(of: "\n", with: "\\n"))
         #endif
     }
-    guard checked >= 78 else { throw CaseFailure(reason: "Incomplete session") }
+    guard checked >= 86 else { throw CaseFailure(reason: "Incomplete session") }
 }

@@ -45,5 +45,5 @@ fun main(args: Array<String>) {
         checked++
         println("$ms $event ${actual.replace("\n", "\\n")}")
     }
-    check(checked >= 78)
+    check(checked >= 86)
 }

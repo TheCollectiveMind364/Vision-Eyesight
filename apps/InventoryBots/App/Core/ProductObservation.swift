@@ -109,7 +109,7 @@ struct ProductObservation: Equatable, Sendable {
                 self = .describe
             } else if phrase.range(of: #"^(?:please )?(?:what is |what s |read |show |tell me )?(?:me )?(?:the |this )?(?:bar ?code|upc|ean)(?: number)?$"#,options: .regularExpression) != nil {
                 self = .code
-            } else if ["read label","read the label","what does the label say","what s on the label","what does it say","read this","can you read the label"].contains(phrase) {
+            } else if ["read label","read the label","what does the label say","what s on the label","what does it say","read this","can you read the label","what does this label say"].contains(phrase) {
                 self = .label
             } else if ["what size","what size is it","what size is this","what s the size","what is the size","how big is it","what size is this package"].contains(phrase) {
                 self = .size

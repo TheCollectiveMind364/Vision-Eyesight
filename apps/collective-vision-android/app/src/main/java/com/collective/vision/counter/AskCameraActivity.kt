@@ -253,7 +253,8 @@ class AskCameraActivity : ComponentActivity() {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Counter · " + bot.question.title, color = MaterialTheme.colorScheme.primary)
                 if (code == null) {
-                    Text(bot.answer ?: "Hold one label steady. I’ll read it as you turn it.")
+                    Text(bot.answer ?: if (bot.pending != null) "Reading… Keep the label steady."
+                         else "Hold one product steady. I’ll read it as you turn it.")
                     bot.comparable?.let { value ->
                         Button(onClick = { bot.compare(value, elapsedRealtime()); feed.revision++ }) { Text("Check front label") }
                     }

@@ -45,24 +45,35 @@ class CounterReaderAndroidTest {
                 val view = CounterFrame.fromUpright(bitmap)
                 assertNull(reader.read(view) { false })
                 var outcome = "No response within the live deadline"
-                // Allow cold start, then require all three facts on the same fresh frame.
+                // A timed-out model may still be loading. Follow real preview and
+                // read backpressure instead of counting busy polls as fresh reads.
+                val bot = LiveCounter()
                 val attempts = mutableListOf<String>()
-                for (attempt in 1..6) {
+                val stop = SystemClock.elapsedRealtime() + 30_000L
+                while (SystemClock.elapsedRealtime() < stop) {
+                    SystemClock.sleep(LiveCounter.PREVIEW_MS)
                     val start = SystemClock.elapsedRealtime()
+                    val request = bot.preview(view.scene, start) ?: continue
                     val observation = try {
                         reader.read(view) { SystemClock.elapsedRealtime() - start < LiveCounter.EXPIRY_MS }
                     } catch (_: java.util.concurrent.TimeoutException) { null }
-                    val elapsed = SystemClock.elapsedRealtime() - start
-                    attempts.add("try $attempt took $elapsed ms")
-                    if (observation == null) {
-                        if (elapsed < 100L) SystemClock.sleep(250L)
+                    val finish = SystemClock.elapsedRealtime()
+                    bot.receive(request, observation, finish)
+                    val elapsed = finish - start
+                    attempts.add("$elapsed ms")
+                    if (observation == null || elapsed >= LiveCounter.EXPIRY_MS) {
+                        assertNull(bot.answer)
                         continue
                     }
-                    assertTrue(elapsed < LiveCounter.EXPIRY_MS)
-                    val name = observation.answer(Question.LABEL).contains("ORBIT",ignoreCase=true)
-                    val size = observation.answer(Question.SIZE).contains("750")
-                    val barcode = observation.single == code
-                    assertFalse(observation.answer(Question.COUNT).any(Char::isDigit))
+                    bot.ask(Question.LABEL)
+                    val name = bot.answer.orEmpty().contains("ORBIT", ignoreCase = true)
+                    bot.ask(Question.SIZE)
+                    val size = bot.answer.orEmpty().contains("750")
+                    bot.ask(Question.CODE)
+                    val barcode = bot.answer == "Barcode · $code"
+                    bot.ask(Question.COUNT)
+                    assertTrue(bot.answer.orEmpty().contains("can’t verify a count"))
+                    assertFalse(bot.answer.orEmpty().any(Char::isDigit))
                     if (name && size && barcode) return
                     outcome = "Name=$name size=$size barcode=$barcode"
                 }

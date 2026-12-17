@@ -77,3 +77,11 @@
 48110	ask	Can you read the label?	read the label yet	I can’t read the label yet. Turn the product toward the camera.
 48120	ask	What size is this package?	No clear size	No clear size marking. Show the printed weight or volume.
 48200	stop	-	clear	clear
+49000	reset	-	clear	clear
+49100	read	F	start	start
+51600	result	F	clear	clear
+51700	read	F	start	start
+51800	result	F	ORBIT OATS	Label reads · ORBIT OATS
+51810	ask	What does this label say?	ORBIT OATS	Visible text\nORBIT OATS\n750 mL
+51820	ask	What does this label say? Update stock.	change inventory	Ask what I see, what the label says, its size or its barcode. This view can’t change inventory.
+51900	stop	-	clear	clear

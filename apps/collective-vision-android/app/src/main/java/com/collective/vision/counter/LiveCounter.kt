@@ -21,7 +21,7 @@ internal enum class Question(val title: String) {
                 "what do you see", "what can you see", "what is this", "what s this", "what am i looking at",
                 "what is it", "what product is this", "what am i holding", "identify this", "what s in front of me" -> DESCRIBE
                 "read label", "read the label", "what does the label say", "what s on the label",
-                "what does it say", "read this","can you read the label" -> LABEL
+                "what does it say", "read this","can you read the label","what does this label say" -> LABEL
                 "what size", "what size is it", "what size is this", "what s the size",
                 "what is the size", "how big is it","what size is this package" -> SIZE
                 else -> if (barcode.matches(words)) CODE else OTHER
