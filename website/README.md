@@ -40,7 +40,7 @@ The current website layer adds:
 
 These are interface enhancements, not proof of a deployed conversational AI backend. `website/ember-chat-config.js` must contain only the public Ember service URL. If it is empty, chat messages are not sent. Do not add provider keys to website files.
 
-The current portrait asset remains `website/ember-3d.jpg`. The supplied full-body Ember reference should be added as a separately approved original image asset before it replaces or supplements that portrait. Do not redraw, retouch, or alter Ember's appearance.
+The website now displays the exact full-body Ember reference attached to GitHub Issue #182. The legacy `website/ember-3d.jpg` and `website/ember.svg` are not the approved visual identity and must not be substituted. The issue attachment is used directly until the original binary can be committed to the shared asset directory.
 
 Natural full-body walking, facial animation, and studio-quality generated speech require a properly rigged character and a dedicated animation/voice pipeline. CSS motion and browser speech are an initial interaction layer, not a substitute for that production work.
 ## Vercel public domain
