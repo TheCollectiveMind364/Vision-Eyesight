@@ -127,3 +127,12 @@ html{overflow-x:clip}
 .ember-guide-portrait{background:radial-gradient(circle at 50% 55%,#9d641e20,transparent 70%),#090b0e}
 .ember-feature-art{background:radial-gradient(circle at 50% 55%,#9d641e28,transparent 70%),#090b0e}
 .ember-guide.is-attending .ember-guide-portrait img{filter:brightness(1.08) drop-shadow(0 0 10px #dba64a55)}
+
+/* Ember movement is a restrained 2D presence animation; the approved artwork itself is never altered. */
+.ember-guide{will-change:transform}
+.ember-guide.is-attending{transform:translateY(-4px);transition:transform .24s ease,border-color .24s,box-shadow .24s}
+.ember-guide.is-speaking .ember-eyebrow i{animation:emberVoicePulse .7s ease-in-out infinite alternate}
+@keyframes emberVoicePulse{to{transform:scale(1.65);box-shadow:0 0 16px #f3c66e}}
+.ember-tap-ripple{position:fixed;z-index:60;width:18px;height:18px;border:1px solid #f2c36f;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%) scale(.35);animation:emberTapRipple .65s ease-out forwards;box-shadow:0 0 14px #dba64a66}
+@keyframes emberTapRipple{to{opacity:0;transform:translate(-50%,-50%) scale(2.8)}}
+@media(prefers-reduced-motion:reduce){.ember-guide.is-attending{transform:none}.ember-tap-ripple{display:none}}
