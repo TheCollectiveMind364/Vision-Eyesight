@@ -56,3 +56,23 @@ The saved full-body reference named **Ember** is now the one authoritative visua
 ## Canonical Ember artwork — GitHub Issue #182
 
 The exact approved full-body Ember image is attached to [GitHub Issue #182](https://github.com/TheCollectiveMind364/Vision-Eyesight/issues/182). The website now references that original issue attachment directly for the guide portrait, feature image, chat launcher, and chat header. Do not replace it with the legacy `ember-3d.jpg` or `ember.svg`. Preserve the original appearance; only responsive proportional sizing/cropping is permitted. The shared binary asset should still be vendored into the repository when a binary-safe upload path is available, so the site does not depend indefinitely on an issue attachment URL.
+
+
+## Ember motion and interaction behavior
+
+The current website uses the unmodified full-body image attached to Issue #182. The page adds layout-only motion (a restrained vertical idle/attention bob), pointer parallax, section-aware guide text, keyboard focus attention, and a short visual ripple on pointer/touch interaction. The image itself is not edited: no filters, recoloring, face changes, generative alterations, or stretching are permitted. The image remains proportional and fully visible in the feature and chat identity slots.
+
+This is a 2D presence effect, **not true walking, skeletal animation, lip-sync, or facial animation**. Those require a separately built and tested character-rig/animation pipeline that preserves the canonical appearance. Browser speech is optional and visitor-initiated; natural AI conversation remains unavailable until the service is deployed, configured with secrets, and tested end-to-end.
+
+## Manual acceptance checks before public release
+
+- [ ] Confirm the Issue #182 image loads on the guide, feature panel, chat launcher, and chat header.
+- [ ] Confirm the full character remains proportional and recognizable at desktop, tablet, and phone widths.
+- [ ] Confirm no CSS filter, tint, recolor, or stretch changes the source image.
+- [ ] Confirm pointer movement, touch feedback, keyboard focus, and active-section guide copy work.
+- [ ] Confirm reduced-motion preference disables decorative animation.
+- [ ] Confirm the navigation menu, tabs, sample inventory controls, privacy link, and GitHub links work.
+- [ ] Confirm chat clearly reports the disconnected state until the service URL is configured.
+- [ ] Confirm voice features are opt-in and unsupported browsers get a clear disabled state.
+- [ ] Verify all links, page metadata, mobile layout, and browser console before deployment.
+- [ ] Do not promote to production until Ember's service is securely configured and the public-facing claims are reviewed.
