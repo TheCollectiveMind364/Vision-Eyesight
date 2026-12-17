@@ -1,0 +1,50 @@
+name: Paired phone update
+on:
+  pull_request:
+    paths:
+      - "apps/InventoryBots/App/**"
+      - "apps/InventoryBots/InventoryBots.xcodeproj/**"
+      - "apps/InventoryBots/Package.swift"
+      - "apps/InventoryBots/Tests/**"
+      - "apps/InventoryBots/Evaluation/CameraParity/**"
+      - "apps/InventoryBots/Evaluation/V2/**"
+      - "apps/collective-vision-android/**"
+      - "apps/collective-vision-ios/**"
+      - ".github/workflows/counter-parity.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: counter-parity-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paired-phone-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check both phones in the same update
+        env:
+          PREVIOUS: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          suite=apps/InventoryBots/Evaluation/CameraParity
+          python3 -B "$suite/test_pair.py"
+          if [[ -n "$PREVIOUS" ]]; then
+            before=$PREVIOUS
+          elif [[ -n "$BASE" ]]; then
+            before=$(git merge-base "$BASE" HEAD)
+          else
+            before=$(git rev-parse HEAD^)
+          fi
+          python3 -B "$suite/pair.py" "$before" "$(git rev-parse HEAD)"
+      - name: Compare actual Counter responses in Swift and Kotlin
+        run: bash apps/InventoryBots/Evaluation/CameraParity/check.sh
