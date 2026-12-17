@@ -157,7 +157,9 @@ final class PhoneProductCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDe
         analysis.async { [self] in
             guard active(id) else { return }
             autoreleasepool {
-                let observation = try? frame.read { self.active(id) }
+                let observation = try? frame.read(question: request.intent) {
+                    self.active(id) && ProcessInfo.processInfo.systemUptime < request.time + 2.5
+                }
                 send(.observation(request, observation), id, receive)
             }
         }

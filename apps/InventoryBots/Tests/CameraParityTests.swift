@@ -18,6 +18,19 @@ import Testing
     }
 }
 
+@Test func codeAnswersDoNotWaitForTextOrCarryItForward() throws {
+    for question in [ProductObservation.Question.code, .describe] {
+        let result = try ProductObservation.inspect(question: question, isActive: { true },
+            codes: { ["0200000000011"] }, text: { Issue.record("unneeded OCR"); return [] },
+            classify: { Issue.record("unneeded hint"); return [] })
+        #expect(result.answer(question).contains("0200000000011"))
+        #expect(result.answer(.label).contains("unavailable"))
+    }
+    let front = try ProductObservation.inspect(question: .describe, isActive: { true }, codes: { [] },
+        text: { [.init("TEA", 1)] }, classify: { [] })
+    #expect(front.answer(.describe).contains("TEA"))
+}
+
 @Test func sharedPhoneSession() throws {
     let suite = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     try runCameraCases(suite.appendingPathComponent("../Evaluation/CameraParity/cases.tsv").path)
@@ -70,5 +83,5 @@ private func runCameraCases(_ path: String) throws {
         print(fields[0], fields[1], actual.replacingOccurrences(of: "\n", with: "\\n"))
         #endif
     }
-    guard checked >= 86 else { throw CaseFailure(reason: "Incomplete session") }
+    guard checked >= 93 else { throw CaseFailure(reason: "Incomplete session") }
 }

@@ -38,16 +38,17 @@ class CounterReaderAndroidTest {
         return bitmap
     }
 
-    @Test fun bundledModelsReadLiveCounterLabel() {
+    @Test fun barcodeAppearsInTheLiveWindow() {
         val bitmap = label()
         try {
             CounterReader().use { reader ->
                 val view = CounterFrame.fromUpright(bitmap)
-                assertNull(reader.read(view) { false })
+                assertNull(reader.read(view, Question.CODE) { false })
                 var outcome = "No response within the live deadline"
                 // A timed-out model may still be loading. Follow real preview and
                 // read backpressure instead of counting busy polls as fresh reads.
                 val bot = LiveCounter()
+                bot.ask(Question.CODE)
                 val attempts = mutableListOf<String>()
                 val stop = SystemClock.elapsedRealtime() + 30_000L
                 while (SystemClock.elapsedRealtime() < stop) {
@@ -55,7 +56,7 @@ class CounterReaderAndroidTest {
                     val start = SystemClock.elapsedRealtime()
                     val request = bot.preview(view.scene, start) ?: continue
                     val observation = try {
-                        reader.read(view) { SystemClock.elapsedRealtime() - start < LiveCounter.EXPIRY_MS }
+                        reader.read(view, request.intent) { SystemClock.elapsedRealtime() - start < LiveCounter.EXPIRY_MS }
                     } catch (_: java.util.concurrent.TimeoutException) { null }
                     val finish = SystemClock.elapsedRealtime()
                     bot.receive(request, observation, finish)
@@ -65,19 +66,46 @@ class CounterReaderAndroidTest {
                         assertNull(bot.answer)
                         continue
                     }
-                    bot.ask(Question.LABEL)
-                    val name = bot.answer.orEmpty().contains("ORBIT", ignoreCase = true)
-                    bot.ask(Question.SIZE)
-                    val size = bot.answer.orEmpty().contains("750")
-                    bot.ask(Question.CODE)
-                    val barcode = bot.answer == "Barcode · $code"
-                    bot.ask(Question.COUNT)
-                    assertTrue(bot.answer.orEmpty().contains("can’t verify a count"))
-                    assertFalse(bot.answer.orEmpty().any(Char::isDigit))
-                    if (name && size && barcode) return
-                    outcome = "Name=$name size=$size barcode=$barcode"
+                    if (bot.answer == "Barcode · $code") {
+                        bot.ask(Question.COUNT)
+                        assertTrue(bot.answer.orEmpty().contains("can’t verify a count"))
+                        assertFalse(bot.answer.orEmpty().any(Char::isDigit))
+                        bot.ask(Question.LABEL)
+                        assertTrue(bot.answer.orEmpty().contains("unavailable"))
+                        return
+                    }
+                    outcome = "No matching barcode"
                 }
-                fail("Synthetic label check failed. $outcome. $attempts")
+                fail("Live barcode check failed. $outcome. $attempts")
+            }
+        } finally { bitmap.recycle() }
+    }
+
+    // Separate model correctness from real-time eligibility. Give the static
+    // fixture longer to finish on a CPU emulator, but never display old data.
+    @Test fun bundledModelsReadStaticLabelAndLateRepliesStayHidden() {
+        val bitmap = label()
+        try {
+            CounterReader(taskTimeoutMs = 20_000L).use { reader ->
+                val view = CounterFrame.fromUpright(bitmap)
+                val bot = LiveCounter()
+                bot.ask(Question.LABEL)
+                val start = SystemClock.elapsedRealtime()
+                val request = checkNotNull(bot.preview(view.scene, start))
+                val result = checkNotNull(reader.read(view, request.intent) { true })
+                val elapsed = SystemClock.elapsedRealtime() - start
+                val name = result.answer(Question.LABEL).contains("ORBIT", ignoreCase = true)
+                val size = result.answer(Question.SIZE).contains("750")
+                val barcode = result.single == code
+                assertTrue("Name=$name size=$size barcode=$barcode time=$elapsed", name && size && barcode)
+                assertFalse(result.answer(Question.COUNT).any(Char::isDigit))
+                bot.receive(request, result, start + elapsed)
+                if (elapsed >= LiveCounter.EXPIRY_MS) assertNull(bot.answer)
+                else assertEquals(result.answer(Question.LABEL), bot.answer)
+                val later = start + elapsed + LiveCounter.EXPIRY_MS
+                val expired = checkNotNull(bot.preview(view.scene, later))
+                bot.receive(expired, result, later + LiveCounter.EXPIRY_MS)
+                assertNull(bot.answer)
             }
         } finally { bitmap.recycle() }
     }

@@ -46,7 +46,11 @@ internal class CounterFrame private constructor(val bitmap: Bitmap, val scene: S
 }
 
 /** One analysis executor per open session. No task sees a raw ImageProxy. */
-internal class CounterReader : AutoCloseable {
+internal class CounterReader(
+    // Bounds the worker, never the visibility of an observation. The live
+    // activity and session each independently enforce the frame deadline.
+    private val taskTimeoutMs: Long = LiveCounter.EXPIRY_MS
+) : AutoCloseable {
     private val codes = lazy {
         BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(
             Barcode.FORMAT_EAN_8, Barcode.FORMAT_EAN_13, Barcode.FORMAT_ITF, Barcode.FORMAT_UPC_A).build())
@@ -59,12 +63,12 @@ internal class CounterReader : AutoCloseable {
     private fun <T> await(task: () -> Task<T>): T? = try {
         val work = task()
         outstanding = work
-        Tasks.await(work, LiveCounter.EXPIRY_MS, TimeUnit.MILLISECONDS)
+        Tasks.await(work, taskTimeoutMs, TimeUnit.MILLISECONDS)
     } catch (_: java.util.concurrent.ExecutionException) { null }
       catch (_: RuntimeException) { null }
       finally { if (outstanding?.isComplete == true) outstanding = null }
 
-    fun read(frame: CounterFrame, valid: () -> Boolean): Observation? {
+    fun read(frame: CounterFrame, question: Question, valid: () -> Boolean): Observation? {
         if (!valid() || outstanding?.isComplete == false) return null
         // Keep the preview full size. Bound work on the same upright pixels used
         // for both barcode and lettering, retaining the entire field of view.
@@ -83,11 +87,15 @@ internal class CounterReader : AutoCloseable {
             }
         }
         if (!valid()) return null
+        val hasCode = !Observation.needsObjectHint(barcodes)
+        if (question == Question.CODE || (question == Question.DESCRIBE && hasCode)) {
+            return Observation(null, barcodes, emptyList())
+        }
         val lines = await { text.value.process(image) }?.textBlocks?.flatMap { it.lines }
             ?.sortedByDescending { it.boundingBox?.height() ?: 0 }?.map { Candidate(it.text, it.confidence) }
         if (!valid()) return null
         // A code or conflict already determines the description. Avoid another model in this case.
-        val categories = if (!Observation.needsObjectHint(barcodes)) emptyList() else
+        val categories = if (hasCode || question != Question.DESCRIBE) emptyList() else
             await { labels.value.process(image) }.orEmpty().take(8).map { Candidate(it.text, it.confidence) }
         return if (valid()) Observation(lines, barcodes, categories) else null
     }

@@ -189,7 +189,7 @@ class AskCameraActivity : ComponentActivity() {
             val current = generation
             readQueue.execute {
                 val result = try {
-                    reader.read(view) { !closed && generation == current && elapsedRealtime() - time < LiveCounter.EXPIRY_MS }
+                    reader.read(view, request.intent) { !closed && generation == current && elapsedRealtime() - time < LiveCounter.EXPIRY_MS }
                 } catch (_: Exception) { null }
                 ui.post {
                     if (live === this && !closed) {

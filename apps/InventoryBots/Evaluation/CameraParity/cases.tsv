@@ -85,3 +85,10 @@
 51810	ask	What does this label say?	ORBIT OATS	Visible text\nORBIT OATS\n750 mL
 51820	ask	What does this label say? Update stock.	change inventory	Ask what I see, what the label says, its size or its barcode. This view can’t change inventory.
 51900	stop	-	clear	clear
+52000	reset	-	clear	clear
+52050	ask	Please show me the UPC	clear	clear
+52100	read	A	start	start
+52200	result	A	Barcode · 0200000000011	Barcode · 0200000000011
+52210	ask	Read this UPC number	Barcode · 0200000000011	Barcode · 0200000000011
+52220	ask	Set stock from this UPC	change inventory	Ask what I see, what the label says, its size or its barcode. This view can’t change inventory.
+52300	stop	-	clear	clear

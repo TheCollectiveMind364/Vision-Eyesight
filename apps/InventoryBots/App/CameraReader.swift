@@ -21,13 +21,13 @@ struct ProductCameraFrame: Sendable {
     }
 
     /// No full-frame data, OCR text or codes leave this local question flow.
-    func read(isActive: () -> Bool) throws -> ProductObservation {
+    func read(question: ProductObservation.Question? = nil, isActive: () -> Bool) throws -> ProductObservation {
         guard isActive() else { throw CancellationError() }
         // Isolate reader failures while using the same view for every request.
         func run(_ request: VNRequest) throws {
             try VNImageRequestHandler(cgImage: image, orientation: .up).perform([request])
         }
-        return try ProductObservation.inspect(isActive: isActive, codes: {
+        return try ProductObservation.inspect(question: question, isActive: isActive, codes: {
             let codes = VNDetectBarcodesRequest()
             codes.symbologies = [.ean8, .ean13, .itf14]
             try run(codes)

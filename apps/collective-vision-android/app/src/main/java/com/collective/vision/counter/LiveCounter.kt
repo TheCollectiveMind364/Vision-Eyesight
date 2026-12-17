@@ -106,7 +106,7 @@ internal class LiveCounter {
         const val EXPIRY_MS = 2500L
         const val PAIR_MS = 30000L
     }
-    class Read(val scene: Scene, val start: Long)
+    class Read(val scene: Scene, val start: Long, val intent: Question)
     private val names = mutableMapOf<String,String>()
     private var next = 0L
     private var invalid = false
@@ -169,7 +169,7 @@ internal class LiveCounter {
         if (pending != null || now < next) return null
         invalid = false
         next = now + READ_MS
-        return Read(scene, now).also { pending = it }
+        return Read(scene, now, question).also { pending = it }
     }
     fun receive(read: Read, obs: Observation?, now: Long) {
         if (!active || pending !== read) return

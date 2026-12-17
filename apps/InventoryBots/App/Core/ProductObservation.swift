@@ -18,15 +18,24 @@ struct ProductObservation: Equatable, Sendable {
     private(set) var barcodeUnavailable = false
     private(set) var textUnavailable = false
 
-    static func inspect(isActive: () -> Bool, codes: () throws -> [String]?,
+    static func inspect(question: Question? = nil, isActive: () -> Bool, codes: () throws -> [String]?,
                         text: () throws -> [Candidate]?, classify: () throws -> [Candidate]?) throws -> Self {
         guard isActive() else { throw CancellationError() }
         let values = try? codes()
         guard isActive() else { throw CancellationError() }
+        // A code question never needs OCR. Description prefers a verified
+        // code or conflict. Never reuse text from another observation.
+        let hasCode = values?.contains(where: Self.validCode) == true
+        if question == .code || (question == .describe && hasCode) {
+            var result = Self(lines: [], barcodes: values ?? [], categories: [])
+            result.barcodeUnavailable = values == nil
+            result.textUnavailable = true
+            return result
+        }
         let words = try? text()
         guard isActive() else { throw CancellationError() }
         // A verified barcode (including a conflict) takes precedence over object hints.
-        let classes = values?.contains(where: Self.validCode) == true ? nil : try? classify()
+        let classes = hasCode || (question != nil && question != .describe) ? nil : try? classify()
         guard isActive() else { throw CancellationError() }
         var result = Self(lines: words ?? [], barcodes: values ?? [], categories: classes ?? [])
         result.barcodeUnavailable = values == nil
@@ -187,6 +196,7 @@ struct CameraConversation: Sendable {
         let id = UUID()
         let scene: CameraScene
         let time: TimeInterval
+        let intent: ProductObservation.Question?
     }
 
     private(set) var active = false
@@ -281,7 +291,7 @@ struct CameraConversation: Sendable {
         }
         if let inFlight, scene.changed(from: inFlight.scene) { invalidated = true }
         guard inFlight == nil, now >= nextTime else { return nil }
-        let reading = Reading(scene: scene, time: now)
+        let reading = Reading(scene: scene, time: now, intent: intent)
         nextTime = now + 0.85
         inFlight = reading
         invalidated = false
