@@ -204,10 +204,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun clearLivePreview() {
-        clearPreviewBitmap()
-        cameraLabel = "Camera inactive — preview cleared"
-        statusMessage = "Live view cleared. No residual frame remains."
+    private suspend fun checkDisplayedFrame(released: Boolean, captured: Long) {
+        withContext(Dispatchers.Main) {
+            // A dropped frame can leave an older preview visible. Never sample it.
+            if (!released || isFinishing || isDestroyed) productCheck.clear()
+            else previewBuffer?.let { productCheck.offer(it, captured) }
+        }
     }
 
     override fun onPause() {
@@ -215,9 +217,15 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
+    private fun clearLivePreview() {
+        clearPreviewBitmap()
+        cameraLabel = "Camera inactive — preview cleared"
+        statusMessage = "Live view cleared. No residual frame remains."
+    }
+
     private fun clearPreviewBitmap() {
-        productCheck.clear()
         previewImage = null
+        productCheck.clear()
         previewBuffer?.recycle()
         previewBuffer = null
         previewActive = false
@@ -388,8 +396,8 @@ class MainActivity : ComponentActivity() {
                 addedCamera.stream.videoStream.collect { frame ->
                     // Compressed frames are not decoded and are not shown. A later decoder
                     // must pass pixels through FramePrivacyGate before display.
-                    val captured = SystemClock.elapsedRealtime()
                     if (frame.isCompressed) return@collect
+                    val captured = SystemClock.elapsedRealtime()
                     val pixels = frameConverter.toArgb(frame.width, frame.height, frame.buffer)
                     if (pixels == null) {
                         withContext(Dispatchers.Main) {
@@ -433,14 +441,12 @@ class MainActivity : ComponentActivity() {
                                 previewBuffer?.recycle()
                                 previewBuffer = bitmap
                                 previewImage = bitmap.asImageBitmap()
-                                productCheck.offer(bitmap, captured)
                                 previewActive = true
                                 cameraLabel = "Camera live — faces blurred before display"
                                 statusMessage = FaceBlurCopy.GLASSES_FLOWING
                                 finishCameraStart(token)
                             }
                             is FrameRelease.Withheld -> {
-                                productCheck.clear()
                                 if (decision.blackPixels != null) clearPreviewBitmap()
                                 cameraLabel = if (decision.blackPixels != null) {
                                     FaceBlurCopy.GLASSES_WITHHELD_LABEL
@@ -452,6 +458,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    if (productCheck.message != null) checkDisplayedFrame(decision is FrameRelease.Released, captured)
                 }
             }
             addedCamera.stream.start().onFailure { error, _ ->
@@ -628,12 +635,6 @@ fun CollectiveVisionScreen(
                 }
             }
 
-            if (previewActive && previewImage != null) {
-                if (productMessage == null) {
-                    Button(onClick = onCheckProduct) { Text("Check barcode") }
-                } else Text(productMessage, color = Color.White, fontWeight = FontWeight.Bold)
-            }
-
             Text(
                 FaceBlurCopy.AIM_AT_PRODUCTS,
                 color = Color(0xFFFFC247),
@@ -649,6 +650,12 @@ fun CollectiveVisionScreen(
 
             // Status
             Text(statusMessage, color = Color(0xFFE0CFA8), fontSize = 13.sp)
+
+            if (previewActive && previewImage != null) {
+                if (productMessage == null) {
+                    Button(onClick = onCheckProduct) { Text("Check barcode") }
+                } else Text(productMessage, color = Color.White, fontWeight = FontWeight.Bold)
+            }
 
             // Controls matching screenshot
             Button(

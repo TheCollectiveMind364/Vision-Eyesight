@@ -93,7 +93,8 @@ final class RealInventoryDetector: ItemDetector {
               let payload = observation.payloadStringValue else { samples = RepeatedCode(); return nil }
         let code = payload.trimmingCharacters(in: .whitespacesAndNewlines)
         if observation.symbology == .ean13 {
-            guard code.utf8.count == 13, samples.read(code, now: ProcessInfo.processInfo.systemUptime) else { return nil }
+            guard code.utf8.count == 13 else { samples = RepeatedCode(); return nil }
+            guard samples.read(code, now: ProcessInfo.processInfo.systemUptime) else { return nil }
         } else {
             samples = RepeatedCode()
         }

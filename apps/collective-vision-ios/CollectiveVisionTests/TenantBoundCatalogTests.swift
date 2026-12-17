@@ -13,6 +13,17 @@ struct TenantBoundCatalogTests {
     private let cheese = UUID(uuidString: "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAA4")!
     private let butter = UUID(uuidString: "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAA5")!
 
+    @Test func interruptedViewRequiresTwoNewReadings() {
+        for gap in [nil, "0200000000012", "0200000000028", "20000000001"] as [String?] {
+            var samples = RepeatedCode()
+            let first = samples.read("0200000000011", now: 0)
+            let interrupted = samples.read(gap, now: 0.5)
+            let next = samples.read("0200000000011", now: 1)
+            let verified = samples.read("0200000000011", now: 1.5)
+            #expect(!first && !interrupted && !next && verified)
+        }
+    }
+
     @Test func onePackageAcrossDecoderFormats() {
         let bottle = CatalogProduct(id: soda, name: "River Pear", sku: "P", barcode: "200000000011")
         let pack = CatalogProduct(id: cola, name: "River Pear Six Pack", sku: "P6", barcode: "200000000028")

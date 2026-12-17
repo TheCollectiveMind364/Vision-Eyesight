@@ -38,6 +38,17 @@ class TenantBoundCatalogTest {
     }
 
     @Test
+    fun interruptedViewRequiresTwoNewReadings() {
+        for (gap in listOf(null, "0200000000012", "0200000000028", "20000000001")) {
+            val samples = com.collective.vision.counter.RepeatedCode()
+            assertFalse(samples.read("0200000000011", 0))
+            assertFalse(samples.read(gap, 500))
+            assertFalse(samples.read("0200000000011", 1000))
+            assertTrue(samples.read("0200000000011", 1500))
+        }
+    }
+
+    @Test
     fun nilContextRefusesAndOpensNoDirectory() {
         val bytes = MemoryTenantInventoryBytes()
         bytes.files[path(tenantA)] = catalog(soda, "Test Soda", "SODA-1", "111").toByteArray()
