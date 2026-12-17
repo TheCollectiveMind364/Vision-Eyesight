@@ -14,6 +14,8 @@ const buckets = new Map();
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 12;
 const MAX_BODY = 12_000;
+const MAX_RATE_LIMIT_KEYS = 10_000;
+let lastRateLimitSweep = 0;
 
 const [identity, instructions, knowledge, sciencePlaybook, sharedRules, collaborationWorkflow, preservationPolicy, projectIndex] = await Promise.all([
   readFile(path.join(root, "persona/IDENTITY.md"), "utf8"),
@@ -58,8 +60,21 @@ function originAllowed(origin) {
 function rateLimit(req) {
   const key = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
   const now = Date.now();
+
+  // Bound memory use if many distinct source addresses reach the public endpoint.
+  if (now - lastRateLimitSweep >= WINDOW_MS) {
+    for (const [address, bucket] of buckets) {
+      if (now - bucket.start >= WINDOW_MS) buckets.delete(address);
+    }
+    lastRateLimitSweep = now;
+  }
+
   const current = buckets.get(key);
   if (!current || now - current.start >= WINDOW_MS) {
+    if (!current && buckets.size >= MAX_RATE_LIMIT_KEYS) {
+      const oldestKey = buckets.keys().next().value;
+      if (oldestKey !== undefined) buckets.delete(oldestKey);
+    }
     buckets.set(key, { start: now, count: 1 });
     return true;
   }
@@ -69,9 +84,11 @@ function rateLimit(req) {
 
 async function readJson(req) {
   let body = "";
+  let bytes = 0;
   for await (const chunk of req) {
+    bytes += Buffer.byteLength(chunk);
+    if (bytes > MAX_BODY) throw new Error("Request too large");
     body += chunk;
-    if (body.length > MAX_BODY) throw new Error("Request too large");
   }
   return JSON.parse(body || "{}");
 }
