@@ -86,3 +86,8 @@ Inventory starts empty on a new install and is stored locally on the iPhone. Exi
 - Live count results are not saved anywhere.
 - No live Hive node enrollment or physical two-device communication is claimed.
 - Bundle ID `com.collectivemind.vision` is the suggestion from `docs/ios_dat_setup.md` and is not registered.
+
+
+## Ember visual identity
+
+The December 16, 2026 owner decision designates the saved full-body **Ember** reference as the single immutable Ember appearance across all Collective applications and websites. iOS must use the same original source as Android and the website. Do not redesign, regenerate, retouch, recolor, or substitute another character. Only proportional crops/resizing for UI layouts are allowed. The shared master is planned at `assets/brand/ember/ember-master.jpg`; it must be committed before iOS UI replacement is considered complete. The approved source is saved in the user's reference-image library under the name **Ember**. See [the canonical visual standard](../../assets/brand/EMBER_VISUAL_STANDARD.md).
