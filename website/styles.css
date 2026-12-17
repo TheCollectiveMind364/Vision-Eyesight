@@ -115,3 +115,7 @@ html{overflow-x:clip}
 .ember-chat-form .ember-mic[aria-pressed="true"]{background:#70451d;box-shadow:0 0 15px #dba64a77}
 .ember-chat-form .ember-mic:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:480px){.ember-voice-toggle{padding:6px 8px;font-size:9px}}
+
+.ember-guide-portrait img{transform:translate3d(var(--ember-pointer-x,0),var(--ember-pointer-y,0),0) scale(1.035);transition:transform .22s ease,filter .4s ease}
+.ember-guide.is-attending .ember-guide-portrait{border-color:#f5c46b;box-shadow:0 0 26px #dba64a55}
+@media(prefers-reduced-motion:reduce){.ember-guide-portrait img{transform:none;transition:none}}
