@@ -148,7 +148,7 @@ function initializeEmberChat() {
   panel.innerHTML = `
     <header class="ember-chat-header">
       <div class="ember-chat-avatar"><img src="ember-3d.jpg" alt="Ember, an AI guide, shown as a rendered portrait, not a photograph of a person"></div>
-      <div class="ember-chat-heading"><strong>Ember</strong><span><i></i> THE COLLECTIVE AI GUIDE</span></div>
+      <div class="ember-chat-heading"><strong>Ember</strong><span><i></i> THE COLLECTIVE AI GUIDE</span></div><button class="ember-voice-toggle" type="button" aria-pressed="false">Voice off</button>
       <button class="ember-chat-close" type="button" aria-label="Close chat">×</button>
     </header>
     <div class="ember-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
@@ -157,8 +157,7 @@ function initializeEmberChat() {
     <div class="ember-chat-status" aria-live="polite"></div>
     <form class="ember-chat-form">
       <label class="ember-chat-sr" for="ember-chat-input">Your message</label>
-      <textarea id="ember-chat-input" rows="1" maxlength="2000" placeholder="Ask Ember something..." required></textarea>
-      <button type="submit" aria-label="Send message">↑</button>
+      <textarea id="ember-chat-input" rows="1" maxlength="2000" placeholder="Ask Ember something..." required></textarea><button class="ember-mic" type="button" aria-label="Speak a message" aria-pressed="false">🎙</button><button type="submit" aria-label="Send message">↑</button>
     </form>
     <p class="ember-chat-disclaimer">AI can make mistakes. Please don't share passwords or sensitive personal information.</p>
   `;
@@ -175,7 +174,9 @@ function initializeEmberChat() {
   const input = panel.querySelector('textarea');
   const messages = panel.querySelector('.ember-chat-messages');
   const status = panel.querySelector('.ember-chat-status');
-  const sendButton = form.querySelector('button');
+  const sendButton = form.querySelector('button[type="submit"]');
+  const voiceToggle = panel.querySelector('.ember-voice-toggle');
+  voiceToggle?.addEventListener('click', () => { emberVoiceEnabled = !emberVoiceEnabled; voiceToggle.setAttribute('aria-pressed', String(emberVoiceEnabled)); voiceToggle.textContent = emberVoiceEnabled ? 'Voice on' : 'Voice off'; if (!emberVoiceEnabled && speechAvailable) window.speechSynthesis.cancel(); status.textContent = emberVoiceEnabled ? 'Ember will speak replies aloud.' : 'Spoken replies are off.'; });
 
   function openChat(open) {
     panel.hidden = !open;
@@ -224,6 +225,7 @@ function initializeEmberChat() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Ember is temporarily unavailable.');
       addMessage('assistant', data.reply);
+      speakAsEmber(data.reply);
       history.push({ role: 'assistant', content: data.reply });
       if (history.length > 10) history.splice(0, history.length - 10);
       status.textContent = '';
