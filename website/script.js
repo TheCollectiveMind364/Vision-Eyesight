@@ -147,7 +147,7 @@ function initializeEmberChat() {
   panel.hidden = true;
   panel.innerHTML = `
     <header class="ember-chat-header">
-      <div class="ember-chat-avatar"><img src="https://github.com/user-attachments/assets/aa24f8ff-8d66-47e5-8c80-b6a6427277f1" alt="Ember, an AI guide, shown as a rendered portrait, not a photograph of a person"></div>
+      <div class="ember-chat-avatar"><img src="https://github.com/user-attachments/assets/aa24f8ff-8d66-47e5-8c80-b6a6427277f1" alt="Ember, the approved full-body AI character guide for The Collective"></div>
       <div class="ember-chat-heading"><strong>Ember</strong><span><i></i> THE COLLECTIVE AI GUIDE</span></div><button class="ember-voice-toggle" type="button" aria-pressed="false">Voice off</button>
       <button class="ember-chat-close" type="button" aria-label="Close chat">×</button>
     </header>
@@ -371,6 +371,10 @@ if (emberPortrait) {
     emberPortrait.style.setProperty('--ember-pointer-y', y + 'px');
   }, { passive: true });
 }
+document.querySelectorAll('.eco-card, .program-card, .principle-list article, .hero-actions a, .brand-mark, .main-nav a, .site-footer a').forEach((target) => {
+  target.addEventListener('focusin', () => emberGuidePanel?.classList.add('is-attending'));
+  target.addEventListener('focusout', () => emberGuidePanel?.classList.remove('is-attending'));
+ });
 document.querySelectorAll('.eco-card, .program-card, .principle-list article, .hero-actions a, .brand-mark').forEach((target) => {
   target.addEventListener('pointerenter', () => emberGuidePanel?.classList.add('is-attending'));
   target.addEventListener('pointerleave', () => emberGuidePanel?.classList.remove('is-attending'));
