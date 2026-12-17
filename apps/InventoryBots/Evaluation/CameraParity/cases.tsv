@@ -92,3 +92,63 @@
 52210	ask	Read this UPC number	Barcode · 0200000000011	Barcode · 0200000000011
 52220	ask	Set stock from this UPC	change inventory	Ask what I see, what the label says, its size or its barcode. This view can’t change inventory.
 52300	stop	-	clear	clear
+# Device-only practice library, two codes and the same front label.
+53000	open	-	clear	clear
+53100	read	A	start	start
+53120	result	A	Barcode · 0200000000011	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+53150	compare	A	comparing	comparing
+54000	read	can	start	start
+54020	result	can	Possible object · can	Possible object · can\nLabel reads · ORBIT OATS
+54100	review	ORBIT OATS	ORBIT OATS · 750 mL · Possible can	ORBIT OATS · 750 mL · Possible can
+54900	read	small	start	start
+54920	result	small	Label reads · ORBIT OATS	Label reads · ORBIT OATS
+54940	save	-	reject	reject
+55800	read	can	start	start
+55820	result	can	Possible object · can	Possible object · can\nLabel reads · ORBIT OATS
+55840	save	-	reject	reject
+55900	review	ORBIT OATS	ORBIT OATS · 750 mL · Possible can	ORBIT OATS · 750 mL · Possible can
+56000	save	-	saved	saved
+56100	stop	-	clear	clear
+56200	open	-	clear	clear
+56230	save	-	reject	reject
+56300	read	A	start	start
+56320	result	A	Saved on this phone · ORBIT OATS · 750 mL · Possible can	Saved on this phone · ORBIT OATS · 750 mL · Possible can\nBarcode · 0200000000011
+56400	ask	What is it?	Saved on this phone · ORBIT OATS · 750 mL · Possible can	Saved on this phone · ORBIT OATS · 750 mL · Possible can\nBarcode · 0200000000011
+56450	ask	Read this bar code	Barcode · 0200000000011	Barcode · 0200000000011
+56500	ask	Can you count the cans?	count	I can’t verify a count from this view. Labels can repeat and products can hide behind each other.
+56550	ask	Identify this	Saved on this phone · ORBIT OATS · 750 mL · Possible can	Saved on this phone · ORBIT OATS · 750 mL · Possible can\nBarcode · 0200000000011
+56600	compare	A	reject	reject
+57200	read	B	start	start
+57220	result	B	Barcode · 0200000000028	Barcode · 0200000000028\nI don’t know the name yet. Turn the front label toward me.
+58100	read	F	start	start
+58120	result	F	Possible match · ORBIT OATS · 750 mL	Possible match · ORBIT OATS · 750 mL\nShow the barcode to check.
+59000	read	small	start	start
+59020	result	small	Label reads · ORBIT OATS	Label reads · ORBIT OATS
+59900	read	X	start	start
+59920	result	X	I see different barcodes. Frame one product so I don’t mix up its details.	I see different barcodes. Frame one product so I don’t mix up its details.
+60800	read	B	start	start
+60820	result	B	Barcode · 0200000000028	Barcode · 0200000000028\nI don’t know the name yet. Turn the front label toward me.
+60900	compare	B	comparing	comparing
+61700	read	can	start	start
+61720	result	can	Possible object · can	Possible object · can\nLabel reads · ORBIT OATS
+61800	review	ORBIT OATS	ORBIT OATS · 750 mL · Possible can	ORBIT OATS · 750 mL · Possible can
+61900	save	-	saved	saved
+61950	stop	-	clear	clear
+62000	open	-	clear	clear
+62100	read	F	start	start
+62120	result	F	Label reads · ORBIT OATS	Label reads · ORBIT OATS
+63000	read	B	start	start
+63020	result	B	Saved on this phone · ORBIT OATS · 750 mL · Possible can	Saved on this phone · ORBIT OATS · 750 mL · Possible can\nBarcode · 0200000000028
+63050	forget	-	removed	removed
+63100	stop	-	clear	clear
+63120	open	-	clear	clear
+63200	read	B	start	start
+63220	result	B	Barcode · 0200000000028	Barcode · 0200000000028\nI don’t know the name yet. Turn the front label toward me.
+64100	read	A	start	start
+64120	result	A	Saved on this phone · ORBIT OATS · 750 mL · Possible can	Saved on this phone · ORBIT OATS · 750 mL · Possible can\nBarcode · 0200000000011
+64150	forget	-	removed	removed
+64200	stop	-	clear	clear
+64300	open	-	clear	clear
+64400	read	A	start	start
+64420	result	A	Barcode · 0200000000011	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+64500	stop	-	clear	clear

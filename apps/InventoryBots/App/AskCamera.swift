@@ -17,15 +17,27 @@ import AVFoundation
 
     var canAsk: Bool { frame != nil && conversation.active }
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
-    @Published var selectedName: String?
+    @Published var review: PracticeReview?
+    @Published var removal: PracticeProfile?
     @Published var feedback = ""
     private var feedbackUntil = 0.0
     var requesting: Bool { permission != nil }
 
+    private func practiceShelf() -> PracticeShelf? {
+        do {
+            var folder = URL.applicationSupportDirectory.appendingPathComponent("CounterPractice", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            var settings = URLResourceValues()
+            settings.isExcludedFromBackup = true
+            try folder.setResourceValues(settings)
+            return try PracticeShelf(directory: folder)
+        } catch { return nil }
+    }
+
     func start() {
         stop()
         notice = "Starting camera…"
-        let id = conversation.start()
+        let id = conversation.start(shelf: practiceShelf())
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: begin(id)
         case .notDetermined:
@@ -93,8 +105,9 @@ import AVFoundation
 
     private func shield() {
         frame = nil
+        removal = nil
         conversation.shield()
-        selectedName = nil
+        review = nil
         feedback = ""
     }
 
@@ -117,7 +130,8 @@ import AVFoundation
         case .observation(let request, let observation):
             conversation.receive(observation, for: request, now: now)
         }
-        if conversation.comparison == nil { selectedName = nil }
+        if let review, conversation.review(review.profile.name) != review { self.review = nil }
+        if removal != conversation.savedCard { removal = nil }
     }
 
     func ask(_ text: String) {
@@ -135,14 +149,20 @@ import AVFoundation
 
     func cancelComparison() {
         conversation.cancelComparison()
-        selectedName = nil
+        review = nil
     }
 
-    func confirm(_ name: String, code: String) {
-        let saved = conversation.confirm(name, for: code, now: now)
-        selectedName = nil
-        feedback = saved ? "Confirmed for this session. Show the barcode again to check." :
-            "The view changed. Check the front label again."
+    func confirm(_ choice: PracticeReview, persist: Bool) {
+        let saved = conversation.accept(choice, persist: persist, now: now)
+        review = nil
+        feedback = saved ? (persist ? "Saved on this phone. Show the barcode to check." : "Confirmed for this session.") :
+            "Couldn’t confirm. Check the front again or use this session only."
+        feedbackUntil = now + 3
+    }
+
+    func forget(_ card: PracticeProfile) {
+        removal = nil
+        feedback = conversation.forget(card, now: now) ? "Removed from practice." : "Show the saved barcode again."
         feedbackUntil = now + 3
     }
 }
@@ -163,7 +183,12 @@ struct AskCamera: View {
                         liveResult
                     }
                     actions
-                    Text("Practice only. Keep people and private details out of view. Closing clears this session. No photos or stock changes are saved.")
+                    if counter.conversation.active {
+                        Text(counter.conversation.shelfCount.map { "Practice library · " + String($0) + " of 128 saved on this phone" }
+                            ?? "Practice library unavailable · Session only")
+                            .font(.footnote.bold())
+                    }
+                    Text("Practice only. Keep people and private details out of view. Saved labels stay on this phone. Nothing changes stock. No photos are saved.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding()
@@ -228,24 +253,39 @@ struct AskCamera: View {
                 Text("Turn this same package to the front. Choose the name only if it matches.")
                 Text(verbatim: "Barcode · " + code).font(.caption.monospacedDigit())
                 ForEach(live.suggestions, id: \.self) { name in
-                    Button { counter.selectedName = name } label: {
+                    Button { counter.review = live.review(name) } label: {
                         Text(verbatim: name).frame(maxWidth: .infinity, alignment: .leading)
                     }.buttonStyle(.bordered)
                 }
                 Button("Cancel comparison") { counter.cancelComparison() }
-                    .confirmationDialog("Same package?", isPresented: Binding(
-                        get: { counter.selectedName != nil },
-                        set: { if !$0 { counter.selectedName = nil } }
-                    ), titleVisibility: .visible, presenting: counter.selectedName) { name in
-                        Button("Use name for this session") { counter.confirm(name, code: code) }
+                    .confirmationDialog("Check this practice product", isPresented: Binding(
+                        get: { counter.review != nil },
+                        set: { if !$0 { counter.review = nil } }
+                    ), titleVisibility: .visible, presenting: counter.review) { choice in
+                        if let count = live.shelfCount, count < 128 {
+                            Button("Remember on this phone") { counter.confirm(choice, persist: true) }
+                        }
+                        Button("Use name for this session") { counter.confirm(choice, persist: false) }
                         Button("Cancel", role: .cancel) {}
-                    } message: { name in
-                        Text(verbatim: "Does “" + name + "” belong to barcode " + code + "? This clears when you close the camera.")
+                    } message: { choice in
+                        Text(verbatim: choice.profile.summary + "\nBarcode · " + choice.profile.code +
+                            "\nSame package? Saved labels are visible to anyone using practice on this phone.")
                     }
             } else {
                 Text(verbatim: live.answer ?? (live.inFlight != nil ? "Reading… Keep the label steady." :
                     "Hold one product steady. I’ll read it as you turn it."))
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if let card = live.savedCard {
+                    Button("Forget this product") { counter.removal = card }
+                        .confirmationDialog("Remove this practice product?", isPresented: Binding(
+                            get: { counter.removal != nil }, set: { if !$0 { counter.removal = nil } }
+                        ), titleVisibility: .visible, presenting: counter.removal) { saved in
+                            Button("Forget on this phone", role: .destructive) { counter.forget(saved) }
+                            Button("Cancel", role: .cancel) {}
+                        } message: { saved in
+                            Text(verbatim: saved.summary + "\nBarcode · " + saved.code)
+                        }
+                }
                 if let code = live.comparableCode {
                     Button("Check front label") { typing = false; counter.compare(code) }
                         .buttonStyle(.borderedProminent)

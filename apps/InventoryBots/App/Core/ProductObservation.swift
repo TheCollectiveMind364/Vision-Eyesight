@@ -14,6 +14,7 @@ struct ProductObservation: Equatable, Sendable {
 
     let label: [String]
     let codes: [String]
+    let unverifiedCode: Bool
     let kind: String?
     private(set) var barcodeUnavailable = false
     private(set) var textUnavailable = false
@@ -57,6 +58,7 @@ struct ProductObservation: Equatable, Sendable {
             return s
         }.prefix(8))
         codes = Array(Set(barcodes.filter(Self.validCode))).sorted()
+        unverifiedCode = barcodes.contains { !Self.validCode($0) }
         let items: [String:String] = [
             "bottle":"bottle", "water_bottle":"bottle", "wine_bottle":"bottle",
             "can":"can", "tin_can":"can", "soda_can":"can", "beverage_can":"can",
@@ -89,7 +91,7 @@ struct ProductObservation: Equatable, Sendable {
         }.isMultiple(of: 10)
     }
 
-    private var sizes: [String] {
+    var sizes: [String] {
         guard let pattern = try? NSRegularExpression(
             pattern: #"(?<![\w.,/+-])[0-9]{1,5}(?:[.,][0-9]{1,3})?\s*(?:fl\s?oz|oz|lb|lbs|ml|cl|l|kg|g|mg)\b"#,
             options: .caseInsensitive) else { return [] }
@@ -210,11 +212,43 @@ struct CameraConversation: Sendable {
     private(set) var comparison: String?
     private var compareUntil = 0.0
     private var confirmed: [String:String] = [:]
+    private var viewID = UUID()
+    private var shelf: PracticeShelf?
+    var shelfCount: Int? { shelf?.count }
+    var savedCard: PracticeProfile? {
+        guard active, intent == .describe, comparison == nil, let evidence,
+              !evidence.unverifiedCode, evidence.codes.count == 1, let code = evidence.codes.first else { return nil }
+        return shelf?[code]
+    }
+
+    func review(_ name: String) -> PracticeReview? {
+        guard active, let code = comparison, suggestions.contains(name),
+              let card = evidence?.profile(code, name) else { return nil }
+        return PracticeReview(profile: card, view: viewID)
+    }
+
+    mutating func accept(_ choice: PracticeReview, persist: Bool, now: TimeInterval) -> Bool {
+        expire(now: now)
+        let card = choice.profile
+        guard let displayed, now >= displayed.time, review(card.name) == choice else { return false }
+        if !persist { return confirm(card.name, for: card.code, now: now) }
+        guard shelf?.change(card, forget: false) == true else { return false }
+        cancelComparison()
+        return true
+    }
+
+    mutating func forget(_ card: PracticeProfile, now: TimeInterval) -> Bool {
+        expire(now: now)
+        guard let displayed, now >= displayed.time, savedCard == card else { return false }
+        return shelf?.change(card, forget: true) == true
+    }
 
     var intent: ProductObservation.Question? { .init(asking: question) }
     var answer: String? {
         guard active, let evidence else { return nil }
-        if intent == .describe, evidence.codes.count == 1, let code = evidence.codes.first,
+        if let savedCard { return savedCard.savedAnswer }
+        if intent == .describe, comparison == nil, let hint = shelf?.suggestion(evidence) { return hint }
+        if intent == .describe, !evidence.unverifiedCode, evidence.codes.count == 1, let code = evidence.codes.first,
            let name = confirmed[code] {
             return "You labeled this “" + name + "” in this session.\nBarcode · " + code
         }
@@ -223,13 +257,13 @@ struct CameraConversation: Sendable {
 
     var comparableCode: String? {
         guard intent == .describe, comparison == nil, let evidence, evidence.codes.count == 1,
-              let code = evidence.codes.first, confirmed[code] == nil, confirmed.count < 24 else { return nil }
+              !evidence.unverifiedCode, let code = evidence.codes.first, shelf?[code] == nil, confirmed[code] == nil, confirmed.count < 24 else { return nil }
         return code
     }
 
     var suggestions: [String] {
         guard comparison != nil, let evidence, evidence.codes.isEmpty else { return [] }
-        return Array(evidence.frontLines.prefix(4))
+        return evidence.profileNames
     }
 
     mutating func compare(_ code: String, now: TimeInterval) {
@@ -251,8 +285,9 @@ struct CameraConversation: Sendable {
     }
 
     mutating func stop() { self = CameraConversation() }
-    mutating func start() -> UUID {
+    mutating func start(shelf: PracticeShelf? = nil) -> UUID {
         stop()
+        self.shelf = shelf
         active = true
         return token
     }
@@ -264,6 +299,7 @@ struct CameraConversation: Sendable {
     }
 
     private mutating func discardView() {
+        viewID = UUID()
         evidence = nil
         displayed = nil
         invalidated = true
@@ -277,6 +313,7 @@ struct CameraConversation: Sendable {
     mutating func expire(now: TimeInterval) {
         if now >= compareUntil { cancelComparison() }
         if let displayed, now >= displayed.time + 2.5 {
+            viewID = UUID()
             self.displayed = nil
             evidence = nil
         }
@@ -286,6 +323,7 @@ struct CameraConversation: Sendable {
         guard active else { return nil }
         expire(now: now)
         if let displayed, scene.changed(from: displayed.scene) {
+            viewID = UUID()
             evidence = nil
             self.displayed = nil
         }
@@ -303,9 +341,10 @@ struct CameraConversation: Sendable {
         inFlight = nil
         expire(now: now)
         guard !invalidated, let observation, now >= reading.time, now < reading.time + 2.5 else { discardView(); return }
-        if let comparison, observation.barcodeUnavailable || observation.codes.contains(where: { $0 != comparison }) {
+        if let comparison, observation.barcodeUnavailable || observation.unverifiedCode || observation.codes.contains(where: { $0 != comparison }) {
             cancelComparison()
         }
+        if comparison != nil, let evidence, evidence != observation { viewID = UUID() }
         evidence = observation
         displayed = reading
     }

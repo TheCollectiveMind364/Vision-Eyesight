@@ -46,6 +46,7 @@ internal class Observation(lines: List<Candidate>?, barcodes: List<String>?, cat
     }
 
     val barcodeFailed = barcodes == null
+    val unverifiedCode = barcodes.orEmpty().any { !valid(it) }
     private val textFailed = lines == null
     val codes = barcodes.orEmpty().filter(::valid).distinct()
     val single = codes.singleOrNull()
@@ -55,7 +56,13 @@ internal class Observation(lines: List<Candidate>?, barcodes: List<String>?, cat
     val front = if (barcodeFailed || codes.size > 1) emptyList() else label.filter {
         it.count(Char::isLetter) >= 3 && !details.containsMatchIn(it)
     }
-    private val kind = categories.filter { it.confidence in 0.60f..1f }.sortedByDescending { it.confidence }
+    val profileSize: String get() {
+        val value = label.flatMap { size.findAll(it).map { m -> m.value } }.singleOrNull() ?: return ""
+        val prefix = Regex("""(?i)^net (?:wt\.?|weight|vol\.?|volume)\s+""")
+        return if (value.toByteArray().size <= 24 && value.any { it in '1'..'9' } &&
+            label.any { it.replaceFirst(prefix, "") == value }) value else ""
+    }
+    val kind = categories.filter { it.confidence in 0.60f..1f }.sortedByDescending { it.confidence }
         .map { it.text.lowercase() }.firstOrNull { it in kinds }
 
     fun answer(question: Question): String {
@@ -99,7 +106,7 @@ internal class Scene(private val cells: IntArray, private val portrait: Boolean)
     }
 }
 
-internal class LiveCounter {
+internal class LiveCounter(private var shelf: PracticeShelf? = null) {
     companion object {
         const val PREVIEW_MS = 100L
         const val READ_MS = 850L
@@ -108,6 +115,34 @@ internal class LiveCounter {
     }
     class Read(val scene: Scene, val start: Long, val intent: Question)
     private val names = mutableMapOf<String,String>()
+    private var viewID = Any()
+    val shelfCount get() = shelf?.takeIf { it.available }?.count
+    val savedCard: PracticeProfile? get() {
+        val obs = evidence ?: return null
+        if (!active || question != Question.DESCRIBE || comparison != null || obs.unverifiedCode) return null
+        return shelf?.get(obs.single ?: return null)
+    }
+
+    fun review(name: String): PracticeReview? {
+        val code = comparison ?: return null
+        if (!active || name !in options) return null
+        return PracticeReview(evidence?.profile(code, name) ?: return null, viewID)
+    }
+
+    fun accept(choice: PracticeReview, persist: Boolean, now: Long): Boolean {
+        expire(now)
+        val card = choice.profile
+        if (shown == null || review(card.name) != choice) return false
+        if (!persist) return confirm(card.code, card.name, now)
+        if (shelf?.change(card, false) != true) return false
+        cancel()
+        return true
+    }
+
+    fun forget(card: PracticeProfile, now: Long): Boolean {
+        expire(now)
+        return savedCard == card && shelf?.change(card, true) == true
+    }
     private var next = 0L
     private var invalid = false
     private var shown: Read? = null
@@ -124,15 +159,19 @@ internal class LiveCounter {
     val answer: String? get() {
         val obs = evidence ?: return null
         val code = obs.single
-        if (question == Question.DESCRIBE && code != null) {
+        savedCard?.let { return it.savedAnswer }
+        if (question == Question.DESCRIBE && comparison == null) {
+            shelf?.suggestion(obs)?.let { return it }
+        }
+        if (question == Question.DESCRIBE && !obs.unverifiedCode && code != null) {
             names[code]?.let { return "You labeled this “$it” in this session.\nBarcode · $code" }
         }
         return obs.answer(question)
     }
     val comparable: String? get() = evidence?.single?.takeIf {
-        question == Question.DESCRIBE && comparison == null && it !in names && names.size < CounterSessionPolicy.MAX_LINKS
+        question == Question.DESCRIBE && comparison == null && evidence?.unverifiedCode == false && shelf?.get(it) == null && it !in names && names.size < CounterSessionPolicy.MAX_LINKS
     }
-    val options: List<String> get() = evidence?.takeIf { comparison != null && it.codes.isEmpty() }?.front?.take(4).orEmpty()
+    val options: List<String> get() = evidence?.takeIf { comparison != null && it.codes.isEmpty() }?.profileNames.orEmpty()
 
     fun ask(q: Question) {
         if (!active) return
@@ -154,17 +193,17 @@ internal class LiveCounter {
         return true
     }
     fun cancel() { comparison = null }
-    private fun clearView() { invalid = true; evidence = null; shown = null }
+    private fun clearView() { viewID = Any(); invalid = true; evidence = null; shown = null }
     fun shield() { cancel(); clearView() }
-    fun stop() { active = false; shield(); names.clear(); pending = null }
+    fun stop() { active = false; shield(); names.clear(); shelf = null; pending = null }
     fun expire(now: Long) {
         if (now >= deadline) cancel()
-        if (shown?.let { now - it.start >= EXPIRY_MS } == true) { shown = null; evidence = null }
+        if (shown?.let { now - it.start !in 0 until EXPIRY_MS } == true) { viewID = Any(); shown = null; evidence = null }
     }
     fun preview(scene: Scene, now: Long): Read? {
         if (!active) return null
         expire(now)
-        if (shown?.let { scene.changed(it.scene) } == true) { shown = null; evidence = null }
+        if (shown?.let { scene.changed(it.scene) } == true) { viewID = Any(); shown = null; evidence = null }
         if (pending?.let { scene.changed(it.scene) } == true) invalid = true
         if (pending != null || now < next) return null
         invalid = false
@@ -176,7 +215,10 @@ internal class LiveCounter {
         pending = null
         expire(now)
         if (invalid || obs == null || now - read.start !in 0 until EXPIRY_MS) { clearView(); return }
-        if (comparison != null && (obs.barcodeFailed || obs.codes.any { it != comparison })) cancel()
+        if (comparison != null && (obs.barcodeFailed || obs.unverifiedCode || obs.codes.any { it != comparison })) cancel()
+        if (comparison != null && evidence != null && (evidence?.profileNames != obs.profileNames ||
+                evidence?.profileSize != obs.profileSize || evidence?.kind != obs.kind ||
+                evidence?.codes != obs.codes)) viewID = Any()
         evidence = obs
         shown = read
     }

@@ -39,6 +39,10 @@ import Testing
 
 private struct CaseFailure: Error { let reason: String }
 private func runCameraCases(_ path: String) throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    var review: PracticeReview?
     var bot = CameraConversation()
     _ = bot.start()
     var pending: CameraConversation.Reading?
@@ -58,15 +62,25 @@ private func runCameraCases(_ path: String) throws {
             if fields[1] == "read" { outcome = request == nil ? "skip" : "start" }
         case "result":
             let codes = ["A":[a], "B":[b], "X":[a,b], "invalid":["0200000000012"]]
-            let evidence = ProductObservation(lines: arg == "F" ? [.init("ORBIT OATS", 0.9),.init("750 mL", 0.9)] : [],
-                                               barcodes: codes[arg] ?? [], categories: [])
+            let lines = ["F","can","small"].contains(arg) ? ["ORBIT OATS",arg == "small" ? "250 mL" : "750 mL"] : []
+            let evidence = ProductObservation(lines: lines.map { .init($0, 0.9) }, barcodes: codes[arg] ?? [],
+                                               categories: arg == "can" ? [.init("can", 0.9)] : [])
             bot.receive(evidence, for: pending!, now: time)
             pending = nil
         case "ask": bot.ask(arg)
         case "compare":
-            bot.compare(a, now: time)
-            outcome = bot.comparison == a ? "comparing" : "reject"
+            let code = arg == "B" ? b : a
+            bot.compare(code, now: time)
+            outcome = bot.comparison == code ? "comparing" : "reject"
         case "select": outcome = bot.confirm(arg, for: a, now: time) ? "accept" : "reject"
+        case "open": _ = bot.start(shelf: try PracticeShelf(directory: directory))
+        case "review":
+            review = bot.review(arg)
+            outcome = review?.profile.summary ?? "reject"
+        case "save":
+            outcome = review.map { bot.accept($0, persist: true, now: time) } == true ? "saved" : "reject"
+        case "forget":
+            outcome = bot.savedCard.map { bot.forget($0, now: time) } == true ? "removed" : "reject"
         case "expire": bot.expire(now: time)
         case "shield": bot.shield()
         case "stop": bot.stop()
@@ -83,5 +97,5 @@ private func runCameraCases(_ path: String) throws {
         print(fields[0], fields[1], actual.replacingOccurrences(of: "\n", with: "\\n"))
         #endif
     }
-    guard checked >= 93 else { throw CaseFailure(reason: "Incomplete session") }
+    guard checked >= 152 else { throw CaseFailure(reason: "Incomplete session") }
 }

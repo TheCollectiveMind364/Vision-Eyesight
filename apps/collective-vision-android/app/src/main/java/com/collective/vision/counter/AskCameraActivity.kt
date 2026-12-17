@@ -1,6 +1,7 @@
 package com.collective.vision.counter
 
 import android.Manifest
+import com.collective.vision.auth.ActiveTenantSession
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
@@ -97,10 +98,16 @@ class AskCameraActivity : ComponentActivity() {
     }
 
     private inner class Feed {
-        val bot = LiveCounter()
+        // Never use the standalone demo library in a signed-in business.
+        private val scope = ActiveTenantSession.context()
+        private fun sameScope() = scope === ActiveTenantSession.context()
+        val bot = LiveCounter(if (scope != null) null else try {
+            PracticeShelf(noBackupFilesDir) { sameScope() }
+        } catch (_: Exception) { null })
         var frame by mutableStateOf<CounterFrame?>(null)
         var revision by mutableIntStateOf(0)
-        var selection by mutableStateOf<Pair<String,String>?>(null)
+        var selection by mutableStateOf<PracticeReview?>(null)
+        var removal by mutableStateOf<PracticeProfile?>(null)
         var feedback by mutableStateOf("")
         private val reader = CounterReader()
         private val previewQueue = Executors.newSingleThreadExecutor()
@@ -117,6 +124,7 @@ class AskCameraActivity : ComponentActivity() {
         private val watchdog = object : Runnable {
             override fun run() {
                 if (live !== this@Feed) return
+                if (!sameScope()) { stop(); return }
                 val now = elapsedRealtime()
                 val lag = now - lastFrame
                 if (lag > CounterSessionPolicy.START_TIMEOUT_MS || bot.pending?.let { now - it.start > CounterSessionPolicy.READ_TIMEOUT_MS } == true) {
@@ -126,7 +134,7 @@ class AskCameraActivity : ComponentActivity() {
                 if (lag > CounterSessionPolicy.STALE_PREVIEW_MS && frame != null) hide("Waiting for a fresh view.")
                 bot.expire(now)
                 if (feedbackUntil <= now) feedback = ""
-                if (bot.comparison == null) selection = null
+                checkDialogs()
                 revision++
                 ui.postDelayed(this, 500L)
             }
@@ -168,6 +176,7 @@ class AskCameraActivity : ComponentActivity() {
         private fun hide(message: String) {
             generation++
             bot.shield()
+            removal = null
             selection = null
             feedback = ""
             frame = null
@@ -176,6 +185,7 @@ class AskCameraActivity : ComponentActivity() {
         }
 
         private fun show(view: CounterFrame?, time: Long) {
+            if (!sameScope()) { stop(); return }
             if (view == null || elapsedRealtime() - time >= CounterSessionPolicy.STALE_PREVIEW_MS) {
                 if (view == null) lastFrame = elapsedRealtime()
                 hide("Waiting for a fresh frame.")
@@ -184,6 +194,7 @@ class AskCameraActivity : ComponentActivity() {
             lastFrame = time
             frame = view
             val request = bot.preview(view.scene, time)
+            checkDialogs()
             revision++
             if (request == null) return
             val current = generation
@@ -193,18 +204,34 @@ class AskCameraActivity : ComponentActivity() {
                 } catch (_: Exception) { null }
                 ui.post {
                     if (live === this && !closed) {
+                        if (!sameScope()) { stop(); return@post }
                         bot.receive(request, result, elapsedRealtime())
-                        if (bot.comparison == null) selection = null
+                        checkDialogs()
                         revision++
                     }
                 }
             }
         }
 
-        fun verify(code: String, name: String) {
+        private fun checkDialogs() {
+            selection?.let { if (it != bot.review(it.profile.name)) selection = null }
+            if (removal != bot.savedCard) removal = null
+        }
+
+        fun verify(choice: PracticeReview, persist: Boolean) {
+            if (live !== this || !sameScope()) return
             selection = null
-            feedback = if (bot.confirm(code,name,elapsedRealtime())) "Confirmed for this session. Show the barcode again."
-                else "The view changed. Check the front label again."
+            feedback = if (bot.accept(choice, persist, elapsedRealtime())) {
+                if (persist) "Saved on this phone. Show the barcode to check." else "Confirmed for this session."
+            } else "Couldn’t confirm. Check the front again or use this session only."
+            feedbackUntil = elapsedRealtime() + 3000
+            revision++
+        }
+
+        fun forget(card: PracticeProfile) {
+            if (live !== this || !sameScope()) return
+            removal = null
+            feedback = if (bot.forget(card, elapsedRealtime())) "Removed from practice." else "Show the saved barcode again."
             feedbackUntil = elapsedRealtime() + 3000
             revision++
         }
@@ -241,7 +268,11 @@ class AskCameraActivity : ComponentActivity() {
             }
             if (feed == null) Button(onClick = ::begin) { Text("Start camera") }
             else if (picture != null) Answer(feed, feed.revision)
-            Text("Practice only. Keep people and private information out of view. No photos or stock changes are saved.",
+            if (feed != null) {
+                Text(feed.bot.shelfCount?.let { "Practice library · $it of 128 saved on this phone" }
+                    ?: "Practice library unavailable · Session only", style = MaterialTheme.typography.labelMedium)
+            }
+            Text("Practice only. Keep people and private details out of view. Saved labels stay on this phone. Nothing changes stock. No photos are saved.",
                  style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -255,13 +286,16 @@ class AskCameraActivity : ComponentActivity() {
                 if (code == null) {
                     Text(bot.answer ?: if (bot.pending != null) "Reading… Keep the label steady."
                          else "Hold one product steady. I’ll read it as you turn it.")
+                    bot.savedCard?.let { card ->
+                        TextButton(onClick = { feed.removal = card }) { Text("Forget this product") }
+                    }
                     bot.comparable?.let { value ->
                         Button(onClick = { bot.compare(value, elapsedRealtime()); feed.revision++ }) { Text("Check front label") }
                     }
                 } else {
                     Text("Turn this same package to the front. Choose the name only if it matches barcode $code.")
                     bot.options.forEach { line ->
-                        OutlinedButton(onClick = { feed.selection = code to line }) { Text(line) }
+                        OutlinedButton(onClick = { feed.selection = bot.review(line) }) { Text(line) }
                     }
                     TextButton(onClick = { bot.cancel(); feed.revision++ }) { Text("Cancel comparison") }
                 }
@@ -278,11 +312,25 @@ class AskCameraActivity : ComponentActivity() {
                 label = { Text("Ask about this product") }, singleLine = true, modifier = Modifier.weight(1f))
             TextButton(enabled = input.isNotBlank(), onClick = { bot.ask(Question.parse(input)); input = ""; feed.revision++ }) { Text("Ask") }
         }
-        feed.selection?.let { (selected, name) ->
-            AlertDialog(onDismissRequest = { feed.selection = null }, title = { Text("Same package?") },
-                text = { Text("Does “$name” belong to barcode $selected? This clears when you close the camera.") },
-                confirmButton = { TextButton(onClick = { feed.verify(selected, name) }) { Text("Use name for this session") } },
-                dismissButton = { TextButton(onClick = { feed.selection = null }) { Text("Cancel") } })
+        feed.selection?.let { choice ->
+            val card = choice.profile
+            AlertDialog(onDismissRequest = { feed.selection = null },
+                title = { Text("Check this practice product") },
+                text = { Text("${card.summary}\nBarcode · ${card.code}\nSame package? Saved labels are visible to anyone using practice on this phone.") },
+                confirmButton = {
+                    Column(horizontalAlignment = Alignment.End) {
+                        if ((bot.shelfCount ?: 128) < 128) {
+                            Button(onClick = { feed.verify(choice, true) }) { Text("Remember on this phone") }
+                        }
+                        TextButton(onClick = { feed.verify(choice, false) }) { Text("Use name for this session") }
+                    }
+                }, dismissButton = { TextButton(onClick = { feed.selection = null }) { Text("Cancel") } })
+        }
+        feed.removal?.let { card ->
+            AlertDialog(onDismissRequest = { feed.removal = null }, title = { Text("Remove this practice product?") },
+                text = { Text("${card.summary}\nBarcode · ${card.code}") },
+                confirmButton = { TextButton(onClick = { feed.forget(card) }) { Text("Forget on this phone") } },
+                dismissButton = { TextButton(onClick = { feed.removal = null }) { Text("Cancel") } })
         }
     }
 }

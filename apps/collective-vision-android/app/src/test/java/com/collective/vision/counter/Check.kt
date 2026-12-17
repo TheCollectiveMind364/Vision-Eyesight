@@ -3,6 +3,12 @@ package com.collective.vision.counter
 import java.io.File
 
 fun main(args: Array<String>) {
+    val directory = java.nio.file.Files.createTempDirectory("counter-test").toFile()
+    try { runCases(args, directory) } finally { directory.deleteRecursively() }
+}
+
+private fun runCases(args: Array<String>, directory: File) {
+    var review: PracticeReview? = null
     var bot = LiveCounter()
     var pending: LiveCounter.Read? = null
     val a = "0200000000011"
@@ -24,16 +30,27 @@ fun main(args: Array<String>) {
             }
             "result" -> {
                 val codes = mapOf("A" to listOf(a), "B" to listOf(b), "X" to listOf(a,b), "invalid" to listOf("0200000000012"))
-                val lines = if (arg == "F") listOf(Candidate("ORBIT OATS",0.9f),Candidate("750 mL",0.9f)) else emptyList()
-                bot.receive(checkNotNull(pending),Observation(lines,codes[arg].orEmpty(),emptyList()),now)
+                val lines = if (arg in listOf("F", "can", "small")) listOf(
+                    Candidate("ORBIT OATS",0.9f),Candidate(if (arg == "small") "250 mL" else "750 mL",0.9f)
+                ) else emptyList()
+                val hints = if (arg == "can") listOf(Candidate("can",0.9f)) else emptyList()
+                bot.receive(checkNotNull(pending),Observation(lines,codes[arg].orEmpty(),hints),now)
                 pending = null
             }
             "ask" -> bot.ask(Question.parse(arg))
             "compare" -> {
-                bot.compare(a, now)
-                outcome = if (bot.comparison == a) "comparing" else "reject"
+                val code = if (arg == "B") b else a
+                bot.compare(code, now)
+                outcome = if (bot.comparison == code) "comparing" else "reject"
             }
             "select" -> outcome = if (bot.confirm(a,arg,now)) "accept" else "reject"
+            "open" -> bot = LiveCounter(PracticeShelf(directory) { true })
+            "review" -> {
+                review = bot.review(arg)
+                outcome = review?.profile?.summary ?: "reject"
+            }
+            "save" -> outcome = if (review?.let { bot.accept(it, true, now) } == true) "saved" else "reject"
+            "forget" -> outcome = if (bot.savedCard?.let { bot.forget(it, now) } == true) "removed" else "reject"
             "expire" -> bot.expire(now)
             "shield" -> bot.shield()
             "stop" -> bot.stop()
@@ -45,5 +62,5 @@ fun main(args: Array<String>) {
         checked++
         println("$ms $event ${actual.replace("\n", "\\n")}")
     }
-    check(checked >= 93)
+    check(checked >= 152)
 }
