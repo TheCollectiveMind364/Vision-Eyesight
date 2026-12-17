@@ -219,6 +219,7 @@ struct CameraConversation: Sendable {
     private var compareUntil = 0.0
     private var confirmed: [String:String] = [:]
     private var viewID = UUID()
+    private(set) var partial: FrontDraft?
     private(set) var draft: FrontDraft?
     private(set) var nameNotice: String?
     private(set) var awaitingCode: PracticeProfile?
@@ -231,7 +232,16 @@ struct CameraConversation: Sendable {
         expire(now: now)
         guard active, let code = comparison, let evidence, let displayed, now >= displayed.time,
               let item = FrontDraft(evidence, code: code, source: viewID, now: now) else { return }
+        if let partial {
+            guard item.completes(partial) else { return }
+            // Selecting a different reading always requires a new barcode after approval.
+            viewID = UUID()
+        } else if item.incomplete {
+            partial = item
+            return
+        }
         comparison = nil
+        partial = nil
         draft = item
     }
 
@@ -250,7 +260,7 @@ struct CameraConversation: Sendable {
         expire(now: now)
         guard active, item.id == draft?.id, awaitingCode == nil, now >= item.captured,
               let card = item.profile(name) else { return }
-        if item.source == viewID, let displayed, now >= displayed.time, now < compareUntil,
+        if !item.incomplete, item.source == viewID, let displayed, now >= displayed.time, now < compareUntil,
            evidence?.codes.isEmpty == true {
             finishName(card, persist: persist)
             return
@@ -263,9 +273,11 @@ struct CameraConversation: Sendable {
     }
 
     private mutating func verifyFront(_ observation: ProductObservation, read: Reading, now: TimeInterval) {
-        guard let draft else { return }
+        guard let draft = draft ?? partial else { return }
         if observation.barcodeUnavailable || observation.unverifiedCode || observation.codes.contains(where: { $0 != draft.code }) {
             endNaming("Barcode changed or unreadable. Nothing saved. Scan one barcode again.")
+        } else if draft.conflicts(with: observation.profileSize) {
+            endNaming("I read " + draft.size + " and " + observation.profileSize + ". Nothing saved. Scan one package again.")
         } else if let card = awaitingCode, read.time >= requestedAt, now < verifyUntil,
                   observation.codes == [card.code] {
             finishName(card, persist: remember)
@@ -343,7 +355,7 @@ struct CameraConversation: Sendable {
     }
 
     var suggestions: [String] {
-        guard comparison != nil, let evidence, evidence.codes.isEmpty else { return [] }
+        guard comparison != nil, partial == nil, let evidence, evidence.codes.isEmpty else { return [] }
         return evidence.profileNames
     }
 
@@ -357,6 +369,7 @@ struct CameraConversation: Sendable {
 
     mutating func cancelComparison() {
         comparison = nil
+        partial = nil
         draft = nil
         awaitingCode = nil
     }
@@ -399,7 +412,13 @@ struct CameraConversation: Sendable {
     }
 
     mutating func expire(now: TimeInterval) {
-        if comparison != nil && now >= compareUntil { cancelComparison() }
+        if let partial, now >= partial.captured + 2.5 || now >= compareUntil {
+            draft = partial
+            self.partial = nil
+            comparison = nil
+        } else if comparison != nil && now >= compareUntil {
+            cancelComparison()
+        }
         if let draft, now >= draft.captured + 120 || (awaitingCode != nil && now >= verifyUntil) {
             endNaming("Review expired. Scan the barcode again.")
         }
@@ -432,11 +451,12 @@ struct CameraConversation: Sendable {
         inFlight = nil
         expire(now: now)
         guard !invalidated, let observation, now >= reading.time, now < reading.time + 2.5 else { discardView(); return }
-        if draft != nil { verifyFront(observation, read: reading, now: now) }
+        if draft != nil || partial != nil { verifyFront(observation, read: reading, now: now) }
         if let comparison, observation.barcodeUnavailable || observation.unverifiedCode || observation.codes.contains(where: { $0 != comparison }) {
             cancelComparison()
         }
-        if comparison != nil, let evidence, evidence != observation { viewID = UUID() }
+        // An unchanged scene grid can hide a label swap or disappearing text.
+        if comparison != nil || draft != nil, let evidence, evidence != observation { viewID = UUID() }
         evidence = observation
         displayed = reading
     }

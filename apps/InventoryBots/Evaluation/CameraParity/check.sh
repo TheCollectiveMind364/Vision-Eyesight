@@ -10,5 +10,5 @@ kotlinc "$android/LiveCounter.kt" "$android/PracticeProfiles.kt" "$android/Count
 kotlin -classpath "$work/android.jar" com.collective.vision.counter.CheckKt cases.tsv > "$work/android.txt"
 diff -u "$work/ios.txt" "$work/android.txt"
 test "$(wc -l < "$work/ios.txt")" -eq "$(grep -c '^[0-9]' cases.tsv)"
-test "$(wc -l < "$work/ios.txt")" -ge 258
+test "$(wc -l < "$work/ios.txt")" -ge 413
 echo "Both phone implementations passed $(grep -c '^[0-9]' cases.tsv) session events."

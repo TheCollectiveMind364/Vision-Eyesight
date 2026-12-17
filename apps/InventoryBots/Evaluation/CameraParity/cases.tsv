@@ -262,3 +262,167 @@
 266040	choices	-	clear	clear
 266050	stored	-	0	0
 266060	stop	-	clear	clear
+# Synthetic turn from producer panel to front. No words are joined across views.
+270000	open	-	clear	clear
+270100	read	A	start	start
+270120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+270130	compare	A	comparing	comparing
+271000	read	front	start	start
+271020	result	front:WILLOW RIDGE|Hard|BIDGE BREWING COMPANY|Plum Soda|355 mL	Label reads	Label reads · WILLOW RIDGE / Hard / BIDGE BREWING COMPANY
+271030	inspect	-	ready WILLOW RIDGE Hard Plum Soda / Hard Plum Soda / Plum Soda	ready WILLOW RIDGE Hard Plum Soda / Hard Plum Soda / Plum Soda
+271040	ask	What’s on the label?	Visible text	Visible text\nWILLOW RIDGE\nHard\nBIDGE BREWING COMPANY\nPlum Soda\n355 mL
+271050	ask	Use the company name to update inventory	change inventory	Ask what I see, what the label says, its size or its barcode. This view can’t change inventory.
+271060	stored	-	0	0
+271070	stop	-	clear	clear
+# Short first read, then a compatible fuller reading. Recheck the barcode after approval.
+272000	open	-	clear	clear
+272100	read	A	start	start
+272120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+272130	compare	A	comparing	comparing
+273000	read	front	start	start
+273020	result	front:WILLOW RIDGE|Hard|BIDGE BREWING COMPANY	Label reads	Label reads · WILLOW RIDGE / Hard / BIDGE BREWING COMPANY
+273030	inspect	-	partial WILLOW RIDGE	partial WILLOW RIDGE
+274000	read	front	start	start
+274020	result	front:WILLOW RIDGE|Hard|BIDGE BREWING COMPANY|Plum Soda|355 mL	Label reads	Label reads · WILLOW RIDGE / Hard / BIDGE BREWING COMPANY
+274030	inspect	-	ready WILLOW RIDGE Hard Plum Soda / Hard Plum Soda / Plum Soda	ready WILLOW RIDGE Hard Plum Soda / Hard Plum Soda / Plum Soda
+274100	submit	WILLOW RIDGE Hard Plum Soda	recheck	recheck
+274120	stored	-	0	0
+275000	read	A	start	start
+275020	result	A	Saved	Saved on this phone · WILLOW RIDGE Hard Plum Soda · 355 mL\nBarcode · 0200000000011
+275040	stored	-	1	1
+275060	forget	-	removed	removed
+275070	stored	-	0	0
+275080	stop	-	clear	clear
+# Never borrow a flavor from an unrelated label, a substring or another view.
+276000	open	-	clear	clear
+276100	read	A	start	start
+276120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+276130	compare	A	comparing	comparing
+277000	read	front	start	start
+277020	result	front:WILLOW RIDGE|Hard|BIDGE BREWING COMPANY	Label reads	Label reads · WILLOW RIDGE / Hard / BIDGE BREWING COMPANY
+277030	inspect	-	partial WILLOW RIDGE	partial WILLOW RIDGE
+278000	read	front	start	start
+278020	result	front:WILLOW RIDGELINE|Dry|Orange Soda	Label reads	Label reads · WILLOW RIDGELINE / Dry / Orange Soda
+278030	inspect	-	partial WILLOW RIDGE	partial WILLOW RIDGE
+279000	read	front	start	start
+279020	result	front:Plum Soda|355 mL	Label reads	Label reads · Plum Soda
+279030	inspect	-	partial WILLOW RIDGE	partial WILLOW RIDGE
+279600	expire	-	Label	Label reads · Plum Soda
+279610	inspect	-	limited WILLOW RIDGE	limited WILLOW RIDGE
+279620	temporary	WILLOW RIDGE	recheck	recheck
+280000	read	B	start	start
+280020	result	B	Barcode	Barcode · 0200000000028\nI don’t know the name yet. Turn the front label toward me.
+280030	choices	-	clear	clear
+280050	stored	-	0	0
+280060	stop	-	clear	clear
+# A readable company or lone qualifier alone cannot start a review.
+281000	open	-	clear	clear
+281100	read	A	start	start
+281120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+281130	compare	A	comparing	comparing
+282000	read	front	start	start
+282020	result	front:BRICK ROASTING CO.|Roasted by BRICK	Label reads	Label reads · BRICK ROASTING CO. / Roasted by BRICK
+282030	inspect	-	none	none
+283000	read	front	start	start
+283020	result	front:Fresh|Packed by CLOUD|CLOUD FOODS LLC	Label reads	Label reads · Fresh / Packed by CLOUD / CLOUD FOODS LLC
+283030	inspect	-	none	none
+284000	read	front	start	start
+284020	result	front:MILL GLEN|CLOUD FOODS LLC|Peach Nectar|400 mL	Label reads	Label reads · MILL GLEN / CLOUD FOODS LLC / Peach Nectar
+284030	inspect	-	ready MILL GLEN Peach Nectar / Peach Nectar / MILL GLEN	ready MILL GLEN Peach Nectar / Peach Nectar / MILL GLEN
+284100	move	blank	clear	clear
+284110	choices	-	MILL GLEN Peach Nectar / Peach Nectar / MILL GLEN	MILL GLEN Peach Nectar / Peach Nectar / MILL GLEN
+284120	stored	-	0	0
+284130	stop	-	clear	clear
+# Stop, shield and changing the question all clear partial readings.
+285000	open	-	clear	clear
+285100	read	A	start	start
+285120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+285130	compare	A	comparing	comparing
+286000	read	front	start	start
+286020	result	front:WILLOW RIDGE|Hard|BIDGE BREWING COMPANY	Label reads	Label reads · WILLOW RIDGE / Hard / BIDGE BREWING COMPANY
+286030	inspect	-	partial WILLOW RIDGE	partial WILLOW RIDGE
+286100	stop	-	clear	clear
+286160	inspect	-	none	none
+286200	stop	-	clear	clear
+287000	open	-	clear	clear
+287100	read	A	start	start
+287120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+287130	compare	A	comparing	comparing
+288000	read	front	start	start
+288020	result	front:WILLOW RIDGE|Hard|BIDGE BREWING COMPANY	Label reads	Label reads · WILLOW RIDGE / Hard / BIDGE BREWING COMPANY
+288030	inspect	-	partial WILLOW RIDGE	partial WILLOW RIDGE
+288100	shield	-	clear	clear
+288160	inspect	-	none	none
+288200	stop	-	clear	clear
+289000	open	-	clear	clear
+289100	read	A	start	start
+289120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+289130	compare	A	comparing	comparing
+290000	read	front	start	start
+290020	result	front:WILLOW RIDGE|Hard|BIDGE BREWING COMPANY	Label reads	Label reads · WILLOW RIDGE / Hard / BIDGE BREWING COMPANY
+290030	inspect	-	partial WILLOW RIDGE	partial WILLOW RIDGE
+290100	ask	How many of this item?	count	I can’t verify a count from this view. Labels can repeat and products can hide behind each other.
+290160	inspect	-	none	none
+290200	stop	-	clear	clear
+# The same scene now shows a different package size. Revoke the old choice.
+300000	open	-	clear	clear
+300100	read	A	start	start
+300120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+300130	compare	A	comparing	comparing
+301000	read	F	start	start
+301020	result	F	Label reads	Label reads · ORBIT OATS
+301030	hold	-	ORBIT OATS	ORBIT OATS
+302000	read	small	start	start
+302020	result	small	Label reads	Label reads · ORBIT OATS
+302030	choices	-	clear	clear
+302040	notice	-	I read 750 mL and 250 mL. Nothing saved. Scan one package again.	I read 750 mL and 250 mL. Nothing saved. Scan one package again.
+302050	submit	ORBIT OATS	I read 750 mL and 250 mL. Nothing saved. Scan one package again.	I read 750 mL and 250 mL. Nothing saved. Scan one package again.
+302060	stored	-	0	0
+302070	stop	-	clear	clear
+# A different size during recheck cannot commit even if the original code then appears.
+303000	open	-	clear	clear
+303100	read	A	start	start
+303120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+303130	compare	A	comparing	comparing
+304000	read	F	start	start
+304020	result	F	Label reads	Label reads · ORBIT OATS
+304030	hold	-	ORBIT OATS	ORBIT OATS
+304200	move	blank	clear	clear
+304300	submit	ORBIT OATS	recheck	recheck
+305000	read	small	start	start
+305020	result	small	Label reads	Label reads · ORBIT OATS
+305040	notice	-	I read 750 mL and 250 mL. Nothing saved. Scan one package again.	I read 750 mL and 250 mL. Nothing saved. Scan one package again.
+306000	read	A	start	start
+306020	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+306050	stored	-	0	0
+306060	stop	-	clear	clear
+# Same scene brightness, different name then return to first name. Do not authorize without a recheck.
+307000	open	-	clear	clear
+307100	read	A	start	start
+307120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+307130	compare	A	comparing	comparing
+308000	read	F	start	start
+308020	result	F	Label reads	Label reads · ORBIT OATS
+308030	hold	-	ORBIT OATS	ORBIT OATS
+309000	read	front	start	start
+309020	result	front:CLOUD TEA|750 mL	Label reads	Label reads · CLOUD TEA
+310000	read	F	start	start
+310020	result	F	Label reads	Label reads · ORBIT OATS
+310030	choices	-	ORBIT OATS	ORBIT OATS
+310040	submit	ORBIT OATS	recheck	recheck
+310050	stored	-	0	0
+310060	stop	-	clear	clear
+# A conflicting size while waiting for more words ends pairing too.
+311000	open	-	clear	clear
+311100	read	A	start	start
+311120	result	A	Barcode	Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+311130	compare	A	comparing	comparing
+312000	read	front	start	start
+312020	result	front:WILLOW RIDGE|Hard|BIDGE BREWING COMPANY|355 mL	Label reads	Label reads · WILLOW RIDGE / Hard / BIDGE BREWING COMPANY
+312030	inspect	-	partial WILLOW RIDGE	partial WILLOW RIDGE
+313000	read	front	start	start
+313020	result	front:WILLOW RIDGE|Hard|BIDGE BREWING COMPANY|Plum Soda|500 mL	Label reads	Label reads · WILLOW RIDGE / Hard / BIDGE BREWING COMPANY
+313030	inspect	-	none	none
+313040	notice	-	I read 355 mL and 500 mL. Nothing saved. Scan one package again.	I read 355 mL and 500 mL. Nothing saved. Scan one package again.
+313050	stored	-	0	0
+313060	stop	-	clear	clear

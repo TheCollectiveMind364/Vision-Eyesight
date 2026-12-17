@@ -261,7 +261,12 @@ struct AskCamera: View {
             if let draft = live.draft {
                 FrontNamePicker(counter: counter, item: draft).id(draft.id)
             } else if let code = live.comparison {
-                Text("Turn this same package to the front. Hold the name steady until the choices appear.")
+                if let partial = live.partial {
+                    Text(verbatim: "I can read “" + partial.lines.joined(separator: " ") + "”.")
+                    Text("Show the flavor or product name. I’ll hold this reading if I can’t see more.")
+                } else {
+                    Text("Show the front of this package, including the flavor or product name.")
+                }
                 Text(verbatim: "Barcode · " + code).font(.caption.monospacedDigit())
                 Button("Cancel comparison") { counter.cancelComparison() }
             } else {
@@ -336,8 +341,9 @@ private struct FrontNamePicker: View {
                 Text("I’ll finish when the code matches. Nothing saved yet.")
                 Text(verbatim: card.code).font(.body.monospacedDigit())
             } else {
-                Text("Which name matches?").font(.headline)
-                Text("You can lower the phone. Choose a name or correct it below.")
+                Text(item.incomplete ? "I only caught part of the name" : "Which name matches?").font(.headline)
+                Text(item.incomplete ? "Check the full name. You can edit it or read the front again."
+                                     : "You can lower the phone. Choose a name or correct it below.")
                     .font(.subheadline)
                 ForEach(item.choices, id: \.self) { choice in
                     Button {

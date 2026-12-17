@@ -101,20 +101,39 @@ internal class PracticeShelf(private val directory: File, private val allowed: (
 /** Stable review of one accepted front. All names, measurements and hints come from that front. */
 internal class FrontDraft private constructor(
     val code: String, val source: Any, val captured: Long, val size: String, val kind: String,
-    val lines: List<String>, val choices: List<String>
+    val lines: List<String>, val choices: List<String>, val incomplete: Boolean
 ) {
+    fun completes(first: FrontDraft): Boolean {
+        if (incomplete || !first.incomplete || code != first.code ||
+            (first.kind.isNotEmpty() && kind.isNotEmpty() && first.kind != kind) ||
+            first.conflicts(size)) return false
+        val original = first.lines.joinToString(" ").lowercase().split(' ').filter { it.isNotEmpty() }
+        val next = lines.joinToString(" ").lowercase().split(' ').filter { it.isNotEmpty() }
+        return next.size > original.size && original.isNotEmpty() && next.windowed(original.size).contains(original)
+    }
+    fun conflicts(other: String) = size.isNotEmpty() && other.isNotEmpty() &&
+        size.lowercase().filterNot { it.isWhitespace() } != other.lowercase().filterNot { it.isWhitespace() }
+
+
     fun profile(name: String): PracticeProfile? {
         val trimmed = name.trim(' ')
         if (name.toByteArray().size > 160 || trimmed.length > 64) return null
         return PracticeProfile(code, trimmed, size, kind).takeIf { it.valid() }
     }
     companion object {
+        private val maker = Regex("""(?i)\b(?:brewing|bottling|distilling|roasting|packing|beverages?|foods?|baking|trading)\s+(?:company|co|corporation|corp|ltd|inc|llc)\b|\b(?:brewed|packed|bottled|canned|produced|roasted|made|packaged|imported|marketed)(?: and (?:packed|bottled|canned))?\s+(?:by|for)\b|\b(?:llc|inc|ltd|corp|corporation)\.?$""")
+        private val modifiers = setOf("hard", "dry", "fresh", "organic", "original", "classic", "natural", "premium", "extra", "light", "sparkling")
         private val noise = Regex("""(?i)\([0-9]+\)|\b(best served|serve chilled|shake well|keep refrigerated|please drink|enjoy responsibly|return for|scan here)\b""")
         fun create(obs: Observation, code: String, source: Any, now: Long): FrontDraft? {
             if (obs.codes.isNotEmpty() || obs.barcodeFailed || obs.unverifiedCode) return null
-            val prominent = obs.front.filter { it.toByteArray().size <= 160 && !noise.containsMatchIn(it) }.take(3)
-            val raw = obs.readingOrder.filter { it in prominent }
+            // Keep producer text readable without offering it as a product name.
+            val names = obs.front.filterNot { maker.containsMatchIn(it) }
+            val prominent = names.filter { it.toByteArray().size <= 160 && !noise.containsMatchIn(it) }.take(3)
+            val printed = obs.readingOrder.filter { it in prominent }
+            val raw = printed.dropLastWhile { it.lowercase() in modifiers }
             if (raw.isEmpty()) return null
+            val incomplete = printed.size != raw.size || (raw.size == 1 &&
+                (names.size < obs.front.size || (' ' !in raw[0] && obs.profileSize.isEmpty())))
             val whole = raw.joinToString(" ")
             val options = mutableListOf(spelling(whole))
             if (raw.size == 3) options.add(spelling(raw.takeLast(2).joinToString(" ")))
@@ -123,7 +142,7 @@ internal class FrontDraft private constructor(
                 it.toByteArray().size <= 160 && it.length <= 64 && PracticeProfile(code,it,obs.profileSize,"").valid()
             }.take(3)
             if (choices.isEmpty()) return null
-            return FrontDraft(code, source, now, obs.profileSize, obs.kind?.takeIf { it in packages }.orEmpty(), raw, choices)
+            return FrontDraft(code, source, now, obs.profileSize, obs.kind?.takeIf { it in packages }.orEmpty(), raw, choices, incomplete)
         }
 
         // Offer one unambiguous inserted/deleted letter, never silently rewrite a barcode or saved name.

@@ -119,6 +119,8 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
     class Read(val scene: Scene, val start: Long, val intent: Question)
     private val names = mutableMapOf<String,String>()
     private var viewID = Any()
+    var partial: FrontDraft? = null
+        private set
     var draft: FrontDraft? = null
         private set
     var nameNotice: String? = null
@@ -133,7 +135,18 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
         expire(now)
         val code = comparison ?: return
         if (!active || now < (shown?.start ?: return)) return
-        draft = FrontDraft.create(evidence ?: return, code, viewID, now) ?: return
+        val item = FrontDraft.create(evidence ?: return, code, viewID, now) ?: return
+        val first = partial
+        if (first != null) {
+            if (!item.completes(first)) return
+            // A replacement reading must be verified by barcode after approval.
+            viewID = Any()
+        } else if (item.incomplete) {
+            partial = item
+            return
+        }
+        draft = item
+        partial = null
         comparison = null
     }
 
@@ -151,7 +164,7 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
         if (!active || item !== draft || awaitingCode != null || now < item.captured) return
         val card = item.profile(name) ?: return
         val read = shown
-        if (item.source === viewID && read != null && now >= read.start && now < deadline && evidence?.codes?.isEmpty() == true) {
+        if (!item.incomplete && item.source === viewID && read != null && now >= read.start && now < deadline && evidence?.codes?.isEmpty() == true) {
             finishName(card, persist)
             return
         }
@@ -163,10 +176,12 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
     }
 
     private fun verifyFront(obs: Observation, read: Read, now: Long) {
-        val item = draft ?: return
+        val item = draft ?: partial ?: return
         val card = awaitingCode
         if (obs.barcodeFailed || obs.unverifiedCode || obs.codes.any { it != item.code }) {
             endNaming("Barcode changed or unreadable. Nothing saved. Scan one barcode again.")
+        } else if (item.conflicts(obs.profileSize)) {
+            endNaming("I read " + item.size + " and " + obs.profileSize + ". Nothing saved. Scan one package again.")
         } else if (card != null && read.start >= requestedAt && now < verifyUntil && obs.single == card.code) {
             finishName(card, remember)
         }
@@ -246,7 +261,7 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
     val comparable: String? get() = evidence?.single?.takeIf {
         question == Question.DESCRIBE && comparison == null && draft == null && evidence?.unverifiedCode == false && shelf?.get(it) == null && it !in names && names.size < CounterSessionPolicy.MAX_LINKS
     }
-    val options: List<String> get() = evidence?.takeIf { comparison != null && it.codes.isEmpty() }?.profileNames.orEmpty()
+    val options: List<String> get() = evidence?.takeIf { comparison != null && partial == null && it.codes.isEmpty() }?.profileNames.orEmpty()
 
     fun ask(q: Question) {
         if (!active) return
@@ -269,12 +284,17 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
         cancel()
         return true
     }
-    fun cancel() { comparison = null; draft = null; awaitingCode = null }
+    fun cancel() { comparison = null; partial = null; draft = null; awaitingCode = null }
     private fun clearView() { viewID = Any(); invalid = true; evidence = null; shown = null }
     fun shield() { cancel(); nameNotice = null; clearView() }
     fun stop() { active = false; shield(); names.clear(); shelf = null; pending = null }
     fun expire(now: Long) {
-        if (comparison != null && now >= deadline) cancel()
+        val first = partial
+        if (first != null && (now >= first.captured + EXPIRY_MS || now >= deadline)) {
+            draft = first
+            partial = null
+            comparison = null
+        } else if (comparison != null && now >= deadline) cancel()
         draft?.let {
             if (now >= it.captured + 120000L || (awaitingCode != null && now >= verifyUntil))
                 endNaming("Review expired. Scan the barcode again.")
@@ -296,9 +316,10 @@ internal class LiveCounter(private var shelf: PracticeShelf? = null) {
         pending = null
         expire(now)
         if (invalid || obs == null || now - read.start !in 0 until EXPIRY_MS) { clearView(); return }
-        if (draft != null) verifyFront(obs, read, now)
+        if (draft != null || partial != null) verifyFront(obs, read, now)
         if (comparison != null && (obs.barcodeFailed || obs.unverifiedCode || obs.codes.any { it != comparison })) cancel()
-        if (comparison != null && evidence != null && (evidence?.profileNames != obs.profileNames ||
+        // A similar scene grid does not prove the text is still the same.
+        if ((comparison != null || draft != null) && evidence != null && (evidence?.readingOrder != obs.readingOrder ||
                 evidence?.profileSize != obs.profileSize || evidence?.kind != obs.kind ||
                 evidence?.codes != obs.codes)) viewID = Any()
         evidence = obs

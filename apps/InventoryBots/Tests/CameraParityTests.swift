@@ -64,7 +64,9 @@ private func runCameraCases(_ path: String) throws {
         case "result":
             let codes = ["A":[a], "B":[b], "X":[a,b], "invalid":["0200000000012"]]
             let lines = ["F","can","small"].contains(arg) ? ["ORBIT OATS",arg == "small" ? "250 mL" : "750 mL"] : []
-            let words: [ProductObservation.Candidate] = arg == "stack" ? [
+            let words: [ProductObservation.Candidate] = arg.hasPrefix("front:")
+                ? arg.dropFirst(6).split(separator: "|").map { .init(String($0), 0.95) }
+                : arg == "stack" ? [
                 .init("Cranberrry Soda", 0.95, top: 0.6), .init("Dry", 0.9, top: 0.4),
                 .init("NORTH VALE", 0.9, top: 0.2), .init("DRY (72)", 0.9, top: 0.3),
                 .init("330 mL", 1), .init("Nutrition Facts", 1)
@@ -77,6 +79,13 @@ private func runCameraCases(_ path: String) throws {
             bot.holdFront(now: time)
             held = bot.draft
             outcome = held?.choices.joined(separator: " / ") ?? "reject"
+        case "inspect":
+            bot.holdFront(now: time)
+            held = bot.draft
+            if let part = bot.partial { outcome = "partial " + part.lines.joined(separator: " ") }
+            else if let held { outcome = (held.incomplete ? "limited " : "ready ") + held.choices.joined(separator: " / ") }
+            else { outcome = "none" }
+        case "notice": outcome = bot.nameNotice ?? "clear"
         case "choices": outcome = bot.draft?.choices.joined(separator: " / ") ?? "clear"
         case "submit", "temporary":
             if let held { bot.submitName(held, name: arg, persist: fields[1] == "submit", now: time) }
@@ -114,5 +123,5 @@ private func runCameraCases(_ path: String) throws {
         print(fields[0], fields[1], actual.replacingOccurrences(of: "\n", with: "\\n"))
         #endif
     }
-    guard checked >= 258 else { throw CaseFailure(reason: "Incomplete session") }
+    guard checked >= 413 else { throw CaseFailure(reason: "Incomplete session") }
 }

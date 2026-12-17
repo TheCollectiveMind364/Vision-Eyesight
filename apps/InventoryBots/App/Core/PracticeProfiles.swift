@@ -142,15 +142,41 @@ struct FrontDraft: Sendable {
     let package: String
     let lines: [String]
     let choices: [String]
+    let incomplete: Bool
+    private static let maker = #"(?i)\b(?:brewing|bottling|distilling|roasting|packing|beverages?|foods?|baking|trading)\s+(?:company|co|corporation|corp|ltd|inc|llc)\b|\b(?:brewed|packed|bottled|canned|produced|roasted|made|packaged|imported|marketed)(?: and (?:packed|bottled|canned))?\s+(?:by|for)\b|\b(?:llc|inc|ltd|corp|corporation)\.?$"#
+    private static let modifiers: Set<String> = ["hard", "dry", "fresh", "organic", "original", "classic", "natural", "premium", "extra", "light", "sparkling"]
+
+    /// Compare whole words only. A longer suggestion must stand on its own in one frame.
+    func completes(_ first: FrontDraft) -> Bool {
+        guard !incomplete, first.incomplete, code == first.code,
+              first.package.isEmpty || package.isEmpty || first.package == package,
+              !first.conflicts(with: size) else { return false }
+        let original = first.lines.joined(separator: " ").lowercased().split(separator: " ")
+        let next = lines.joined(separator: " ").lowercased().split(separator: " ")
+        guard next.count > original.count else { return false }
+        return (0...(next.count - original.count)).contains {
+            next[$0..<($0 + original.count)].elementsEqual(original)
+        }
+    }
+
+    func conflicts(with other: String) -> Bool {
+        !size.isEmpty && !other.isEmpty &&
+        size.lowercased().filter { !$0.isWhitespace } != other.lowercased().filter { !$0.isWhitespace }
+    }
 
     init?(_ observation: ProductObservation, code: String, source: UUID, now: TimeInterval) {
         guard observation.codes.isEmpty, !observation.barcodeUnavailable, !observation.unverifiedCode else { return nil }
-        let front = observation.frontLines.filter {
+        // Keep maker credits in Read label but never use them to build a name.
+        let printed = observation.frontLines
+        let names = printed.filter { $0.range(of: Self.maker, options: .regularExpression) == nil }
+        let front = names.filter {
             $0.utf8.count <= 160 && $0.range(of: #"(?i)\([0-9]+\)|\b(best served|serve chilled|shake well|keep refrigerated|please drink|enjoy responsibly|return for|scan here)\b"#, options: .regularExpression) == nil
         }
         // Take the most prominent lettering first, then restore reading order.
         let prominent = Array(front.prefix(3))
-        let raw = observation.readingOrder.filter { prominent.contains($0) }
+        var raw = observation.readingOrder.filter { prominent.contains($0) }
+        let initialCount = raw.count
+        while let last = raw.last, Self.modifiers.contains(last.lowercased()) { raw.removeLast() }
         guard !raw.isEmpty else { return nil }
         self.code = code
         self.source = source
@@ -158,6 +184,8 @@ struct FrontDraft: Sendable {
         size = observation.profileSize
         package = ["can","bottle","carton","box","package","jar","bag","cup","mug"].first { $0 == (observation.kind ?? "") } ?? ""
         lines = raw
+        incomplete = initialCount != raw.count || (raw.count == 1 && (names.count < printed.count ||
+            (!raw[0].contains(" ") && size.isEmpty)))
         let whole = raw.joined(separator: " ")
         var options = [Self.spelling(whole)]
         if raw.count == 3 { options.append(Self.spelling(raw.suffix(2).joined(separator: " "))) }

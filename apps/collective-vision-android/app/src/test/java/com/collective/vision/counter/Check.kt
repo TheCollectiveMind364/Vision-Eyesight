@@ -31,7 +31,9 @@ private fun runCases(args: Array<String>, directory: File) {
             }
             "result" -> {
                 val codes = mapOf("A" to listOf(a), "B" to listOf(b), "X" to listOf(a,b), "invalid" to listOf("0200000000012"))
-                val lines = if (arg in listOf("F", "can", "small")) listOf(
+                val lines = if (arg.startsWith("front:")) {
+                    arg.removePrefix("front:").split('|').map { Candidate(it, 0.95f) }
+                } else if (arg in listOf("F", "can", "small")) listOf(
                     Candidate("ORBIT OATS",0.9f),Candidate(if (arg == "small") "250 mL" else "750 mL",0.9f)
                 ) else if (arg == "stack") listOf(
                     Candidate("Cranberrry Soda", 0.95f, 60), Candidate("Dry", 0.9f, 40),
@@ -47,6 +49,14 @@ private fun runCases(args: Array<String>, directory: File) {
                 held = bot.draft
                 outcome = held?.choices?.joinToString(" / ") ?: "reject"
             }
+            "inspect" -> {
+                bot.holdFront(now)
+                held = bot.draft
+                outcome = bot.partial?.let { "partial " + it.lines.joinToString(" ") }
+                    ?: bot.draft?.let { (if (it.incomplete) "limited " else "ready ") + it.choices.joinToString(" / ") }
+                    ?: "none"
+            }
+            "notice" -> outcome = bot.nameNotice ?: "clear"
             "choices" -> outcome = bot.draft?.choices?.joinToString(" / ") ?: "clear"
             "submit", "temporary" -> {
                 held?.let { bot.submitName(it, arg, event == "submit", now) }
@@ -80,5 +90,5 @@ private fun runCases(args: Array<String>, directory: File) {
         checked++
         println("$ms $event ${actual.replace("\n", "\\n")}")
     }
-    check(checked >= 258)
+    check(checked >= 413)
 }

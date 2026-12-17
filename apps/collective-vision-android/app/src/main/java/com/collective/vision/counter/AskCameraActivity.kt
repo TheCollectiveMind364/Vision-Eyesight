@@ -295,7 +295,13 @@ class AskCameraActivity : ComponentActivity() {
                         Button(onClick = { bot.compare(value, elapsedRealtime()); feed.revision++ }) { Text("Check front label") }
                     }
                 } else {
-                    Text("Turn this same package to the front. Hold the name steady until the choices appear.")
+                    val partial = bot.partial
+                    if (partial != null) {
+                        Text("I can read “" + partial.lines.joinToString(" ") + "”.")
+                        Text("Show the flavor or product name. I’ll hold this reading if I can’t see more.")
+                    } else {
+                        Text("Show the front of this package, including the flavor or product name.")
+                    }
                     Text("Barcode · $code")
                     TextButton(onClick = { bot.cancel(); feed.revision++ }) { Text("Cancel comparison") }
                 }
@@ -335,8 +341,10 @@ class AskCameraActivity : ComponentActivity() {
             Text("I’ll finish when the code matches. Nothing saved yet.")
             Text(waiting.code)
         } else {
-            Text("Which name matches?", style = MaterialTheme.typography.titleMedium)
-            Text("You can lower the phone. Choose a name or correct it below.")
+            Text(if (item.incomplete) "I only caught part of the name" else "Which name matches?",
+                style = MaterialTheme.typography.titleMedium)
+            Text(if (item.incomplete) "Check the full name. You can edit it or read the front again."
+                 else "You can lower the phone. Choose a name or correct it below.")
             item.choices.forEach { choice ->
                 OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { focus.clearFocus(); name = choice }) {
                     Text(choice, Modifier.weight(1f))
