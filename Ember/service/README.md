@@ -44,3 +44,8 @@ After deployment, set `EMBER_API_URL` in `website/ember-chat-config.js` to the s
 - In-memory rate limits reset on service restart and are not a substitute for an edge/WAF limit at scale.
 - Only approved public knowledge and the shared Collective governance documents are loaded.
 - Never add app credentials, app data, private records, or user exports.
+
+
+## Public endpoint hardening note
+
+The in-process per-source rate-limit table is swept for expired entries and capped at 10,000 keys to prevent unbounded memory growth from many distinct source addresses. Request body limits are enforced by UTF-8 byte length, not JavaScript character count. These are defense-in-depth controls only; use hosting-level rate limiting/WAF controls before substantial public traffic. The in-memory rate limiter resets on restart and is not a distributed quota.
