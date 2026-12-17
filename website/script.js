@@ -314,14 +314,32 @@ function speakAsEmber(message) {
   window.speechSynthesis.speak(utterance);
 }
 
+emberHello?.setAttribute('aria-pressed', 'false');
 emberHello?.addEventListener('click', () => {
   if (!speechAvailable) {
     emberHello.textContent = 'Speech is not supported in this browser';
+    emberHello.disabled = true;
     return;
   }
-  emberVoiceEnabled = true;
+
+  emberVoiceEnabled = !emberVoiceEnabled;
+  emberHello.setAttribute('aria-pressed', String(emberVoiceEnabled));
+
+  if (!emberVoiceEnabled) {
+    window.speechSynthesis.cancel();
+    emberGuidePanel?.classList.remove('is-speaking');
+    emberHello.textContent = 'Hear Ember say hello';
+    emberHello.setAttribute('aria-label', "Enable Ember's spoken voice");
+    return;
+  }
+
+  emberHello.textContent = "Turn Ember's voice off";
+  emberHello.setAttribute('aria-label', "Turn Ember's spoken voice off");
   speakAsEmber("Hello, welcome to The Collective. I'm Ember, your AI guide. I can help you explore our mission, programs, applications, and the future we're building together.");
 });
+
+// Never leave speech running after a visitor leaves or hides the page.
+window.addEventListener('pagehide', () => window.speechSynthesis?.cancel());
 
 document.querySelectorAll('.program-card a, .main-nav a, .eco-card a, .principle-list a').forEach((link) => {
   link.addEventListener('pointerenter', () => emberGuidePanel?.classList.add('is-attending'));
