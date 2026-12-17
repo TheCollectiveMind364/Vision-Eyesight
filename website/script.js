@@ -176,6 +176,7 @@ function initializeEmberChat() {
   const status = panel.querySelector('.ember-chat-status');
   const sendButton = form.querySelector('button[type="submit"]');
   const voiceToggle = panel.querySelector('.ember-voice-toggle');
+  if (!speechAvailable) { voiceToggle?.setAttribute('disabled', 'disabled'); voiceToggle?.setAttribute('title', 'Speech output is not supported in this browser.'); }
   const micButton = panel.querySelector('.ember-mic');
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) { micButton?.setAttribute('disabled', 'disabled'); micButton?.setAttribute('title', 'Voice input is not supported in this browser.'); }
