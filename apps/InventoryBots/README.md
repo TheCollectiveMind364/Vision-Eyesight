@@ -1,5 +1,7 @@
 # Master Inventory Bot · development update
 
+**December 16, 2026 · [Stable, editable name choices on both phones](Academy/records/2026-12-16/label-review/README.md)** · [258 paired events and native reader checks](Academy/records/2026-12-16/label-review/CHECKS.md) · [Device review pending](Academy/records/2026-12-16/label-review/HANDOFF.md).
+
 **December 16, 2026 · [Remember on this phone](Academy/records/2026-12-16/practice-profiles/README.md)** · Counter can remember a human-reviewed practice profile after reopening. The session-only option is still available. [Current checks](Academy/records/2026-12-16/practice-profiles/CHECKS.md).
 
 **December 16, 2026 · [Both phones](Academy/records/2026-12-16/android-counter/README.md)** · The live Counter session now has Android and iPhone implementations. [Shared 93-event check](Evaluation/CameraParity/README.md) · [Device comparison pending](Academy/records/2026-12-16/android-counter/HANDOFF.md).

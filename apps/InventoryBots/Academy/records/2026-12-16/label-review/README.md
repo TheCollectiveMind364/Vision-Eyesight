@@ -1,5 +1,7 @@
 # Review a product name without holding the phone still
 
+[Test record](CHECKS.md) · [Review pending](HANDOFF.md) · [Android preview](https://github.com/TheCollectiveMind364/Vision-Eyesight/actions/runs/49955065711). Sign into GitHub, open Artifacts, extract collective-vision-debug-apk and use app-debug.apk. The signed iPhone build needs a development install.
+
 December 16, 2026 MST · Codex · [Current builds and release status in PR #177](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177) · [Previous practice library](../practice-profiles/README.md)
 
 This change supersedes the name picker in the December 16 practice build. The camera stays live. Previously every movement or new reading could remove the choices before someone could tap. A separate text draft now keeps one front available for up to two minutes in the foreground.

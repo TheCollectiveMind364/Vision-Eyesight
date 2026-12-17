@@ -1,5 +1,7 @@
 # Collective Vision · Start here
 
+**December 16, 2026 · [Stable, editable name choices on both phones](apps/InventoryBots/Academy/records/2026-12-16/label-review/README.md)** · [258 paired events and native reader checks](apps/InventoryBots/Academy/records/2026-12-16/label-review/CHECKS.md) · [Device review pending](apps/InventoryBots/Academy/records/2026-12-16/label-review/HANDOFF.md).
+
 **December 16, 2026 · [Product memory on both phones](apps/InventoryBots/Academy/records/2026-12-16/practice-profiles/README.md)** · In standalone practice, review the front label and choose whether to remember it on this phone. A confirmed barcode can be recalled after closing. Company use remains blocked. [152 paired events and test results](apps/InventoryBots/Academy/records/2026-12-16/practice-profiles/CHECKS.md) · [Review requested](apps/InventoryBots/Academy/records/2026-12-16/practice-profiles/HANDOFF.md).
 
 **December 16, 2026 · [Counter on iPhone and Android](apps/InventoryBots/Academy/records/2026-12-16/android-counter/README.md)** · [Paired phone policy](AGENTS.md#12-paired-phone-releases--december-16-2026) · [GitHub check](.github/workflows/counter-parity.yml) · Ship mobile updates together. Add a common synthetic case and a refusal case, run both [phone checks](apps/InventoryBots/Evaluation/CameraParity/README.md) and record physical speed separately. [Current review queue](docs/REVIEW_QUEUE_2026-12-15.md).

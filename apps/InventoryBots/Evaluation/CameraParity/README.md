@@ -1,5 +1,7 @@
 # Paired iOS and Android updates · December 16, 2026
 
+**December 16, 2026 · [Stable, editable name choices on both phones](../../Academy/records/2026-12-16/label-review/README.md)** · [258 paired events and native reader checks](../../Academy/records/2026-12-16/label-review/CHECKS.md) · [Device review pending](../../Academy/records/2026-12-16/label-review/HANDOFF.md).
+
 **December 16, 2026 · [Profile update](../../Academy/records/2026-12-16/practice-profiles/README.md)** · The current minimum is 152 events, including real writes and reloads under disposable test directories. The previous 93 events remain intact. [Current review](../../Academy/records/2026-12-16/practice-profiles/HANDOFF.md).
 
 [Policy](../../../../AGENTS.md#12-paired-phone-releases--december-16-2026) · [Latest evidence](../../Academy/records/2026-12-16/android-counter/README.md) · [Device review](../../Academy/records/2026-12-16/android-counter/HANDOFF.md)

@@ -1,5 +1,7 @@
 # Inventory Academy
 
+**December 16, 2026 · [Stable, editable name choices on both phones](records/2026-12-16/label-review/README.md)** · [258 paired events and native reader checks](records/2026-12-16/label-review/CHECKS.md) · [Device review pending](records/2026-12-16/label-review/HANDOFF.md).
+
 [December 16 · Device-only practice profiles](records/2026-12-16/practice-profiles/README.md) · [152 paired events](records/2026-12-16/practice-profiles/answers.txt) · [Review pending](records/2026-12-16/practice-profiles/HANDOFF.md).
 
 [December 16 · Android live Counter and cross-platform checks](records/2026-12-16/android-counter/README.md) · Test both phones with identical events. [Independent device review requested](records/2026-12-16/android-counter/HANDOFF.md).

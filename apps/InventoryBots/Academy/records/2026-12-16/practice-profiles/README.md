@@ -1,5 +1,7 @@
 # Remembering a practice product on both phones
 
+**December 16, 2026 · [Stable, editable name choices on both phones](../label-review/README.md)** · [258 paired events and native reader checks](../label-review/CHECKS.md) · [Device review pending](../label-review/HANDOFF.md).
+
 December 16, 2026 MST · Codex · [PR #177](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177) · [Tested app code](https://github.com/TheCollectiveMind364/Vision-Eyesight/commit/e6263f6c36ec5a9228d0592e643128aeea5fa36a) · [Results](CHECKS.md) · [Review pending](HANDOFF.md)
 
 ## Try a fictional package
