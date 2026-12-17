@@ -1,5 +1,7 @@
 # Collective Vision — Android app
 
+**December 16, 2026 · [Get Vision Counter Preview and compare iPhone](../InventoryBots/Academy/records/2026-12-16/android-counter/README.md)** · In the preview use **Inventory → Ask camera** for local live practice. It has a separate package ID. Keep the original app and its data. [Paired update checks](../InventoryBots/Evaluation/CameraParity/README.md).
+
 **Status:** The Android app and Meta Wearables Device Access Toolkit (DAT) 1.1.0 integration are implemented on `feature/collective-vision-android-foundation`. The committed Gradle 8.13 wrapper is used by CI. Workflow run #60 passed on exact PR head `61cd4fe07fd6e8ee60fce5792fecce9f6a2ff297` and uploaded the matching debug APK. The owner reports that this APK downloaded, installed, and is working on the Android phone. This is the current known-good phone-install baseline. MockDevice and physical-glasses validation remain outstanding.
 
 **Current main verification (December 7, 2026):** The unified Android DAT implementation is present on `main`. GitHub Actions run [#47882716609](https://github.com/TheCollectiveMind364/Vision-Eyesight/actions/runs/47882716609) passed unit tests, debug APK assembly, the API 36 Meta DAT MockDevice instrumentation test, and APK artifact upload. The older PR #13 branch was closed as superseded; its stale app foundation was not merged over current code. Physical-glasses testing remains outstanding.

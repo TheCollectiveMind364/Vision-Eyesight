@@ -1,5 +1,7 @@
 # Inventory Academy
 
+[December 16 · Android live Counter and cross-platform checks](records/2026-12-16/android-counter/README.md) · Test both phones with identical events. [Independent device review requested](records/2026-12-16/android-counter/HANDOFF.md).
+
 **[Start here · Inventory Manager plan, active work and open tasks](../../../START_HERE.md)**
 
 **Top priority for the Master Inventory Bot · December 14, 2026**

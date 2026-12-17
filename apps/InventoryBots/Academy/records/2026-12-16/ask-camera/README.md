@@ -1,5 +1,7 @@
 # Ask camera · December 16, 2026 · MST
 
+**Later on December 16, 2026 · [Paired iPhone and Android update](../android-counter/README.md)** · This record describes the earlier build. The current live practice feed no longer checks for faces. Keep people and private details out of the view.
+
 Codex · ai/codex/academy-natural-language · [PR #177](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177) · [live code 4e46c6e](https://github.com/TheCollectiveMind364/Vision-Eyesight/commit/4e46c6e3017a5a1d08205fe052e3c672590f4989) · [independent review pending](HANDOFF.md)
 
 ## Try it on an iPhone

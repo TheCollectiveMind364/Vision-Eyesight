@@ -1,0 +1,93 @@
+0 read start
+20 result Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+100 read skip
+200 ask Barcode · 0200000000011
+250 ask I can’t verify a count from this view. Labels can repeat and products can hide behind each other.
+275 ask Ask what I see, what the label says, its size or its barcode. This view can’t change inventory.
+300 ask Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+325 compare comparing
+849 read skip
+850 read start
+1000 result Label reads · ORBIT OATS
+1080 select reject
+1100 select accept
+1700 read start
+1880 result You labeled this “ORBIT OATS” in this session.\nBarcode · 0200000000011
+1950 move clear
+2600 read start
+2800 result Barcode · 0200000000028\nI don’t know the name yet. Turn the front label toward me.
+2850 ask Barcode · 0200000000028
+2950 ask Barcode · 0200000000028\nI don’t know the name yet. Turn the front label toward me.
+3500 read start
+3600 result You labeled this “ORBIT OATS” in this session.\nBarcode · 0200000000011
+4400 read start
+4450 shield clear
+4490 result clear
+5300 read start
+5400 move clear
+5500 move clear
+5600 result clear
+6200 read start
+7080 read skip
+7100 result Label reads · ORBIT OATS
+7110 ask Printed measurements · 750 mL\nCheck which one describes the whole package.
+7120 ask Visible text\nORBIT OATS\n750 mL
+7130 ask Label reads · ORBIT OATS
+8700 expire clear
+8800 read start
+8900 result I see different barcodes. Frame one product so I don’t mix up its details.
+8910 ask I can’t verify a count from this view. Labels can repeat and products can hide behind each other.
+8920 ask I see different barcodes. Frame one product so I don’t mix up its details.
+9700 read start
+9800 stop clear
+9900 reset clear
+10000 result clear
+10100 read start
+10200 result Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+10250 compare comparing
+11000 read start
+11100 result Barcode · 0200000000028\nI don’t know the name yet. Turn the front label toward me.
+11110 select reject
+11900 read start
+12000 result Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+12100 compare comparing
+42100 expire clear
+42200 read start
+42300 result Label reads · ORBIT OATS
+42400 select reject
+43100 read start
+43200 result I can’t read it yet. Hold the front label steady in good light.
+44000 read start
+46500 result clear
+46600 read start
+46750 result Label reads · ORBIT OATS
+46780 ask Ask what I see, what the label says, its size or its barcode. This view can’t change inventory.
+46800 stop clear
+47000 reset clear
+47100 read start
+47200 result Label reads · ORBIT OATS
+47210 ask Visible text\nORBIT OATS\n750 mL
+47220 ask Printed measurements · 750 mL\nCheck which one describes the whole package.
+47230 ask Ask what I see, what the label says, its size or its barcode. This view can’t change inventory.
+47240 ask I can’t verify a count from this view. Labels can repeat and products can hide behind each other.
+47250 ask I can’t verify a retail barcode. Show the full barcode in good light.
+48000 read start
+48100 result I can’t verify a retail barcode. Show the full barcode in good light.
+48110 ask I can’t read the label yet. Turn the product toward the camera.
+48120 ask No clear size marking. Show the printed weight or volume.
+48200 stop clear
+49000 reset clear
+49100 read start
+51600 result clear
+51700 read start
+51800 result Label reads · ORBIT OATS
+51810 ask Visible text\nORBIT OATS\n750 mL
+51820 ask Ask what I see, what the label says, its size or its barcode. This view can’t change inventory.
+51900 stop clear
+52000 reset clear
+52050 ask clear
+52100 read start
+52200 result Barcode · 0200000000011
+52210 ask Barcode · 0200000000011
+52220 ask Ask what I see, what the label says, its size or its barcode. This view can’t change inventory.
+52300 stop clear

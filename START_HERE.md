@@ -1,5 +1,7 @@
 # Collective Vision · Start here
 
+**December 16, 2026 · [Counter on iPhone and Android](apps/InventoryBots/Academy/records/2026-12-16/android-counter/README.md)** · [Paired phone policy](AGENTS.md#12-paired-phone-releases--december-16-2026) · [GitHub check](.github/workflows/counter-parity.yml) · Ship mobile updates together. Add a common synthetic case and a refusal case, run both [phone checks](apps/InventoryBots/Evaluation/CameraParity/README.md) and record physical speed separately. [Current review queue](docs/REVIEW_QUEUE_2026-12-15.md).
+
 **December 15, 2026 · [Inventory work in #177](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177)**
 
 A worker should be able to ask “How many bottles do we have here?” and get an answer they can check. A sealed six-pack and two loose bottles make eight bottle equivalents. Show both package counts, preserve separate prices and never count the visible bottles inside the pack again. If the shop, location or count is uncertain, ask for the missing fact.
