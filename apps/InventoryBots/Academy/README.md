@@ -1,5 +1,7 @@
 # Inventory Academy
 
+**December 16, 2026 · [Phone and glasses product matching](records/2026-12-16/phone-matching/README.md)** · Stay in the selected camera mode. A hard-to-read code never opens the other camera. [466 paired events and catalog checks](records/2026-12-16/phone-matching/CHECKS.md) · [Independent review pending](records/2026-12-16/phone-matching/HANDOFF.md). Voice, handoff and physical glasses tests remain open.
+
 **December 16, 2026 · [Barcode lookup from the phone and glasses](records/2026-12-16/turning-labels/barcode-study/README.md)** · Research only. [413 paired events](records/2026-12-16/turning-labels/CHECKS.md) passed, but a physical label still produced a bad name. [Device gap](records/2026-12-16/turning-labels/README.md) · [Review pending](records/2026-12-16/turning-labels/HANDOFF.md).
 
 **December 16, 2026 · [Stable, editable name choices on both phones](records/2026-12-16/label-review/README.md)** · [258 paired events and native reader checks](records/2026-12-16/label-review/CHECKS.md) · [Device review pending](records/2026-12-16/label-review/HANDOFF.md).
