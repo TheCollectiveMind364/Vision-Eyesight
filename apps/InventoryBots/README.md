@@ -1,5 +1,7 @@
 # Master Inventory Bot · development update
 
+**December 16, 2026 · [Local inventory interpretation](Academy/records/2026-12-16/relationship-agreement/README.md)** · On a released synthetic set the combined bot improved from 6 to 16 of 80 with zero unsafe numbers in 100. The app stayed at 24/80. [Developer checks](Academy/records/2026-12-16/relationship-agreement/results.md) · [Independent review pending](Academy/records/2026-12-16/relationship-agreement/HANDOFF.md). Evaluation only.
+
 **December 16, 2026 · [Phone and glasses product matching](Academy/records/2026-12-16/phone-matching/README.md)** · Stay in the selected camera mode. A hard-to-read code never opens the other camera. [466 paired events and catalog checks](Academy/records/2026-12-16/phone-matching/CHECKS.md) · [Independent review pending](Academy/records/2026-12-16/phone-matching/HANDOFF.md). Voice, handoff and physical glasses tests remain open.
 
 **December 16, 2026 · [Barcode lookup from the phone and glasses](Academy/records/2026-12-16/turning-labels/barcode-study/README.md)** · Research only. [413 paired events](Academy/records/2026-12-16/turning-labels/CHECKS.md) passed, but a physical label still produced a bad name. [Device gap](Academy/records/2026-12-16/turning-labels/README.md) · [Review pending](Academy/records/2026-12-16/turning-labels/HANDOFF.md).

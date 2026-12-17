@@ -1,0 +1,16 @@
+{"answer":"22.5","explanation":"what was the total cost? we bought 18 brushes at $1.25 each. | spend, q0:quantity, q1:unitCost | 18 × 125 cents = 22.5 dollars","id":"P1","path":"both","status":"computed","unit":"dollars"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"P2","path":"both","status":"clarify"}
+{"answer":"30","explanation":"what's the discounted price? the scarf costs $40, now 25% off. | discount, q0:unitPrice, q1:discount | 4000 × (100 − 25) ÷ 100 cents = 30 dollars","id":"P3","path":"both","status":"computed","unit":"dollars"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"P4","path":"both","status":"clarify"}
+{"answer":"65","explanation":"we shipped 26 of 40 ordered units. what's the fill rate as a percent? | fillPercent, q0:part, q1:base | 26 ÷ 40 × 100 = 65 %","id":"R1","path":"both","status":"computed","unit":"%"}
+{"answer":"19","explanation":"what is the reorder point in bags? we sell 7 bags each week and lead time is 2 weeks. we hold 5 bags as a buffer. | reorder, q0:demand, q1:leadTime, q2:buffer | 7 × 2 + 5 = 19 bags","id":"R2","path":"both","status":"computed","unit":"bags"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"R3","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm how many are there right now.","id":"R4","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm whether to count containers or individual items.","id":"C1","path":"both","status":"clarify"}
+{"answer":"35","explanation":"washers: 3 full trays of 11 plus an open tray with 2 left. how many washers total? | extraOpen, q0:containerCount, q1:packSize, q2:openRemainder | 3 × 11 + 0 + 2 = 35 washers","id":"C2","path":"both","status":"computed","unit":"washers"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"C3","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · What is the exact quantity for the unspecified group?","id":"C4","path":"both","status":"clarify"}
+{"answer":"17","explanation":"we have 3 full 5 lb bags and an open bag with 2 lb left. how many pounds do we have? | openWeight, q0:containerCount, q1:capacity, q2:remainder | (3 × 5000 + (2000)) ÷ 1000 = 17 lb","id":"M1","path":"both","status":"computed","unit":"lb"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm full containers separately from the open remainder.","id":"M2","path":"both","status":"clarify"}
+{"answer":"0","explanation":"we filled the display with 22 bags. we sold 22. how many bags are left on the display? | activity, bags, balance, physical, q0:opening, q1:sold | sold 22 − 22 = 0 bags","id":"M3","path":"both","status":"computed","unit":"bags"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · How many individual items are left in the open bag? Were they already counted elsewhere?","id":"M4","path":"both","status":"clarify"}

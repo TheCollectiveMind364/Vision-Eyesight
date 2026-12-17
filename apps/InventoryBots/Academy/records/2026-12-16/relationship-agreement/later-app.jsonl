@@ -1,0 +1,16 @@
+{"answer":"30","unit":"dollars","explanation":"what did we spend? we ordered 12 bags at $2.50 apiece. | spend, q0:quantity, q1:unitCost | 12 × 250 cents = 30 dollars","status":"computed"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm how many are there right now."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","answer":"16","unit":"dollars","explanation":"what's the sale price? the bottle was $20 and it's 20% off. | discount, q0:unitPrice, q1:discount | 2000 × (100 − 20) ÷ 100 cents = 16 dollars"}
+{"status":"computed","answer":"30","unit":"plates","explanation":"each plate takes 8 oz of rice. i have 15 lb of rice. how many full plates? | portions, q0:portion, q1:stock | floor(240000 ÷ 8000) in common units = 30 plates"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","answer":"17","unit":"shirts","explanation":"we have 26 shirts in stock, 9 are on layaway. how many shirts are available to sell? | forSale, q0:total, q1:part | 26 − 9 = 17 shirts"}
+{"status":"computed","answer":"24","unit":"kits","explanation":"each kit needs 5 screws and i have 123 screws. how many whole kits can i assemble? | kits, q0:portion, q1:stock | floor(123 ÷ 5) in common units = 24 kits"}
+{"status":"clarify","explanation":"Confirm whether to count containers or individual items."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","answer":"11","unit":"dollars","explanation":"how much did we spend? i bought 4 lamps at $2.75 each. | spend, q0:quantity, q1:unitCost | 4 × 275 cents = 11 dollars"}
+{"status":"clarify","explanation":"Confirm the corrected quantity and its target."}
+{"status":"clarify","explanation":"Confirm how many are there right now."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}

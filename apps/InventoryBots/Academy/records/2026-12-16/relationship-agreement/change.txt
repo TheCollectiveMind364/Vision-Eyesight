@@ -1,0 +1,4 @@
+app retained 24 new 0 lost 0 changed 0
+both retained 6 new 10 lost 0 changed 0
+App answers blocked in combined 8
+Combined outside app answers 0
