@@ -6,9 +6,11 @@
 
 ## Source of truth
 
-Use the exact full-body reference saved in the user's reference-image library as **Ember**.
+Use the exact full-body reference attached to [GitHub Issue #182](https://github.com/TheCollectiveMind364/Vision-Eyesight/issues/182) as **Ember**. The issue attachment is the project-visible source of truth.
 
 - Reference image ID: `AccountUserId_7ebe781f696c819184ffdd1be7a8b304~refimage_a1377c2d08508191b3d07347cc111257`
+- Project reference issue: [The Collective / Vision-Eyesight Issue #182 — Ember](https://github.com/TheCollectiveMind364/Vision-Eyesight/issues/182)
+- Original GitHub attachment: `https://github.com/user-attachments/assets/aa24f8ff-8d66-47e5-8c80-b6a6427277f1`
 - Source library file ID: `libfile_e1664a2618888191b095a41cf8cc8d18`
 - Required shared repository master path: `assets/brand/ember/ember-master.jpg`
 - Original dimensions: 1024 × 1536 pixels (2:3 portrait).
