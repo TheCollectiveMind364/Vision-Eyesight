@@ -48,3 +48,7 @@ Natural full-body walking, facial animation, and studio-quality generated speech
 The connected Vercel project is `vision-eyesight` and its verified project domain is `https://vision-eyesight.vercel.app/`. Production updates should be released from the reviewed `main` branch after the website PR is approved. Preview deployments are expected for review branches, but a preview must be checked against the exact commit before it is shared as current.
 
 Do not promote a preview to production until the character assets, page content, privacy notice, Ember backend state, and mobile layout have been reviewed.
+
+## Canonical Ember image — owner decision, December 16, 2026
+
+The saved full-body reference named **Ember** is now the one authoritative visual identity for every Collective website and application. Her appearance must not be changed. Do not regenerate, redraw, retouch, restyle, recolor, or substitute a different image. Only proportional crops/resizing for responsive layout are allowed. The shared master is planned at `assets/brand/ember/ember-master.jpg`; the binary source still needs to be committed and the website switched to it. Until then, the existing `ember-3d.jpg` remains a legacy display asset and must not be described as the newly approved master. See [the canonical visual standard](../assets/brand/EMBER_VISUAL_STANDARD.md).
