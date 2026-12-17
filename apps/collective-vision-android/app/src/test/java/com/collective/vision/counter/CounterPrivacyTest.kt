@@ -5,6 +5,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CounterPrivacyTest {
+    @Test fun liveSessionMatchesTheSameCasesAsIOS() {
+        main(arrayOf("../../InventoryBots/Evaluation/CameraParity/cases.tsv"))
+    }
     private val sentinel = CanaryFrame(4,4,IntArray(16),PixelBox(0,0,4,4),"fixture","synthetic")
     private val face = listOf(sentinel.expectedFace)
     private val input = IntArray(16) { 0xff336699.toInt() }

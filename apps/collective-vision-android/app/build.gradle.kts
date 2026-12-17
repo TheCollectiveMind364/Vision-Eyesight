@@ -23,6 +23,17 @@ val hasStableCiDebugSigning = listOf(
     ciDebugKeyPassword,
 ).all { !it.isNullOrBlank() }
 
+// The emulator job invokes Gradle again without the signing environment.
+// Keep its locally signed build out of the directory used by artifact upload.
+if (System.getenv("GITHUB_ACTIONS") == "true" && !hasStableCiDebugSigning &&
+    gradle.startParameter.taskNames.any { it.substringAfterLast(':') == "connectedDebugAndroidTest" }) {
+    layout.buildDirectory.set(layout.projectDirectory.dir("build-device-tests"))
+}
+
+// Install PR test builds alongside the existing app. Main and release keep their identity.
+val counterPreview = providers.gradleProperty("counterPreview").orNull?.toBooleanStrict()
+    ?: (System.getenv("GITHUB_EVENT_NAME") == "pull_request")
+
 android {
     namespace = "com.collective.vision"
     compileSdk = 36
@@ -31,6 +42,8 @@ android {
         applicationId = "com.collective.vision"
         minSdk = 31
         targetSdk = 36
+        manifestPlaceholders["vision_label"] = "Collective Vision"
+        manifestPlaceholders["vision_scheme"] = "collectivevision"
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -64,6 +77,11 @@ android {
     buildTypes {
         debug {
             versionNameSuffix = "-debug"
+            if (counterPreview) {
+                applicationIdSuffix = ".preview"
+                manifestPlaceholders["vision_label"] = "Vision Counter Preview"
+                manifestPlaceholders["vision_scheme"] = "collectivevisionpreview"
+            }
             // Without repository secrets, use the runner debug key and label APK clean-install-only.
             if (hasStableCiDebugSigning) {
                 signingConfig = signingConfigs.getByName("stableCiDebug")

@@ -7,6 +7,7 @@ fun main(args: Array<String>) {
     var pending: LiveCounter.Read? = null
     val a = "0200000000011"
     val b = "0200000000028"
+    var checked = 0
     File(args.single()).forEachLine { row ->
         if (row.startsWith("#") || row.isBlank()) return@forEachLine
         val (ms, event, arg, expected) = row.split('\t')
@@ -39,6 +40,8 @@ fun main(args: Array<String>) {
         }
         val actual = outcome ?: bot.answer ?: "clear"
         check(expected in actual && (expected != "count" || actual.none(Char::isDigit))) { "$row returned $actual" }
+        checked++
         println("$ms $event $expected")
     }
+    check(checked >= 65)
 }

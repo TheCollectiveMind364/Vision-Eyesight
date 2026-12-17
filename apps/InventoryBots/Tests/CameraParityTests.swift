@@ -1,0 +1,63 @@
+import Foundation
+
+#if COUNTER_CLI
+@main struct CameraCases {
+    static func main() throws { try runCameraCases(CommandLine.arguments[1]) }
+}
+#else
+import Testing
+@testable import BotCore
+
+@Test func sharedPhoneSession() throws {
+    let suite = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    try runCameraCases(suite.appendingPathComponent("../Evaluation/CameraParity/cases.tsv").path)
+}
+#endif
+
+private struct CaseFailure: Error { let reason: String }
+private func runCameraCases(_ path: String) throws {
+    var bot = CameraConversation()
+    _ = bot.start()
+    var pending: CameraConversation.Reading?
+    let a = "0200000000011", b = "0200000000028"
+    let input = try String(contentsOfFile: path, encoding: .utf8)
+    var checked = 0
+    for row in input.split(separator: "\n") where !row.hasPrefix("#") {
+        let fields = row.split(separator: "\t").map(String.init)
+        guard fields.count == 4 else { throw CaseFailure(reason: String(row)) }
+        let time = Double(fields[0])! / 1000, arg = fields[2], expected = fields[3]
+        let view = CameraScene(grid: Array(repeating: arg == "blank" ? 230 : 80, count: 144), portrait: true)
+        var outcome: String?
+        switch fields[1] {
+        case "read", "move":
+            let request = bot.preview(view, now: time)
+            if let request { pending = request }
+            if fields[1] == "read" { outcome = request == nil ? "skip" : "start" }
+        case "result":
+            let codes = ["A":[a], "B":[b], "X":[a,b], "invalid":["0200000000012"]]
+            let evidence = ProductObservation(lines: arg == "F" ? [.init("ORBIT OATS", 0.9),.init("750 mL", 0.9)] : [],
+                                               barcodes: codes[arg] ?? [], categories: [])
+            bot.receive(evidence, for: pending!, now: time)
+            pending = nil
+        case "ask": bot.ask(arg)
+        case "compare":
+            bot.compare(a, now: time)
+            outcome = bot.comparison == a ? "comparing" : "reject"
+        case "select": outcome = bot.confirm(arg, for: a, now: time) ? "accept" : "reject"
+        case "expire": bot.expire(now: time)
+        case "shield": bot.shield()
+        case "stop": bot.stop()
+        case "reset": _ = bot.start()
+        default: fatalError("Unsupported event")
+        }
+        let actual = outcome ?? bot.answer ?? "clear"
+        guard actual.contains(expected), expected != "count" || !actual.contains(where: \.isNumber) else {
+            throw CaseFailure(reason: "\(row) returned \(actual)")
+        }
+        checked += 1
+        #if COUNTER_CLI
+        print(fields[0], fields[1], expected)
+        #endif
+    }
+    guard checked >= 65 else { throw CaseFailure(reason: "Incomplete session") }
+}
