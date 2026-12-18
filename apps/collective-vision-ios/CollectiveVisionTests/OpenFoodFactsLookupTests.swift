@@ -18,7 +18,7 @@ private final class FakeLookupTransport: ProductLookupTransport, @unchecked Send
     }
 
     func execute(_ request: LookupHTTPRequest) async throws -> LookupHTTPResponse {
-        lock.lock(); _requests.append(request); lock.unlock()
+        lock.withLock { _requests.append(request) }
         return try handler(request)
     }
 }
