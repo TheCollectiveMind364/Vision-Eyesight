@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelf Video Test</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f4f2eb; color: #202823; font: 1rem/1.5 system-ui, sans-serif }
+  main { max-width: 37rem; padding: 2rem 1rem 3rem; margin: auto }
+  h1 { font-size: clamp(2rem, 8vw, 3rem); line-height: 1.05; margin: 0 0 .75rem }
+  h2 { margin: 0 0 .5rem; font-size: 1.25rem }
+  p { margin: .25rem 0 .8rem }
+  section { padding: 1rem; margin-top: 1rem; border: 1px solid #d8dcd3; background: #fff; border-radius: 1rem }
+  input,button { font: inherit; min-height: 44px; max-width: 100% }
+  button, input::file-selector-button { background: #245b44; color: white; border: 0; border-radius: .55rem; padding: .55rem .8rem; font-weight: 650; margin-right: .45rem }
+  button:disabled { opacity: .55 }
+  input[type=number] { width: 7rem; border: 1px solid #727b72; border-radius: .5rem; padding: .45rem }
+  video { display: block; width: 100%; max-height: 48vh; margin: .75rem 0; background: #17241c; border-radius: .6rem }
+  #evidence { display: block; width: 100%; border-radius: .6rem; margin: .75rem 0 }
+  #review { border-top: 1px solid #d8dcd3; margin-top: .8rem; padding-top: .8rem }
+  #moments { display: grid; gap: .45rem }
+  #moments button, #skip-mac { background: #eef4f0; color: #194832; text-align: left; margin: 0 }
+  #mac-warning { color: #754209; font-weight: 650 }
+  small { color: #48594f }
+  [hidden] { display: none !important }
+</style>
+<script src="/shelf.js" type="module"></script>
+</head>
+<body>
+<main>
+  <h1>Shelf Video Test</h1>
+  <p>Hold the whole row in view, with space at both ends. If it won’t fit, move slowly from one end to the other.</p>
+  <section>
+    <h2><label for="clip">Shelf video</label></h2>
+    <input id="clip" type="file" accept="video/*" capture="environment">
+    <p><small>Up to 30 seconds. Clear rows of boxes or tubs are counted here. For other rows, eight frames go to the Mac. The video stays in this browser.</small></p>
+    <video id="preview" controls playsinline muted preload="metadata" hidden></video>
+    <button id="analyze" type="button" disabled>Estimate visible packages</button>
+    <p id="status" role="status"></p>
+    <button id="skip-mac" type="button" hidden>Stop waiting and enter my count</button>
+    <div id="review" hidden>
+      <strong>Review in this video</strong>
+      <p>Tap a time to see the first flagged frame in that stretch.</p>
+      <div id="moments"></div>
+    </div>
+  </section>
+  <section id="results" hidden>
+    <h2 id="estimate"></h2>
+    <p id="mac-warning" hidden>Check the flagged frames before using this Mac estimate.</p>
+    <img id="evidence" alt="First sampled frame with the detected packages numbered from left to right" hidden>
+    <p id="reason"></p>
+    <p id="review-help" hidden>Replay this clip or try the estimate again. If the row is blurry or cut off, record it again. You can still save your actual count.</p>
+    <form id="compare">
+      <label for="actual"><strong>Actual visible count</strong></label>
+      <p>Count the visible front-row packages yourself.</p>
+      <input id="actual" type="number" inputmode="numeric" required min="0" max="1000000" step="1">
+      <button>Compare and save</button>
+    </form>
+    <p id="difference" role="status"></p>
+    <a id="export" hidden>Download result</a>
+  </section>
+</main>
+</body>
+</html>
