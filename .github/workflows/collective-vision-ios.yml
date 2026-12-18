@@ -61,11 +61,11 @@ jobs:
 
       - name: Build and run iOS tests
         env:
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
         run: |
           # Fail closed if the protected client key is not configured; never print its value.
-          if [[ -z "${SUPABASE_ANON_KEY:-}" ]]; then
-            echo "::error::Required GitHub Actions secret SUPABASE_ANON_KEY is missing or empty."
+          if [[ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ]]; then
+            echo "::error::Required GitHub Actions secret SUPABASE_PUBLISHABLE_KEY (or legacy SUPABASE_ANON_KEY) is missing or empty."
             exit 1
           fi
           # Keep the publishable key out of source control and command-line build logs.
