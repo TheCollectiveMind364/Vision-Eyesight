@@ -86,8 +86,11 @@ createServer(async (request, response) => {
         }],
       }),
     });
+    if (result.status === 404) {
+      return reply(response, 502, { error: 'Vision model missing on the Mac. In Terminal, run ollama pull ' + model + ', then retry this clip.' });
+    }
     if (!result.ok) {
-      return reply(response, 502, { error: 'Ollama could not run the configured vision model. Check that it is installed.' });
+      return reply(response, 502, { error: 'Ollama could not analyze this clip. Check Ollama on the Mac, then retry.' });
     }
     const { count, reason } = JSON.parse((await result.json()).message.content);
     if (!(count === null || (Number.isInteger(count) && count >= 0 && count <= 1000000)) ||
@@ -98,7 +101,9 @@ createServer(async (request, response) => {
   } catch (error) {
     const message = error.name === 'TimeoutError'
       ? 'The model took too long. Try again.'
-      : 'Could not read a model result. Check that Ollama is running, then retry.';
+      : error instanceof SyntaxError
+        ? 'The model returned an unreadable result. Retry this saved clip.'
+        : 'Could not reach the vision model. Open Ollama on the Mac, then retry this clip.';
     reply(response, 502, { error: message });
   } finally {
     analyzing = false;

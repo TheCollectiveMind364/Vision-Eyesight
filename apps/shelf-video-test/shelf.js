@@ -44,9 +44,10 @@ function ready(target, event, start) {
 }
 
 async function framesFromClip() {
+  if (preview.error) throw new Error('Safari could not read this video. Record a new short clip.');
   if (preview.readyState < 1) await ready(preview, 'loadedmetadata', () => {});
   if (!Number.isFinite(preview.duration) || preview.duration <= 0 || preview.duration > 30) {
-    throw new Error('Record a video between one frame and 30 seconds.');
+    throw new Error('Choose a playable video up to 30 seconds long.');
   }
   preview.pause();
   const canvas = document.createElement('canvas');
@@ -79,12 +80,13 @@ function showComparison() {
   $('results').hidden = false;
   $('estimate').textContent = last.count === null ? 'Needs review · no estimate' : 'Estimated visible packages · ' + last.count;
   $('reason').textContent = last.reason;
+  $('review-help').hidden = last.count !== null;
   $('actual').value = current.actual ?? '';
   $('difference').textContent = '';
   $('export').hidden = true;
   if (current.actual === null) return;
   const delta = last.count === null ? null : last.count - current.actual;
-  $('difference').textContent = delta === null ? 'Actual count saved. The model abstained.' :
+  $('difference').textContent = delta === null ? 'No estimate to compare with the actual count.' :
     delta === 0 ? 'Exact match.' :
     'Estimate was ' + Math.abs(delta) + (delta > 0 ? ' over.' : ' under.');
   if (exportURL) URL.revokeObjectURL(exportURL);
@@ -148,6 +150,7 @@ analyze.addEventListener('click', async () => {
 
 $('compare').addEventListener('submit', async event => {
   event.preventDefault();
+  if (!$('actual').reportValidity()) return;
   current.actual = $('actual').valueAsNumber;
   const savedTrial = current;
   showComparison();
