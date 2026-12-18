@@ -444,7 +444,7 @@ class LookupPrivacyFollowUpTest {
     private fun repoFile(relative: String): File = File(repoRoot(), relative).also { check(it.isFile) { "not found: $relative" } }
 
     private fun addedLines(path: String): List<String> {
-        val p = ProcessBuilder("git", "diff", "origin/main", "--", path).directory(repoRoot()).redirectErrorStream(true).start()
+        val p = ProcessBuilder("git", "diff", "origin/main...HEAD", "--", path).directory(repoRoot()).redirectErrorStream(true).start()
         val out = p.inputStream.bufferedReader().readText()
         p.waitFor()
         return out.lines().filter { it.startsWith("+") && !it.startsWith("+++") }.map { it.drop(1) }
@@ -473,6 +473,7 @@ class LookupPrivacyFollowUpTest {
                 }
             }
         }
+        println("Privacy string scan: $scanned literals; hits=$hits")
         assertTrue("no added strings scanned", scanned > 10)
         assertTrue("banned words in added strings: $hits", hits.isEmpty())
         val plist = repoFile("apps/collective-vision-ios/CollectiveVision-Info.plist").readText()
