@@ -27,3 +27,13 @@ The browser samples eight frames. It looks for high-contrast connected shapes ag
 If there is no stable row, the browser sends eight ordered JPEGs to the Mac. The model is asked to count each package once or decline. The server writes no media files. If the Mac is unavailable on the first attempt, the trial still accepts the actual count and records a null estimate. A failed retry preserves an earlier result.
 
 Compare every estimate against the reference, including zero-count and abstention cases. Use the same physical row and count unit across phone and glasses trials. Run the synthetic regression tests from the repository root with `node --test apps/shelf-video-test/row-counter.test.mjs`.
+
+## Reviewing a difficult row
+
+The second version of the local counter checks for faint edges, possible joins, split packages and blur. When lids touch across a row, it can count visibly separated bodies below them if two contrast thresholds agree and the outlines stay consistent across all eight samples. A shared lid alone gives no count.
+
+When the local check declines, **Review in this video** groups neighboring samples with the same warning. Tap a time to pause the original video at the first flagged sample. The times are sampling points. They cannot identify everything that happened between samples. A change in framing can be an intentional pan.
+
+The review markers stay visible even if the Mac returns a number. **Stop waiting and enter my count** cancels the pending request and allows a manual comparison with no estimate. The browser may already have sent the eight JPEGs. The exported attempt keeps the review reason and the first and last sample times in milliseconds. Reopening the latest trial restores its markers.
+
+These checks are conservative. A row of identical touching boxes can still look like one object, and a pattern printed on a package can look like a gap. A review request is not a count of zero. The staged tests use synthetic shapes and do not establish accuracy on shop footage.

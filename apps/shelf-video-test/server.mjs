@@ -69,10 +69,14 @@ createServer(async (request, response) => {
       return reply(response, 400, { error: 'Send two to eight JPEG frames from one shelf clip.' });
     }
 
+    // A manager can switch to a manual count while the model is busy.
+    const disconnected = new AbortController();
+    response.once('close', () => disconnected.abort());
+    if (response.destroyed) return;
     const result = await fetch('http://127.0.0.1:11434/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(180000),
+      signal: AbortSignal.any([disconnected.signal, AbortSignal.timeout(180000)]),
       body: JSON.stringify({
         model, stream: false, think: false, options: { temperature: 0 },
         format: {
@@ -103,6 +107,7 @@ createServer(async (request, response) => {
     }
     reply(response, 200, { count, reason: reason.trim().slice(0, 400), model });
   } catch (error) {
+    if (response.destroyed) return;
     const message = error.name === 'TimeoutError'
       ? 'The model took too long. Try again.'
       : error instanceof SyntaxError

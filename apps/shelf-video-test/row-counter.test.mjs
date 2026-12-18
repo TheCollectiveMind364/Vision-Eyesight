@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { boxesInFrame, stableRow } from './row-counter.mjs';
+import { boxesInFrame, inspectFrame, reviewSections, stableRow } from './row-counter.mjs';
 
 // Independent pixel fixtures. The counter never receives a reference count.
 function sample(count, offset = 0, gap = 12, background = 230) {
@@ -46,4 +46,89 @@ test('abstains on missing frames, count changes, different rows or large pans', 
   assert.equal(stableRow([boxes, sample(4, 45)]), null);
   const uneven = boxes.map((box, i) => i ? box : { ...box, y: box.y - 40 });
   assert.equal(stableRow([uneven, uneven]), null);
+});
+
+function scene(draw) {
+  const width = 360, height = 180;
+  const data = new Uint8ClampedArray(width * height * 4).fill(235);
+  draw((x, y, w, h, shade) => {
+    for (let row = y; row < y + h; row++) {
+      data.fill(shade, 4 * (row * width + x), 4 * (row * width + x + w));
+    }
+  });
+  return inspectFrame({ data, width, height });
+}
+
+test('distinguishes touching lids from fully joined fronts', () => {
+  for (const count of [3, 4, 5]) {
+    const samples = Array.from({ length: 8 }, (_, shift) => scene(rect => {
+      for (let i = 0; i < count; i++) {
+        const x = 16 + 62 * i + shift;
+        rect(x, 50, 62, 9, 40);
+        rect(x + 5, 59, 52, 65, 80);
+        rect(x + 15, 75, 32, 16, 235);
+      }
+    }).boxes);
+    const result = stableRow(samples);
+    assert.equal(result.count, count);
+    assert.ok(result.boxes.every(box => box.bodyOnly && box.y > 59));
+    assert.equal(stableRow([samples[0], sample(count)]), null);
+  }
+  assert.equal(scene(rect => rect(20, 50, 300, 74, 60)).issue, 'separation');
+});
+
+test('flags matching pairs with repeated labels and a strong seam without labels', () => {
+  for (const sameColor of [true, false]) {
+    const result = scene(rect => {
+      for (let i = 0; i < 6; i++) {
+        const x = 20 + i * 42 + Math.floor(i / 2) * 15;
+        rect(x, 45, 42, 80, sameColor || i % 2 ? 40 : 140);
+        if (sameColor) rect(x + 8, 66, 26, 24, 235);
+      }
+    });
+    assert.equal(result.issue, 'separation');
+    assert.deepEqual(result.boxes, []);
+  }
+});
+
+test('rejects a missed pale box and two apparent labels per pale box', () => {
+  const missing = scene(rect => {
+    for (let i = 0; i < 5; i++) rect(24 + i * 56, 60, 38, 64, i === 2 ? 205 : 60);
+  });
+  const doubled = scene(rect => {
+    for (const x of [20, 120, 220]) {
+      rect(x, 40, 80, 85, 205);
+      rect(x + 6, 50, 28, 52, 50);
+      rect(x + 46, 50, 28, 52, 50);
+    }
+  });
+  for (const result of [missing, doubled]) {
+    assert.equal(result.issue, 'contrast');
+    assert.deepEqual(result.boxes, []);
+  }
+});
+
+test('distinguishes soft horizontal transitions from a cut-off end', () => {
+  const soft = scene(rect => {
+    for (const x of [30, 110, 190]) {
+      for (let i = 0; i < 12; i++) rect(x + i, 60, 64 - i * 2, 70, 220 - 14 * i);
+    }
+  });
+  assert.equal(soft.issue, 'soft');
+  assert.equal(scene(rect => rect(0, 60, 40, 70, 55)).issue, 'edge');
+});
+
+test('preserves times and groups only adjacent samples with the same issue', () => {
+  const clear = { boxes: sample(4) };
+  const soft = { boxes: [], issue: 'soft' };
+  const edge = { boxes: [], issue: 'edge' };
+  const shifted = { boxes: sample(4, 40) };
+  const samples = [clear, soft, soft, clear, soft, edge, shifted, clear]
+    .map((frame, index) => ({ ...frame, timeMs: 125 + index * 500 }));
+  assert.deepEqual(reviewSections(samples), [
+    { issue: 'soft', startMs: 625, endMs: 1125 },
+    { issue: 'soft', startMs: 2125, endMs: 2125 },
+    { issue: 'edge', startMs: 2625, endMs: 2625 },
+    { issue: 'layout', startMs: 3125, endMs: 3125 },
+  ]);
 });
