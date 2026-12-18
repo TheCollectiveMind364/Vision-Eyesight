@@ -8,6 +8,7 @@ const model = process.env.SHELF_MODEL || 'qwen3-vl:4b';
 const limit = 8 * 1024 * 1024;
 const page = await readFile(new URL('./index.html', import.meta.url));
 const client = await readFile(new URL('./shelf.js', import.meta.url));
+const counter = await readFile(new URL('./row-counter.mjs', import.meta.url));
 let analyzing = false;
 
 function reply(response, status, body, type = 'application/json') {
@@ -15,7 +16,7 @@ function reply(response, status, body, type = 'application/json') {
     'Content-Type': type,
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
-    'Content-Security-Policy': "default-src 'self'; media-src blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+    'Content-Security-Policy': "default-src 'self'; media-src blob:; img-src 'self' data:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
   });
   response.end(type === 'application/json' ? JSON.stringify(body) : body);
 }
@@ -42,6 +43,9 @@ createServer(async (request, response) => {
   }
   if (request.method === 'GET' && request.url === '/shelf.js') {
     return reply(response, 200, client, 'text/javascript; charset=utf-8');
+  }
+  if (request.method === 'GET' && request.url === '/row-counter.mjs') {
+    return reply(response, 200, counter, 'text/javascript; charset=utf-8');
   }
   if (request.method !== 'POST' || request.url !== '/estimate') {
     return reply(response, 404, { error: 'Page unavailable.' });

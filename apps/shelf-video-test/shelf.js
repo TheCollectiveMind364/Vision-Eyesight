@@ -1,3 +1,5 @@
+import { boxesInFrame, stableRow } from './row-counter.mjs';
+
 const $ = id => document.getElementById(id);
 const clip = $('clip');
 const preview = $('preview');
@@ -54,8 +56,10 @@ async function framesFromClip() {
   const scale = Math.min(1, 960 / Math.max(preview.videoWidth, preview.videoHeight));
   canvas.width = Math.round(preview.videoWidth * scale);
   canvas.height = Math.round(preview.videoHeight * scale);
-  const context = canvas.getContext('2d');
+  const context = canvas.getContext('2d', { willReadFrequently: true });
   const frames = [];
+  const samples = [];
+  let firstFrame;
   for (const fraction of [0.025, 0.16, 0.30, 0.44, 0.58, 0.72, 0.86, 0.975]) {
     const position = preview.duration * fraction;
     if (Math.abs(preview.currentTime - position) > 0.001) {
@@ -63,9 +67,50 @@ async function framesFromClip() {
     }
     if (preview.readyState < 2) await ready(preview, 'loadeddata', () => {});
     context.drawImage(preview, 0, 0, canvas.width, canvas.height);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    firstFrame ??= pixels;
+    samples.push(boxesInFrame(pixels));
     frames.push(canvas.toDataURL('image/jpeg', 0.8).split(',')[1]);
   }
-  return frames;
+  const result = stableRow(samples);
+  if (!result) return { frames };
+  result.frame = { width: canvas.width, height: canvas.height, sampleIndex: 0, samplesChecked: samples.length };
+
+  // Mark the exact frame the coordinates refer to, after sampling is complete.
+  context.putImageData(firstFrame, 0, 0);
+  const unit = Math.max(1, canvas.width / 360);
+  context.lineWidth = 2 * unit;
+  context.strokeStyle = '#0d4737';
+  context.font = 'bold ' + 14 * unit + 'px system-ui';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  result.boxes.forEach(({ x, y, width, height }, index) => {
+    context.strokeRect(x, y, width, height);
+    const center = x + width / 2;
+    const top = Math.max(0, y - 22 * unit);
+    context.fillStyle = context.strokeStyle;
+    context.fillRect(center - 11 * unit, top, 22 * unit, 22 * unit);
+    context.fillStyle = 'white';
+    context.fillText(String(index + 1), center, top + 11 * unit);
+  });
+  return { result, outlinePreview: canvas.toDataURL('image/jpeg', 0.9) };
+}
+
+async function estimateOnMac(frames) {
+  status.textContent = 'The outlines were unclear. Checking the frames on the Mac…';
+  let response;
+  try {
+    response = await fetch('/estimate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ frames }),
+    });
+  } catch {
+    throw new Error('Cannot reach the Mac. Keep the whole row in view for on-device counting.');
+  }
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Could not estimate this row.');
+  return result;
 }
 
 function showClip(file) {
@@ -80,6 +125,9 @@ function showComparison() {
   $('results').hidden = false;
   $('estimate').textContent = last.count === null ? 'Needs review · no estimate' : 'Estimated visible packages · ' + last.count;
   $('reason').textContent = last.reason;
+  $('evidence').hidden = !current.outlinePreview;
+  if (current.outlinePreview) $('evidence').src = current.outlinePreview;
+  else $('evidence').removeAttribute('src');
   $('review-help').hidden = last.count !== null;
   $('actual').value = current.actual ?? '';
   $('difference').textContent = '';
@@ -90,7 +138,7 @@ function showComparison() {
     delta === 0 ? 'Exact match.' :
     'Estimate was ' + Math.abs(delta) + (delta > 0 ? ' over.' : ' under.');
   if (exportURL) URL.revokeObjectURL(exportURL);
-  const { video, ...report } = current;
+  const { video, outlinePreview, ...report } = current;
   exportURL = URL.createObjectURL(new Blob([JSON.stringify({ ...report, delta }, null, 2)], { type: 'application/json' }));
   $('export').href = exportURL;
   $('export').download = 'shelf-test-' + current.id + '.json';
@@ -126,15 +174,19 @@ analyze.addEventListener('click', async () => {
   analyze.disabled = true;
   clip.disabled = true;
   $('results').hidden = true;
-  status.textContent = 'Reading frames and estimating the row…';
+  status.textContent = 'Checking box outlines on this device…';
   try {
-    const response = await fetch('/estimate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ frames: await framesFromClip() }),
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Could not estimate this row.');
+    const sample = await framesFromClip();
+    let result = sample.result;
+    if (!result) {
+      try {
+        result = await estimateOnMac(sample.frames);
+      } catch (error) {
+        if (current.attempts.length) throw error;
+        result = { count: null, model: null, reason: error.message };
+      }
+    }
+    current.outlinePreview = sample.outlinePreview;
     current.attempts.push({ ...result, analyzedAt: new Date().toISOString() });
     status.textContent = '';
     showComparison();
