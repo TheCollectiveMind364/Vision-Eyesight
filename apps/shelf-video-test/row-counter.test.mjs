@@ -91,6 +91,60 @@ test('flags matching pairs with repeated labels and a strong seam without labels
   }
 });
 
+function touchingSample(count, { drift = 0, group = count, join = 'color', missing = -1 } = {}) {
+  return scene(rect => {
+    for (let i = 0; i < count; i++) {
+      const x = 17 + drift + i * 38 + Math.floor(i / group) * 17;
+      const fill = join === 'color' && i % 2 ? 48 : 118;
+      rect(x, 53, 38, 68, fill);
+      if (i % group && join === 'crease') rect(x - 1, 53, 2, 68, 30);
+      if (i % group && join === 'print') rect(x - 1, 66, 2, 55, 30);
+      if (i === missing) continue;
+      rect(x + 8, 72, 22, 25, 235);
+      rect(x + 12, 79, 14, 3, fill);
+    }
+  }).boxes;
+}
+
+for (const count of [2, 5, 6, 7, 8]) {
+  test('counts ' + count + ' touching fronts once and marks each visible join', () => {
+    const samples = Array.from({ length: 8 }, (_, drift) => touchingSample(count, { drift }));
+    const result = stableRow(samples);
+    assert.equal(result.count, count);
+    assert.match(result.reason, /touching/);
+    for (const [i, box] of result.boxes.entries()) {
+      assert.equal(box.touchesLeft, i > 0);
+      assert.equal(box.x, 17 + 38 * i);
+      assert.equal(box.width, 38);
+    }
+  });
+}
+
+test('recognizes grouped pairs, a free-standing end box, and matching cartons with creases', () => {
+  for (const options of [{ group: 2 }, { group: 5 }, { join: 'crease' }]) {
+    const samples = Array.from({ length: 8 }, (_, drift) => touchingSample(6, { ...options, drift }));
+    assert.equal(stableRow(samples).count, 6);
+  }
+});
+
+test('does not use label count alone or a printed line ending below the top', () => {
+  for (const options of [{ join: 'none' }, { join: 'print' }, { missing: 3 }]) {
+    const boxes = touchingSample(6, options);
+    assert.equal(stableRow([boxes, boxes]), null);
+  }
+  const doubleLabel = touchingSample(2, { join: 'none' });
+  assert.equal(stableRow([doubleLabel, doubleLabel]), null);
+});
+
+test('requires the same joins in every sample and rejects overlapping outlines', () => {
+  const boxes = touchingSample(6);
+  const separate = boxes.map(({ x, y, width, height }, i) => ({ x: x + i, y, width, height }));
+  const overlap = boxes.map((box, i) => i === 2 ? { ...box, x: box.x - 1 } : box);
+  for (const middle of [separate, overlap, touchingSample(5), touchingSample(6, { join: 'none' })]) {
+    assert.equal(stableRow([boxes, middle, boxes]), null);
+  }
+});
+
 test('rejects a missed pale box and two apparent labels per pale box', () => {
   const missing = scene(rect => {
     for (let i = 0; i < 5; i++) rect(24 + i * 56, 60, 38, 64, i === 2 ? 205 : 60);

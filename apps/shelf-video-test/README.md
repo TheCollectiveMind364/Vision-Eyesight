@@ -37,3 +37,9 @@ When the local check declines, **Review in this video** groups neighboring sampl
 The review markers stay visible even if the Mac returns a number. **Stop waiting and enter my count** cancels the pending request and allows a manual comparison with no estimate. The browser may already have sent the eight JPEGs. The exported attempt keeps the review reason and the first and last sample times in milliseconds. Reopening the latest trial restores its markers.
 
 These checks are conservative. A row of identical touching boxes can still look like one object, and a pattern printed on a package can look like a gap. A review request is not a count of zero. The staged tests use synthetic shapes and do not establish accuracy on shop footage.
+
+## Touching boxes
+
+The third version can number individual cartons within one connected row. It uses aligned light labels to locate possible boundaries. Each boundary needs a visible color change or dark crease extending toward both the top and bottom of the packages. The same joins and similarly sized fronts must appear across all eight samples. The estimate counts the fronts once. It runs on the device and has no access to the actual count.
+
+Check the numbered outlines against the video. A printed divider could resemble a seam, and a box can carry multiple labels. When a join cannot be verified, the usual review and Mac fallback still apply. The exported boxes use `joined` for members of a touching group and `touchesLeft` for each shared boundary with the previous box. Older trials retain their original results and model version.
