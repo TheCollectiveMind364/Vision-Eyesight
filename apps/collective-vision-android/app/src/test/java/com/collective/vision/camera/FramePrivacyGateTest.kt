@@ -160,16 +160,16 @@ class FramePrivacyGateTest {
         val gate = gate(finder, passingCanary = true)
         finder.frameFaces = listOf(PixelBox(32, 32, 48, 48))
         val raw = faceImage()
-        gate.release(raw.copyOf(), 80, 80, source = FrameSource.GLASSES_PREVIEW)
+        gate.release(raw.copyOf(), 80, 80, source = FrameSource.PHONE_PREVIEW)
         finder.frameFaces = emptyList()
-        val otherSource = gate.release(raw.copyOf(), 80, 80, source = FrameSource.LABEL_PHOTO) as FrameRelease.Released
+        val otherSource = gate.release(raw.copyOf(), 80, 80, source = FrameSource.GLASSES_PREVIEW) as FrameRelease.Released
         assertEquals(raw[32 * 80 + 30], otherSource.frame.pixels[32 * 80 + 30])
 
         finder.frameFaces = listOf(PixelBox(32, 32, 48, 48))
-        gate.release(raw.copyOf(), 80, 80, source = FrameSource.GLASSES_PREVIEW)
+        gate.release(raw.copyOf(), 80, 80, source = FrameSource.PHONE_PREVIEW)
         gate.clearHeldFaces()
         finder.frameFaces = emptyList()
-        val afterStop = gate.release(raw.copyOf(), 80, 80, source = FrameSource.GLASSES_PREVIEW) as FrameRelease.Released
+        val afterStop = gate.release(raw.copyOf(), 80, 80, source = FrameSource.PHONE_PREVIEW) as FrameRelease.Released
         assertEquals(raw[32 * 80 + 30], afterStop.frame.pixels[32 * 80 + 30])
     }
 

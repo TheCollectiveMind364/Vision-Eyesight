@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		DADA00000000000000000001 /* MWDATCore in Frameworks */ = {isa = PBXBuildFile; productRef = DADA00000000000000000004 /* MWDATCore */; };
 		DADA00000000000000000002 /* MWDATCamera in Frameworks */ = {isa = PBXBuildFile; productRef = DADA00000000000000000005 /* MWDATCamera */; };
+		DADA00000000000000000006 /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = DADA00000000000000000008 /* MediaPipeTasksVision */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -46,6 +47,7 @@
 			files = (
 				DADA00000000000000000001 /* MWDATCore in Frameworks */,
 				DADA00000000000000000002 /* MWDATCamera in Frameworks */,
+				DADA00000000000000000006 /* MediaPipeTasksVision in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -95,6 +97,7 @@
 			packageProductDependencies = (
 				DADA00000000000000000004 /* MWDATCore */,
 				DADA00000000000000000005 /* MWDATCamera */,
+				DADA00000000000000000008 /* MediaPipeTasksVision */,
 			);
 			fileSystemSynchronizedGroups = (
 				C0A000000000000000000021 /* CollectiveVision */,
@@ -159,6 +162,7 @@
 			projectRoot = "";
 			packageReferences = (
 				DADA00000000000000000003 /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */,
+				DADA00000000000000000007 /* XCRemoteSwiftPackageReference "mediapipe" */,
 			);
 			targets = (
 				C0A000000000000000000101 /* CollectiveVision */,
@@ -383,6 +387,14 @@
 				version = 1.1.1;
 			};
 		};
+		DADA00000000000000000007 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google-ai-edge/mediapipe";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.3.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -395,6 +407,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = DADA00000000000000000003 /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
 			productName = MWDATCamera;
+		};
+		DADA00000000000000000008 /* MediaPipeTasksVision */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DADA00000000000000000007 /* XCRemoteSwiftPackageReference "mediapipe" */;
+			productName = MediaPipeTasksVision;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

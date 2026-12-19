@@ -70,6 +70,7 @@ import com.meta.wearable.dat.core.selectors.AutoDeviceSelector
 import com.meta.wearable.dat.core.types.RegistrationState
 import com.meta.wearable.dat.core.session.DeviceSession
 import com.meta.wearable.dat.core.session.DeviceSessionState
+import com.collective.vision.camera.AndroidPhoneCameraSource
 import com.collective.vision.camera.DeviceFramePrivacy
 import com.collective.vision.camera.FaceBlurCopy
 import com.collective.vision.camera.FrameOrientation
@@ -105,6 +106,8 @@ class MainActivity : ComponentActivity() {
     private var statusMessage by mutableStateOf("Grant Bluetooth access to initialize the Meta Wearables connection.")
     private var previewImage by mutableStateOf<ImageBitmap?>(null)
     private var previewBuffer: Bitmap? = null
+    private var phoneCameraSource: AndroidPhoneCameraSource? = null
+    private var phoneCameraGeneration = 0L
     private val frameConverter = I420FrameConverter()
 
     private var session: DeviceSession? = null
@@ -121,6 +124,15 @@ class MainActivity : ComponentActivity() {
                 initializeWearables()
             } else {
                 statusMessage = "Bluetooth permission is required to discover and connect to glasses."
+            }
+        }
+
+    private val phoneCameraPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) startPhoneCameraSource() else {
+                cameraStartInProgress = false
+                cameraLabel = "Phone camera permission denied"
+                statusMessage = "Allow camera access in Android Settings to use the built-in phone camera."
             }
         }
 
@@ -190,6 +202,7 @@ class MainActivity : ComponentActivity() {
                     previewImage = previewImage,
                     onOpenEyes = ::openEyes,
                     onStartVision = ::startVision,
+                    onStartPhoneCamera = ::startPhoneCamera,
                     onPauseVision = ::pauseVision,
                     onCloseEyes = ::closeEyes,
                     onStopVision = ::pauseVision,
@@ -215,6 +228,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun pauseVision() {
+        val stoppedPhoneCamera = phoneCameraSource != null
+        phoneCameraGeneration += 1
+        phoneCameraSource?.close()
+        phoneCameraSource = null
         cameraStartGuard.cancel()
         pendingCameraPermissionToken = null
         cameraStartInProgress = false
@@ -226,10 +243,11 @@ class MainActivity : ComponentActivity() {
         camera = null
         cameraStreamState = null
         clearLivePreview()
-        statusMessage = if (session != null) {
-            "Camera paused. Glasses remain connected."
-        } else {
-            "Camera inactive — no glasses session is connected."
+        statusMessage = when {
+            stoppedPhoneCamera && session != null -> "Phone camera stopped. Meta glasses remain connected."
+            stoppedPhoneCamera -> "Phone camera stopped. Meta glasses remain optional."
+            session != null -> "Camera paused. Glasses remain connected."
+            else -> "Camera inactive — no glasses session is connected."
         }
     }
 
@@ -287,7 +305,69 @@ class MainActivity : ComponentActivity() {
             }
     }
 
+    /** Start the Android handset camera without requiring Meta registration or Bluetooth. */
+    private fun startPhoneCamera() {
+        if (phoneCameraSource != null || cameraStartInProgress) return
+        // Only one live source owns the shared preview at a time.
+        pauseVision()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            phoneCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            return
+        }
+        startPhoneCameraSource()
+    }
+
+    private fun startPhoneCameraSource() {
+        if (isFinishing || isDestroyed || phoneCameraSource != null) return
+        phoneCameraGeneration += 1
+        val generation = phoneCameraGeneration
+        cameraStartInProgress = true
+        clearPreviewBitmap()
+        cameraLabel = "Starting Android phone camera…"
+        statusMessage = "Starting the built-in camera. Every frame is face-checked before object detection or display."
+        val source = AndroidPhoneCameraSource(
+            context = this,
+            lifecycleOwner = this,
+            onFrame = { bitmap, boxes ->
+                runOnUiThread {
+                    if (generation != phoneCameraGeneration || isFinishing || isDestroyed || phoneCameraSource == null) {
+                        bitmap.recycle()
+                    } else {
+                        previewBuffer?.recycle()
+                        previewBuffer = bitmap
+                        previewImage = bitmap.asImageBitmap()
+                        previewActive = true
+                        cameraStartInProgress = false
+                        cameraLabel = "Android phone camera live — face blur applied"
+                        statusMessage = "Phone camera is live. Face blur is applied before detection and display; detection can miss faces. ${boxes.size} general object categories in the latest frame are not product identities."
+                    }
+                }
+            },
+            onError = { message ->
+                runOnUiThread {
+                    if (generation == phoneCameraGeneration && !isFinishing && !isDestroyed) {
+                        if (message.contains("withheld", ignoreCase = true)) clearPreviewBitmap()
+                        cameraStartInProgress = false
+                        cameraLabel = if (message.contains("withheld", ignoreCase = true)) {
+                            "Phone camera frame withheld"
+                        } else {
+                            "Phone camera status"
+                        }
+                        statusMessage = message
+                    }
+                }
+            },
+        )
+        phoneCameraSource = source
+        source.start()
+    }
+
     private fun startVision() {
+        // Switching to glasses closes the handset source before the shared preview is reused.
+        phoneCameraGeneration += 1
+        phoneCameraSource?.close()
+        phoneCameraSource = null
+        clearPreviewBitmap()
         val token = cameraStartGuard.tryAcquire() ?: return
         cameraStartInProgress = true
         if (!sdkReady) {
@@ -483,6 +563,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        phoneCameraGeneration += 1
+        phoneCameraSource?.close()
+        phoneCameraSource = null
         cameraStartGuard.cancel()
         pendingCameraPermissionToken = null
         cameraStartInProgress = false
@@ -512,6 +595,7 @@ fun CollectiveVisionScreen(
     previewImage: ImageBitmap?,
     onOpenEyes: () -> Unit,
     onStartVision: () -> Unit,
+    onStartPhoneCamera: () -> Unit,
     onPauseVision: () -> Unit,
     onCloseEyes: () -> Unit,
     onStopVision: () -> Unit,
@@ -638,6 +722,15 @@ fun CollectiveVisionScreen(
                 Text("Open Eyes", color = Color(0xFFE0CFA8))
             }
 
+            Button(
+                onClick = onStartPhoneCamera,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF20252A)),
+                enabled = !cameraStartInProgress
+            ) {
+                Text("Start Phone Camera", color = Color(0xFFE0CFA8))
+            }
+
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = onStartVision,
@@ -645,7 +738,7 @@ fun CollectiveVisionScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF20252A)),
                     enabled = !cameraStartInProgress
                 ) {
-                    Text("Start Vision", color = Color(0xFFE0CFA8))
+                    Text("Start Glasses Vision", color = Color(0xFFE0CFA8))
                 }
                 Button(
                     onClick = onPauseVision,

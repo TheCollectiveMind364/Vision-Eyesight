@@ -3,16 +3,18 @@
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- INTERNET is used for Meta DAT wearables connectivity, Supabase sign-in, and the
          inventory-service sync heartbeat. There is no Square API client yet.
-         Glasses preview frames and chosen label photos go through on-device face blur
+         Phone-camera and glasses preview frames, plus chosen label photos, go through on-device face blur
          before display or text recognition. Detection can miss faces. Recall is not yet measured.
          This app does not upload those frames. Point the camera at shelves and products, not people.
          Bundled ML Kit face detection may send usage metrics, not images, to Google
          (https://developers.google.com/ml-kit/android-data-disclosure). Whether to block
          that telemetry is an open owner decision; this manifest does not remove it.
          The Play services barcode scanner does not give this app a frame. This app does
-         not open the phone camera. Recall and drop rate on a moto g 2025 are not measured. -->
+         opens the phone camera only after the user starts it and grants CAMERA permission.
+         Recall and drop rate on a moto g 2025 are not measured. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application

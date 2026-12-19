@@ -64,7 +64,7 @@ struct CountScreen: View {
                 }
                 .accessibilityElement(children: .combine)
             } footer: {
-                Text("Uses the glasses camera from the Vision tab.")
+                Text("Uses the selected camera source from the Vision tab.")
             }
 
             Section("Optional location assistance") {
@@ -292,7 +292,7 @@ struct CountScreen: View {
                 }
                 ShareLink(item: testReport.shareText(date: .now,
                                                      duration: session.activeDuration(at: .now),
-                                                     quality: vision.usesRealGlasses ? streamQuality.label : "Simulated")) {
+                                                     quality: vision.usesRealGlasses ? streamQuality.label : (vision.usesPhoneCamera ? "iPhone camera" : "Simulated"))) {
                     Label("Share Test Results", systemImage: "square.and.arrow.up")
                 }
             } header: {
@@ -364,7 +364,7 @@ extension CountScreen {
                 }
             }
         } footer: {
-            Text("Products the camera is looking for. Point the glasses at a label or barcode for a few seconds, about a foot away.")
+            Text("Products the camera is looking for. Point the selected camera at a label or barcode for a few seconds, about a foot away.")
         }
     }
 }

@@ -2,7 +2,9 @@
 // Behavior follows apps/collective-vision-android/FIRST_SCREEN_UI_SPEC.md.
 // The screen state only changes after the adapter confirms each step.
 
+import CoreImage
 import SwiftUI
+import Vision
 
 @MainActor
 @Observable
@@ -26,6 +28,8 @@ final class VisionViewModel {
     /// A non-blocking notice, e.g. a failed connect. The state above stays truthful.
     private(set) var notice: String?
     private(set) var latestFrame: UIImage?
+    private let facePrivacyProcessor = FacePrivacyProcessor()
+    private var lastPrivacyFrameAt = Date.distantPast
 
     /// Where teardown stopped if Close Eyes failed partway, so a retry resumes safely.
     private var cleanupFrom: VisionSessionState?
@@ -40,6 +44,8 @@ final class VisionViewModel {
     /// Switching glasses is only allowed while fully disconnected, so a live
     /// camera can never be orphaned by a swap.
     var usesRealGlasses: Bool { adapter is MetaGlassesAdapter }
+    var usesPhoneCamera: Bool { adapter is PhoneCameraAdapter }
+    var cameraSourceName: String { usesRealGlasses ? "Meta glasses" : "iPhone camera" }
 
     var canSwitchAdapter: Bool { activity == .idle && state == .disconnected }
 
@@ -51,14 +57,25 @@ final class VisionViewModel {
         attach(newAdapter)
         notice = nil
         latestFrame = nil; resetFrameStats()
+        lastPrivacyFrameAt = .distantPast
         return true
     }
 
     private func attach(_ adapter: GlassesAdapter) {
         adapter.onFrame = { [weak self] frame in
             guard let self, self.state == .previewActive else { return }
-            self.latestFrame = frame
-            self.recordFrameStats(frame)
+            let now = Date()
+            // Keep Vision work bounded while preserving a useful live preview cadence.
+            guard now.timeIntervalSince(self.lastPrivacyFrameAt) >= 0.1 else { return }
+            self.lastPrivacyFrameAt = now
+            guard let protectedFrame = self.facePrivacyProcessor.process(frame) else {
+                self.latestFrame = nil
+                self.notice = "A camera frame was withheld because face protection could not process it. The raw frame was not displayed."
+                self.resetFrameStats()
+                return
+            }
+            self.latestFrame = protectedFrame
+            self.recordFrameStats(protectedFrame)
         }
     }
 
@@ -93,10 +110,10 @@ final class VisionViewModel {
 
     var connectionText: String {
         switch state {
-        case .disconnected: return "Disconnected"
-        case .connected: return "Connected"
-        case .sessionActive: return "Connected · session active"
-        case .previewActive: return "Connected · live preview active"
+        case .disconnected: return "\(cameraSourceName) disconnected"
+        case .connected: return "\(cameraSourceName) ready"
+        case .sessionActive: return "\(cameraSourceName) session active"
+        case .previewActive: return "\(cameraSourceName) live preview active"
         case .failed: return "Needs attention"
         }
     }
@@ -187,6 +204,7 @@ final class VisionViewModel {
             try await adapter.stopPreview()
             apply(.previewStopped)
             latestFrame = nil; resetFrameStats()
+            lastPrivacyFrameAt = .distantPast
         } catch {
             notice = "Couldn't pause vision. Try again or Close Eyes."
         }
@@ -212,6 +230,7 @@ final class VisionViewModel {
                 try await adapter.stopPreview()
                 apply(.previewStopped)
                 latestFrame = nil; resetFrameStats()
+                lastPrivacyFrameAt = .distantPast
                 step = .sessionActive
             }
             if step == .sessionActive {
@@ -242,5 +261,50 @@ final class VisionViewModel {
         let base = (error as? GlassesAdapterError)?.userMessage ?? fallback.userMessage
         guard let detail = adapter.problemDetail, !detail.isEmpty else { return base }
         return "\(base) \(detail)"
+    }
+}
+
+
+/// Best-effort iOS frame gate shared by the iPhone and Meta adapters.
+/// A Vision processing error withholds the frame; a successful result is blurred
+/// before it can reach the preview or the live-count detector.
+struct FacePrivacyProcessor {
+    private let context = CIContext()
+
+    func process(_ image: UIImage) -> UIImage? {
+        guard let cgImage = image.cgImage else { return nil }
+        let request = VNDetectFaceRectanglesRequest()
+        do {
+            try VNImageRequestHandler(cgImage: cgImage, orientation: .up, options: [:]).perform([request])
+        } catch {
+            return nil
+        }
+        guard let faces = request.results else { return nil }
+        guard !faces.isEmpty else { return image }
+
+        let source = CIImage(cgImage: cgImage)
+        let extent = source.extent
+        var protected = source
+        for face in faces {
+            let box = face.boundingBox
+            let faceRect = CGRect(
+                x: extent.minX + box.minX * extent.width,
+                y: extent.minY + box.minY * extent.height,
+                width: box.width * extent.width,
+                height: box.height * extent.height
+            )
+            let padX = faceRect.width * 0.25
+            let padY = faceRect.height * 0.25
+            let region = faceRect.insetBy(dx: -padX, dy: -padY).intersection(extent)
+            guard !region.isNull, !region.isEmpty else { return nil }
+            let blurred = protected
+                .cropped(to: region)
+                .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: max(16, faceRect.width * 0.2)])
+                .cropped(to: region)
+            protected = blurred.composited(over: protected)
+        }
+
+        guard let output = context.createCGImage(protected, from: extent) else { return nil }
+        return UIImage(cgImage: output, scale: image.scale, orientation: image.imageOrientation)
     }
 }

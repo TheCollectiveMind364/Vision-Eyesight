@@ -14,9 +14,17 @@ struct VisionScreen: View {
             ScrollView {
                 VStack(spacing: 16) {
                     header
-                    metaConnectionCard
+                    cameraSourcePicker
+                    if model.usesRealGlasses {
+                        metaConnectionCard
+                    } else {
+                        phoneCameraCard
+                    }
                     statusCard
                     preview
+                    Text("Face blur is applied before display and live counting; detection can miss faces. Recall is not yet measured. If face protection cannot process a frame, that frame is withheld. Frames are not saved.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                     if let notice = model.notice {
                         NoticeBanner(text: notice) { model.dismissNotice() }
                     }
@@ -54,6 +62,61 @@ struct VisionScreen: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
+    }
+
+
+    private enum CameraSourceChoice: String, CaseIterable, Identifiable {
+        case iphone, meta
+        var id: String { rawValue }
+    }
+
+    private var cameraSourcePicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Camera source", systemImage: "camera")
+                .font(.headline)
+                .foregroundStyle(HivePalette.text)
+            Picker("Camera source", selection: Binding(
+                get: { model.usesRealGlasses ? CameraSourceChoice.meta : .iphone },
+                set: { choice in
+                    switch choice {
+                    case .iphone:
+                        _ = model.switchAdapter(to: PhoneCameraAdapter())
+                    case .meta:
+                        if wearables != nil {
+                            _ = model.switchAdapter(to: MetaGlassesAdapter(wearables: Wearables.shared))
+                        }
+                    }
+                }
+            )) {
+                Text("iPhone").tag(CameraSourceChoice.iphone)
+                Text("Meta glasses").tag(CameraSourceChoice.meta)
+            }
+            .pickerStyle(.segmented)
+            .disabled(!model.canSwitchAdapter)
+            Text("Choose either camera. Both feed the same on-device recognition and inventory pipeline.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(HivePalette.surface, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var phoneCameraCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Built-in iPhone camera", systemImage: "camera.fill")
+                .font(.headline)
+                .foregroundStyle(HivePalette.text)
+            Text("Uses the rear iPhone camera. Allow camera access when prompted. Meta registration and Bluetooth are not required.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Text("Frames stay on this device and feed the same barcode, label, and physical-item recognition used by the glasses source.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(HivePalette.surface, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private var metaConnectionCard: some View {
@@ -155,8 +218,8 @@ struct VisionScreen: View {
     private var statusCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             StatusRow(
-                symbol: model.state == .disconnected ? "eyeglasses.slash" : "eyeglasses",
-                title: "Glasses",
+                symbol: model.usesRealGlasses ? "eyeglasses" : "camera",
+                title: "Camera source",
                 value: model.connectionText
             )
             StatusRow(
@@ -199,12 +262,12 @@ struct VisionScreen: View {
                     .resizable()
                     .scaledToFill()
                     .clipShape(RoundedRectangle(cornerRadius: 14))
-                    .accessibilityLabel("Live preview from glasses")
+                    .accessibilityLabel("Live camera preview")
             } else {
                 VStack(spacing: 6) {
                     Image(systemName: "eye.slash").font(.largeTitle)
                     Text("No preview").font(.headline)
-                    Text("Nothing is being recorded or sent.")
+                    Text("Frames stay on this device.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -245,7 +308,7 @@ struct VisionScreen: View {
 
     private var controls: some View {
         VStack(spacing: 10) {
-            ActionButton(title: "Open Eyes", symbol: "eye", prominent: true, enabled: model.canOpenEyes) {
+            ActionButton(title: model.usesRealGlasses ? "Open Eyes" : "Open Camera", symbol: model.usesRealGlasses ? "eye" : "camera", prominent: true, enabled: model.canOpenEyes) {
                 await model.openEyes()
             }
             HStack(spacing: 10) {
@@ -256,7 +319,7 @@ struct VisionScreen: View {
                     await model.pauseVision()
                 }
             }
-            ActionButton(title: "Close Eyes", symbol: "eye.slash", role: .destructive, enabled: model.canCloseEyes) {
+            ActionButton(title: model.usesRealGlasses ? "Close Eyes" : "Close Camera", symbol: model.usesRealGlasses ? "eye.slash" : "camera", role: .destructive, enabled: model.canCloseEyes) {
                 await model.closeEyes()
             }
         }

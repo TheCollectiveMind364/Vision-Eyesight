@@ -32,8 +32,8 @@ internal fun androidFramePaths(): List<FramePathCoverage> = listOf(
     ),
     FramePathCoverage(
         id = "phone-camera",
-        status = FramePathStatus.NOT_IN_APP,
-        note = "No phone-camera preview, capture, or CameraX/Camera2 session exists in this app.",
+        status = FramePathStatus.GATED,
+        note = "CameraX frames pass through FramePrivacyGate before object detection or preview display.",
     ),
     FramePathCoverage(
         id = "play-services-barcode-scanner",
@@ -42,8 +42,8 @@ internal fun androidFramePaths(): List<FramePathCoverage> = listOf(
     ),
     FramePathCoverage(
         id = "object-detector",
-        status = FramePathStatus.NOT_IN_APP,
-        note = "No object detector consumes frames. PhysicalInstanceTracker is not fed camera pixels.",
+        status = FramePathStatus.GATED,
+        note = "EfficientDet-Lite0 consumes only the face-gated, blurred Android phone-camera bitmap; general categories are not SKU evidence.",
     ),
     FramePathCoverage(
         id = "feature-print",
