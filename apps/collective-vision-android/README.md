@@ -105,3 +105,8 @@ The phone installation result does not imply that Meta registration, MockDevice,
 - [Session-state test matrix](SESSION_STATE_TEST_MATRIX.md)
 - [Android MVP specification](../../docs/collective_vision_android_mvp.md)
 - [Hardware handoff](../../docs/collective_vision_hardware_handoff.md)
+
+
+## Ember visual identity
+
+The December 16, 2026 owner decision designates the saved full-body **Ember** reference as the single immutable Ember appearance across all Collective applications and websites. Android must use the same original source as iOS and the website. Do not redesign, regenerate, retouch, recolor, or substitute another character. Only proportional crops/resizing for UI layouts are allowed. The shared master is planned at `assets/brand/ember/ember-master.jpg`; it must be committed before Android UI replacement is considered complete. The approved source is saved in the user's reference-image library under the name **Ember**. See [the canonical visual standard](../../assets/brand/EMBER_VISUAL_STANDARD.md).

@@ -77,3 +77,81 @@ html{overflow-x:clip}
 .ember-dismiss{min-width:24px;min-height:24px}
 :focus-visible{outline:2px solid #f7d18a;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
+
+
+/* Collective main-site experience — additive layer */
+.programs-section{border-top:1px solid rgba(255,255,255,.07)}
+.program-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:30px}
+.program-card{position:relative;min-height:260px;padding:25px;background:linear-gradient(145deg,#171b1e,#0d1013);border:1px solid #dba64a2b;transition:transform .3s,border-color .3s,box-shadow .3s}
+.program-card:hover,.program-card:focus-within{transform:translateY(-5px);border-color:#dba64a99;box-shadow:0 14px 38px #0008,0 0 24px #dba64a14}
+.program-state{display:inline-block;color:#d9b36f;font:600 9px var(--font);letter-spacing:1.2px}
+.program-icon{margin:22px 0 12px;color:#efbd61;font:34px var(--display);text-shadow:0 0 18px #dba64a55}
+.program-card h3{margin:0 0 10px;font:600 21px var(--display);color:#f5e5c5}
+.program-card p{font-size:12px;line-height:1.8;color:#aab2b7}
+.program-card a{display:inline-block;margin-top:8px;color:#efbd61;font-size:11px;font-weight:700}
+.ember-say-hello{display:block;margin-top:9px;padding:0;border:0;background:none;color:#efbd61;font:600 10px var(--font);cursor:pointer}
+.ember-say-hello span{padding-left:5px}
+.ember-guide{width:min(390px,calc(100vw - 32px));grid-template-columns:104px 1fr;overflow:hidden}
+.ember-guide-portrait{height:128px;position:relative;border-color:#eab85e99;box-shadow:0 0 24px #dba64a22}
+.ember-guide-portrait img{object-position:50% 18%;animation:emberPresence 5.5s ease-in-out infinite}
+.ember-guide-copy strong{color:#f3d69c}
+.ember-guide-copy a,.ember-guide-copy button{cursor:pointer}
+.ember-guide.is-speaking .ember-guide-portrait{box-shadow:0 0 28px #f0b94f77}
+.ember-guide.is-attending{border-color:#f2c36f;box-shadow:0 0 32px #dba64a33}
+@keyframes emberPresence{0%,100%{transform:scale(1) translateY(0);filter:brightness(1)}50%{transform:scale(1.035) translateY(-3px);filter:brightness(1.12)}}
+.ember-chat-voice-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 13px 8px}
+.ember-chat-voice-row button{border:1px solid #dba64a66;border-radius:20px;padding:7px 11px;background:#171b1e;color:#e9c47e;font:600 10px var(--font);cursor:pointer}
+.ember-chat-voice-row button[aria-pressed="true"]{background:#5e421e;color:#fff0c9;border-color:#e7b65c}
+.ember-chat-form .ember-mic{width:31px;height:31px;flex:0 0 31px;border:1px solid #dba64a66;background:#171b1e;color:#e9c47e;font-size:14px}
+.ember-chat-form .ember-mic[aria-pressed="true"]{background:#70451d;box-shadow:0 0 15px #dba64a77}
+.ember-chat-panel{border-color:#dba64a99}
+@media(max-width:800px){.program-grid{grid-template-columns:1fr 1fr}.ember-guide{grid-template-columns:82px 1fr}.ember-guide-portrait{height:104px}}
+@media(max-width:520px){.program-grid{grid-template-columns:1fr}.program-card{min-height:0}.ember-guide{width:min(360px,calc(100vw - 24px));grid-template-columns:74px 1fr}.ember-guide-portrait{height:94px}}
+@media(prefers-reduced-motion:reduce){.program-card,.ember-guide-portrait img{transition:none;animation:none!important}}
+
+.ember-voice-toggle{flex:0 0 auto;border:1px solid #dba64a66;border-radius:18px;padding:7px 10px;background:#171b1e;color:#e9c47e;font:600 10px var(--font);cursor:pointer}
+.ember-voice-toggle[aria-pressed="true"]{background:#60451f;color:#fff0c9;border-color:#e7b65c}
+.ember-chat-form .ember-mic{width:32px;height:32px;flex:0 0 32px;border:1px solid #dba64a66;border-radius:50%;background:#171b1e;color:#e9c47e;font-size:14px;cursor:pointer}
+.ember-chat-form .ember-mic[aria-pressed="true"]{background:#70451d;box-shadow:0 0 15px #dba64a77}
+.ember-chat-form .ember-mic:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:480px){.ember-voice-toggle{padding:6px 8px;font-size:9px}}
+
+.ember-guide-portrait img{transform:translate3d(var(--ember-pointer-x,0),var(--ember-pointer-y,0),0) scale(1.035);transition:transform .22s ease,filter .4s ease}
+.ember-guide.is-attending .ember-guide-portrait{border-color:#f5c46b;box-shadow:0 0 26px #dba64a55}
+@media(prefers-reduced-motion:reduce){.ember-guide-portrait img{transform:none;transition:none}}
+
+.ember-voice-toggle:disabled{opacity:.4;cursor:not-allowed}
+
+/* Canonical full-body Ember image from GitHub Issue #182; preserve the original 2:3 proportions. */
+.ember-guide-portrait img,.ember-feature-art img{object-fit:contain!important;object-position:center center!important;background:#090b0e}
+.ember-guide-portrait{background:radial-gradient(circle at 50% 55%,#9d641e20,transparent 70%),#090b0e}
+.ember-feature-art{background:radial-gradient(circle at 50% 55%,#9d641e28,transparent 70%),#090b0e}
+.ember-guide.is-attending .ember-guide-portrait img{filter:brightness(1.08) drop-shadow(0 0 10px #dba64a55)}
+
+/* Ember movement is a restrained 2D presence animation; the approved artwork itself is never altered. */
+.ember-guide{will-change:transform}
+.ember-guide.is-attending{transform:translateY(-4px);transition:transform .24s ease,border-color .24s,box-shadow .24s}
+.ember-guide.is-speaking .ember-eyebrow i{animation:emberVoicePulse .7s ease-in-out infinite alternate}
+@keyframes emberVoicePulse{to{transform:scale(1.65);box-shadow:0 0 16px #f3c66e}}
+.ember-tap-ripple{position:fixed;z-index:60;width:18px;height:18px;border:1px solid #f2c36f;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%) scale(.35);animation:emberTapRipple .65s ease-out forwards;box-shadow:0 0 14px #dba64a66}
+@keyframes emberTapRipple{to{opacity:0;transform:translate(-50%,-50%) scale(2.8)}}
+@media(prefers-reduced-motion:reduce){.ember-guide.is-attending{transform:none}.ember-tap-ripple{display:none}}
+
+/* Keep Ember's source pixels visually unchanged: no brightness, saturation, tint, or filters. */
+.ember-guide-portrait img,.ember-feature-art img,.ember-launcher-orb img,.ember-chat-avatar img{filter:none!important}
+.ember-guide.is-attending .ember-guide-portrait img{filter:none!important}
+
+/* Consistent keyboard focus for Ember controls and the main site navigation. */
+.ember-guide button:focus-visible,.ember-guide a:focus-visible,.main-nav a:focus-visible,.menu-toggle:focus-visible,.site-footer a:focus-visible{outline:2px solid #f3c66e;outline-offset:4px;border-radius:3px}
+.ember-guide-copy button{min-height:36px;padding:5px 7px}
+@media(prefers-reduced-motion:reduce){.ember-guide,.ember-guide-portrait img,.ember-tap-ripple{animation:none!important;transition:none!important}}
+
+
+/* Ember's arrival and attention cues move the existing guide panel only; the master image remains unchanged. */
+@media(prefers-reduced-motion:no-preference){
+ .ember-guide:not(.is-hidden){animation:emberGuideArrive .85s cubic-bezier(.2,.8,.2,1) both}
+ .ember-guide.is-attending{transform:translate3d(-5px,-6px,0);box-shadow:0 18px 58px #000b,0 0 34px #dba64a35}
+ .ember-guide.is-speaking .ember-guide-portrait{animation:emberGuideSpeakPulse 1.15s ease-in-out infinite alternate}
+}
+@keyframes emberGuideArrive{from{opacity:0;transform:translate3d(28px,12px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes emberGuideSpeakPulse{from{box-shadow:0 0 16px #dba64a33}to{box-shadow:0 0 34px #f0c46a99}}

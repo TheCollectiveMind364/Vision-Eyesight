@@ -7,3 +7,32 @@ services:
     startCommand: sh -c 'exec uvicorn hive_gateway.service:app --host 0.0.0.0 --port "${PORT:-10000}"'
     healthCheckPath: /healthz
     autoDeployTrigger: commit
+
+  # Separate, stateless website AI service. This stays on the free plan;
+  # secrets are entered in Render and are never committed to the repository.
+  - type: web
+    name: ember-website-ai
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix Ember/service install
+    startCommand: npm --prefix Ember/service start
+    buildFilter:
+      paths:
+        - Ember/service/**
+        - Ember/persona/**
+        - Ember/knowledge/**
+        - AGENTS.md
+        - docs/AI_COLLABORATION_WORKFLOW.md
+        - docs/PRESERVATION_AND_CHANGE_POLICY.md
+        - docs/PROJECT_INDEX.md
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: EMBER_MODEL
+        value: gpt-4.1-mini
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: EMBER_ALLOWED_ORIGINS
+        sync: false

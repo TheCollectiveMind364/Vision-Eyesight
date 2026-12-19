@@ -30,3 +30,10 @@ The website includes Ember's visual introduction and a chat interface. The chat 
 Ember is a guide, not an authority over people. It must be honest about uncertainty, respect privacy, avoid pretending to take actions it has not taken, and hand off high-stakes matters to qualified humans.
 
 Any future connection to an app requires an explicit architecture review, scoped credentials, data minimization, tests, and approval before implementation.
+
+
+## Canonical visual identity — December 16, 2026
+
+The owner has designated the saved full-body reference **Ember** as the one immutable appearance for every Collective website and application (Android, iOS, and future apps). Do not change her face, hair, eyes, outfit, body proportions, colors, pose details, or overall style. Do not generate a substitute or a variant. Only proportional crops/resizing for UI slots are allowed.
+
+The approved original is saved in the user's reference-image library as **Ember** (reference ID `AccountUserId_7ebe781f696c819184ffdd1be7a8b304~refimage_a1377c2d08508191b3d07347cc111257`; source library file ID `libfile_e1664a2618888191b095a41cf8cc8d18`). The planned shared repository master path is `assets/brand/ember/ember-master.jpg`. The original binary still needs to be committed there before all platform UI can be switched. Older SVG and 3D portrait files are legacy assets, not alternate canonical identities.

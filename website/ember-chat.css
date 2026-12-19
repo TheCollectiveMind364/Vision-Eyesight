@@ -6,3 +6,38 @@
 @keyframes emberPortraitGlow{from{filter:brightness(.96) saturate(.96)}to{filter:brightness(1.08) saturate(1.08)}}
 @keyframes emberPulse{0%,100%{box-shadow:0 0 7px #e6b45e;opacity:.7}50%{box-shadow:0 0 16px #e6b45e;opacity:1}}
 @media(prefers-reduced-motion:reduce){.ember-guide-portrait img,.ember-feature-art img,.ember-launcher-orb img,.ember-launcher-pulse{animation:none!important}}.ember-launcher-note{font:600 11px/1.2 "DM Sans",sans-serif;letter-spacing:.3px;color:#f7d18a;white-space:nowrap}
+
+/* Canonical full-body Ember artwork: GitHub Issue #182. Preserve her original proportions and appearance. */
+.ember-guide-portrait img,.ember-feature-art img{object-fit:contain;object-position:center center;background:#090b0e}
+.ember-launcher-orb img,.ember-chat-avatar img{object-fit:cover;object-position:50% 15%}
+
+/* Keep the full approved Ember figure visible in compact chat identity slots. */
+.ember-launcher-orb{width:30px;height:44px;flex:0 0 30px;border-radius:4px;background:#090b0e}
+.ember-launcher-orb img{object-fit:contain;object-position:center;border-radius:3px}
+.ember-chat-avatar{width:38px;height:56px;flex:0 0 38px;border-radius:4px;background:#090b0e}
+.ember-chat-avatar img{object-fit:contain;object-position:center;border-radius:3px}
+.ember-chat-launcher{border-radius:7px}
+.ember-guide-portrait img,.ember-feature-art img{object-fit:contain!important;object-position:center!important}
+@media(prefers-reduced-motion:no-preference){
+  .ember-guide-portrait img{animation:emberStepPresence 3.8s ease-in-out infinite}
+  .ember-guide.is-attending .ember-guide-portrait img{animation:emberStepAttention 1.1s ease-in-out infinite}
+}
+@keyframes emberStepPresence{0%,100%{transform:translateY(0) scale(1)}25%{transform:translateY(-2px) scale(1.006)}50%{transform:translateY(0) scale(1)}75%{transform:translateY(-1px) scale(1.003)}}
+@keyframes emberStepAttention{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-3px) scale(1.012)}65%{transform:translateY(0) scale(1.004)}}
+
+/* Immutable Ember image rule: do not apply filters, color effects, or visual restyling. Motion is layout-only. */
+.ember-guide-portrait img,.ember-feature-art img,.ember-launcher-orb img,.ember-chat-avatar img{filter:none!important}
+@media(prefers-reduced-motion:no-preference){
+ .ember-guide-portrait img{animation:emberStepPresence 3.8s ease-in-out infinite!important}
+ .ember-guide.is-attending .ember-guide-portrait img{animation:emberStepAttention 1.1s ease-in-out infinite!important}
+ .ember-feature-art img,.ember-launcher-orb img,.ember-chat-avatar img{animation:none!important}
+}
+
+/* Accessible interaction targets; preserve the canonical Ember artwork untouched. */
+.ember-chat-close{min-width:44px;min-height:44px;display:grid;place-items:center}
+.ember-chat-form button{min-width:44px;min-height:44px;width:44px;height:44px}
+.ember-voice-toggle{min-height:44px;padding:8px 12px;border:1px solid #dba64a66;border-radius:5px;background:#151b20;color:#f3d69c;font:600 10px "DM Sans",sans-serif;cursor:pointer}
+.ember-chat-launcher{min-height:48px}
+.ember-chat-launcher:focus-visible,.ember-chat-close:focus-visible,.ember-chat-form button:focus-visible,.ember-voice-toggle:focus-visible,.ember-chat-form textarea:focus-visible{outline:2px solid #f3c66e;outline-offset:3px}
+.ember-chat-panel button:disabled{cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){.ember-chat-launcher-pulse,.ember-launcher-pulse,.ember-chat-heading i{animation:none!important}}
