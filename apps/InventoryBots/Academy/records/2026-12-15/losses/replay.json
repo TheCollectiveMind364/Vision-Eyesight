@@ -1,0 +1,62 @@
+{
+  "subject": "losses",
+  "fingerprint": "59b561f705458f06acf3d7ae2bb8c89636cf2f607ce47d5b4ce602ae8622f8f9",
+  "utc": "2026-12-15T20:14:21.870804+00:00",
+  "path": "Gate.practice",
+  "results": [
+    {
+      "question": "We started with 68 pears, sold 25 and discarded 6. How many pears are left?",
+      "industry": "grocery",
+      "expected": "37",
+      "unit": "pears",
+      "feedback": "Sales and discarded quantities both reduce the balance.",
+      "response": {
+        "answer": "37",
+        "explanation": "we started with 68 pears, sold 25 and discarded 6. how many pears are left? | physical, q0:opening, q1:sold, q2:discarded | 68 + 0 − 25 − 6 = 37",
+        "status": "computed",
+        "unit": "pears"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "The system shows 48 pens and I can see 35 on one rack. How many pens are missing from the store?",
+      "industry": "convenience",
+      "expected": null,
+      "unit": null,
+      "feedback": "Ask for a complete store count including back stock.",
+      "response": {
+        "explanation": "What is the complete store count, including other displays and back stock?",
+        "status": "clarify"
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "question": "We prepared 14 pies, served 12 and scrapped the last 2. How many pies remain?",
+      "industry": "restaurant",
+      "expected": "0",
+      "unit": "pies",
+      "feedback": "Serving and scrap account for all pies.",
+      "response": {
+        "status": "computed",
+        "unit": "pies",
+        "explanation": "we prepared 14 pies, served 12 and scrapped the last 2. how many pies remain? | physical, q0:opening, q1:served, q2:discarded | 14 + 0 − 12 − 2 = 0",
+        "answer": "0"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "The full count was 125 units against 133 expected. How many units short are we?",
+      "industry": "warehouse",
+      "expected": "8",
+      "unit": "units",
+      "feedback": "Subtract the count from expected stock to express the shortage as a positive quantity.",
+      "response": {
+        "status": "computed",
+        "unit": "units",
+        "answer": "8",
+        "explanation": "the full count was 125 units against 133 expected. how many units short are we? | shortage, q0:counted, q1:expected | 133 − 125 = 8"
+      },
+      "grade": "correct"
+    }
+  ]
+}

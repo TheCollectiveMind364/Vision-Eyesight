@@ -175,6 +175,12 @@ select t.throws($$select inventory.confirm_change('00000000-0000-0000-0000-00000
 reset role;
 
 -- ------------------------------------------------------------ the AI worker (N1)
+-- Simulate the original login as well as its least-privileged role.
+create role test_count_worker_a login password null;
+grant count_assist to test_count_worker_a;
+insert into inventory.count_worker_bindings(worker_oid,worker_name,tenant_id)
+  select oid, rolname, :tA from pg_roles where rolname = 'test_count_worker_a';
+set session authorization test_count_worker_a;
 set role count_assist;
 select t.as_user(:mgrA);  -- even with a forged session claim
 insert into inventory.suggestions (tenant_id, product_id, suggested_quantity, confidence, model_ref, prompt_version)
@@ -188,6 +194,7 @@ select t.throws($$insert into inventory.inventory_movements (tenant_id, product_
 select t.throws($$update inventory.stock_levels set on_hand = 35$$, '42501', 'count_assist cannot touch stock');
 select t.throws($$select count(*) from inventory.inventory_movements$$, '42501', 'count_assist cannot read records');
 reset role;
+set session authorization postgres;
 
 set role service_role;
 select t.throws($$insert into inventory.inventory_movements (tenant_id, product_id, location_id, operation, quantity, previous_quantity, new_quantity, delta, reason, source, confirmed_by, idempotency_key)

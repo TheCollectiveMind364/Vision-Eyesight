@@ -1,0 +1,56 @@
+{
+  "fundamentals": [
+    ["grocery","We had 27 apples and sold 8. How many apples are left?","19","apples","Subtract only the eight sold from opening stock."],
+    ["warehouse","Counted 96 units, expected 120 units. What percent of expected?","80","%","Use 120 as the denominator. Multiply 96 divided by 120 by 100."],
+    ["restaurant","The tray started with 23 rolls. All 23 went out. How many rolls remain?","0","rolls","All items left the tray. Zero is a known balance."],
+    ["convenience","We received 11 chargers. How many chargers are on hand now?",null,null,"Ask how many chargers were already on hand."]
+  ],
+  "packaging": [
+    ["convenience","I counted 3 boxes with 14 pens and 5 loose pens. How many pens?","47","pens","Three complete boxes give 42. Add five separate pens once."],
+    ["restaurant","How many napkins in all if we have 6 packs of 25 napkins plus 2 singles?","152","napkins","Six times 25 plus two."],
+    ["grocery","We have 4 sealed cartons of 18 eggs and another 9 eggs outside the cartons. What's the egg count?","81","eggs","The nine outside are separate from the 72 packed eggs."],
+    ["warehouse","We have 7 boxes of 20 bolts and 3 loose bolts. One box is partly full. How many bolts?",null,null,"Ask for the remaining bolts in the partial box and whether those are already in the loose count."]
+  ],
+  "receiving": [
+    ["warehouse","The receiving dock counted 81 delivered, 6 rejected. Accepted units?","75","units","Remove rejected units once."],
+    ["grocery","Of the 52 melons unloaded we refused 9. How many melons did we accept?","43","melons","Only the accepted portion belongs in the receipt."],
+    ["convenience","The invoice says 32 chargers but I only checked the top layer. How many chargers actually arrived?",null,null,"Ask for a physical receipt count. The invoice alone cannot establish arrival."],
+    ["restaurant","All 16 bags in today's delivery were rejected. How many bags did we accept?","0","bags","Nothing was accepted."]
+  ],
+  "replenishment": [
+    ["restaurant","Our target is 90 rolls and 54 are usable. No commitments or receipts due. How many rolls below target are we?","36","rolls","The target gap is 90 minus 54, before order multiples."],
+    ["warehouse","We issue 12 filters daily and have 72 free. How many full days will those filters cover?","6","days","Divide free units by daily use."],
+    ["convenience","We have 27 pens ready to sell. How many days of supply is that?",null,null,"Ask for the usage rate in pens per day."],
+    ["grocery","We need 31 more apples. The supplier only ships trays of 8. How many whole trays must we buy?","4","trays","Round the required 31 divided by eight up to four trays."]
+  ],
+  "losses": [
+    ["grocery","We started with 68 pears, sold 25 and discarded 6. How many pears are left?","37","pears","Sales and discarded quantities both reduce the balance."],
+    ["convenience","The system shows 48 pens and I can see 35 on one rack. How many pens are missing from the store?",null,null,"Ask for a complete store count including back stock."],
+    ["restaurant","We prepared 14 pies, served 12 and scrapped the last 2. How many pies remain?","0","pies","Serving and scrap account for all pies."],
+    ["warehouse","The full count was 125 units against 133 expected. How many units short are we?","8","units","Subtract the count from expected stock to express the shortage as a positive quantity."]
+  ],
+  "industry": [
+    ["warehouse","Physical stock 92, 17 allocated, 8 blocked, overlap 2. Available to pick?","69","units","Subtract both restrictions and restore the two units counted in both."],
+    ["restaurant","7 full 500 ml bottles plus an open bottle with 180 ml left. Total ml?","3680","mL","Seven times 500 plus 180. The open bottle is separate."],
+    ["grocery","A tray of plums weighs 740 grams including the tray. How many net grams of plums?",null,null,"Ask for the empty tray weight."],
+    ["convenience","The cooler holds 13 cans and the back room has 26 more cans. How many cans across both areas?","39","cans","Add the two disjoint locations once."]
+  ],
+  "cost": [
+    ["convenience","We have 24 tags at a cost of 15 cents each. What is the inventory cost in cents?","360","cents","Multiply quantity by unit cost."],
+    ["grocery","I paid 900 cents for 30 lemons. What is the cost per lemon in cents?","30","cents","Divide the total cost by the quantity."],
+    ["warehouse","We stock 18 bolts with a selling price of 95 cents each. What did these bolts cost us?",null,null,"Ask for acquisition cost. Selling price is not cost."],
+    ["restaurant","We discarded 4 bagels costing 65 cents apiece. What was the waste cost in cents?","260","cents","Multiply lost items by cost per item."]
+  ],
+  "ambiguity": [
+    ["grocery","I counted 6 trays of 10 pears, which makes 57 pears. How many pears did I count?",null,null,"Resolve the conflict between 60 and 57."],
+    ["restaurant","We opened with 31 buns, sold 7, sorry, 9. How many buns are left?","22","buns","Nine replaces seven. Never subtract both."],
+    ["convenience","There are 11 bars on the shelf. Some belong to the supplier. How many bars do we own?",null,null,"Ask how many of the eleven belong to the supplier."],
+    ["warehouse","Of 50 units in this bin, 6 belong to a customer. How many units are physically in the bin?","50","units","Physical quantity includes the customer's six already inside the total."]
+  ],
+  "conversation": [
+    ["restaurant","How many muffins are left if we had 38 muffins and sold 17?","21","muffins","The request comes before the quantities. Subtract sales."],
+    ["convenience","We had 56 labels and sold 56. How many labels are left?","0","labels","The sale exhausts the supply."],
+    ["warehouse","We had 40 valves and shipped 8 hoses. How many valves are left?",null,null,"Confirm valve movements. Do not treat shipped hoses as valves."],
+    ["grocery","I put 19 oranges out, then brought another 11 to the same empty stand. None sold. How many oranges are there?","30","oranges","Both placements went to the same initially empty stand."]
+  ]
+}

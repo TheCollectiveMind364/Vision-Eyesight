@@ -181,7 +181,9 @@ enum BotError: Error { case invalid, denied, missing }
         return Array(try context.fetch(query).reversed())
     }
 
-    func run(_ tool: any InventoryTool, bot: String, approved: Bool) async throws {
+    @discardableResult
+    func run(_ tool: any InventoryTool, bot: String, approved: Bool,
+             archive: Bool = true) async throws -> String {
         let name = tool.command.rawValue
         let allowed = approved || !tool.command.needsConsent
         context.insert(MemoryEntry(bot, "\(name) · " + (allowed ? "allowed" : "denied")))
@@ -195,7 +197,8 @@ enum BotError: Error { case invalid, denied, missing }
             throw error
         }
         context.insert(MemoryEntry(bot, "\(name) · completed"))
-        try record(bot, "Tool", output)
+        if archive { try record(bot, "Tool", output) } else { try save() }
+        return output
     }
 
     func changeRoutine(_ bot: String, trigger: String, now: Date) throws {
@@ -219,5 +222,20 @@ enum BotError: Error { case invalid, denied, missing }
             context.insert(MemoryEntry(routine.bot, "\(routine.trigger) · sample completed"))
         }
         try save()
+    }
+}
+
+// One lifetime for both the visible conversation and model context.
+// Never hydrate this buffer from the persistent practice archive.
+struct SessionTranscript<T> {
+    private(set) var generation = UUID()
+    private(set) var turns: [T] = []
+    private(set) var started = Date.now
+
+    mutating func reset() { self = Self() }
+
+    mutating func append(_ turn: T, for token: UUID) {
+        guard token == generation else { return }
+        turns.append(turn)
     }
 }

@@ -1,0 +1,16 @@
+{"id": "L01", "industry": "grocery", "question": "What did we spend? We ordered 12 bags at $2.50 apiece."}
+{"id": "L02", "industry": "restaurant", "question": "Throwing out 6 bowls of soup that cost us $3 a bowl. What's that in waste?"}
+{"id": "L03", "industry": "warehouse", "question": "What's our order fill rate? I shipped 45 of 60 lines ordered."}
+{"id": "L04", "industry": "retail", "question": "Our delivery had 80 hats, and 32 have sold so far. What percent went out the door?"}
+{"id": "L05", "industry": "convenience", "question": "What's the sale price? The bottle was $20 and it's 20% off."}
+{"id": "L06", "industry": "grocery", "question": "Each plate takes 8 oz of rice. I have 15 lb of rice. How many full plates?"}
+{"id": "L07", "industry": "restaurant", "question": "There were 14 fruit cups when I got here. Sold a dozen and tossed the last two. Anything left?"}
+{"id": "L08", "industry": "retail", "question": "We have 26 shirts in stock, 9 are on layaway. How many shirts are available to sell?"}
+{"id": "L09", "industry": "warehouse", "question": "Each kit needs 5 screws and I have 123 screws. How many whole kits can I assemble?"}
+{"id": "L10", "industry": "convenience", "question": "I found two unopened cartons with six packs apiece and another two packs by the till. How many packs?"}
+{"id": "L11", "industry": "restaurant", "question": "Coffee sells for $5. Food cost is $1. What's the food cost percentage?"}
+{"id": "L12", "industry": "retail", "question": "How much did we spend? I bought 4 lamps at $2.75 each."}
+{"id": "L13", "industry": "grocery", "question": "The crate says 18 bunches, the receiving slip says 20. How many did we actually receive?"}
+{"id": "L14", "industry": "warehouse", "question": "What's the fill rate? We shipped 40 cases but the order is in individual rolls."}
+{"id": "L15", "industry": "restaurant", "question": "Each plate uses 4 oz of cooked beans. I have 2 lb of dry beans. How many plates?"}
+{"id": "L16", "industry": "convenience", "question": "What did we spend? We bought 12 boxes at $2 each. One invoice line was reversed."}

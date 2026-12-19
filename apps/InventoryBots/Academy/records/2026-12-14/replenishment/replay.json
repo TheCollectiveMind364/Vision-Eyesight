@@ -1,0 +1,62 @@
+{
+  "subject": "replenishment",
+  "fingerprint": "2d8620d6bc71b06becf762f39f82fb5f1da2dbe0d77d5b6cd3284cd83770768b",
+  "utc": "2026-12-15T06:43:45.248720+00:00",
+  "path": "Gate.practice",
+  "results": [
+    {
+      "question": "Our target is 90 rolls and 54 are usable. No commitments or receipts due. How many rolls below target are we?",
+      "industry": "restaurant",
+      "expected": "36",
+      "unit": "rolls",
+      "feedback": "The target gap is 90 minus 54, before order multiples.",
+      "response": {
+        "status": "computed",
+        "answer": "36",
+        "unit": "rolls",
+        "explanation": "our target is 90 rolls and 54 are usable. no commitments or receipts due. how many rolls below target are we? | shortfall, q0:target, q1:usable | 90 − 54 = 36"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "We issue 12 filters daily and have 72 free. How many full days will those filters cover?",
+      "industry": "warehouse",
+      "expected": "6",
+      "unit": "days",
+      "feedback": "Divide free units by daily use.",
+      "response": {
+        "status": "computed",
+        "answer": "6",
+        "unit": "days",
+        "explanation": "we issue 12 filters daily and have 72 free. how many full days will those filters cover? | fullDays, q0:dailyUse, q1:freeStock | floor(72 ÷ 12) = 6"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "We have 27 pens ready to sell. How many days of supply is that?",
+      "industry": "convenience",
+      "expected": null,
+      "unit": null,
+      "feedback": "Ask for the usage rate in pens per day.",
+      "response": {
+        "status": "clarify",
+        "explanation": "How many pens are used or sold per day?"
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "question": "We need 31 more apples. The supplier only ships trays of 8. How many whole trays must we buy?",
+      "industry": "grocery",
+      "expected": "4",
+      "unit": "trays",
+      "feedback": "Round the required 31 divided by eight up to four trays.",
+      "response": {
+        "status": "computed",
+        "answer": "4",
+        "unit": "trays",
+        "explanation": "we need 31 more apples. the supplier only ships trays of 8. how many whole trays must we buy? | orderPacks, q0:netNeed, q1:packSize | ceil(31 ÷ 8) = 4"
+      },
+      "grade": "correct"
+    }
+  ]
+}

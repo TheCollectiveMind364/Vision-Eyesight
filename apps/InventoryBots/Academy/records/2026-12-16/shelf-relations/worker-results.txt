@@ -1,0 +1,32 @@
+2026-12-16 MST · synthetic · in memory
+Wed Dec 16 20:09:28 UTC 2026
+Baseline plus first denial test before 0003
+PostgreSQL 19.0 (PGlite 0.6.3) on wasm32-unknown-emscripten, compiled by emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.13 (e13ee988ce3d87a738dd8f3661d02223308c412a), 32-bit
+tests/supabase_shim.sql 0 assertions passed
+migrations/0001_tenant_core.sql 0 assertions passed
+migrations/0002_count_drafts.sql 0 assertions passed
+tests/helpers.sql 0 assertions passed
+tests/test_01_tenant_core.sql 75 assertions passed
+tests/test_02_count_drafts.sql 31 assertions passed
+tests/test_03_worker_scope.sql FAIL: unbound role sees no products P0001 undefined PL/pgSQL function t.ok(boolean,text) line 3 at RAISE
+After 0003
+PostgreSQL 19.0 (PGlite 0.6.3) on wasm32-unknown-emscripten, compiled by emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.13 (e13ee988ce3d87a738dd8f3661d02223308c412a), 32-bit
+tests/supabase_shim.sql 0 assertions passed
+migrations/0001_tenant_core.sql 0 assertions passed
+migrations/0002_count_drafts.sql 0 assertions passed
+migrations/0003_worker_scope.sql 0 assertions passed
+tests/helpers.sql 0 assertions passed
+tests/test_01_tenant_core.sql 75 assertions passed
+tests/test_02_count_drafts.sql 31 assertions passed
+tests/test_03_worker_scope.sql 24 assertions passed
+Total 130
+User 1 visible stock [ 14 ]
+User 2 visible stock [ 7 ]
+User 3 visible stock []
+PASS — revoked user sees no stock
+PASS same barcode, distinct balances 14 and 7, unknown barcode empty
+PASS expiry, membership revocation, role downgrade and site removal
+PASS worker isolation and anonymous denial. 27 expected denials overall
+PASS ungranted store, wrong company and two wrong-store barcode lookups
+PASS 50 outstanding tickets, 50 mismatched contexts denied, 50 exact results in shuffled order
+PASS 1 redemption, 9 replays denied, no residual tickets or identity. PGlite serializes transactions.

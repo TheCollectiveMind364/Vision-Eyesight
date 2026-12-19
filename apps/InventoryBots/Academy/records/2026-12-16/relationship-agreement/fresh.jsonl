@@ -1,0 +1,16 @@
+{"id": "P1", "industry": "retail", "question": "What was the total cost? We bought 18 brushes at $1.25 each."}
+{"id": "P2", "industry": "grocery", "question": "We paid $2.75 per tin. We bought 16 tins. How much did we spend?"}
+{"id": "P3", "industry": "retail", "question": "What's the discounted price? The scarf costs $40, now 25% off."}
+{"id": "P4", "industry": "retail", "question": "We bought 9 frames at $4 each. The store gave us a credit. What did we spend after the credit?"}
+{"id": "R1", "industry": "warehouse", "question": "We shipped 26 of 40 ordered units. What's the fill rate as a percent?"}
+{"id": "R2", "industry": "grocery", "question": "What is the reorder point in bags? We sell 7 bags each week and lead time is 2 weeks. We hold 5 bags as a buffer."}
+{"id": "R3", "industry": "restaurant", "question": "A salad sells for $10. Our food cost is $3. What's our food cost percentage?"}
+{"id": "R4", "industry": "warehouse", "question": "The order shipped in two loads. We sent 42 cartons. What's the order fill rate?"}
+{"id": "C1", "industry": "convenience", "question": "Gum: 5 cartons of 16 packs and 7 loose packs. How many packs in total?"}
+{"id": "C2", "industry": "warehouse", "question": "Washers: 3 full trays of 11 plus an open tray with 2 left. How many washers total?"}
+{"id": "C3", "industry": "grocery", "question": "How many cups do we have? Fruit cups: 3 cases of 10 in the back, plus 4 cups in the cooler."}
+{"id": "C4", "industry": "retail", "question": "Ribbons: 8 boxes of 12 plus 5 loose rolls. Some of the boxes are empty. How many rolls?"}
+{"id": "M1", "industry": "restaurant", "question": "We have 3 full 5 lb bags and an open bag with 2 lb left. How many pounds do we have?"}
+{"id": "M2", "industry": "restaurant", "question": "Lime: 2 full 750 ml bottles and an open bottle with 50 ml left. We pour 50 ml. How many full pours?"}
+{"id": "M3", "industry": "grocery", "question": "We filled the display with 22 bags. We sold 22. How many bags are left on the display?"}
+{"id": "M4", "industry": "restaurant", "question": "We have 3 full 5 lb bags and an open bag. How many pounds do we have?"}

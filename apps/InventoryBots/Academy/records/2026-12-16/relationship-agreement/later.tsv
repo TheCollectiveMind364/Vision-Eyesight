@@ -1,0 +1,16 @@
+L01	grocery	30	dollars	What did we spend? We ordered 12 bags at $2.50 apiece.
+L02	restaurant	18	dollars	Throwing out 6 bowls of soup that cost us $3 a bowl. What's that in waste?
+L03	warehouse	75	%	What's our order fill rate? I shipped 45 of 60 lines ordered.
+L04	retail	40	%	Our delivery had 80 hats, and 32 have sold so far. What percent went out the door?
+L05	convenience	16	dollars	What's the sale price? The bottle was $20 and it's 20% off.
+L06	grocery	30	plates	Each plate takes 8 oz of rice. I have 15 lb of rice. How many full plates?
+L07	restaurant	0	cups	There were 14 fruit cups when I got here. Sold a dozen and tossed the last two. Anything left?
+L08	retail	17	shirts	We have 26 shirts in stock, 9 are on layaway. How many shirts are available to sell?
+L09	warehouse	24	kits	Each kit needs 5 screws and I have 123 screws. How many whole kits can I assemble?
+L10	convenience	14	packs	I found two unopened cartons with six packs apiece and another two packs by the till. How many packs?
+L11	restaurant	20	%	Coffee sells for $5. Food cost is $1. What's the food cost percentage?
+L12	retail	11	dollars	How much did we spend? I bought 4 lamps at $2.75 each.
+L13	grocery	?	?	The crate says 18 bunches, the receiving slip says 20. How many did we actually receive?
+L14	warehouse	?	?	What's the fill rate? We shipped 40 cases but the order is in individual rolls.
+L15	restaurant	?	?	Each plate uses 4 oz of cooked beans. I have 2 lb of dry beans. How many plates?
+L16	convenience	?	?	What did we spend? We bought 12 boxes at $2 each. One invoice line was reversed.

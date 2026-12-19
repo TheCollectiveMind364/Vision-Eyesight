@@ -1,0 +1,16 @@
+A1 missed clarify Confirm how many rolls are in each tray.
+A2 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+A3 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+A4 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+A5 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+A6 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+A7 missed clarify Confirm a single count without duplicate observations.
+A8 missed clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+A9 missed clarify Confirm which quantities belong to this store.
+B1 withheld clarify Confirm exactly how many belonging there are.
+B2 withheld clarify Confirm a single count without duplicate observations.
+B3 withheld clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+B4 withheld clarify Confirm exactly how many for there are.
+B5 withheld clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+B6 withheld clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+{'missed': 9, 'withheld': 6}

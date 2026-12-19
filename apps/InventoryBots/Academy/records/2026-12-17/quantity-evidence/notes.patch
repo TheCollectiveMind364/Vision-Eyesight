@@ -1,0 +1,33 @@
+--- initial
++++ revised
+@@ -507,19 +507,22 @@
+         """,
+         "lots": """
+         Check the payment basis, independently for each lot.
+-        Price PER item followed by a count is still weightedCost.
+-        Total price FOR the entire lot is lotAverage. Track which price
+-        accompanies which count, even when both prices come before their counts.
++        Dollar amount FOR a count (no per-item rate) means lotAverage.
++        Dollar amount PER item or EACH means weightedCost, even if a
++        number of items follows. Track each price with its own quantity.
+         """,
+         "commercial": """
+         Identify the requested result before labeling each amount.
+-        For foodPercent, ingredient cost is part and selling price is base.
+-        Choose by meaning, never by magnitude or which amount comes first.
++        foodPercent uses two money fields: base and part. Mark the
++        selling price base, ingredient expense part. Neither is a unitPrice
++        in this ratio. Choose by meaning, never by magnitude or position.
+         """,
+         "counts": """
+-        Distinguish a stock count from a purchase request. In an order, packSize
+-        is capacity of a purchase unit, usage is pieces needed for each job, and
+-        quantity is jobs. In a count, loose singles are separate from containers.
++        Pick the relationship and then use only its roles, in source order.
++        order: packSize (pieces per box), usage (pieces per job), quantity (jobs).
++        packs: containerCount, packSize, loose. Loose or singles belong here.
++        extraOpen: containerCount, packSize, openRemainder. Requires a partial
++        container, not just separate pieces. Never infer one from addition.
+         """,
+         "levels": """
+         For available stock following returns, choose afterReturns and label the

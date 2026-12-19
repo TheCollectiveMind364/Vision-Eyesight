@@ -1,0 +1,18 @@
+Practice profile checks · Codex · 2026-12-17T01:26:33Z
+e6263f6c36ec5a9228d0592e643128aeea5fa36a
+✔ Test run with 80 tests in 16 suites passed after 0.188 seconds.
+OK (9 tests)
+Both phone implementations passed 152 session events.
+Swift passed capacity, removal, replacement and reload
+Kotlin passed capacity, removal, replacement and reload
+Identical 128-profile output in bytes
+    5280
+Generic iOS, iOS Simulator, macOS builds passed. Swift 6 camera typecheck passed.
+Signed iPhone build verified with codesign before and after ZIP extraction. No device install.
+Mobile delivery paths checked 758d9bf e6263f6
+2026-12-17 01:29:56 UTC GitHub results for e6263f6c
+49950052867 paired phone check passed. 49950052965 isolation and 49950052857 service checks passed.
+49950052810 Android build and 5 emulator tests passed. Artifact 17068179408 ZIP matched GitHub.
+APK signature v2 verified. Same preview signer as artifact 17065778436.
+Package com.collective.vision.preview. Vision Counter Preview. counter.AskCameraActivity present.
+SHA-256 d67afa524ed639dba4ccf1309266a82424aea0834381838c1a36202f44cfa413  app-debug.apk

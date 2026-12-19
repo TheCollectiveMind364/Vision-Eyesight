@@ -1,0 +1,69 @@
+Recorded 2026-12-17T00:05:39Z
+f1644f484434c7a8a56e824ead86b9c201f3e58b
+✔ Test run with 75 tests in 15 suites passed after 0.172 seconds.
+Both phone implementations passed 65 session events.
+
+OK (5 tests)
+
+The five local JVM tests include the 65-event test above.
+First live APK on cefc743. GitHub run 49935772850. Existing three Android emulator tests passed. These did not exercise the new reader.
+Main run 49716439473 and first Counter run 49935772850 had distinct signer certificates.
+Artifact 16961148565
+b98f23b9f09e8cd508e8baf6cd0e4d87a3176bd4d53d0341400b66960292a32f  artifact.zip
+dbd88a0c14b22c8ddd545bc1b5d8a3e07f3e666527938d9178662ae5fb28e4d2  app.apk
+Artifact 17063596006
+7830cf99bd932a1c6c5ddcbe5d2075b20940336ef12da83d2639dd86422ca070  artifact.zip
+f6129c81ef2424ce8b5fd21c6eedbcd825fdaeec7b4a1309142e9c6727faf437  app.apk
+Android f1644f4 run 49937341353. 0/4 full-size frames passed privacy, emulator test failed. No upload.
+Follow-up 2026-12-17T00:10:04Z
+175d542edeaa2d163774167ff46be61467e83ce7
+
+OK (5 tests)
+
+Direct live feed follow-up 2026-12-17T00:25:56Z
+7ccf605a8be47695c2563c42b8d777d4094fa53e
+Run 49938580524 at 175d542 was cancelled.
+✔ Test run with 75 tests in 15 suites passed after 0.204 seconds.
+Both phone implementations passed 65 session events.
+OK (5 tests)
+Standalone synthetic macOS read failed, with an IOSurface error. Name false, size false, code false.
+Swift 6 typecheck passed. Unsigned generic iOS, Simulator and macOS builds passed. Xcode signed, installed and launched iPhone build.
+Android run 49939264047. Three of four passed. Label fixture received no answer in the 2.5 second window. No artifact.
+Paired update 2026-12-17T00:25:56Z
+5430e95d9b4c162b6ff329d137cdb3977da6cd49
+✔ Test run with 76 tests in 15 suites passed after 0.287 seconds.
+OK (6 tests)
+Both phone implementations passed 78 session events.
+Swift 6 typecheck passed. Unsigned generic iOS, Simulator and macOS builds passed.
+Complete expected-reply drift detected in both readers. 6/6 delivery guard tests passed.
+Local pre-push simulation rejected 175d542, accepted 5430e95 and left other target branches alone.
+Run 49940607315 at 5430e95. 3/4 passed. Attempts 2854, 0, 0, 2735, 0, 0 ms. No APK.
+Paired session timing follow-up 2026-12-17T00:37:54Z
+a5abe26b9bb894bdcf45d3ebcc39ecb6fd012461
+Android run 49942024064 was cancelled by the workflow-only commit.
+4c376a368570b4b845c4ce13ce64361c7c1b4f67
+✔ Test run with 76 tests in 15 suites passed after 0.247 seconds.
+OK (6 tests)
+Both phone implementations passed 86 session events.
+Swift 6 iOS typecheck and generic iOS, iOS Simulator and macOS builds passed.
+Run 49942915519. Linux guard 6/6 tests. Actual replies matched across 86 events.
+Android run 49942915321. 3/4 tests passed. Live all-fields check failed after 30 seconds, no eligible reply.
+Explicit barcode priority 2026-12-17T00:47:21Z
+a12cb4415a2483ddc5ac73fa78edea73bcb81fa1
+✔ Test run with 77 tests in 15 suites passed after 0.185 seconds.
+OK (6 tests)
+Both phone implementations passed 93 session events.
+Swift 6 typecheck and generic iOS, iOS Simulator and macOS builds passed.
+New test criteria separate live barcode and offline text. Original live full-label goal still open.
+GitHub run 49944528089. Guard tests 6/6. All 93 events matched, including the two complete local transcripts.
+Android run 49944527539. 5/5 emulator tests passed. Artifact 17065778436 expires 2026-12-24T00:52:18Z.
+Verified download 2026-12-17T00:55:08Z
+APK signature verified
+Package com.collective.vision.preview
+Manifest contains Vision Counter Preview
+Manifest contains counter.AskCameraActivity
+Manifest contains collectivevisionpreview
+Verified v2=true v3=false
+c1b3f076c4b63f88959abb477f1bbdef1c5859e08abede4368d6e989c20b4720  artifact.zip
+c56d8aa8de999c3e8794208d1b48c63eaefb8ad10e24c9c83bb2a14d43408b98  app.apk
+Signed iOS a12cb441 verified in Xcode build folder and after archive extraction. Wireless install unconfirmed 2026-12-17T00:56:43Z.

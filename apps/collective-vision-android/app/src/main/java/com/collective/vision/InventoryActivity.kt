@@ -192,6 +192,9 @@ class InventoryActivity : Activity() {
 
         root.addView(title)
         root.addView(subtitle)
+        root.addView(actionButton("ASK CAMERA  •  LIVE PRACTICE") {
+            startActivity(Intent(this, com.collective.vision.counter.AskCameraActivity::class.java))
+        }, matchWidth())
         root.addView(testModeBanner)
         root.addView(countLabel)
         root.addView(searchInput, matchWidth())

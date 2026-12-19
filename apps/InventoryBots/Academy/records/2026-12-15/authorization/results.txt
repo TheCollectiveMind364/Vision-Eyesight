@@ -1,0 +1,10 @@
+Wed Dec 16 04:28:24 UTC 2026
+PASS same barcode, distinct balances 14 and 7, unknown barcode empty
+PASS expiry, membership revocation, role downgrade and site removal
+PASS worker isolation and anonymous denial. 27 expected denials overall
+User 1 visible stock [ 14 ]
+User 2 visible stock [ 7 ]
+User 3 visible stock []
+PASS — revoked user sees no stock
+1e66b9bb14c59f7daf799bc86e579863ff9e581ba621874f08af9db41034b171  apps/InventoryBots/Lab/authorization.mjs
+a14db670b691f6bc07192d71c62ae33f18630937d17f74a9e55e9795c30672f1  apps/InventoryBots/Lab/authorization.sql

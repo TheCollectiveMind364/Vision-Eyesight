@@ -1,0 +1,8 @@
+a14c893d5cfbc267f615e53253839d72babafb80
+["physical","q0:containerCount","q1:packSize"]
+modelMismatch Missing, conflicting or unverified model evidence.
+Generic containerCount proposal refused
+a2484e4e2163690060bf2171af0faf105b6905b5
+["physical","q0:emptyContainer","q1:packSize"]
+computed 0 rolls
+Generic containerCount proposal refused

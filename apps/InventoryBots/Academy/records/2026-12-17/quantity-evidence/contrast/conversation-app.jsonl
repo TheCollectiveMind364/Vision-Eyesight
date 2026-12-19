@@ -1,0 +1,20 @@
+{"status":"computed","unit":"pears","answer":"8","explanation":"pears: at opening i had twenty. nine were sold, three spoiled. how many do we have left? | activity, pears, balance, physical, q0:opening, q1:sold, q2:discarded | sold 20 − 9 = 11 | discarded 11 − 3 = 8 pears"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"unsupported","explanation":"No interpretation"}
+{"status":"computed","unit":"filters","answer":"14","explanation":"how many filters remain? i began with 30 filters. we shipped out 10, then six were used. | activity, filters, balance, physical, q0:opening, q1:transferredOut, q2:issued | transferredOut 30 − 10 = 20 | issued 20 − 6 = 14 filters"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"unsupported","explanation":"No interpretation"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"unsupported","explanation":"No interpretation"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}

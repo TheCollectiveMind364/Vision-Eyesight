@@ -17,7 +17,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="Collective Vision"
+        android:label="${vision_label}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
@@ -39,10 +39,12 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="collectivevision" />
+                <data android:scheme="${vision_scheme}" />
             </intent-filter>
         </activity>
         <activity android:name=".InventoryActivity" android:exported="false" />
+        <activity android:name=".counter.AskCameraActivity" android:exported="false"
+            android:resizeableActivity="true" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".inventory.InventorySyncActivity" android:exported="false" />
     </application>
 </manifest>

@@ -28,6 +28,7 @@ struct InventorySessionDemo: View {
     @State private var reader = PracticeReader()
     @State private var north = true
     @State private var revoked = false
+    @State private var signedIn = true
     @State private var barcode = "00123"
     @State private var answer: StockAnswer?
     @State private var message = ""
@@ -36,16 +37,20 @@ struct InventorySessionDemo: View {
     var body: some View {
         Form {
             Section("Simulated access · Fictional inventory only") {
+                Button(signedIn ? "Simulate sign out" : "Start new practice session") {
+                    if signedIn { endInventorySession() }
+                    else { reader.userId = UUID(); signedIn = true; reset() }
+                }
                 Picker("Shop", selection: $north) {
                     Text("North · Manager").tag(true)
                     Text("South · Staff").tag(false)
                 }
                 Toggle("Simulate revoked access", isOn: $revoked)
                 TextField("Exact barcode", text: $barcode)
-                Button("Check inventory") { lookup() }.disabled(barcode.isEmpty || pending != nil)
+                Button("Check inventory") { lookup() }.disabled(!signedIn || barcode.isEmpty || pending != nil)
             }
             Section("Read-only result") {
-                if let answer, !revoked, phase == .active,
+                if let answer, signedIn, !revoked, phase == .active,
                    answer.tenantId == (north ? reader.north : reader.south),
                    answer.line.barcode == barcode {
                     Text(answer.summary)
@@ -58,6 +63,12 @@ struct InventorySessionDemo: View {
         }
         .padding()
         .navigationTitle("Shop access test")
+        .onReceive(NotificationCenter.default.publisher(for: .inventorySessionEnded)) { _ in
+            signedIn = false
+            reader.userId = nil
+            barcode = ""
+            reset()
+        }
         .onChange(of: north) { reset() }
         .onChange(of: revoked) { reset() }
         .onChange(of: barcode) { reset() }

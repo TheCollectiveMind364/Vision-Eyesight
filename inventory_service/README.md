@@ -5,6 +5,12 @@
 **Date:** December 7, 2026
 **Plan:** `docs/research/inventory/INVENTORY_BUILD_PLAN.md` (PR #58), task INV-10, rules N1–N4.
 
+## Worker scope update · December 16, 2026
+
+[Migration 0003](migrations/0003_worker_scope.sql) requires one restricted worker login per company. A trusted administrator binds its database role OID and name to one tenant. There are no default assignments. The login may inherit count_assist or use SET ROLE. A shared, unassigned login receives no company data and cannot create drafts. Supply a separate credential and connection pool per company before enabling this path. Never send worker credentials to a device or a model.
+
+[Worker tests](tests/test_03_worker_scope.sql) · [evidence, limitations and deployment prerequisites](../apps/InventoryBots/Academy/records/2026-12-16/shelf-relations/WORKER.md). This is an offline candidate. The earlier inventory description and 106-check baseline below remain for reference.
+
 ## What it is
 
 The database for Collective Vision inventory: each business's data kept apart, stock changes that can't be edited after the fact, and a rule that only a signed-in person can turn a number into a record. The rules live in Postgres, so a bug in an app or a leaked service key can't get around them.

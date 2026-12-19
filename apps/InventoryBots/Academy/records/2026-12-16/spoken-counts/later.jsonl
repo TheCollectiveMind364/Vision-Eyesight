@@ -1,0 +1,20 @@
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"answer":"31","unit":"caps","status":"computed","explanation":"caps on the rack: 65, sorry, 56. sold 25. how many caps are on the rack? | activity, caps, balance, physical, q0:opening, q1:opening:replaceValue=q0, q2:sold | sold 56 − 25 = 31 caps"}
+{"status":"computed","answer":"7","explanation":"we put 19 burgers on the grill, sold ten and tossed two. how many burgers left on the grill? | activity, burgers, balance, physical, q0:opening, q1:sold, q2:discarded | sold 19 − 10 = 9 | discarded 9 − 2 = 7 burgers","unit":"burgers"}
+{"answer":"62","status":"computed","explanation":"how many bearings remain? at opening we had eighty bearings, shipped 18 by courier. | activity, bearings, balance, physical, q0:opening, q1:transferredOut | transferredOut 80 − 18 = 62 bearings","unit":"bearings"}
+{"status":"computed","answer":"0","explanation":"peppers in the bin: twenty-nine. we sold the last twenty-nine. how many are left? | activity, peppers, balance, physical, q0:opening, q1:sold | sold 29 − 29 = 0 peppers","unit":"peppers"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"answer":"25","status":"computed","explanation":"we had 8 lamps. two sold. what percentage of them sold? | activity, lamps, sellThrough, percent, q0:opening, q1:sold | 2 of 8 sold = 25%","unit":"%"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"unit":"pies","status":"computed","answer":"0","explanation":"pies in the hot case: 13, make that 15. sold nine and gave away six. what's left in the hot case? | activity, pies, balance, physical, q0:opening, q1:opening:replaceValue=q0, q2:sold, q3:donated | sold 15 − 9 = 6 | donated 6 − 6 = 0 pies"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"What is the exact quantity for the unspecified group?"}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"The final removal does not use up the balance. Please confirm the count."}
+{"status":"clarify","explanation":"Confirm the corrected quantity and its target."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}

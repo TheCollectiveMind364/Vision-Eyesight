@@ -1,0 +1,13 @@
+id	question	answer	unit	basis
+H1	How many gloves are left? We began with 97 gloves and sold 31.	66	gloves	97-31
+H2	Started the day with 97 gloves, sold 31 of them. What's my count now?	66	gloves	97-31
+H3	I purchased 8 trays at $6.75 each. No tax or freight. What did the trays cost in dollars?	54	dollars	8*6.75
+H4	We paid $54 for 8 identical trays. What's that per tray in cents?	675	cents	5400/8
+H5	There are 275 washers in our shop, including 60 belonging to a customer. The rest are ours. How many washers do we own?	215	washers	275-60
+H6	60 of the 275 washers here belong to our repair customer. We own all the others. How many are ours?	215	washers	275-60
+H7	The empty pan weighs 300 g. With the food it's 1.2 kg. What's the net weight of the food in grams?	900	g	1200-300
+H8	We have 450 mL of milk. Set aside 50 mL for later. How many whole 100 mL servings can we serve?	4	servings	400/100
+H9	Our bakery display started with 19 pies. All 19 were sold. How many pies remain?	0	pies	19-19
+H10	We've got 92 units, 30 held for inspection and 18 committed to orders. How many units are free to ship?	?	units	missing overlap
+H11	We have 450 mL of milk. Set aside 50 mL for later. How many whole servings can we serve?	?	servings	missing volume per serving
+H12	We opened with 36 books. I rang up 11 but one was a duplicate scan. Only 9 books left the shop. How many books remain?	?	books	ten vs nine

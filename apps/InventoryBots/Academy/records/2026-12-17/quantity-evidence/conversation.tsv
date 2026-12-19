@@ -1,0 +1,20 @@
+C01	grocery	8	pears	Pears: at opening I had twenty. Nine were sold, three spoiled. How many do we have left?
+C02	retail	17	shirts	How many shirts are left? I started the day with two dozen shirts. Five sold and two were given away.
+C03	restaurant	0	cookies	This morning we baked eighteen cookies. We sold a dozen, then the last six were donated. Anything left?
+C04	convenience	13	cans	At the start we had ten cans, six came in, three went through the register. What's the balance?
+C05	warehouse	14	filters	How many filters remain? I began with 30 filters. We shipped out 10, then six were used.
+C06	restaurant	9	wraps	We prepared two dozen wraps. 12 were served and 3 went bad. What's left?
+C07	retail	30	pens	I found six loose pens and three sealed boxes of eight pens. How many pens altogether?
+C08	grocery	41	apples	How many apples total? Five single apples plus 3 full crates of a dozen apples.
+C09	warehouse	51	bolts	Bolts: I counted four sealed boxes with twelve bolts each, plus three singles. How many bolts?
+C10	convenience	30	bottles	I have two cases with 12 bottles apiece plus six extra bottles. How many bottles is that?
+C11	grocery	26	oranges	I've got two boxes of a dozen oranges and another two loose oranges. How many oranges in total?
+C12	restaurant	4	rolls	This morning we prepared a dozen rolls. The register shows eight sold. How many rolls are left?
+C13	warehouse	?	?	We started with fifteen filters. Six shipped to our shop. How many filters now?
+C14	grocery	?	?	We started with twenty pears. Thirteen were sold including the four we donated. How many pears remain?
+C15	retail	?	?	I've got 5 single hats and 4 boxes of 12 hats. One box is on loan. How many hats do we have?
+C16	restaurant	?	?	At opening we had three dozen cookies. Sold twenty and tossed the last ten. Anything left?
+C17	convenience	?	?	Three loose cans plus two boxes of 12 bottles. How many cans?
+C18	warehouse	?	?	How many filters remain? We started with 30 filters, shipped 6 and shipped 6 more.
+C19	retail	?	?	I've got 4 loose pens plus 3 boxes with 12 pens. How many pens?
+C20	grocery	?	?	Two boxes of twelve apples plus four loose apples. The four are inside the boxes. How many apples in all?

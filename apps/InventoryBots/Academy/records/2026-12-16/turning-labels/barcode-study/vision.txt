@@ -1,0 +1,17 @@
+Xcode console transcription, Mac, 2026-12-17 UTC
+BarScan 76 0 0 of 4
+BarScan 76 2 0 of 4
+BarScan 95 0 4 of 4
+BarScan 95 2 0 of 4
+BarScan 143 0 4 of 4
+BarScan 143 2 0 of 4
+BarScan 190 0 4 of 4
+BarScan 190 2 0 of 4
+BarScan 285 0 4 of 4
+BarScan 285 2 3 of 4
+BarScan 380 0 4 of 4
+BarScan 380 2 4 of 4
+BarScan 570 0 4 of 4
+BarScan 570 2 4 of 4
+BarTotals 56 wrong valid codes 0 large controls 4
+Program ended with exit code: 0

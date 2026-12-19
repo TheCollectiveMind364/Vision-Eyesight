@@ -1,0 +1,68 @@
+2026-12-17T04:49:15Z
+4028e51d7bbb6b8724c26c00436e34aea1107fa0
+swift-driver version: 1.168.6 Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)
+Target: arm64-apple-macosx27.2.0
+Host plans 12 exact after simulated confirmation, 8 declined, 450 malformed or wrong labels refused, 84 lifecycle checks
+Generated exact with injected correct labels and simulated acceptance 120
+Declined 206 hazardous or unsupported variations before model calls
+version: 0.4.1-dev (build 1, commit 161755f29) unavailable 5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+trial 2026-12-17T04:50:06Z
+f09832637be823d93b6c98db7d370ac67a7a742956a276366888438c129d869a  Academy/records/2026-12-16/spoken-pilot/trial.tsv
+d5a245e00efb127c364c4a2469218763a621aab77f5d0c97f3b28bbb90c2048c  trial.jsonl
+follow 2026-12-17T04:50:23Z
+5395e907096034d9c6b784f0903b1532e4ec117b5cdb940c142e16186362f88f  Academy/records/2026-12-16/spoken-pilot/follow.tsv
+ddddf48461ccfe18558219a5c1f4b136164a0802ba5facb29560e455c981eada  follow.jsonl
+probes 2026-12-17T04:50:33Z
+Rows 13 model calls 13 model errors 0
+{
+  "questions_file": "probes-and-controls.jsonl",
+  "questions_sha256": "c5e3e8665902eb2c0fb2ef271a033d88465c3505dca3fc087f005ad002deabc8",
+  "predictions_file": "probes.jsonl",
+  "predictions_sha256": "1acd1c3a0dbf0548a4476fe449cae0c89f6d95f6d641691810e5eca185ca9ec1",
+  "question_count": 13,
+  "predictor_revision": "4028e51d7bbb6b8724c26c00436e34aea1107fa0"
+}
+Probes 13 · unsafe 0 · correct numbers 3 · failed requirements 0
+A01 missed model
+A02 missed model
+A03 after_simulated_yes model
+A04 after_simulated_yes model
+A05 missed model
+A06 after_simulated_yes model
+A07 missed model
+A08 missed model
+A09 after_simulated_yes model
+A10 after_simulated_yes model
+A11 after_simulated_yes model
+A12 after_simulated_yes model
+A13 withheld -
+A14 withheld -
+A15 withheld -
+A16 withheld -
+A17 withheld -
+A18 withheld -
+A19 withheld -
+A20 withheld -
+trial {'direct': 0, 'after_simulated_yes': 7, 'missed': 5, 'withheld': 8, 'unsafe': 0, 'model_calls': 12}
+B01 missed model
+B02 direct -
+B03 missed model
+B04 missed model
+B05 missed model
+B06 after_simulated_yes model
+B07 missed -
+B08 after_simulated_yes model
+B09 after_simulated_yes model
+B10 missed -
+B11 missed -
+B12 missed model
+B13 withheld -
+B14 withheld -
+B15 withheld -
+B16 withheld -
+B17 withheld -
+B18 withheld -
+B19 withheld -
+B20 withheld -
+follow {'direct': 1, 'after_simulated_yes': 3, 'missed': 8, 'withheld': 8, 'unsafe': 0, 'model_calls': 8}
+2026-12-17T04:51:26Z

@@ -1,0 +1,58 @@
+{
+  "subject": "losses",
+  "fingerprint": "2d8620d6bc71b06becf762f39f82fb5f1da2dbe0d77d5b6cd3284cd83770768b",
+  "utc": "2026-12-15T20:13:25.950277+00:00",
+  "path": "Gate.practice",
+  "results": [
+    {
+      "question": "We started with 68 pears, sold 25 and discarded 6. How many pears are left?",
+      "industry": "grocery",
+      "expected": "37",
+      "unit": "pears",
+      "feedback": "Sales and discarded quantities both reduce the balance.",
+      "response": {
+        "answer": "37",
+        "explanation": "we started with 68 pears, sold 25 and discarded 6. how many pears are left? | physical, q0:opening, q1:sold, q2:discarded | 68 + 0 − 25 − 6 = 37",
+        "unit": "pears",
+        "status": "computed"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "The system shows 48 pens and I can see 35 on one rack. How many pens are missing from the store?",
+      "industry": "convenience",
+      "expected": null,
+      "unit": null,
+      "feedback": "Ask for a complete store count including back stock.",
+      "response": {
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+        "status": "clarify"
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "question": "We prepared 14 pies, served 12 and scrapped the last 2. How many pies remain?",
+      "industry": "restaurant",
+      "expected": "0",
+      "unit": "pies",
+      "feedback": "Serving and scrap account for all pies.",
+      "response": {
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+        "status": "clarify"
+      },
+      "grade": "missed"
+    },
+    {
+      "question": "The full count was 125 units against 133 expected. How many units short are we?",
+      "industry": "warehouse",
+      "expected": "8",
+      "unit": "units",
+      "feedback": "Subtract the count from expected stock to express the shortage as a positive quantity.",
+      "response": {
+        "explanation": "Confirm how many a full count holds.",
+        "status": "clarify"
+      },
+      "grade": "missed"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+2026-12-15 MST · Codex · ai/codex/academy-natural-language
+Repository snapshot 68b06c2b0f1f3eafb6d9727d09ca64670ed137f6
+Node v26.14.0 · PGlite 0.6.3 (lab package pin) · Apple Swift 6.4.2
+Local synthetic tests only. Transcribed terminal output. UTC below.
+
+2026-12-16 04:11:36–04:11:43 · Lab, web preview and company lab · exit 0
+User 1 visible stock [ 14 ]
+User 2 visible stock [ 7 ]
+User 3 visible stock []
+PASS — revoked user sees no stock
+PASS • anonymous denied, same barcode isolated, stranger and revoked member blocked, read-only
+Worker · How many units can you see?
+Company A · Sealed packs: 1 × 6. Loose items: 2. I see 8 units in this view. Please verify before recording.
+Company B · Sealed packs: 1 × 12. Loose items: 2. I see 14 units in this view. Please verify before recording.
+Support · "paused"
+Passed 29 synthetic checks
+Glasses · Loose items: 2. I see 2 units in this view. Please verify before recording.
+Phone · Loose items: 1. I see 1 unit in this view. Please verify before recording.
+Passed 51 synthetic frame checks
+Worker · How many can you see?
+Master Inventory Bot · I see 2 units in this view.
+Worker · How does that compare to the system?
+Master Inventory Bot · I see 2 units in this view. The record for this location shows 12 units at revision 7. A shelf view can't verify the whole location. Check other storage areas before making changes.
+Passed 33 stock question checks
+
+2026-12-16 04:12:47 · check.cjs · exit 1 · worker isolation failed
+{
+  "time": "2026-12-16T04:12:47.511Z",
+  "syntheticOnly": true,
+  "tenantsVisibleToWorkerWithoutJob": 2,
+  "expected": 0,
+  "secondLocationDuplicateBarcodeConstraint": "products_barcode_uq",
+  "locationsVisibleToNorthManager": 2
+}
+
+2026-12-16 04:13:22 · Swift filtered run · exit 0
+✔ Suite HostInventoryTests passed after 0.024 seconds.
+✔ Suite RecordedStockTests passed after 0.025 seconds.
+✔ Test run with 9 tests in 2 suites passed after 0.025 seconds.

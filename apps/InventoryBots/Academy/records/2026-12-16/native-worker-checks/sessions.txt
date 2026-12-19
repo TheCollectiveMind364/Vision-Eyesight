@@ -1,0 +1,16 @@
+Run 49908196058 · job 153813771482
+UTC checkout, server version and pass lines only
+2026-12-16T21:23:17.8662897Z b8d0335e8f30bbb709094d89a0ab02dd67a63f55
+2026-12-16T21:23:21.5102472Z PASS — revoked user sees no stock
+2026-12-16T21:23:24.6410571Z postgres (PostgreSQL) 18.7 (Ubuntu 18.7-1.pgdg26.04+5)
+2026-12-16T21:23:27.3260523Z PASS commit North 14, South 7 during verified lock wait, ticket swaps and replay denied
+2026-12-16T21:23:27.3261220Z PASS rollback North 14, South 7 during verified lock wait, ticket swaps and replay denied
+2026-12-16T21:23:27.3262015Z PASS concurrent revocation denied North, South 7, zero tickets remain
+2026-12-16T21:23:27.3262733Z PASS 32 overlapping company transactions, all swaps denied, all product IDs and balances exact, no tickets left
+2026-12-16T21:23:27.3263583Z PASS two overlapping worker logins, same SKU and barcode, distinct suggestions and drafts, foreign writes denied both ways, stock unchanged
+2026-12-16T21:23:27.3264444Z PASS unbound login, revoked live session at next transaction, and same-name replacement denied
+2026-12-16T21:23:28.5769107Z PASS 1 1 14
+2026-12-16T21:23:28.5769609Z PASS 2 2 7
+2026-12-16T21:23:28.5770046Z PASS 1 2 None
+2026-12-16T21:23:28.5770539Z PASS 2 1 None
+2026-12-16T21:23:28.5770929Z PASS 3 1 None

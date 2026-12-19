@@ -1,0 +1,28 @@
+{"status":"computed","explanation":"we baked 39 loaves this morning, sold twenty and donated five. how many loaves are left? | activity, loaves, balance, physical, q0:opening, q1:sold, q2:donated | sold 39 − 20 = 19 | donated 19 − 5 = 14 loaves","answer":"14","unit":"loaves"}
+{"status":"computed","answer":"7","explanation":"tonight we made 31 fish tacos, sold 22, comped 2. how many tacos left? | activity, tacos, balance, physical, q0:opening, q1:sold, q2:issued | sold 31 − 22 = 9 | issued 9 − 2 = 7 tacos","unit":"tacos"}
+{"status":"computed","answer":"52","explanation":"i had sixty pumps. i shipped eight by truck. how many are still on hand? | activity, pumps, balance, physical, q0:opening, q1:transferredOut | transferredOut 60 − 8 = 52 pumps","unit":"pumps"}
+{"status":"computed","answer":"32","explanation":"pen count for today. we started with 45 pens and had a sale of 13. how many left now? | activity, pens, balance, physical, q0:opening, q1:sold | sold 45 − 13 = 32 pens","unit":"pens"}
+{"status":"computed","answer":"0","explanation":"we put 17 burritos on the warmer, sold 12 then threw out 5. how many are left on the warmer? | activity, burritos, balance, physical, q0:opening, q1:sold, q2:discarded | sold 17 − 12 = 5 | discarded 5 − 5 = 0 burritos","unit":"burritos"}
+{"status":"computed","answer":"36","explanation":"how many lemons are left in the bin? we started with 51 lemons in the bin, 13 sold and two went bad. | activity, lemons, balance, physical, q0:opening, q1:sold, q2:discarded | sold 51 − 13 = 38 | discarded 38 − 2 = 36 lemons","unit":"lemons"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"this morning we had 89 notebooks. 11 were delivered. twenty were sold. how many do we have left? | activity, notebooks, balance, physical, q0:opening, q1:received, q2:sold | received 89 + 11 − 0 − 0 = 100 | sold 100 − 20 = 80 notebooks","status":"computed","unit":"notebooks","answer":"80"}
+{"answer":"0","status":"computed","unit":"burgers","explanation":"the cook prepared 16 burgers for dinner. sold 14 and gave away the last 2. what's left? | activity, burgers, balance, physical, q0:opening, q1:sold, q2:donated | sold 16 − 14 = 2 | donated 2 − 2 = 0 burgers"}
+{"explanation":"we made 24 roast chickens and sold 11 of them. how many are left? | activity, chickens, balance, physical, q0:opening, q1:sold | sold 24 − 11 = 13 chickens","status":"computed","unit":"chickens","answer":"13"}
+{"answer":"28","status":"computed","unit":"drinks","explanation":"we had 40 cold drinks in the cooler, sold 16 and put in 4 more. how many drinks are still in the cooler? | activity, drinks, balance, physical, q0:opening, q1:sold, q2:received | sold 40 − 16 = 24 | received 24 + 4 − 0 − 0 = 28 drinks"}
+{"explanation":"pies: we baked 22, sold 10, tossed 3 because they went bad. how many left? | activity, pies, balance, physical, q0:opening, q1:sold, q2:discarded | sold 22 − 10 = 12 | discarded 12 − 3 = 9 pies","status":"computed","unit":"pies","answer":"9"}
+{"answer":"25","status":"computed","unit":"%","explanation":"we started with 48 shirts. we sold 12. what percentage of the shirts did we sell? | activity, shirts, sellThrough, percent, q0:opening, q1:sold | 12 of 48 sold = 25%"}
+{"explanation":"of the 35 pears we had, 21 sold. what percent sold? | activity, pears, sellThrough, percent, q0:opening, q1:sold | 21 of 35 sold = 60%","status":"computed","unit":"%","answer":"60"}
+{"answer":"80","status":"computed","unit":"%","explanation":"what percent have we sold? we received 50 valves and sold 40 of them. | activity, valves, sellThrough, percent, q0:opening, q1:sold | 40 of 50 sold = 80%"}
+{"explanation":"we made 17 meals today and sold zero. what percent of them sold? | activity, meals, sellThrough, percent, q0:opening, q1:sold | 0 of 17 sold = 0%","status":"computed","unit":"%","answer":"0"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"No interpretation","status":"unsupported"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"The final removal does not use up the balance. Please confirm the count.","status":"clarify"}
+{"explanation":"No interpretation","status":"unsupported"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Reconcile the stock and movement quantities in order.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}

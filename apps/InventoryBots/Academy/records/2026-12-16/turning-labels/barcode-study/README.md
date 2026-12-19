@@ -1,0 +1,43 @@
+# One phone lookup for the handset and glasses
+
+December 16, 2026 MST · Codex · Research and offline experiments at [a451a9dc](https://github.com/TheCollectiveMind364/Vision-Eyesight/commit/a451a9dc58679869065a5ad13d8f6f7fa6a8904d) · [PR #177](https://github.com/TheCollectiveMind364/Vision-Eyesight/pull/177) · [Review pending](../HANDOFF.md)
+
+**Recommendation** — Import the business’s authorized point-of-sale or supplier catalog first. Compare the barcode locally on the phone. Use the same phone lookup for a supported glasses session. Buy no data subscription yet. A lookup miss can mean a missing entry, a formatting mismatch or an unreadable image. Each needs a different response.
+
+## What to do during a scan
+
+1. Open the correct company, store and session. Check permissions and accept one target at a time. Keep practice separate. Use the phone camera directly, or the supported [Meta toolkit](https://developers.meta.com/wearables/faq/) with permission and a visible, user-started session. Verify supported hardware, permissions, capture and audio independently. A phone must still work alone.
+2. On the phone, wait for a consistent full barcode, check its format and check digit, and look for one active package in the authorized catalog. Preserve the original value. Compare validated GTINs with [GS1 zero padding](https://ref.gs1.org/standards/genspecs/gscn/2024/GSCN-24-181-ID-Standard.pdf#page=25). Never pad a truncated read into a code, guess a digit, or transform an arbitrary store SKU. Preserve package indicators. Treat conflicting IDs, local variable-weight codes and unsupported symbologies separately.
+3. If the bars are small or blurred, ask once to move closer or hold the package still. Prefer a sharper view when supported. Process frames locally. Do not send frames or a stream of lookups to a vendor. [Google's barcode guidance](https://developers.google.com/ml-kit/vision/barcode-scanning/android) recommends repeated consistent decodes and describes the pixel budget.
+4. Without a solid code, search only this business’s items. Compare readable words across fresh views of the same target with the known brand, variant, size and package. Give more weight to details that distinguish nearby products than to a shared logo. Repeated nonsense is still weak evidence. A single plausible item is a question, never an automatic link. If only the pack differs, ask **“One bottle or the six-pack?”** If the flavor differs, ask which flavor. If the view changes, discard the evidence. If unresolved, hand off to the phone for a close scan or ordinary name entry. Use the built-in keyboard. No new voice feature.
+5. Show a properly cased catalog name and the package. Require confirmation before creating a link. Keep separate codes and prices for the single and the pack. Never infer the pack count from the name alone. Preserve locked definitions. Quantity changes require their own [human approval](../../../../../../../docs/decisions/2026-12-09-inventory-approval-policy.md). Drop late results after a product, store, company or session switch.
+
+These are design recommendations. The [business identification contract](../../../../../../../docs/contracts/product-identification-result-v1.md) limits matching to the current business. OCR is a suggestion. [Business phone clients](../../../../../../../docs/inventory/INV14_IDENTIFICATION_IMPLEMENTATION_NOTE.md) have a different lookup from the [practice shelf](../../../../../App/Core/PracticeProfiles.swift). Neither a public search nor the device practice library may become a global business catalog. Keep external enrichment separate, disabled pending explicit approval, source rights and privacy review. The [architecture decision](../../../../../../../docs/decisions/2026-12-11-inventory-platform-architecture.md) keeps authoritative stock and membership in Supabase. No service keys on the phone or glasses.
+
+## Sources to evaluate before paying
+
+| Source | Practical use | Limits |
+| --- | --- | --- |
+| Existing shop or supplier files, e.g. [Square item variations](https://developer.squareup.com/reference/square/objects/CatalogItemVariation) | Start with the store's own names, variant IDs and UPCs | UPC can be absent. Check missing values, duplicate aliases, archived items, unit versus pack and weighed items before use. |
+| [Open Food Facts](https://openfoodfacts.github.io/documentation/docs/Product-Opener/api/tutorials/scanning-barcodes/) | Test food and beverage coverage | [Attribution and share-alike conditions](https://support.openfoodfacts.org/help/en-gb/12-api-data-reuse/94-are-there-conditions-to-use-the-api) require review before combining data. Do not copy into private catalogs by default. |
+| [UPCitemdb](https://www.upcitemdb.com/wp/docs/main/development/plan/) | Secondary coverage experiment | Free plan lists 100 combined requests per day. Never spend one request per frame. |
+| [Verified by GS1](https://support.gs1.org/support/solutions/articles/43000734070/) | Check company and identifier provenance | Product detail varies. [Public lookup](https://support.gs1.org/support/solutions/articles/43000734075/) is limited to 30 queries per day. |
+| [Barcode Lookup](https://www.barcodelookup.com/api) | Compare incremental exact-package matches on misses only | Starter advertised at $99/month for 5,000 calls. Untested. Check storage and redistribution rights before contracting. |
+
+Public research used only two public retail identifiers, no images, business data or account details. The web reader could not open the JSON endpoints. Direct read-only HTTPS requests succeeded. The Open Food Facts v2 product endpoint returned one name with blank quantity and one explicit product miss. UPCitemdb trial lookup returned zero items in a two-UPC batch and individually with both 12- and 13-digit representations. This sample cannot estimate general coverage. No returned records, identifiers or pictures were imported into the repo or app. No service was purchased. Future comparison should use an approved nonprivate reference list and measure exact variants and package sizes, missing results, false suggestions, latency and licensed cost per additional correct match.
+
+## Synthetic experiments
+
+Run these commands from the root of this record's checkout using the [documented environment](../CHECKS.md). No network or credentials are needed once developer tools are installed.
+
+```sh
+study=apps/InventoryBots/Academy/records/2026-12-16/turning-labels/barcode-study
+bash "$study/catalog-check.sh" | diff -u "$study/catalog.txt" -
+bash "$study/reader-check.sh"
+```
+
+- [Catalog replay](catalog-check.sh) · [Output](catalog.txt). Compiled the unchanged Swift and Kotlin business catalog implementations against identical in-memory fixtures, with a type stub for the unused membership constructor. No authentication or backend was tested. Each refused both the wrong company and missing context before opening files. Each found two exact UPCs, missed both with a leading zero, refused to identify a truncated code and returned three candidates for the brand alone. Even a full single-product name returned the pack among the alternatives. Do not use the highest text score as proof.
+- The independent Python comparison in the same script accepted both equivalent pairs for the correct packages. Seven negative controls prompted a rescan or review. This assumes a single target and authorized input, and tests only complete GTIN-12/13/14 forms. It is a proposal, separate from both production implementations. Repeatedly seeing the wrong nearby item is still possible.
+- [Apple reader probe](BarcodeCheck.swift) · [Console](vision.txt). Open the temporary Package.swift printed by the last command in Xcode. Choose BarcodeCheck, My Mac, Debug executable off, Run. Four fictional codes × seven widths × two blur settings. Each 1280 × 720 grayscale frame has a centered flat symbol. BarScan columns give width in pixels, horizontal blur radius in pixels and exact decodes. The production code path returned **24/28 sharp, 11/28 blurred, zero wrong valid codes**. At 190 pixels it read 4/4 sharp and 0/4 with a five-pixel horizontal average. At 380 pixels both read 4/4. Treat this as evidence to test distance and motion, never as measured phone or glasses accuracy. No camera, platform speed, glare, curvature, glasses transport or Android image decoder was tested here.
+
+**Next test** — Compare the same single items, look-alike variants and sealed packs across a phone and real glasses. Label the intended target independently. Record wrong-item suggestions, clarifications, misses, time to confirmation and cases rescued by switching to the phone. Start with equivalent barcode formats before adding more AI or UI.

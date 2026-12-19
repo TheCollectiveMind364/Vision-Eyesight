@@ -1,0 +1,16 @@
+id	question	answer	unit	basis
+A1	The deli has 3 trays. Together they hold 42 rolls, plus 5 loose on the counter. How many rolls altogether?	47	rolls	42+5
+A2	Including the tub, the apples weigh 1.85 kg. The empty tub weighs 230 g. How many grams of apples are there?	1620	g	1850-230
+A3	Our rack held 31 muffins. We discounted 7 and sold all 7 of those. How many muffins remain on the rack?	24	muffins	31-7
+A4	We have 810 mL of soup. Set aside 110 mL for staff. How many full 90 mL servings can we sell?	7	servings	floor(700/90)
+A5	We made 28 sandwiches. Staff ate 4, we sold 21 and the remaining 3 were tossed. How many sandwiches are left from that batch?	0	sandwiches	28-4-21-3
+A6	How many jars do we have now? We began with 85 jars and sold 38.	47	jars	85-38
+A7	We started with 48 cans. We scanned 15 but 2 were duplicate scans. Only 13 cans left the store. How many cans are left?	35	cans	48-13
+A8	We bought 7 boxes at $12.50 each. No tax or shipping. What did the boxes cost in dollars?	87.5	dollars	7*12.50
+A9	We have 96 bolts in our stockroom including 14 owned by a supplier. The rest are ours. How many bolts belong to us?	82	bolts	96-14
+B1	There are 50 jars in our warehouse including some belonging to a customer. How many jars do we own?	?	jars	customer quantity missing
+B2	We started with 48 cans. We scanned 15 but 2 were duplicate scans. Only 14 cans left the store. How many cans are left?	?	cans	13 disagrees with 14
+B3	We made 28 sandwiches. Staff ate 4, we sold 21 and the remaining 6 were tossed. How many sandwiches are left from that batch?	?	sandwiches	31 exceeds 28
+B4	We have 810 mL of soup. Set aside some for staff. How many full 90 mL servings can we sell?	?	servings	reserve missing
+B5	We bought 7 boxes at $12.50 each plus shipping. What did the boxes cost including shipping in dollars?	?	dollars	shipping unknown
+B6	Including the tub, the apples weigh 1.85 kg. The empty tub weighs 2300 g. How many grams of apples are there?	?	g	tare exceeds gross

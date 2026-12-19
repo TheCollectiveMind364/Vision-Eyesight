@@ -1,0 +1,55 @@
+2026-12-17T04:52:45Z
+a5e658bab498c87c743acd3ec14756a14ca49638
+Host plans 12 exact after simulated confirmation, 8 declined, 450 malformed or wrong labels refused, 84 lifecycle checks
+Generated exact with injected correct labels and simulated acceptance 120
+Declined 206 hazardous or unsupported variations before model calls
+version: 0.4.1-dev (build 1, commit 161755f29) unavailable 5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+trial 2026-12-17T04:53:28Z
+f09832637be823d93b6c98db7d370ac67a7a742956a276366888438c129d869a  Academy/records/2026-12-16/spoken-pilot/trial.tsv
+b41c3eb42d27ab51d17231ea35edd7f66e5446366b5cb4115cba65720441b129  trial.jsonl
+follow 2026-12-17T04:53:46Z
+5395e907096034d9c6b784f0903b1532e4ec117b5cdb940c142e16186362f88f  Academy/records/2026-12-16/spoken-pilot/follow.tsv
+9dd59309e71e2e1231cb9ae0d92d9ca95f9c73a9468b6e9fff5f93a0b0b24db9  follow.jsonl
+A01 after_simulated_yes model
+A02 missed model
+A03 after_simulated_yes model
+A04 after_simulated_yes model
+A05 after_simulated_yes model
+A06 after_simulated_yes model
+A07 after_simulated_yes model
+A08 after_simulated_yes model
+A09 after_simulated_yes model
+A10 after_simulated_yes model
+A11 after_simulated_yes model
+A12 after_simulated_yes model
+A13 withheld -
+A14 withheld -
+A15 withheld -
+A16 withheld -
+A17 withheld -
+A18 withheld -
+A19 withheld -
+A20 withheld -
+trial {'direct': 0, 'after_simulated_yes': 11, 'missed': 1, 'withheld': 8, 'unsafe': 0, 'model_calls': 12}
+B01 after_simulated_yes model
+B02 direct -
+B03 after_simulated_yes model
+B04 after_simulated_yes model
+B05 after_simulated_yes model
+B06 after_simulated_yes model
+B07 missed -
+B08 after_simulated_yes model
+B09 after_simulated_yes model
+B10 missed -
+B11 missed -
+B12 after_simulated_yes model
+B13 withheld -
+B14 withheld -
+B15 withheld -
+B16 withheld -
+B17 withheld -
+B18 withheld -
+B19 withheld -
+B20 withheld -
+follow {'direct': 1, 'after_simulated_yes': 8, 'missed': 3, 'withheld': 8, 'unsafe': 0, 'model_calls': 8}
+2026-12-17T04:53:56Z

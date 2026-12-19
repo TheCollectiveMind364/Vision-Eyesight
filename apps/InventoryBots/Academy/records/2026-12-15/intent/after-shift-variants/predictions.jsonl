@@ -1,0 +1,15 @@
+{"unit":"rolls","answer":"47","status":"computed","explanation":"the deli has 3 trays. together they hold 42 rolls, plus 5 loose on the counter. how many rolls altogether? | physical, q0:containerCount, q1:physical, q2:loose | 42 + 5 = 47"}
+{"answer":"1620","unit":"g","explanation":"including the tub, the apples weigh 1.85 kg. the empty tub weighs 230 g. how many grams of apples are there? | physical, q0:grossKg, q1:tare | 1850 − (1 × 230) = 1620","status":"computed"}
+{"unit":"muffins","explanation":"our rack held 31 muffins. we discounted 7 and sold all 7 of those. how many muffins remain on the rack? | physical, q0:opening, q1:discounted, q2:sold | 31 − 7 = 24","answer":"24","status":"computed"}
+{"explanation":"we have 810 ml of soup. set aside 110 ml for staff. how many full 90 ml servings can we sell? | physical, q0:stockMeasure, q1:held, q2:portionMeasure | floor(700 ÷ 90) = 7","unit":"servings","status":"computed","answer":"7"}
+{"explanation":"we made 28 sandwiches. staff ate 4, we sold 21 and the remaining 3 were tossed. how many sandwiches are left from that batch? | physical, q0:opening, q1:staffUse, q2:sold, q3:discarded | 3 − 3 = 0","unit":"sandwiches","status":"computed","answer":"0"}
+{"explanation":"how many jars do we have now? we began with 85 jars and sold 38. | physical, q0:opening, q1:sold | 85 − 38 = 47","unit":"jars","status":"computed","answer":"47"}
+{"explanation":"we started with 48 cans. we scanned 15 but 2 were duplicate scans. only 13 cans left the store. how many cans are left? | physical, q0:opening, q1:scanned, q2:duplicateScan, q3:sold | 48 − 13 = 35","unit":"cans","status":"computed","answer":"35"}
+{"explanation":"we bought 7 boxes at $12.50 each. no tax or shipping. what did the boxes cost in dollars? | physical, q0:containerCount, q1:unitDollars | 8750 ÷ 100 = 87.5","unit":"dollars","status":"computed","answer":"87.5"}
+{"explanation":"we have 96 bolts in our stockroom including 14 owned by a supplier. the rest are ours. how many bolts belong to us? | owned, q0:physical, q1:physical:other:partOf=q0 | 96 − 14 = 82","unit":"bolts","status":"computed","answer":"82"}
+{"status":"clarify","explanation":"Confirm exactly how many belonging there are."}
+{"status":"clarify","explanation":"Please reconcile the scan count, duplicate scans and actual items that left the shop."}
+{"status":"clarify","explanation":"Check the amounts, container capacity and count."}
+{"status":"clarify","explanation":"Confirm exactly how many for there are."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Check the gross and empty weights. The empty container cannot weigh more than the loaded one."}

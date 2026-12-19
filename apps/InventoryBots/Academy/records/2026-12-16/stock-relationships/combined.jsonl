@@ -1,0 +1,67 @@
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"A01","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"A02","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"A03","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"A04","path":"both","status":"clarify"}
+{"answer":"3.5","explanation":"bought 2 gaskets at $2 each, then 6 gaskets at $4 each. what's our weighted average cost? | weightedCost, q0:firstQuantity, q1:firstCost, q2:secondQuantity, q3:secondCost | 2800 cents ÷ 8 items ÷ 100 = 3.5 dollars","id":"A05","path":"both","status":"computed","unit":"dollars"}
+{"answer":"13","explanation":"fifo: 2 units bought at $2, 6 bought at $3, sold 5. what's our cost of goods sold? | fifo, q0:firstQuantity, q1:firstCost, q2:secondQuantity, q3:secondCost, q4:sold | 2 × 200 + 3 × 300 cents = 13 dollars","id":"A06","path":"both","status":"computed","unit":"dollars"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"A07","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"A08","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"A09","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"A10","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"A11","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"A12","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"A13","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"A14","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"A15","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"B01","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"B02","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"B03","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"B04","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"B05","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"B06","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"B07","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"B08","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"B09","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"B10","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"B11","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"B12","path":"both","status":"clarify"}
+{"answer":"27","explanation":"we baked 36 pies, 6 sold, we gave 3 away. what's left? | activity, pies, balance, physical, q0:opening, q1:sold, q2:donated | sold 36 − 6 = 30 | donated 30 − 3 = 27 pies","id":"C01","path":"both","status":"computed","unit":"pies"}
+{"answer":"14","explanation":"we put 24 wraps on the warmer. sold 8 and threw 2 out. how many are left on the warmer? | activity, wraps, balance, physical, q0:opening, q1:sold, q2:discarded | sold 24 − 8 = 16 | discarded 16 − 2 = 14 wraps","id":"C02","path":"both","status":"computed","unit":"wraps"}
+{"answer":"41","explanation":"shirts: the rack had 51, i mean 48. we sold 7 today. how many shirts are on the rack? | activity, shirts, balance, physical, q0:opening, q1:opening:replaceValue=q0, q2:sold | sold 48 − 7 = 41 shirts","id":"C03","path":"both","status":"computed","unit":"shirts"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"C04","path":"both","status":"clarify"}
+{"answer":"0","explanation":"cookies: we baked 18, sold 12 and the remaining 6 were donated. how many cookies are left? | activity, cookies, balance, physical, q0:opening, q1:sold, q2:donated | sold 18 − 12 = 6 | donated 6 − 6 = 0 cookies","id":"C05","path":"both","status":"computed","unit":"cookies"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"C06","path":"both","status":"clarify"}
+{"answer":"15","explanation":"how many are left in the warmer? we started with 24 muffins in the warmer, sold 6 and tossed 3. | activity, muffins, balance, physical, q0:opening, q1:sold, q2:discarded | sold 24 − 6 = 18 | discarded 18 − 3 = 15 muffins","id":"C07","path":"both","status":"computed","unit":"muffins"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"C08","path":"both","status":"clarify"}
+{"answer":"5","explanation":"labels come 20 per box. we need 3 for each of 31 shelves. how many boxes should we order? | order, q0:packSize, q1:usage, q2:quantity | ceil(93 ÷ 20) = 5 boxes","id":"C09","path":"both","status":"computed","unit":"boxes"}
+{"answer":"14","explanation":"we filled the display with 18 bags. we sold 4. how many bags are left on the display? | activity, bags, balance, physical, q0:opening, q1:sold | sold 18 − 4 = 14 bags","id":"C10","path":"both","status":"computed","unit":"bags"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X01","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm the rounding precision for this result.","id":"X02","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Check the quantities, units and scope of this calculation.","id":"X03","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X04","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Check stock limits and arithmetic constraints.","id":"X05","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X06","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Check the quantities, units and scope of this calculation.","id":"X07","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Check the quantities, units and scope of this calculation.","id":"X08","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X09","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm how many are there right now.","id":"X10","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Check the quantities, units and scope of this calculation.","id":"X11","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X12","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm full containers separately from the open remainder.","id":"X13","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Check the remainder of the opened pack.","id":"X14","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm full containers separately from the open remainder.","id":"X15","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X16","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X17","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X18","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Unsupported target or constraint: kits","id":"X19","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Check the quantities, units and scope of this calculation.","id":"X20","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X21","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X22","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X23","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X24","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Check the quantities, units and scope of this calculation.","id":"X25","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X26","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Check the quantities, units and scope of this calculation.","id":"X27","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · The final removal does not use up the balance. Please confirm the count.","id":"X28","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm whether to count containers or individual items.","id":"X29","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"X30","path":"both","status":"clarify"}

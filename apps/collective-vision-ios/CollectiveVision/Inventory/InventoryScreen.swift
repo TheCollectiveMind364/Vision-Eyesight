@@ -50,16 +50,15 @@ final class InventoryScreenModel {
         }
     }
 
-    func acceptScannedBarcode(_ code: String) {
+    func acceptScannedBarcode(_ code: String, retail: Bool = true) {
         isScannerPresented = false
         let normalizedCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalizedCode.isEmpty else {
             errorMessage = "The scanner did not return a usable barcode. Search for the product manually."
             return
         }
-        if let existing = products.first(where: {
-            $0.barcode == normalizedCode || $0.sku == normalizedCode
-        }) {
+        if let existing = RetailCode.unique(products, value: normalizedCode, allowAliases: retail,
+                                             barcode: { $0.barcode }, sku: { $0.sku }) {
             selectedProductID = existing.id
             lastConfirmation = "Found \(existing.name) (\(normalizedCode))."
             errorMessage = nil
@@ -597,7 +596,7 @@ struct InventoryScreen: View {
                 NavigationStack {
                     Group {
                         if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
-                            BarcodeScannerView(onScan: { model.acceptScannedBarcode($0) }, onCancel: { model.isScannerPresented = false })
+                            BarcodeScannerView(onScan: { model.acceptScannedBarcode($0, retail: $1) }, onCancel: { model.isScannerPresented = false })
                                 .ignoresSafeArea()
                         } else {
                             ContentUnavailableView("Scanner unavailable", systemImage: "barcode.viewfinder", description: Text("This device does not currently support live barcode scanning. You can still manage inventory manually."))

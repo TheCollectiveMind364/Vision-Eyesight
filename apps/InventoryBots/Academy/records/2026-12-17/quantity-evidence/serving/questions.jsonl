@@ -1,0 +1,24 @@
+{"first":"already answered"}
+{"first":"already answered"}
+{"first":"already answered"}
+{"first":"already answered"}
+{"first":"already answered"}
+{"first":"already answered"}
+{"first":"already answered"}
+{"first":"already answered"}
+{"first":"already answered"}
+{"first":"already answered"}
+{"first":"withheld"}
+{"first":"withheld","marked":"i've got [q0:2] kilograms of flour. it takes [q1:500] grams of flour for each bag. how many complete bags will that make?","proposal":{"item":"bags","roles":["issued","portion"],"task":"portions"}}
+{"first":"withheld","marked":"how many full bowls can i serve? for every bowl i need [q0:200] g of rice. there's [q1:1] kg of rice in stock.","proposal":{"item":"bowls","roles":["issued","sold"],"task":"portions"}}
+{"first":"withheld","marked":"i counted [q0:3] jars loose and [q1:3] sealed boxes with [q2:8] jars apiece. how many jars is that?","proposal":{"item":"jars","roles":["loose","containerCount","packSize"],"task":"packs"},"review":"3 boxes of 8 plus 3 loose jars. Is that right?","simulatedAnswer":"27","simulatedUnit":"jars"}
+{"first":"withheld","marked":"what's left? at opening i counted [q0:20] hats, then [q1:10] were sold and [q2:3] got donated.","proposal":{"item":"hats","roles":["opening","sold","donated"],"task":"balance"},"review":"We started with 20 hats, sold 10, donated 3. Is that right?","simulatedAnswer":"7","simulatedUnit":"hats"}
+{"first":"already answered"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}

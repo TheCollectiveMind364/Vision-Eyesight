@@ -1,0 +1,12 @@
+U01	retail	64	notebooks	Notebook count for today. We began with 72 notebooks, had a sale of eight. How many are left?
+U02	convenience	43	sodas	We had 37 sodas. Twelve came in and six sold. What's on hand?
+U03	warehouse	78	tools	How many tools can we pick? We have 90 tools in stock and we set 12 aside.
+U04	grocery	14	loaves	We baked 25 loaves this morning, sold nine, donated 2. What do we have left?
+U05	restaurant	13	pies	Pies: prepared 21, 5 were served, then 3 were donated. How many remain?
+U06	retail	0	gloves	How many gloves do we have left? I had eleven gloves and rang up eleven.
+U07	warehouse	47	valves	We had 62 valves and sent out 15 by truck. What is left?
+U08	grocery	29	lemons	We started with 30 lemons, got 8 more, then sold 11, I mean 9. What is the count?
+U09	retail	?	-	I had 56 shirts, 9 sold and we shipped 9. How many shirts do we have left?
+U10	convenience	?	-	There are 42 sodas on hand and 12 reserved. How many sodas are left?
+U11	restaurant	?	-	Prepped 32 meals, 19 were served and 4 of them went to staff. How many remain?
+U12	warehouse	?	-	We had 15 valves, shipped 21, then received 15. How many valves do we have?

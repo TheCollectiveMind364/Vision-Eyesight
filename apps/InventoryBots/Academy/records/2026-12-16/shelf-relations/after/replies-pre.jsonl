@@ -1,0 +1,20 @@
+{"explanation":"Are the other containers full? Say how many are full, or confirm that the rest are full.","status":"clarify"}
+{"explanation":"No interpretation","status":"unsupported"}
+{"explanation":"Are the other containers full? Say how many are full, or confirm that the rest are full.","status":"clarify"}
+{"explanation":"No interpretation","status":"unsupported"}
+{"explanation":"Are the other containers full? Say how many are full, or confirm that the rest are full.","status":"clarify"}
+{"explanation":"Please restate the full and open counts with the item and pack size.","status":"clarify"}
+{"explanation":"Are the other containers full? Say how many are full, or confirm that the rest are full.","status":"clarify"}
+{"explanation":"Please restate the full and open counts with the item and pack size.","status":"clarify"}
+{"explanation":"Are the other containers full? Say how many are full, or confirm that the rest are full.","status":"clarify"}
+{"explanation":"No interpretation","status":"unsupported"}
+{"explanation":"Are the other containers full? Say how many are full, or confirm that the rest are full.","status":"clarify"}
+{"explanation":"No interpretation","status":"unsupported"}
+{"explanation":"Are the other containers full? Say how many are full, or confirm that the rest are full.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Are the other containers full? Say how many are full, or confirm that the rest are full.","status":"clarify"}
+{"explanation":"Please restate the full and open counts with the item and pack size.","status":"clarify"}
+{"explanation":"Are the other containers full? Say how many are full, or confirm that the rest are full.","status":"clarify"}
+{"answer":"29","explanation":"there are 3 cases of 12 cans. one of the three is open and has 5 left. how many cans? 2 full cases | physical, q0:containerCount, q1:packSize, q2:openCount, q3:groupTotal, q4:openRemainder, q5:fullCount | Count the full containers and add only what remains in the open one. 2 × 12 + 0 + 5 = 29 cans","status":"computed","unit":"cans"}
+{"explanation":"Are the other containers full? Say how many are full, or confirm that the rest are full.","status":"clarify"}
+{"explanation":"No interpretation","status":"unsupported"}

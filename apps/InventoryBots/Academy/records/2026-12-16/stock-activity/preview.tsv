@@ -1,0 +1,24 @@
+["activity","apples","balance","physical","q0:opening","q1:sold","q2:discarded"]	computed	45 apples
+["activity","muffins","balance","physical","q0:opening","q1:issued","q2:donated"]	computed	11 muffins
+["activity","bottles","balance","physical","q0:opening","q1:received","q2:sold"]	computed	17 bottles
+["activity","filters","balance","physical","q0:opening","q1:transferredOut","q2:received"]	computed	77 filters
+["activity","shirts","balance","physical","q0:opening","q1:sold"]	computed	0 shirts
+["activity","pears","balance","physical","q0:opening","q1:sold","q2:discarded"]	computed	12 pears
+["activity","sandwiches","balance","available","q0:physical","q1:sold","q2:issued"]	modelMismatch	-
+["activity","candles","balance","physical","q0:opening","q1:received","q2:sold"]	computed	38 candles
+["activity","bolts","hold","physical","q0:opening","q1:discarded","q2:issued:replaceValue=q1"]	modelMismatch	-
+["activity","cans","balance","physical","q0:opening","q1:sold","q2:sold:replaceValue=q1"]	computed	52 cans
+["activity","pens","hold","available","q0:physical","q1:allocated"]	computed	29 pens
+["activity","labels","hold","available","q0:physical","q1:allocated"]	computed	67 labels
+["activity","jars","hold","physical","q0:physical","q1:allocated"]	computed	51 jars
+["activity","towels","balance","available","q0:physical","q1:opening"]	modelMismatch	-
+["activity","bars","balance","physical","q0:containerCount","q1:packSize","q2:sold"]	computed	34 bars
+["activity","rolls","balance","physical","q0:containerCount","q1:packSize","q2:sold","q3:discarded"]	computed	50 rolls
+["activity","bottles","balance","physical","q0:opening","q1:received","q2:sold"]	evidence	-
+["activity","muffins","balance","physical","q0:opening","q1:issued","q2:donated"]	evidence	-
+["activity","filters","hold","available","q0:physical","q1:transferredOut","q2:received"]	evidence	-
+["activity","shirts","balance","physical","q0:opening","q1:unknown"]	evidence	-
+["activity","apples","balance","physical","q0:opening","q1:sold"]	evidence	-
+["activity","pens","hold","available","q0:physical","q1:allocated","q2:allocated"]	evidence	-
+["activity","jars","balance","physical","q0:physical","q1:transferredOut"]	evidence	-
+["activity","bars","balance","physical","q0:containerCount","q1:packSize"]	evidence	-

@@ -56,3 +56,78 @@ A result is the recorded on-hand balance at the supplied stock version. Its upda
 An optional ShelfObservation compares physical units against the same company, location, product and stock version. Enter only loose units outside sealed packs. For a positive pack count the caller must provide a verified pack size in the same unit as the balance. Difference is physical minus recorded. This operation neither changes stock nor submits a draft. Callers must verify observation provenance, reconcile intervening movements and refresh the version before acting.
 
 The practice UI still uses fixtures. Before enabling this connector, exercise the actual join against an isolated test deployment with synthetic records and confirm access rules and row shapes. The separate practice lookup continues to use its own example thresholds.
+
+## Inventory manager brief · offline practice
+
+Open a fictional company with an approved snapshot. Choose **Manager brief**
+or ask “What needs attention?” The report counts each barcode once, lists
+stockouts with positive minimums first, then other items below minimum, then
+remaining count discrepancies. Within each section it sorts by barcode.
+An item needing both a recount and a restock review appears once with both
+reasons. A minimum of zero and an expected balance of zero permit a zero count.
+
+For example, one sealed pack of six plus one loose item gives seven units.
+A minimum of twelve and expected count of fourteen mean the count is five
+below minimum and seven below expected. Recount before deciding what to buy.
+The report cannot see incoming deliveries, sales forecasts or the current shelf.
+It never places orders or changes stock. It records a local conversation entry
+against the approved snapshot revision, just like the existing company queries.
+An exact product name takes precedence over a typed brief question. The button
+always selects the report. No live shop or authenticated data is involved.
+
+## Usage and replenishment · fictional exercise
+
+Create an empty practice company, choose **Prepare replenishment example**,
+preview the import and approve it. Choose **Usage and replenishment** or ask
+“What should we reorder?” The report uses the latest approved snapshot and
+saves a local conversation entry. It cannot place orders.
+
+The example has 14 filters, 2 committed and 12 free. Usage rose from 14 to
+21 units across two seven-day periods. At 3 units per day, free stock covers
+4 full days. A five-day lead time implies 15 units of demand. With an approved
+arrival reserve of 16 and 6 inbound, the gap is 15 + 16 − 12 − 6 = 13.
+The supplier sells multiples of six, so the proposed quantity is 18.
+The demo now puts the six inbound units at the end of day five. That leaves
+three units of demand uncovered during day five. Moving the delivery to the
+end of day four removes the projected shortage without changing the order
+estimate. When dates are unknown, check timing before assuming a shipment
+prevents a stockout.
+
+### Optional planning fields on each stock line
+
+- Set `planning.revision` to the same number as the snapshot. The next draft
+  clears prior planning data. Enter new inputs before approving it.
+- `recentWeek` and `previousWeek` are adjacent seven-day arrays of whole
+  units consumed, oldest first. Exclude transfers, losses and adjustments.
+  A missing day is null. Zero means confirmed no usage. Missing history
+  prevents a trend comparison. Missing recent usage blocks projections.
+- `usable` excludes blocked units. `committedFromUsable` is the portion
+  already promised, separate from future demand. Both must be confirmed.
+- `leadDays` is the supplier delay in calendar days. Include only confirmed
+  units due by then in `confirmedInboundByArrival`. Enter zero if none.
+- `orderMultiple` is the supplier increment in individual units, independent
+  of shelf pack size. Set `minimumIsReserve` to true only if the approved
+  minimum is a reserve to retain after lead-time demand.
+
+Demand uses the exact weekly total and rounds up once. Days of supply
+round down and exclude deliveries. No usage means coverage is unknown.
+A stock discrepancy blocks order estimates pending a recount. These are
+manual practice inputs. The app does not verify dates, forecast seasonality,
+or sync point-of-sale transactions or supplier orders.
+
+
+### Delivery timing
+
+Optionally set `planning.inboundAtDayEnd` to a list of confirmed units becoming
+usable **after** each day's demand. Day one is the first planning day after the
+snapshot. For five days, `[0,0,0,0,6]` puts six units at the end of day five.
+Enter exactly one nonnegative integer per lead day. The entries must add up to
+`confirmedInboundByArrival`. The import rejects inconsistent schedules.
+Omit the list if timing is unknown. The report then gives a conditional
+warning when free stock alone cannot cover the delay.
+
+The manager compares cumulative projected use, rounded up once per checkpoint,
+against free stock plus receipts from earlier days. The first shortfall and
+largest temporary gap describe timing risk. Do not add the gap to a purchase
+estimate. Check whether existing deliveries can arrive earlier. This model
+assumes steady usage and does not predict within-day demand or shipment delays.

@@ -1,0 +1,12 @@
+{"explanation":"how many gloves are left? we began with 97 gloves and sold 31. | physical, q0:opening, q1:sold | 97 − 31 = 66","unit":"gloves","status":"computed","answer":"66"}
+{"status":"computed","unit":"gloves","answer":"66","explanation":"started the day with 97 gloves, sold 31 of them. what's my count now? | physical, q0:opening, q1:sold | 97 − 31 = 66"}
+{"unit":"dollars","status":"computed","answer":"54","explanation":"i purchased 8 trays at $6.75 each. no tax or freight. what did the trays cost in dollars? | physical, q0:containerCount, q1:unitDollars | 5400 ÷ 100 = 54"}
+{"answer":"675","status":"computed","explanation":"we paid $54 for 8 identical trays. what's that per tray in cents? | unitCost, q0:totalDollars, q1:purchased | 5400 ÷ 8 = 675","unit":"cents"}
+{"unit":"washers","explanation":"there are 275 washers in our shop, including 60 belonging to a customer. the rest are ours. how many washers do we own? | owned, q0:physical, q1:physical:other:partOf=q0 | 275 − 60 = 215","answer":"215","status":"computed"}
+{"unit":"washers","status":"computed","explanation":"60 of the 275 washers here belong to our repair customer. we own all the others. how many are ours? | owned, q0:otherShare, q1:physical | 275 − 60 = 215","answer":"215"}
+{"unit":"g","status":"computed","explanation":"the empty pan weighs 300 g. with the food it's 1.2 kg. what's the net weight of the food in grams? | physical, q0:tare, q1:grossKg | 1200 − (1 × 300) = 900","answer":"900"}
+{"unit":"servings","status":"computed","explanation":"we have 450 ml of milk. set aside 50 ml for later. how many whole 100 ml servings can we serve? | physical, q0:stockMeasure, q1:held, q2:portionMeasure | floor(400 ÷ 100) = 4","answer":"4"}
+{"unit":"pies","status":"computed","explanation":"our bakery display started with 19 pies. all 19 were sold. how many pies remain? | physical, q0:opening, q1:outflow | 19 − 19 = 0","answer":"0"}
+{"status":"clarify","explanation":"How many units are both held for inspection and committed to orders? Confirm zero if none."}
+{"status":"clarify","explanation":"How many mL should go into each serving?"}
+{"status":"clarify","explanation":"Please reconcile the scan count, duplicate scans and actual items that left the shop."}

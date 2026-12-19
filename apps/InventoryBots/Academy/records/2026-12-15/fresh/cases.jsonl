@@ -1,0 +1,24 @@
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","unit":"peaches","explanation":"we had 63 peaches and sold 63. how many peaches are left? | physical, q0:opening, q1:sold | 63 + 0 − 63 − 0 = 0","answer":"0"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","unit":"cents","explanation":"we paid 372 cents for 12 limes. what is the cost per lime in cents? | unitCost, q0:totalCents, q1:purchased | 372 ÷ 12 = 31","answer":"31"}
+{"status":"clarify","explanation":"How much does the empty crate weigh in grams?"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","unit":"cookies","explanation":"we baked 32 cookies, served 25 and discarded the last 7. how many cookies remain? | physical, q0:opening, q1:served, q2:discarded | 32 + 0 − 25 − 7 = 0","answer":"0"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Reconcile the last items with the prepared and served counts."}
+{"status":"computed","unit":"bottles","explanation":"our cooler contains 18 bottles and the stockroom holds 15 additional bottles. how many bottles in both areas? | physical, q0:shelf, q1:backStock | 18 + 0 + 15 = 33","answer":"33"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","unit":"cents","explanation":"we have 45 jars at a cost of 28 cents each. what is the inventory cost in cents? | inventoryCost, q0:physical, q1:unitCents | 45 × 28 = 1260","answer":"1260"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","unit":"filters","explanation":"of 72 filters in the stockroom, 13 are owned by a customer and the rest are ours. how many filters do we own? | owned, q0:physical, q1:physical:other:partOf=q0 | 72 − 13 = 59","answer":"59"}
+{"status":"computed","unit":"filters","explanation":"of 72 filters in the stockroom, 13 are owned by a customer and the rest are ours. how many filters are physically in the stockroom? | physical, q0:physical, q1:physical:other:partOf=q0 | 72 − 0 = 72","answer":"72"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm whether returns are included in the closing stock."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}

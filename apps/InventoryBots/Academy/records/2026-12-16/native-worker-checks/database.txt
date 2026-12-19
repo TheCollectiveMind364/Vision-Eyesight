@@ -1,0 +1,31 @@
+Run 49907763024 · job 153812203767 · PostgreSQL 16.16
+15b515cea8909946c38056ada217d0d150e79e05
+Passed notices per file, 75 + 31 + 24 = 130
+UTC test headers and worker assertions only
+2026-12-16T21:21:47.8034930Z # test_01_tenant_core.sql
+2026-12-16T21:21:47.8720251Z # test_02_count_drafts.sql
+2026-12-16T21:21:47.9324368Z # test_03_worker_scope.sql
+2026-12-16T21:21:47.9698092Z ok - unbound role sees no products
+2026-12-16T21:21:47.9699916Z ok - unbound role sees no suggestions
+2026-12-16T21:21:47.9701252Z ok - unbound role cannot open a draft
+2026-12-16T21:21:47.9702510Z ok - a login cannot be bound twice
+2026-12-16T21:21:47.9703753Z ok - worker sees only own binding
+2026-12-16T21:21:47.9704934Z ok - inherited worker reads own product only
+2026-12-16T21:21:47.9706182Z ok - worker reads only own suggestions
+2026-12-16T21:21:47.9707387Z ok - cannot change worker binding
+2026-12-16T21:21:47.9708600Z ok - inherited role blocked on foreign draft
+2026-12-16T21:21:47.9712559Z ok - claims and SET ROLE cannot change company
+2026-12-16T21:21:47.9713662Z ok - explicit foreign company sees no products
+2026-12-16T21:21:47.9714706Z ok - explicit foreign company sees no suggestions
+2026-12-16T21:21:47.9715758Z ok - worker cannot suggest in another company
+2026-12-16T21:21:47.9716785Z ok - worker cannot start another company draft
+2026-12-16T21:21:47.9717822Z ok - worker cannot add another company line
+2026-12-16T21:21:47.9719107Z ok - reject foreign line before revealing whether a draft exists
+2026-12-16T21:21:47.9720445Z ok - second worker sees only own product
+2026-12-16T21:21:47.9721469Z ok - second worker sees only own suggestions
+2026-12-16T21:21:47.9722499Z ok - reverse direction denied
+2026-12-16T21:21:47.9723493Z ok - own draft line created
+2026-12-16T21:21:47.9724497Z ok - foreign draft unchanged
+2026-12-16T21:21:47.9725470Z ok - revoked access denies reads
+2026-12-16T21:21:47.9726482Z ok - revoked access denies writes
+2026-12-16T21:21:47.9727491Z ok - renamed login cannot use stale binding

@@ -1,0 +1,13 @@
+id	question	answer	unit	basis
+N1	Opened the shift with 132 shirts and sold 48 of them. How many shirts remain?	84	shirts	132-48
+N2	By lunch we'd sold 48 shirts out of the 132 we started with. No other changes. How many shirts were left at lunch?	84	shirts	132-48
+N3	We bought 15 cartons for $42.75 total. What's that per carton in cents?	285	cents	4275/15
+N4	Our invoice was $42.75 for 15 identical cartons, nothing else on it. What was the price of one carton in cents?	285	cents	4275/15
+N5	29 of the 70 filters here belong to a supplier. We own the rest. How many filters are ours?	41	filters	70-29
+N6	There are 70 filters on the shelf. We own 41 and our supplier owns the rest. How many belong to the supplier?	29	filters	70-41
+N7	The empty tray weighs 450 g. With the fruit it weighs 2.05 kg. What is the net weight of the fruit in grams?	1600	g	2050-450
+N8	The loaded tray is 2.05 kg and its tare is 450 g. What's the fruit weight in grams if it only contains fruit?	1600	g	2050-450
+N9	We started with 14 candles, sold 14 of them. What's our count now?	0	candles	14-14
+N10	We bought 15 cartons for $42.75 total, including a delivery charge. What's that per carton before delivery in cents?	?	cents	delivery charge unknown
+N11	29 of the 70 filters here belong to a supplier. Some others belong to a customer. How many filters are ours?	?	filters	customer share unknown
+N12	The empty tray weighs 450 g. With the fruit it weighs 0.3 kg. What is the net weight of the fruit in grams?	?	g	gross below tare

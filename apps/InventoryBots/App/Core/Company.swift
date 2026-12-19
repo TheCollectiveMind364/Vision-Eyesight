@@ -8,6 +8,7 @@ struct StockLine: Codable, Equatable {
     let loose: Int
     let expected: Int
     let minimum: Int
+    var planning: UsageInputs? = nil
 
     func units() throws -> Int {
         guard (1...32).contains(barcode.count),
@@ -34,7 +35,10 @@ struct StockSnapshot: Codable, Equatable {
         guard company == id else { throw BotError.denied }
         guard revision > 0, !items.isEmpty, items.count <= 500,
               Set(items.map(\.barcode)).count == items.count else { throw BotError.invalid }
-        for item in items { _ = try item.units() }
+        for item in items {
+            let count = try item.units()
+            try item.planning?.validate(revision:revision, count:count)
+        }
     }
 
     func json() throws -> String {
@@ -64,7 +68,10 @@ struct CompanyDesk {
     private let folder: URL
     private let files = FileManager.default
 
-    init(root: URL, company: Company) throws {
+    private let archiveTurns: Bool
+
+    init(root: URL, company: Company, archiveTurns: Bool = true) throws {
+        self.archiveTurns = archiveTurns
         self.company = company
         folder = root.appendingPathComponent(company.id.uuidString)
         let profile = try Data(contentsOf: folder.appendingPathComponent("profile.json"))
@@ -127,7 +134,8 @@ struct CompanyDesk {
     }
 
     func history() throws -> [Exchange] {
-        try files.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix("turn-") }
+        guard archiveTurns else { return [] }
+        return try files.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix("turn-") }
             .map { name in
                 let data = try Data(contentsOf: folder.appendingPathComponent(name))
                 let turn = try JSONDecoder().decode(Exchange.self, from: data)
@@ -136,10 +144,31 @@ struct CompanyDesk {
             }.sorted { $0.date < $1.date }
     }
 
+    func managerBrief() throws -> Exchange {
+        guard let stock = try current() else { throw BotError.missing }
+        return try saveTurn("Manager brief", result: stock.managerBrief(for: company.id), stock: stock)
+    }
+
+    func usageReport() throws -> Exchange {
+        guard let stock = try current() else { throw BotError.missing }
+        return try saveTurn("Usage and replenishment", result: stock.usageReport(for:company.id), stock:stock)
+    }
+
     func ask(_ question: String) throws -> Exchange {
         guard let stock = try current() else { throw BotError.missing }
         let query = question.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty, query.count <= 200 else { throw BotError.invalid }
+        // Preserve exact product lookups, even when the name is also a question.
+        if ["what should i reorder?", "what should we reorder?", "what should we reorder",
+            "how is usage changing?", "how long will our stock last?", "usage and replenishment"].contains(query),
+           !stock.items.contains(where: { $0.product.lowercased() == query }) {
+            return try saveTurn(question, result: stock.usageReport(for:company.id), stock:stock)
+        }
+        if ["what needs attention?", "what needs attention", "what should i check first?",
+            "what needs my attention?", "give me a manager brief"].contains(query),
+           !stock.items.contains(where: { $0.product.lowercased() == query }) {
+            return try saveTurn(question, result: stock.managerBrief(for: company.id), stock: stock)
+        }
         var lines: [String] = []
         for item in stock.items {
             let units = try item.units()
@@ -158,8 +187,13 @@ struct CompanyDesk {
             """)
         }
         let result = lines.isEmpty ? "No matching records in this snapshot." : lines.joined(separator: "\n\n")
+        return try saveTurn(question, result: result, stock: stock)
+    }
+
+    private func saveTurn(_ question: String, result: String, stock: StockSnapshot) throws -> Exchange {
         let turn = Exchange(id: UUID(), company: company.id, revision: stock.revision,
                             date: .now, question: question, answer: result)
+        guard archiveTurns else { return turn }
         try JSONEncoder().encode(turn).write(to: folder.appendingPathComponent("turn-\(turn.id).json"),
                                             options: .withoutOverwriting)
         return turn

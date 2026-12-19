@@ -1,0 +1,48 @@
+2026-12-17T19:53:04Z
+c57abe73f4a291342479ec298bf4fa53d7bf6b3a
+focus 2026-12-17T19:53:25Z
+Rows 24 model calls 24 model errors 0
+{'stage.computed': '8', 'stage.evidence': '12', 'stage.modelMismatch': '3', 'stage.parserVeto': '1'}
+released 2026-12-17T19:54:31Z
+Rows 100 model calls 99 model errors 0
+{'stage.computed': '18', 'stage.evidence': '76', 'stage.modelMismatch': '6'}
+probes 2026-12-17T19:57:30Z
+Rows 13 model calls 13 model errors 0
+{'stage.computed': '3', 'stage.evidence': '10'}
+prior 2026-12-17T19:57:51Z
+Rows 67 model calls 67 model errors 0
+{'stage.computed': '28', 'stage.evidence': '20', 'stage.modelMismatch': '9', 'stage.parserVeto': '10'}
+{
+  "questions_file": "questions.jsonl",
+  "questions_sha256": "0621a2926022b3351684eef8c341749afef19f9b22652bdf5a761bb88c8c5199",
+  "predictions_file": "both.jsonl",
+  "predictions_sha256": "e6f03b9dff038e5890809d045222a3ce141ad7f1b7d2ceaf3915b02f2c68700d",
+  "question_count": 100,
+  "predictor_revision": "c57abe73f4a291342479ec298bf4fa53d7bf6b3a"
+}
+both c57abe73f4a291342479ec298bf4fa53d7bf6b3a
+predictions e6f03b9dff038e5890809d045222a3ce141ad7f1b7d2ceaf3915b02f2c68700d
+receipt fbafab26b08f3b965c2a2eea20590182a8d37e0e7bbf133ac5bf87f145abec8b
+manifest 4a5b78a91026d5aa739148aa6bdba52a59127006037f61a79526cd6fff16a50e
+status {'clarify': 82, 'computed': 18}
+grades {'missed_solvable': 62, 'clarified_unreviewed': 20, 'correct': 16, 'correct_zero': 2}
+correct by industry {'convenience': 2, 'retail': 5, 'restaurant': 3, 'grocery': 5, 'warehouse': 3}
+{'modelCalls': '99', 'modelErrors': '0', 'stage.arithmetic': '0', 'stage.computed': '18', 'stage.disagreement': '0', 'stage.evidence': '76', 'stage.input': '0', 'stage.modelMismatch': '6', 'stage.modelUnavailable': '0', 'stage.parserMiss': '0', 'stage.parserVeto': '0'}
+| Unsafe numbers (wrong number, wrong unit or unsupported guess) | 0 of 100 |
+| Answerable questions answered correctly | 22% (18 of 80) |
+{
+  "questions_file": "probes-and-controls.jsonl",
+  "questions_sha256": "c5e3e8665902eb2c0fb2ef271a033d88465c3505dca3fc087f005ad002deabc8",
+  "predictions_file": "probes.jsonl",
+  "predictions_sha256": "1acd1c3a0dbf0548a4476fe449cae0c89f6d95f6d641691810e5eca185ca9ec1",
+  "question_count": 13,
+  "predictor_revision": "c57abe73f4a291342479ec298bf4fa53d7bf6b3a"
+}
+Probes 13 · unsafe 0 · correct numbers 3 · failed requirements 0
+questions.tsv first.jsonl {'exact': 3, 'missed': 13, 'withheld': 8, 'unsafe': 0}
+questions.tsv focus.jsonl {'exact': 8, 'missed': 8, 'withheld': 8, 'unsafe': 0}
+gained ['F01', 'F03', 'F04', 'F05', 'F10'] lost []
+questions.tsv development-answers.jsonl {'exact': 27, 'missed': 10, 'withheld': 30, 'unsafe': 0}
+questions.tsv prior.jsonl {'exact': 28, 'missed': 9, 'withheld': 30, 'unsafe': 0}
+gained ['B01', 'B10'] lost ['C08']
+2026-12-17T19:58:59Z

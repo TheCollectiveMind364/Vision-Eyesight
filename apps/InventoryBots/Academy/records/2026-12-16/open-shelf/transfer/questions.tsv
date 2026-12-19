@@ -1,0 +1,13 @@
+id	question	answer	unit	basis
+T1	How many filters do we have? We counted 6 sealed cartons of 15 filters and an open carton containing 4 filters remaining.	94	filters	6x15+4
+T2	We have 6 cartons of 15 filters. One is open with 4 left. The rest are full. How many filters in total?	79	filters	5x15+4
+T3	Six cartons take 15 filters apiece. One has 4 left, the other five are full. What's my total filter count?	79	filters	5x15+4
+T4	I found a dozen rolls in each of two sealed trays, plus a half-dozen loose. How many rolls is that?	30	rolls	2x12+6
+T5	We have 3 sealed crates of 18 apples. The 7 apples I can see are inside the crates. How many apples are here?	54	apples	3x18 because the seven are included
+T6	How many towels? I counted 7 full packs of 4 towels and 9 singles.	37	towels	7x4+9
+T7	How many gloves are left? 1 open box of 50 gloves with nothing left.	0	gloves	empty
+T8	There are 2 full cartons of 10 bottles and an open carton with 4 bottles left. Those 4 are already included in a separate count of 7 loose bottles. How many bottles total?	27	bottles	2x10+7
+T9	There are 6 full cartons of 15 filters plus an open carton with 5 filters left. The stock belongs to two stores. How many filters are ours?	?	-	no ownership split
+T10	5 sealed crates of 8 apples. The 41 apples we can see are inside those crates. How many apples?	?	-	41 exceeds 40
+T11	7 full packs of 4 towels plus an open pack with 3 shirts remaining. How many towels and shirts?	?	-	separate items and unknown shirt capacity
+T12	How many cans? 6 full cases of 9 cans and an open case with 2 cans left. Except one was empty.	?	-	inconsistent condition

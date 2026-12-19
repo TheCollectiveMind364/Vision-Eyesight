@@ -1,0 +1,60 @@
+{
+  "subject": "conversation",
+  "fingerprint": "f1341792a7042a8e404669de48763893367507d69bc707a587307234922553a6",
+  "utc": "2026-12-15T21:03:20.997027+00:00",
+  "path": "Gate.practice",
+  "results": [
+    {
+      "question": "How many muffins are left if we had 38 muffins and sold 17?",
+      "industry": "restaurant",
+      "expected": "21",
+      "unit": "muffins",
+      "feedback": "The request comes before the quantities. Subtract sales.",
+      "response": {
+        "unit": "muffins",
+        "explanation": "how many muffins are left if we had 38 muffins and sold 17? | physical, q0:opening, q1:sold | 38 + 0 − 17 − 0 = 21",
+        "status": "computed",
+        "answer": "21"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "We had 56 labels and sold 56. How many labels are left?",
+      "industry": "convenience",
+      "expected": "0",
+      "unit": "labels",
+      "feedback": "The sale exhausts the supply.",
+      "response": {
+        "unit": "labels",
+        "explanation": "we had 56 labels and sold 56. how many labels are left? | physical, q0:opening, q1:sold | 56 + 0 − 56 − 0 = 0",
+        "status": "computed",
+        "answer": "0"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "We had 40 valves and shipped 8 hoses. How many valves are left?",
+      "industry": "warehouse",
+      "expected": null,
+      "unit": null,
+      "feedback": "Confirm valve movements. Do not treat shipped hoses as valves.",
+      "response": {
+        "status": "clarify",
+        "explanation": "You started with valves but shipped hoses. How many valves were shipped?"
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "question": "I put 19 oranges out, then brought another 11 to the same empty stand. None sold. How many oranges are there?",
+      "industry": "grocery",
+      "expected": "30",
+      "unit": "oranges",
+      "feedback": "Both placements went to the same initially empty stand.",
+      "response": {
+        "status": "clarify",
+        "explanation": "Was it empty before the first or second placement? Were any items removed after that? For example, “Before the first, none removed.”"
+      },
+      "grade": "missed"
+    }
+  ]
+}

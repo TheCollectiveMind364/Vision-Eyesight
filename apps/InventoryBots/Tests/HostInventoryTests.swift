@@ -6,6 +6,7 @@ private let member = UUID(uuidString: "10000000-0000-0000-0000-000000000001")!
 private let shop = UUID(uuidString: "20000000-0000-0000-0000-000000000002")!
 
 // Intercept every request in process. No DNS, database, sign-in or real credentials.
+private let resumeStock = DispatchSemaphore(value: 0)
 private final class StubHTTP: URLProtocol, @unchecked Sendable {
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -67,6 +68,14 @@ private final class StubHTTP: URLProtocol, @unchecked Sendable {
             else {
                 client?.urlProtocol(self, didFailWithError: URLError(.badURL))
                 return
+            }
+            if domain.hasPrefix("held-") {
+                requests.record(domain)
+                guard resumeStock.wait(timeout: .now() + 5) == .success else {
+                    client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
+                    return
+                }
+                requests.record("released-" + domain)
             }
             let location = domain == "other-location.invalid" ? UUID() : warehouse
             let id = domain == "other-product.invalid" ? UUID() : bottle
@@ -249,5 +258,52 @@ private let bottle = UUID()
             _ = try await lookup("stock", code: "007*")
             Issue.record("Invalid barcode")
         } catch BotError.invalid {}
+    }
+}
+
+@MainActor struct DelayedLookupTests {
+    @Test func repliesAcrossSessionChanges() async throws {
+        for change in ["control", "company", "store", "user", "logout", "return"] {
+            let host = TestHost()
+            let domain = "held-" + change + ".invalid"
+            host.serviceOrigin = URL(string: "https://" + domain)!
+            let request = Task {
+                try await ConnectedInventory.recordedStock(host: host, barcode: "007",
+                                                           testProtocol: StubHTTP.self)
+            }
+            let deadline = ContinuousClock.now + .seconds(3)
+            while !requests.contains(domain) && ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            guard requests.contains(domain) else {
+                resumeStock.signal()
+                request.cancel()
+                Issue.record("Stock response never reached the gate for \(change)")
+                return
+            }
+            let initial = try #require(host.identity)
+            switch change {
+            case "control": break
+            case "store": host.selectedLocation = UUID()
+            case "logout": host.identity = nil
+            default:
+                if change == "return" {
+                    host.selectedLocation = UUID()
+                    host.selectedLocation = warehouse
+                }
+                host.identity = HostIdentity(generation: change == "return" ? UUID() : initial.generation,
+                    user: change == "user" ? UUID() : member,
+                    tenant: change == "company" ? UUID() : shop,
+                    expires: initial.expires, accessToken: initial.accessToken)
+            }
+            resumeStock.signal()
+            do {
+                let result = try await request.value
+                #expect(change == "control" && result.onHand == 14)
+            } catch BotError.denied {
+                #expect(change != "control")
+            }
+            #expect(requests.contains("released-" + domain))
+        }
     }
 }

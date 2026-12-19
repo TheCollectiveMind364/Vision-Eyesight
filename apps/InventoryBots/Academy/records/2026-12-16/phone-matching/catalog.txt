@@ -1,0 +1,10 @@
+Wrong company and missing context refused before file access
+200000000011 1
+0200000000011 1
+200000000028 2
+0200000000028 2
+20000000001 miss
+River 1,3,2
+River Pear Soda 1,2,3
+River Pear Soda Six Pack 2,1,3
+ZRX TXK VQ (none)

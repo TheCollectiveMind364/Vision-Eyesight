@@ -22,6 +22,40 @@ class TenantBoundCatalogTest {
     private val cheese = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4"
     private val butter = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5"
 
+    @Test fun oneCaptureCannotConfirmItselfEvenAcrossFormats() {
+        val samples = com.collective.vision.counter.RepeatedCode()
+        for (code in listOf("200000000011", "0200000000011", "00200000000011")) {
+            assertFalse(samples.read(code, 500))
+        }
+        assertTrue(samples.read("0200000000011", 1350))
+    }
+
+    @Test fun onePackageAcrossDecoderFormats() {
+        val bottle = CatalogProduct(soda, "River Pear", "P", "200000000011")
+        val pack = CatalogProduct(cola, "River Pear Six Pack", "P6", "200000000028")
+        val rows = listOf(bottle, pack)
+        assertEquals(soda, uniqueBarcodeOrSku(rows, "0200000000011"))
+        assertEquals(cola, uniqueBarcodeOrSku(rows, "00200000000028"))
+        assertNull(uniqueBarcodeOrSku(rows, "0200000000011", false))
+        assertNull(uniqueBarcodeOrSku(rows, "20000000001"))
+        assertNull(uniqueBarcodeOrSku(rows, "0200000000012"))
+        val collision = pack.copy(sku = "0200000000011")
+        assertNull(uniqueBarcodeOrSku(listOf(bottle, collision), collision.sku))
+        assertNull(uniqueBarcodeOrSku(listOf(collision), "200000000011"))
+        assertNull(uniqueBarcodeOrSku(listOf(bottle, collision.copy(barcode = "00200000000011")), "200000000011"))
+    }
+
+    @Test
+    fun interruptedViewRequiresTwoNewReadings() {
+        for (gap in listOf(null, "0200000000012", "0200000000028", "20000000001")) {
+            val samples = com.collective.vision.counter.RepeatedCode()
+            assertFalse(samples.read("0200000000011", 0))
+            assertFalse(samples.read(gap, 500))
+            assertFalse(samples.read("0200000000011", 1000))
+            assertTrue(samples.read("0200000000011", 1500))
+        }
+    }
+
     @Test
     fun nilContextRefusesAndOpensNoDirectory() {
         val bytes = MemoryTenantInventoryBytes()

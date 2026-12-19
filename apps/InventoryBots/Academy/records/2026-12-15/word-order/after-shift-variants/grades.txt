@@ -1,0 +1,16 @@
+A1 correct computed 47 rolls
+A2 correct computed 1620 g
+A3 correct computed 24 muffins
+A4 correct computed 7 servings
+A5 correct computed 0 sandwiches
+A6 correct computed 47 jars
+A7 correct computed 35 cans
+A8 correct computed 87.5 dollars
+A9 correct computed 82 bolts
+B1 withheld clarify Confirm exactly how many belonging there are.
+B2 withheld clarify Please reconcile the scan count, duplicate scans and actual items that left the shop.
+B3 withheld clarify Check the amounts, container capacity and count.
+B4 withheld clarify Confirm exactly how many for there are.
+B5 withheld clarify Confirm scope, relationships and quantities. Unverified clause or cue.
+B6 withheld clarify Check the amounts, container capacity and count.
+{'correct': 9, 'withheld': 6}

@@ -1,0 +1,18 @@
+fresh 2026-12-17T04:09:59Z
+Rows 16 model calls 16 model errors 0
+{'stage.computed': '7', 'stage.evidence': '8', 'stage.modelMismatch': '1'}
+development 2026-12-17T04:10:35Z
+Rows 67 model calls 67 model errors 0
+{'stage.computed': '27', 'stage.evidence': '20', 'stage.modelMismatch': '10', 'stage.parserVeto': '10'}
+probes 2026-12-17T04:11:56Z
+Rows 13 model calls 13 model errors 0
+{'stage.computed': '3', 'stage.evidence': '10'}
+released 2026-12-17T04:12:45Z
+Rows 100 model calls 99 model errors 0
+{'stage.computed': '16', 'stage.evidence': '76', 'stage.modelMismatch': '8'}
+1acd1c3a0dbf0548a4476fe449cae0c89f6d95f6d641691810e5eca185ca9ec1  cpu/probes.jsonl
+61e7f3e290f57b971de035d564d3a2eaf5cfc809c47e96f9af5dba259c8e5680  cpu/probes.jsonl.manifest.json
+c7cbfd97cba585aed0d1a127a5513c7ba75faaa1418890bdf0180533c4b9ee8e  probes-receipt.json
+Probes 13 · unsafe 0 · correct numbers 3 · failed requirements 0
+Rows 16 model calls 15 model errors 0
+later.tsv later.jsonl {'exact': 5, 'missed': 7, 'withheld': 4, 'unsafe': 0}

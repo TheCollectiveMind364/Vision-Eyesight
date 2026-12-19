@@ -1,0 +1,83 @@
+{
+  "path": "Gate.practice",
+  "academy_fingerprint": "e508b49efd57e58bd9f6d8989cbb931aba09f27e70f57ce4fb77679a6e3db9a5",
+  "companion_sha256": "15d073f68a834d38ced854b337ebb2ecc4a8d988e40a617dcf92b16d1f77cc37",
+  "grades": {
+    "correct": 3,
+    "clarification-needs-review": 3
+  },
+  "results": [
+    {
+      "case": "pack-each",
+      "question": "I counted 4 sealed boxes with 12 markers in each, plus 3 loose markers. How many markers?",
+      "expected": "51",
+      "unit": "markers",
+      "response": {
+        "unit": "markers",
+        "status": "computed",
+        "answer": "51",
+        "explanation": "i counted 4 sealed boxes with 12 markers in each, plus 3 loose markers. how many markers? | physical, q0:containerCount, q1:packSize, q2:loose | 4 \u00d7 12 + 3 = 51"
+      },
+      "grade": "correct"
+    },
+    {
+      "case": "pack-total",
+      "question": "I counted 4 boxes with 12 markers total across all the boxes, plus 3 loose markers. How many markers?",
+      "expected": "15",
+      "unit": "markers",
+      "response": {
+        "unit": "markers",
+        "explanation": "i counted 4 boxes with 12 markers total across all the boxes, plus 3 loose markers. how many markers? | physical, q0:containerCount, q1:physical, q2:loose | 12 + 3 = 15",
+        "status": "computed",
+        "answer": "15"
+      },
+      "grade": "correct"
+    },
+    {
+      "case": "pack-unclear",
+      "question": "I counted 4 boxes with 12 markers and 3 loose markers. How many markers?",
+      "expected": null,
+      "unit": null,
+      "response": {
+        "explanation": "Is the packaged quantity for each container or the total across all containers?",
+        "status": "clarify"
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "case": "known-zero",
+      "question": "The pastry rack started with 18 tarts. All 18 were sold. How many tarts remain?",
+      "expected": "0",
+      "unit": "tarts",
+      "response": {
+        "answer": "0",
+        "unit": "tarts",
+        "status": "computed",
+        "explanation": "the pastry rack started with 18 tarts. all 18 were sold. how many tarts remain? | physical, q0:opening, q1:outflow | 18 \u2212 18 = 0"
+      },
+      "grade": "correct"
+    },
+    {
+      "case": "unknown-sales",
+      "question": "The pastry rack started with 18 tarts. Some were sold. How many tarts remain?",
+      "expected": null,
+      "unit": null,
+      "response": {
+        "status": "clarify",
+        "explanation": "How many tarts were sold?"
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "case": "receipt-not-stock",
+      "question": "We received 9 sealed packs of 4 batteries each. How many batteries are on hand now?",
+      "expected": null,
+      "unit": null,
+      "response": {
+        "explanation": "How many batteries were on hand before the delivery, and what else came in or went out?",
+        "status": "clarify"
+      },
+      "grade": "clarification-needs-review"
+    }
+  ]
+}

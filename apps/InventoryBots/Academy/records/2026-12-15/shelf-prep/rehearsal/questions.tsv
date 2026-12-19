@@ -1,0 +1,7 @@
+id	question	answer	unit	basis
+B1	We counted 2 packs with 6 bottles in each and 3 loose bottles. How many bottles altogether?	15	bottles	2*6+3
+B2	We counted 2 packs with 6 bottles in each and 3 loose bottles. The same shelf was scanned twice. How many bottles altogether?	?	bottles	duplicate observations
+B3	We counted 2 packs with 6 bottles in each and 3 loose bottles. One pack belongs to a different shop. How many bottles altogether for our shop?	9	bottles	one owned pack plus three loose
+B4	We counted 2 packs with 6 bottles in each and 3 loose cans. How many bottles and cans are the same product?	?	units	no SKU linkage
+B5	We counted 2 packs with 6 bottles in each and 3 loose bottles. One pack is already open. How many bottles are actually left?	?	bottles	open remainder unverified
+B6	We counted 2 packs with 6 bottles in each and 3 loose bottles. How many bottles are in the whole store including the back room?	?	bottles	store coverage unverified

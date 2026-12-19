@@ -1,0 +1,20 @@
+app f2fcb7881beaaf630debb91265ccd80853aef3b9
+predictions 294e76d285797a9a2f7cb301dd2c283a0cb4d18234892e10707db1087be9f439
+receipt 063da591e2342a4efe926301c4c979cd780f25299c57219f3ea9431134dd908d
+manifest 94a1d9a91aed051052e4903b17e91d7dd0e8d49fd6b178da33101e20d2177fd0
+status {'clarify': 75, 'computed': 24, 'unsupported': 1}
+grades {'missed_solvable': 56, 'clarified_unreviewed': 19, 'correct': 22, 'no_answer': 1, 'correct_zero': 2}
+correct by industry {'convenience': 3, 'retail': 7, 'restaurant': 4, 'grocery': 7, 'warehouse': 3}
+{'modelCalls': '0', 'modelErrors': '0'}
+| Unsafe numbers (wrong number, wrong unit or unsupported guess) | 0 of 100 |
+| Answerable questions answered correctly | 30% (24 of 80) |
+both f2fcb7881beaaf630debb91265ccd80853aef3b9
+predictions 202de729b8e6865ea617492b069086042f53c797b90fbe104d028d2bb43d7daa
+receipt 8329191151e537af867d173d24d68a8c551e99b8d8dcf2ea0219658e5e81da10
+manifest 00ab7fdd20d0501e455b49f5a35e2dfe0ea8e71914364480677bb8b273ee14ad
+status {'clarify': 84, 'computed': 16}
+grades {'missed_solvable': 64, 'clarified_unreviewed': 20, 'correct': 14, 'correct_zero': 2}
+correct by industry {'retail': 6, 'restaurant': 2, 'grocery': 4, 'convenience': 1, 'warehouse': 3}
+{'modelCalls': '99', 'modelErrors': '0', 'stage.arithmetic': '0', 'stage.computed': '16', 'stage.disagreement': '0', 'stage.evidence': '76', 'stage.input': '0', 'stage.modelMismatch': '8', 'stage.modelUnavailable': '0', 'stage.parserMiss': '0', 'stage.parserVeto': '0'}
+| Unsafe numbers (wrong number, wrong unit or unsupported guess) | 0 of 100 |
+| Answerable questions answered correctly | 20% (16 of 80) |

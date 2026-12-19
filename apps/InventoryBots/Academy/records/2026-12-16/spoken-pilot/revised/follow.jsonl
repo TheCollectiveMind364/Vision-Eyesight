@@ -1,0 +1,20 @@
+{"first":"withheld","marked":"we had [q0:a dozen] pears at open. we sold [q1:four], then discarded [q2:two]. what remains?","proposal":{"item":"pears","roles":["opening","sold","discarded"],"task":"balance"},"review":"We started with 12 pears, sold 4, tossed 2. Is that right?","simulatedAnswer":"6","simulatedUnit":"pears"}
+{"first":"already answered"}
+{"first":"withheld","marked":"we baked [q0:two dozen] bagels. sold [q1:20] and donated the last [q2:four]. any left?","proposal":{"item":"bagels","roles":["opening","sold","donated"],"task":"balance"},"review":"We started with 24 bagels, sold 20, donated 4. The last removal cleared the stock. Is that right?","simulatedAnswer":"0","simulatedUnit":"bagels"}
+{"first":"withheld","marked":"we have [q0:five] unopened boxes with [q1:a dozen] filters apiece and [q2:four] loose filters. how many filters total?","proposal":{"item":"filters","roles":["containerCount","packSize","loose"],"task":"packs"},"review":"5 boxes of 12 plus 4 loose filters. Is that right?","simulatedAnswer":"64","simulatedUnit":"filters"}
+{"first":"withheld","marked":"i counted [q0:eighteen] sodas. got [q1:six] more, then sold [q2:a dozen]. how many sodas do i have left?","proposal":{"item":"sodas","roles":["opening","received","sold"],"task":"balance"},"review":"We started with 18 sodas, received 6, sold 12. Is that right?","simulatedAnswer":"12","simulatedUnit":"sodas"}
+{"first":"withheld","marked":"there were [q0:thirteen] onions when i got here. used [q1:seven], then threw away the remaining [q2:half a dozen]. anything left?","proposal":{"item":"onions","roles":["opening","issued","discarded"],"task":"balance"},"review":"We started with 13 onions, used 7, tossed 6. The last removal cleared the stock. Is that right?","simulatedAnswer":"0","simulatedUnit":"onions"}
+{"first":"withheld"}
+{"first":"withheld","marked":"how many stickers do we have? we've got [q0:three] boxes of [q1:10] stickers plus [q2:seven] loose stickers.","proposal":{"item":"stickers","roles":["containerCount","packSize","loose"],"task":"packs"},"review":"3 boxes of 10 plus 7 loose stickers. Is that right?","simulatedAnswer":"37","simulatedUnit":"stickers"}
+{"first":"withheld","marked":"we opened with [q0:one dozen] valves. shipped [q1:two]. what's left?","proposal":{"item":"valves","roles":["opening","transferredOut"],"task":"balance"},"review":"We started with 12 valves, shipped 2. Is that right?","simulatedAnswer":"10","simulatedUnit":"valves"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld","marked":"we prepped [q0:thirty] cookies, sold [q1:two dozen] and binned the last [q2:six]. what is left?","proposal":{"item":"cookies","roles":["opening","sold","discarded"],"task":"balance"},"review":"We started with 30 cookies, sold 24, tossed 6. The last removal cleared the stock. Is that right?","simulatedAnswer":"0","simulatedUnit":"cookies"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}

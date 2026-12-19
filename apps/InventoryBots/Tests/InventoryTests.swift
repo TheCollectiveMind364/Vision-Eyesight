@@ -99,3 +99,25 @@ private func store(_ file: URL? = nil) throws -> MemoryManager {
         }
     }
 }
+
+extension InventoryTests {
+    @Test func endSessionDropsContextAndLateResponses() async throws {
+        let memory = try store()
+        try memory.record("Counter", "You", "Prior archive")
+        var chat = SessionTranscript<ConversationTurn>()
+        let old = chat.generation
+        chat.append(ConversationTurn("Counter", "You", "Question"), for: old)
+        let output = try await memory.run(Probe(.status), bot: "Counter", approved: true, archive: false)
+        chat.append(ConversationTurn("Counter", "Tool", output), for: old)
+        #expect(chat.turns.map(\.text) == ["Question", "Synthetic response"])
+        chat.reset()
+        #expect(chat.turns.isEmpty)
+        let fresh = chat.generation
+        chat.append(ConversationTurn("Counter", "You", "New question"), for: fresh)
+        for role in ["AI draft", "Tool", "Inventory guide"] {
+            chat.append(ConversationTurn("Counter", role, "Old answer"), for: old)
+        }
+        #expect(chat.turns.map(\.text) == ["New question"])
+        #expect(try memory.history("Counter").map(\.text) == ["Prior archive"])
+    }
+}

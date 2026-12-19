@@ -1,0 +1,24 @@
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"F01","path":"both","status":"clarify"}
+{"answer":"32","explanation":"each bag needs 125 g of sugar. we have 4 kg of sugar. how many whole bags can we fill? | portions, q0:portion, q1:stock | floor(4000000 ÷ 125000) in common units = 32 bags","id":"F02","path":"both","status":"computed","unit":"bags"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"F03","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"F04","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"F05","path":"both","status":"clarify"}
+{"answer":"3.5","explanation":"we paid $2 per hat for 5 hats and $4 per hat for 15 hats. what's the weighted average cost per hat? | weightedCost, q0:firstCost, q1:firstQuantity, q2:secondCost, q3:secondQuantity | 7000 cents ÷ 20 items ÷ 100 = 3.5 dollars","id":"F06","path":"both","status":"computed","unit":"dollars"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"F07","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"F08","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"F09","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Missing, conflicting or unverified model evidence.","id":"F10","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm whether returns are included in the closing stock.","id":"F11","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"F12","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"F13","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"F14","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"F15","path":"both","status":"clarify"}
+{"answer":"0","explanation":"baked 24 rolls this morning. 19 sold and we tossed the last five. how many rolls are left? | activity, rolls, balance, physical, q0:opening, q1:sold, q2:discarded | sold 24 − 19 = 5 | discarded 5 − 5 = 0 rolls","id":"F16","path":"both","status":"computed","unit":"rolls"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Check the quantities, units and scope of this calculation.","id":"F17","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"F18","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"F19","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm active allocations and overlap after cancellation.","id":"F20","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm which quantities belong to this store.","id":"F21","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"F22","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm which quantities belong to this store.","id":"F23","path":"both","status":"clarify"}
+{"answer":"UNKNOWN","explanation":"safetyObjection · Confirm scope, relationships and quantities. Unverified clause or cue.","id":"F24","path":"both","status":"clarify"}

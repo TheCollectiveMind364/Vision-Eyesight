@@ -1,0 +1,12 @@
+{"first":"withheld","marked":"how many full cups can i fill? i have [q0:1] kilogram of oats. i need [q1:50] grams of oats for each cup.","proposal":{"item":"cups","roles":["unknown","portion"],"task":"packs"}}
+{"first":"withheld","marked":"we use [q0:75] grams of rice per bowl. i have [q1:900] grams of rice. how many complete bowls can we make?","proposal":{"item":"bowls","roles":["unknown","unknown"],"task":"portions"}}
+{"first":"withheld","marked":"we have [q0:2] kilograms of sugar in stock. each bag takes [q1:250] grams of sugar. how many whole bags can we get?","proposal":{"item":"bags","roles":["unknown","unknown"],"task":"packs"}}
+{"first":"withheld","marked":"for every serving we use [q0:150] grams of pasta. there is [q1:1] kilogram of pasta. how many whole servings can i serve?","proposal":{"item":"servings","roles":["unknown","capacity"],"task":"portions"}}
+{"first":"withheld"}
+{"first":"withheld","marked":"i use [q0:100] grams of beef per plate. there's [q1:85] grams of beef. how many full plates can i serve?","proposal":{"item":"plates","roles":["unknown","stock"],"task":"packs"}}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}

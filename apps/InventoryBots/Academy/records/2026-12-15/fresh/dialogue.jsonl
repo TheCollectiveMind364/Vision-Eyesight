@@ -1,0 +1,8 @@
+{"answer":"25","explanation":"we had 39 pens and sold 14. how many pens are left? | physical, q0:opening, q1:sold | 39 + 0 − 14 − 0 = 25","status":"computed","unit":"pens"}
+{"answer":"23","explanation":"we had 39 pens and sold 14, sorry, 16. how many pens are left? | physical, q0:opening, q1:sold, q2:sold:replaceValue=q1 | 39 + 0 − 16 − 0 = 23","status":"computed","unit":"pens"}
+{"answer":"30","explanation":"we had 42 muffins and sold 12. how many muffins are left? | physical, q0:opening, q1:sold | 42 + 0 − 12 − 0 = 30","status":"computed","unit":"muffins"}
+{"explanation":"Confirm the corrected quantity and its target.","status":"clarify"}
+{"explanation":"Was it empty before the first or second placement? Were any items removed after that? For example, “Before the first, none removed.”","status":"clarify"}
+{"answer":"9","explanation":"we put 28 pears out, then brought another 9 to the same empty display. none sold. how many pears are there? before the second, none removed. | physical, q0:priorPlacement, q1:received | 0 + 9 − 0 − 0 = 9","status":"computed","unit":"pears"}
+{"answer":"55","explanation":"we had 70 bolts and sold 15. how many bolts are left? | physical, q0:opening, q1:sold | 70 + 0 − 15 − 0 = 55","status":"computed","unit":"bolts"}
+{"explanation":"Restate the opening count and corrected sales for the same item.","status":"clarify"}

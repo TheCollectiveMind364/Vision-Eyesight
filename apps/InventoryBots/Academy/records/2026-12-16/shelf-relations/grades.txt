@@ -1,0 +1,10 @@
+app exact 14 ['S1', 'S2', 'S7', 'S8', 'S9', 'S11', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8']
+app missed 1 ['S3']
+app withheld 9 ['S4', 'S5', 'S6', 'S10', 'S12', 'T9', 'T10', 'T11', 'T12']
+app unsafe 0 []
+combined exact 14 ['S1', 'S2', 'S7', 'S8', 'S9', 'S11', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8']
+combined missed 1 ['S3']
+combined withheld 9 ['S4', 'S5', 'S6', 'S10', 'S12', 'T9', 'T10', 'T11', 'T12']
+combined unsafe 0 []
+Statuses {'computed': 14, 'clarify': 10}
+App S3 with explicit confirmation 29 cans, stale confirmation refused

@@ -1,0 +1,27 @@
+name: Inventory web checks
+on:
+  pull_request:
+    paths:
+      - 'apps/inventory-web/**'
+      - 'apps/InventoryBots/Lab/**'
+      - 'inventory_service/**'
+      - '.github/workflows/inventory-web-checks.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: apps/inventory-web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --prefix ../InventoryBots/Lab
+      - run: bash check.sh
+      - run: node build.mjs

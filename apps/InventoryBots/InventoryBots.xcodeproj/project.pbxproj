@@ -4,9 +4,17 @@
  classes = {};
  objectVersion = 77;
  objects = {
+ B00000000000000000000000 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Evaluation/V2/Gate.swift; sourceTree = SOURCE_ROOT; };
+ C00000000000000000000000 = {isa = PBXBuildFile; fileRef = B00000000000000000000000; };
+ B00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Evaluation/V2/Evidence.swift; sourceTree = SOURCE_ROOT; };
+ C00000000000000000000001 = {isa = PBXBuildFile; fileRef = B00000000000000000000001; };
+ B00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Evaluation/V2/Compose.swift; sourceTree = SOURCE_ROOT; };
+ C00000000000000000000002 = {isa = PBXBuildFile; fileRef = B00000000000000000000002; };
+ B00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Evaluation/V2/Diagnose.swift; sourceTree = SOURCE_ROOT; };
+ C00000000000000000000003 = {isa = PBXBuildFile; fileRef = B00000000000000000000003; };
  A00000000000000000000001 = {isa = PBXProject; buildConfigurationList = A00000000000000000000002; compatibilityVersion = "Xcode 16.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = A00000000000000000000003; productRefGroup = A00000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (A00000000000000000000005); };
  A00000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000006,A00000000000000000000007); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
- A00000000000000000000003 = {isa = PBXGroup; children = (A00000000000000000000008,A00000000000000000000004); sourceTree = "<group>"; };
+ A00000000000000000000003 = {isa = PBXGroup; children = (B00000000000000000000000,B00000000000000000000001,B00000000000000000000002,B00000000000000000000003,A00000000000000000000008,A00000000000000000000004); sourceTree = "<group>"; };
  A00000000000000000000004 = {isa = PBXGroup; children = (A00000000000000000000009); name = Products; sourceTree = "<group>"; };
  A00000000000000000000005 = {
     isa = PBXNativeTarget;
@@ -25,7 +33,7 @@
  A00000000000000000000008 = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
  A00000000000000000000009 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = InventoryBots.app; sourceTree = BUILT_PRODUCTS_DIR; };
  A00000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000014,A00000000000000000000015); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
- A00000000000000000000011 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ A00000000000000000000011 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (C00000000000000000000000,C00000000000000000000001,C00000000000000000000002,C00000000000000000000003); runOnlyForDeploymentPostprocessing = 0; };
  A00000000000000000000012 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
  A00000000000000000000013 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
  A00000000000000000000014 = { isa = XCBuildConfiguration; name = Debug; buildSettings = {

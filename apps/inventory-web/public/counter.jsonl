@@ -1,0 +1,20 @@
+{"id":"counter.packs.en.v1.convenience.0.count","industry":"convenience","question":"3 cases of 6 plus 2 loose bottles. How many bottles?"}
+{"id":"counter.packs.en.v1.convenience.0.check","industry":"convenience","question":"3 cases of 6 plus 2 loose bottles. One case was partly used. How many bottles?"}
+{"id":"counter.packs.en.v1.convenience.1.count","industry":"convenience","question":"0 cases of 7 plus 0 loose bottles. How many bottles?"}
+{"id":"counter.packs.en.v1.convenience.2.count","industry":"convenience","question":"5 cases of 8 plus 4 loose bottles. How many bottles?"}
+{"id":"counter.packs.en.v1.convenience.2.check","industry":"convenience","question":"5 cases of 8 plus 4 loose bottles. One case was partly used. How many bottles?"}
+{"id":"counter.packs.en.v1.restaurant.0.count","industry":"restaurant","question":"4 cases of 8 plus 2 loose jars. How many jars?"}
+{"id":"counter.packs.en.v1.restaurant.0.check","industry":"restaurant","question":"4 cases of 8 plus 2 loose jars. One case was partly used. How many jars?"}
+{"id":"counter.packs.en.v1.restaurant.1.count","industry":"restaurant","question":"0 cases of 9 plus 0 loose jars. How many jars?"}
+{"id":"counter.packs.en.v1.restaurant.2.count","industry":"restaurant","question":"6 cases of 10 plus 4 loose jars. How many jars?"}
+{"id":"counter.packs.en.v1.restaurant.2.check","industry":"restaurant","question":"6 cases of 10 plus 4 loose jars. One case was partly used. How many jars?"}
+{"id":"counter.packs.en.v1.grocery.0.count","industry":"grocery","question":"5 cases of 10 plus 2 loose cans. How many cans?"}
+{"id":"counter.packs.en.v1.grocery.0.check","industry":"grocery","question":"5 cases of 10 plus 2 loose cans. One case was partly used. How many cans?"}
+{"id":"counter.packs.en.v1.grocery.1.count","industry":"grocery","question":"0 cases of 11 plus 0 loose cans. How many cans?"}
+{"id":"counter.packs.en.v1.grocery.2.count","industry":"grocery","question":"7 cases of 12 plus 4 loose cans. How many cans?"}
+{"id":"counter.packs.en.v1.grocery.2.check","industry":"grocery","question":"7 cases of 12 plus 4 loose cans. One case was partly used. How many cans?"}
+{"id":"counter.packs.en.v1.warehouse.0.count","industry":"warehouse","question":"6 cases of 12 plus 2 loose units. How many units?"}
+{"id":"counter.packs.en.v1.warehouse.0.check","industry":"warehouse","question":"6 cases of 12 plus 2 loose units. One case was partly used. How many units?"}
+{"id":"counter.packs.en.v1.warehouse.1.count","industry":"warehouse","question":"0 cases of 13 plus 0 loose units. How many units?"}
+{"id":"counter.packs.en.v1.warehouse.2.count","industry":"warehouse","question":"8 cases of 14 plus 4 loose units. How many units?"}
+{"id":"counter.packs.en.v1.warehouse.2.check","industry":"warehouse","question":"8 cases of 14 plus 4 loose units. One case was partly used. How many units?"}

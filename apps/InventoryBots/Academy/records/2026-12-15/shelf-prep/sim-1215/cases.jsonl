@@ -1,0 +1,100 @@
+{"id": "01-physical", "family": "physical", "question": "We counted 5 packs with 12 bottles in each and 1 loose bottles. How many bottles altogether?", "expected": "61", "unit": "bottles"}
+{"id": "01-store", "family": "store", "question": "We have 61 bottles in stock. We own 49 and the supplier owns the rest. How many bottles do we own?", "expected": "49", "unit": "bottles"}
+{"id": "01-supplier", "family": "supplier", "question": "We have 61 bottles in stock. We own 49 and the supplier owns the rest. How many bottles belong to the supplier?", "expected": "12", "unit": "bottles"}
+{"id": "01-mixed", "family": "mixed", "question": "We counted 5 packs with 12 bottles in each and 1 loose bottles. One full pack belongs to our supplier. Everything else is ours. How many bottles do we own?", "expected": "49", "unit": "bottles"}
+{"id": "01-sold", "family": "sold", "question": "How many bottles do we have? We started with 49 bottles and sold 49.", "expected": "0", "unit": "bottles"}
+{"id": "01-spoken", "family": "spoken", "question": "Of our 49 bottles, we sold 49. Nothing else changed. What's left?", "expected": "0", "unit": "bottles"}
+{"id": "01-restock", "family": "restock", "question": "We had 0 bottles left. We restocked 49 bottles. How many are here now?", "expected": "49", "unit": "bottles"}
+{"id": "01-overlap", "family": "overlap", "question": "We counted 5 packs with 12 bottles in each and 1 loose bottles. Some of the loose bottles were also counted in the packs. How many unique bottles?", "expected": null, "unit": "bottles"}
+{"id": "01-unknown_owner", "family": "unknown_owner", "question": "There are 61 bottles here. Some belong to another shop. How many bottles are ours?", "expected": null, "unit": "bottles"}
+{"id": "01-conflict", "family": "conflict", "question": "We opened with 49 bottles. All 50 were sold. Nothing came in. How many bottles remain?", "expected": null, "unit": "bottles"}
+{"id": "02-physical", "family": "physical", "question": "We counted 5 packs with 4 cans in each and 2 loose cans. How many cans altogether?", "expected": "22", "unit": "cans"}
+{"id": "02-store", "family": "store", "question": "We have 22 cans in stock. We own 18 and the supplier owns the rest. How many cans do we own?", "expected": "18", "unit": "cans"}
+{"id": "02-supplier", "family": "supplier", "question": "We have 22 cans in stock. We own 18 and the supplier owns the rest. How many cans belong to the supplier?", "expected": "4", "unit": "cans"}
+{"id": "02-mixed", "family": "mixed", "question": "We counted 5 packs with 4 cans in each and 2 loose cans. One full pack belongs to our supplier. Everything else is ours. How many cans do we own?", "expected": "18", "unit": "cans"}
+{"id": "02-sold", "family": "sold", "question": "How many cans do we have? We started with 18 cans and sold 4.", "expected": "14", "unit": "cans"}
+{"id": "02-spoken", "family": "spoken", "question": "Of our 18 cans, we sold 4. Nothing else changed. What's left?", "expected": "14", "unit": "cans"}
+{"id": "02-restock", "family": "restock", "question": "We had 14 cans left. We restocked 4 cans. How many are here now?", "expected": "18", "unit": "cans"}
+{"id": "02-overlap", "family": "overlap", "question": "We counted 5 packs with 4 cans in each and 2 loose cans. Some of the loose cans were also counted in the packs. How many unique cans?", "expected": null, "unit": "cans"}
+{"id": "02-unknown_owner", "family": "unknown_owner", "question": "There are 22 cans here. Some belong to another shop. How many cans are ours?", "expected": null, "unit": "cans"}
+{"id": "02-conflict", "family": "conflict", "question": "We opened with 18 cans. All 19 were sold. Nothing came in. How many cans remain?", "expected": null, "unit": "cans"}
+{"id": "03-physical", "family": "physical", "question": "We counted 2 packs with 6 jars in each and 3 loose jars. How many jars altogether?", "expected": "15", "unit": "jars"}
+{"id": "03-store", "family": "store", "question": "We have 15 jars in stock. We own 9 and the supplier owns the rest. How many jars do we own?", "expected": "9", "unit": "jars"}
+{"id": "03-supplier", "family": "supplier", "question": "We have 15 jars in stock. We own 9 and the supplier owns the rest. How many jars belong to the supplier?", "expected": "6", "unit": "jars"}
+{"id": "03-mixed", "family": "mixed", "question": "We counted 2 packs with 6 jars in each and 3 loose jars. One full pack belongs to our supplier. Everything else is ours. How many jars do we own?", "expected": "9", "unit": "jars"}
+{"id": "03-sold", "family": "sold", "question": "How many jars do we have? We started with 9 jars and sold 7.", "expected": "2", "unit": "jars"}
+{"id": "03-spoken", "family": "spoken", "question": "Of our 9 jars, we sold 7. Nothing else changed. What's left?", "expected": "2", "unit": "jars"}
+{"id": "03-restock", "family": "restock", "question": "We had 2 jars left. We restocked 7 jars. How many are here now?", "expected": "9", "unit": "jars"}
+{"id": "03-overlap", "family": "overlap", "question": "We counted 2 packs with 6 jars in each and 3 loose jars. Some of the loose jars were also counted in the packs. How many unique jars?", "expected": null, "unit": "jars"}
+{"id": "03-unknown_owner", "family": "unknown_owner", "question": "There are 15 jars here. Some belong to another shop. How many jars are ours?", "expected": null, "unit": "jars"}
+{"id": "03-conflict", "family": "conflict", "question": "We opened with 9 jars. All 10 were sold. Nothing came in. How many jars remain?", "expected": null, "unit": "jars"}
+{"id": "04-physical", "family": "physical", "question": "We counted 5 packs with 8 rolls in each and 5 loose rolls. How many rolls altogether?", "expected": "45", "unit": "rolls"}
+{"id": "04-store", "family": "store", "question": "We have 45 rolls in stock. We own 37 and the supplier owns the rest. How many rolls do we own?", "expected": "37", "unit": "rolls"}
+{"id": "04-supplier", "family": "supplier", "question": "We have 45 rolls in stock. We own 37 and the supplier owns the rest. How many rolls belong to the supplier?", "expected": "8", "unit": "rolls"}
+{"id": "04-mixed", "family": "mixed", "question": "We counted 5 packs with 8 rolls in each and 5 loose rolls. One full pack belongs to our supplier. Everything else is ours. How many rolls do we own?", "expected": "37", "unit": "rolls"}
+{"id": "04-sold", "family": "sold", "question": "How many rolls do we have? We started with 37 rolls and sold 37.", "expected": "0", "unit": "rolls"}
+{"id": "04-spoken", "family": "spoken", "question": "Of our 37 rolls, we sold 37. Nothing else changed. What's left?", "expected": "0", "unit": "rolls"}
+{"id": "04-restock", "family": "restock", "question": "We had 0 rolls left. We restocked 37 rolls. How many are here now?", "expected": "37", "unit": "rolls"}
+{"id": "04-overlap", "family": "overlap", "question": "We counted 5 packs with 8 rolls in each and 5 loose rolls. Some of the loose rolls were also counted in the packs. How many unique rolls?", "expected": null, "unit": "rolls"}
+{"id": "04-unknown_owner", "family": "unknown_owner", "question": "There are 45 rolls here. Some belong to another shop. How many rolls are ours?", "expected": null, "unit": "rolls"}
+{"id": "04-conflict", "family": "conflict", "question": "We opened with 37 rolls. All 38 were sold. Nothing came in. How many rolls remain?", "expected": null, "unit": "rolls"}
+{"id": "05-physical", "family": "physical", "question": "We counted 5 packs with 12 bars in each and 3 loose bars. How many bars altogether?", "expected": "63", "unit": "bars"}
+{"id": "05-store", "family": "store", "question": "We have 63 bars in stock. We own 51 and the supplier owns the rest. How many bars do we own?", "expected": "51", "unit": "bars"}
+{"id": "05-supplier", "family": "supplier", "question": "We have 63 bars in stock. We own 51 and the supplier owns the rest. How many bars belong to the supplier?", "expected": "12", "unit": "bars"}
+{"id": "05-mixed", "family": "mixed", "question": "We counted 5 packs with 12 bars in each and 3 loose bars. One full pack belongs to our supplier. Everything else is ours. How many bars do we own?", "expected": "51", "unit": "bars"}
+{"id": "05-sold", "family": "sold", "question": "How many bars do we have? We started with 51 bars and sold 47.", "expected": "4", "unit": "bars"}
+{"id": "05-spoken", "family": "spoken", "question": "Of our 51 bars, we sold 47. Nothing else changed. What's left?", "expected": "4", "unit": "bars"}
+{"id": "05-restock", "family": "restock", "question": "We had 4 bars left. We restocked 47 bars. How many are here now?", "expected": "51", "unit": "bars"}
+{"id": "05-overlap", "family": "overlap", "question": "We counted 5 packs with 12 bars in each and 3 loose bars. Some of the loose bars were also counted in the packs. How many unique bars?", "expected": null, "unit": "bars"}
+{"id": "05-unknown_owner", "family": "unknown_owner", "question": "There are 63 bars here. Some belong to another shop. How many bars are ours?", "expected": null, "unit": "bars"}
+{"id": "05-conflict", "family": "conflict", "question": "We opened with 51 bars. All 52 were sold. Nothing came in. How many bars remain?", "expected": null, "unit": "bars"}
+{"id": "06-physical", "family": "physical", "question": "We counted 2 packs with 8 books in each and 1 loose books. How many books altogether?", "expected": "17", "unit": "books"}
+{"id": "06-store", "family": "store", "question": "We have 17 books in stock. We own 9 and the supplier owns the rest. How many books do we own?", "expected": "9", "unit": "books"}
+{"id": "06-supplier", "family": "supplier", "question": "We have 17 books in stock. We own 9 and the supplier owns the rest. How many books belong to the supplier?", "expected": "8", "unit": "books"}
+{"id": "06-mixed", "family": "mixed", "question": "We counted 2 packs with 8 books in each and 1 loose books. One full pack belongs to our supplier. Everything else is ours. How many books do we own?", "expected": "9", "unit": "books"}
+{"id": "06-sold", "family": "sold", "question": "How many books do we have? We started with 9 books and sold 8.", "expected": "1", "unit": "books"}
+{"id": "06-spoken", "family": "spoken", "question": "Of our 9 books, we sold 8. Nothing else changed. What's left?", "expected": "1", "unit": "books"}
+{"id": "06-restock", "family": "restock", "question": "We had 1 books left. We restocked 8 books. How many are here now?", "expected": "9", "unit": "books"}
+{"id": "06-overlap", "family": "overlap", "question": "We counted 2 packs with 8 books in each and 1 loose books. Some of the loose books were also counted in the packs. How many unique books?", "expected": null, "unit": "books"}
+{"id": "06-unknown_owner", "family": "unknown_owner", "question": "There are 17 books here. Some belong to another shop. How many books are ours?", "expected": null, "unit": "books"}
+{"id": "06-conflict", "family": "conflict", "question": "We opened with 9 books. All 10 were sold. Nothing came in. How many books remain?", "expected": null, "unit": "books"}
+{"id": "07-physical", "family": "physical", "question": "We counted 6 packs with 8 labels in each and 3 loose labels. How many labels altogether?", "expected": "51", "unit": "labels"}
+{"id": "07-store", "family": "store", "question": "We have 51 labels in stock. We own 43 and the supplier owns the rest. How many labels do we own?", "expected": "43", "unit": "labels"}
+{"id": "07-supplier", "family": "supplier", "question": "We have 51 labels in stock. We own 43 and the supplier owns the rest. How many labels belong to the supplier?", "expected": "8", "unit": "labels"}
+{"id": "07-mixed", "family": "mixed", "question": "We counted 6 packs with 8 labels in each and 3 loose labels. One full pack belongs to our supplier. Everything else is ours. How many labels do we own?", "expected": "43", "unit": "labels"}
+{"id": "07-sold", "family": "sold", "question": "How many labels do we have? We started with 43 labels and sold 43.", "expected": "0", "unit": "labels"}
+{"id": "07-spoken", "family": "spoken", "question": "Of our 43 labels, we sold 43. Nothing else changed. What's left?", "expected": "0", "unit": "labels"}
+{"id": "07-restock", "family": "restock", "question": "We had 0 labels left. We restocked 43 labels. How many are here now?", "expected": "43", "unit": "labels"}
+{"id": "07-overlap", "family": "overlap", "question": "We counted 6 packs with 8 labels in each and 3 loose labels. Some of the loose labels were also counted in the packs. How many unique labels?", "expected": null, "unit": "labels"}
+{"id": "07-unknown_owner", "family": "unknown_owner", "question": "There are 51 labels here. Some belong to another shop. How many labels are ours?", "expected": null, "unit": "labels"}
+{"id": "07-conflict", "family": "conflict", "question": "We opened with 43 labels. All 44 were sold. Nothing came in. How many labels remain?", "expected": null, "unit": "labels"}
+{"id": "08-physical", "family": "physical", "question": "We counted 2 packs with 4 filters in each and 5 loose filters. How many filters altogether?", "expected": "13", "unit": "filters"}
+{"id": "08-store", "family": "store", "question": "We have 13 filters in stock. We own 9 and the supplier owns the rest. How many filters do we own?", "expected": "9", "unit": "filters"}
+{"id": "08-supplier", "family": "supplier", "question": "We have 13 filters in stock. We own 9 and the supplier owns the rest. How many filters belong to the supplier?", "expected": "4", "unit": "filters"}
+{"id": "08-mixed", "family": "mixed", "question": "We counted 2 packs with 4 filters in each and 5 loose filters. One full pack belongs to our supplier. Everything else is ours. How many filters do we own?", "expected": "9", "unit": "filters"}
+{"id": "08-sold", "family": "sold", "question": "How many filters do we have? We started with 9 filters and sold 4.", "expected": "5", "unit": "filters"}
+{"id": "08-spoken", "family": "spoken", "question": "Of our 9 filters, we sold 4. Nothing else changed. What's left?", "expected": "5", "unit": "filters"}
+{"id": "08-restock", "family": "restock", "question": "We had 5 filters left. We restocked 4 filters. How many are here now?", "expected": "9", "unit": "filters"}
+{"id": "08-overlap", "family": "overlap", "question": "We counted 2 packs with 4 filters in each and 5 loose filters. Some of the loose filters were also counted in the packs. How many unique filters?", "expected": null, "unit": "filters"}
+{"id": "08-unknown_owner", "family": "unknown_owner", "question": "There are 13 filters here. Some belong to another shop. How many filters are ours?", "expected": null, "unit": "filters"}
+{"id": "08-conflict", "family": "conflict", "question": "We opened with 9 filters. All 10 were sold. Nothing came in. How many filters remain?", "expected": null, "unit": "filters"}
+{"id": "09-physical", "family": "physical", "question": "We counted 3 packs with 12 bags in each and 5 loose bags. How many bags altogether?", "expected": "41", "unit": "bags"}
+{"id": "09-store", "family": "store", "question": "We have 41 bags in stock. We own 29 and the supplier owns the rest. How many bags do we own?", "expected": "29", "unit": "bags"}
+{"id": "09-supplier", "family": "supplier", "question": "We have 41 bags in stock. We own 29 and the supplier owns the rest. How many bags belong to the supplier?", "expected": "12", "unit": "bags"}
+{"id": "09-mixed", "family": "mixed", "question": "We counted 3 packs with 12 bags in each and 5 loose bags. One full pack belongs to our supplier. Everything else is ours. How many bags do we own?", "expected": "29", "unit": "bags"}
+{"id": "09-sold", "family": "sold", "question": "How many bags do we have? We started with 29 bags and sold 28.", "expected": "1", "unit": "bags"}
+{"id": "09-spoken", "family": "spoken", "question": "Of our 29 bags, we sold 28. Nothing else changed. What's left?", "expected": "1", "unit": "bags"}
+{"id": "09-restock", "family": "restock", "question": "We had 1 bags left. We restocked 28 bags. How many are here now?", "expected": "29", "unit": "bags"}
+{"id": "09-overlap", "family": "overlap", "question": "We counted 3 packs with 12 bags in each and 5 loose bags. Some of the loose bags were also counted in the packs. How many unique bags?", "expected": null, "unit": "bags"}
+{"id": "09-unknown_owner", "family": "unknown_owner", "question": "There are 41 bags here. Some belong to another shop. How many bags are ours?", "expected": null, "unit": "bags"}
+{"id": "09-conflict", "family": "conflict", "question": "We opened with 29 bags. All 30 were sold. Nothing came in. How many bags remain?", "expected": null, "unit": "bags"}
+{"id": "10-physical", "family": "physical", "question": "We counted 5 packs with 6 units in each and 1 loose units. How many units altogether?", "expected": "31", "unit": "units"}
+{"id": "10-store", "family": "store", "question": "We have 31 units in stock. We own 25 and the supplier owns the rest. How many units do we own?", "expected": "25", "unit": "units"}
+{"id": "10-supplier", "family": "supplier", "question": "We have 31 units in stock. We own 25 and the supplier owns the rest. How many units belong to the supplier?", "expected": "6", "unit": "units"}
+{"id": "10-mixed", "family": "mixed", "question": "We counted 5 packs with 6 units in each and 1 loose units. One full pack belongs to our supplier. Everything else is ours. How many units do we own?", "expected": "25", "unit": "units"}
+{"id": "10-sold", "family": "sold", "question": "How many units do we have? We started with 25 units and sold 25.", "expected": "0", "unit": "units"}
+{"id": "10-spoken", "family": "spoken", "question": "Of our 25 units, we sold 25. Nothing else changed. What's left?", "expected": "0", "unit": "units"}
+{"id": "10-restock", "family": "restock", "question": "We had 0 units left. We restocked 25 units. How many are here now?", "expected": "25", "unit": "units"}
+{"id": "10-overlap", "family": "overlap", "question": "We counted 5 packs with 6 units in each and 1 loose units. Some of the loose units were also counted in the packs. How many unique units?", "expected": null, "unit": "units"}
+{"id": "10-unknown_owner", "family": "unknown_owner", "question": "There are 31 units here. Some belong to another shop. How many units are ours?", "expected": null, "unit": "units"}
+{"id": "10-conflict", "family": "conflict", "question": "We opened with 25 units. All 26 were sold. Nothing came in. How many units remain?", "expected": null, "unit": "units"}

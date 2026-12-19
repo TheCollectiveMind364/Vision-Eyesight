@@ -1,0 +1,8 @@
+{"id": "F1", "industry": "convenience", "question": "Fixture: 2 cases of 12 sodas plus 3 loose. How many sodas?"}
+{"id": "F2", "industry": "grocery", "question": "Fixture: 5 lb of rice minus 2 lb used. How many pounds left?"}
+{"id": "F3", "industry": "restaurant", "question": "Fixture: we had 6 pies and sold 6. How many left?"}
+{"id": "F4", "industry": "warehouse", "question": "Fixture: how many cartons fit on the pallet?"}
+{"id": "F5", "industry": "warehouse", "question": "Fixture: 4 boxes of 10 makes 50 units. How many units?"}
+{"id": "F6", "industry": "grocery", "question": "Fixture: order up to par; 3 on hand. How many to order?"}
+{"id": "F7", "industry": "convenience", "question": "Fixture: 10 candy bars, 4 sold. How many left?"}
+{"id": "F8", "industry": "restaurant", "question": "Fixture: 3 jars of 2 L each. How many liters?"}

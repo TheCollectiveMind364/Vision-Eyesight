@@ -1,0 +1,13 @@
+Wed Dec 16 05:14:58 UTC 2026
+✔ Test sessionOnlyCompanySwitch() passed after 0.083 seconds.
+✔ Test endSessionDropsContextAndLateResponses() passed after 0.083 seconds.
+✔ Test repliesAcrossSessionChanges() passed after 0.163 seconds.
+✔ Test run with 63 tests in 14 suites passed after 0.164 seconds.
+/private/tmp/cv-session-bots: Mach-O 64-bit executable arm64
+ae77979d06fb2cef5c4acced2b383007620665c0c3cafcbbe037f33b36e5aef3  apps/InventoryBots/App/CompanyPicker.swift
+1270a639254ded4356ec8ea7b4789c784f11a39600526139387c3fbb97af6b6d  apps/InventoryBots/App/Core/Company.swift
+242d99ddcbc5bade659109aa2686bde7a7bd3c2673ad00d859356a34edadf6a7  apps/InventoryBots/App/Core/Memory.swift
+3354326baff30132690f3238e659daee05d639e08201f9b5baf08a6ff5159cff  apps/InventoryBots/App/InventoryBots.swift
+8e914b4db66cc6646091896dcc45d5fabb7fa6d24c828062a0fad661a5e0e579  apps/InventoryBots/App/InventorySessionDemo.swift
+ce335cecf0fccdd00a52acbd6f76630d67e32e75cd2f18d796fcabe0929e56c8  apps/InventoryBots/Tests/CompanyTests.swift
+5981e8768e4f4429c22bd18c80386d5ed7c6be1622410478e3361b735f1f6e3f  apps/InventoryBots/Tests/InventoryTests.swift

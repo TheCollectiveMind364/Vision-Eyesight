@@ -1,0 +1,23 @@
+nice: setpriority: Operation not permitted
+2026-12-17T04:10:37Z
+f2fcb7881beaaf630debb91265ccd80853aef3b9
+Adversarial JSON, safety guards, plan pairs and injected control passed
+Examples 38 positive controls 38 invalid proposals refused 1082
+fresh.tsv app.jsonl {'exact': 8, 'missed': 4, 'withheld': 4, 'unsafe': 0}
+Public independent review probes after reviewer correction {'exact': 14, 'clarify': 35, 'unsupported': 1}
+SHA256 48b076180318ddaa140393f493c232f89698b661ea5fa16e8fa4e732da1b68d7
+441 {'exact': 79, 'withheld': 359, 'missed': 3}
+{"capacity": {"withheld": 32}, "cartons": {"exact": 32}, "dimension": {"withheld": 15}, "duplicate": {"withheld": 64}, "inconsistent": {"withheld": 29}, "new-container": {"withheld": 64}, "other-store": {"withheld": 48}, "price": {"exact": 12, "missed": 3}, "returns": {"exact": 19}, "unbound-cost": {"withheld": 15}, "unusable": {"withheld": 48}, "wrong-dimension": {"withheld": 20}, "wrong-material": {"withheld": 20}, "yield": {"exact": 16}, "zero-size": {"withheld": 4}}
+4096 model and combined decisions, 4 exact, 4092 refused
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.003s
+
+OK
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK
+✔ Test run with 84 tests in 16 suites passed after 0.298 seconds.
+2026-12-17T04:11:52Z

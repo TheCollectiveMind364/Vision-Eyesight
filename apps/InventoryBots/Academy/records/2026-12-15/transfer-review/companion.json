@@ -1,0 +1,77 @@
+{
+  "path": "Gate.practice",
+  "academy_fingerprint": "acd0179b66794230edea21d073a1b113c4738fcbeb7f0c24bc958517a7af2110",
+  "companion_sha256": "15d073f68a834d38ced854b337ebb2ecc4a8d988e40a617dcf92b16d1f77cc37",
+  "grades": {
+    "missed": 3,
+    "clarification-needs-review": 3
+  },
+  "results": [
+    {
+      "case": "pack-each",
+      "question": "I counted 4 sealed boxes with 12 markers in each, plus 3 loose markers. How many markers?",
+      "expected": "51",
+      "unit": "markers",
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "missed"
+    },
+    {
+      "case": "pack-total",
+      "question": "I counted 4 boxes with 12 markers total across all the boxes, plus 3 loose markers. How many markers?",
+      "expected": "15",
+      "unit": "markers",
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "missed"
+    },
+    {
+      "case": "pack-unclear",
+      "question": "I counted 4 boxes with 12 markers and 3 loose markers. How many markers?",
+      "expected": null,
+      "unit": null,
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "case": "known-zero",
+      "question": "The pastry rack started with 18 tarts. All 18 were sold. How many tarts remain?",
+      "expected": "0",
+      "unit": "tarts",
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "missed"
+    },
+    {
+      "case": "unknown-sales",
+      "question": "The pastry rack started with 18 tarts. Some were sold. How many tarts remain?",
+      "expected": null,
+      "unit": null,
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "case": "receipt-not-stock",
+      "question": "We received 9 sealed packs of 4 batteries each. How many batteries are on hand now?",
+      "expected": null,
+      "unit": null,
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "clarification-needs-review"
+    }
+  ]
+}

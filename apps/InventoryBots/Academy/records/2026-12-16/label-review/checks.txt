@@ -1,0 +1,47 @@
+Codex · label review · 2026-12-17T02:05:24Z
+88612ec928e5a87c638ad97b7c1f5c3b34d330d9
+✔ Suite DelayedLookupTests passed after 0.185 seconds.
+✔ Test run with 82 tests in 16 suites passed after 0.186 seconds.
+Time: 0.101
+
+OK (11 tests)
+
+     258 answers.txt
+a30aa6199f1080cee8d9ca056d8d0f3034592f29ae497c05e946cc23396745aa  answers.txt
+a30aa6199f1080cee8d9ca056d8d0f3034592f29ae497c05e946cc23396745aa  android.txt
+Old responses identical
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK
+Session definition SHA-256
+8532fcee51d3b6c803ae18ded05ee9d9ffd4581352f1ec787c167a293a9415a1
+iOS ** BUILD SUCCEEDED **
+iOS Simulator ** BUILD SUCCEEDED **
+macOS ** BUILD SUCCEEDED **
+Signed iOS ** BUILD SUCCEEDED **
+codesign verified before and after archive. Matching previous iPhone team. New UI string found.
+First standalone Mac attempt, outside Xcode
+kIOSurfaceMethodSetCoreVideoBridgedKeys failed: 10000003
+sysctlbyname for kern.hv_vmm_present failed with status -1Front Cranberrry Soda reader [] suggested (none)
+Front Vanila Coffee reader [] suggested (none)
+Front Lime Water reader [] suggested (none)
+Expected first name and printed measurement 0 of 3
+Xcode · LabelReadCheck · My Mac · Debug executable off · selected console output
+Front Cranberrry Soda reader ["NORTH VALE", "Dry", "Cranberrry Soda", "330 mL"] suggested NORTH VALE Dry Cranberry Soda
+Front Vanila Coffee reader ["NORTH VALE", "Dry", "Vanila Coffee", "330 mL"] suggested NORTH VALE Dry Vanilla Coffee
+Front Lime Water reader ["NORTH VALE", "Dry", "Lime Water", "330 mL"] suggested NORTH VALE Dry Lime Water
+Expected first name and printed measurement 3 of 3
+Program ended with exit code: 0
+The four Swift sources used in the native Xcode check matched the recorded sources byte for byte.
+GitHub · run 49955065711 job 153976108829 · selected log lines
+Stable CI debug signing configured and keystore alias verified.
+BUILD SUCCESSFUL in 2m 10s
+Starting 5 tests on emulator-5554 - 16
+Finished 5 tests on emulator-5554 - 16
+BUILD SUCCESSFUL in 1m 6s
+Artifact collective-vision-debug-apk.zip successfully finalized. Artifact ID 17071223078
+ZIP digest matched GitHub, APK integrity passed and v2 signature matched previous preview.
+4b13fe8dada8e5b906999b82235bf762c9a04fcc270691c1f9c67273d541e782  artifact.zip
+0be6cb108baf3327799dd8894825f6a11c1afc9ac642ca036bc672d8ae80bd25  app.apk

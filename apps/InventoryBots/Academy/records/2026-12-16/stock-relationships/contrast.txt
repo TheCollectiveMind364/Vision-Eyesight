@@ -1,0 +1,3 @@
+SHA256 48b076180318ddaa140393f493c232f89698b661ea5fa16e8fa4e732da1b68d7
+441 {'exact': 79, 'withheld': 359, 'missed': 3}
+{"capacity": {"withheld": 32}, "cartons": {"exact": 32}, "dimension": {"withheld": 15}, "duplicate": {"withheld": 64}, "inconsistent": {"withheld": 29}, "new-container": {"withheld": 64}, "other-store": {"withheld": 48}, "price": {"exact": 12, "missed": 3}, "returns": {"exact": 19}, "unbound-cost": {"withheld": 15}, "unusable": {"withheld": 48}, "wrong-dimension": {"withheld": 20}, "wrong-material": {"withheld": 20}, "yield": {"exact": 16}, "zero-size": {"withheld": 4}}

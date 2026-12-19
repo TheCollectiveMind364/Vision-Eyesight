@@ -1,0 +1,60 @@
+{
+  "subject": "industry",
+  "fingerprint": "59b561f705458f06acf3d7ae2bb8c89636cf2f607ce47d5b4ce602ae8622f8f9",
+  "utc": "2026-12-15T20:16:23.550549+00:00",
+  "path": "Gate.practice",
+  "results": [
+    {
+      "question": "Physical stock 92, 17 allocated, 8 blocked, overlap 2. Available to pick?",
+      "industry": "warehouse",
+      "expected": "69",
+      "unit": "units",
+      "feedback": "Subtract both restrictions and restore the two units counted in both.",
+      "response": {
+        "explanation": "physical stock 92, 17 allocated, 8 blocked, overlap 2. available to pick? | available, q0:physical, q1:allocated, q2:blocked, q3:overlap | 92 − 17 − 8 + 2 = 69",
+        "status": "computed",
+        "unit": "units",
+        "answer": "69"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "7 full 500 ml bottles plus an open bottle with 180 ml left. Total ml?",
+      "industry": "restaurant",
+      "expected": "3680",
+      "unit": "mL",
+      "feedback": "Seven times 500 plus 180. The open bottle is separate.",
+      "response": {
+        "explanation": "7 full 500 ml bottles plus an open bottle with 180 ml left. total ml? | physical, q0:containerCount, q1:stockMeasure, q2:loose | 7 × 500 + 0 + 180 = 3680",
+        "status": "computed",
+        "unit": "mL",
+        "answer": "3680"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "A tray of plums weighs 740 grams including the tray. How many net grams of plums?",
+      "industry": "grocery",
+      "expected": null,
+      "unit": null,
+      "feedback": "Ask for the empty tray weight.",
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "question": "The cooler holds 13 cans and the back room has 26 more cans. How many cans across both areas?",
+      "industry": "convenience",
+      "expected": "39",
+      "unit": "cans",
+      "feedback": "Add the two disjoint locations once.",
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "missed"
+    }
+  ]
+}

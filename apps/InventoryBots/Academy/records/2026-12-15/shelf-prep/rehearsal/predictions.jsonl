@@ -1,0 +1,6 @@
+{"status":"computed","explanation":"we counted 2 packs with 6 bottles in each and 3 loose bottles. how many bottles altogether? | physical, q0:containerCount, q1:packSize, q2:loose | 2 × 6 + 3 = 15","unit":"bottles","answer":"15"}
+{"status":"clarify","explanation":"What was the count with each item counted once, excluding duplicate scans?"}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm full containers separately from the open remainder.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}

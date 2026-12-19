@@ -1,0 +1,10 @@
+2026-12-16T04:43:55.5003466Z PASS — revoked user sees no stock
+2026-12-16T04:43:59.0856991Z postgres (PostgreSQL) 18.7 (Ubuntu 18.7-1.pgdg26.04+5)
+2026-12-16T04:44:01.3012304Z PASS commit North 14, South 7 during verified lock wait, ticket swaps and replay denied
+2026-12-16T04:44:01.3012915Z PASS rollback North 14, South 7 during verified lock wait, ticket swaps and replay denied
+2026-12-16T04:44:01.3013388Z PASS concurrent revocation denied North, South 7, zero tickets remain
+2026-12-16T04:44:02.3464796Z PASS 1 1 14
+2026-12-16T04:44:02.3465028Z PASS 2 2 7
+2026-12-16T04:44:02.3465265Z PASS 1 2 None
+2026-12-16T04:44:02.3465457Z PASS 2 1 None
+2026-12-16T04:44:02.3465643Z PASS 3 1 None

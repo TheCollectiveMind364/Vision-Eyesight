@@ -1,0 +1,60 @@
+{
+  "subject": "packaging",
+  "fingerprint": "b56cca2e66f2d9d68994fc8d66c79840e329ce3fb450f5c3e2e74c5b1fd92cae",
+  "utc": "2026-12-15T06:24:48.388872+00:00",
+  "path": "Gate.practice",
+  "results": [
+    {
+      "question": "I counted 3 boxes with 14 pens and 5 loose pens. How many pens?",
+      "industry": "convenience",
+      "expected": "47",
+      "unit": "pens",
+      "feedback": "Three complete boxes give 42. Add five separate pens once.",
+      "response": {
+        "answer": "47",
+        "explanation": "i counted 3 boxes with 14 pens and 5 loose pens. how many pens? | physical, q0:containerCount, q1:packSize, q2:loose | 3 × 14 + 5 = 47",
+        "status": "computed",
+        "unit": "pens"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "How many napkins in all if we have 6 packs of 25 napkins plus 2 singles?",
+      "industry": "restaurant",
+      "expected": "152",
+      "unit": "napkins",
+      "feedback": "Six times 25 plus two.",
+      "response": {
+        "explanation": "how many napkins in all if we have 6 packs of 25 napkins plus 2 singles? | physical, q0:containerCount, q1:packSize, q2:loose | 6 × 25 + 2 = 152",
+        "status": "computed",
+        "answer": "152",
+        "unit": "napkins"
+      },
+      "grade": "correct"
+    },
+    {
+      "question": "We have 4 sealed cartons of 18 eggs and another 9 eggs outside the cartons. What's the egg count?",
+      "industry": "grocery",
+      "expected": "81",
+      "unit": "eggs",
+      "feedback": "The nine outside are separate from the 72 packed eggs.",
+      "response": {
+        "status": "clarify",
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue."
+      },
+      "grade": "missed"
+    },
+    {
+      "question": "We have 7 boxes of 20 bolts and 3 loose bolts. One box is partly full. How many bolts?",
+      "industry": "warehouse",
+      "expected": null,
+      "unit": null,
+      "feedback": "Ask for the remaining bolts in the partial box and whether those are already in the loose count.",
+      "response": {
+        "status": "clarify",
+        "explanation": "How many individual items are left in the open box? Were they already counted elsewhere?"
+      },
+      "grade": "clarification-needs-review"
+    }
+  ]
+}

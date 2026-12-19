@@ -2,6 +2,7 @@ package com.collective.vision.inventory
 
 import com.collective.vision.auth.TenantMembership
 import java.io.File
+import com.collective.vision.counter.RetailCode
 
 /**
  * Matching interface from Privacy Guardian draft PR #103
@@ -31,6 +32,8 @@ data class LabelCatalogMatch(val candidates: List<LabelCatalogCandidate>, val re
 
 interface TenantBoundCatalog {
     fun matchBarcode(rawValue: String, tenantId: String, context: TenantContext?): BarcodeCatalogMatch
+    fun matchDecoded(code: String, retail: Boolean, tenantId: String, context: TenantContext?): BarcodeCatalogMatch =
+        matchBarcode(code, tenantId, context)
     fun matchLabelLines(lines: List<String>, tenantId: String, context: TenantContext?): LabelCatalogMatch
 }
 
@@ -117,10 +120,14 @@ class RootedTenantInventoryBytes(private val root: File) : TenantInventoryBytes 
 
 class FileTenantBoundCatalog(private val bytes: TenantInventoryBytes) : TenantBoundCatalog {
     override fun matchBarcode(rawValue: String, tenantId: String, context: TenantContext?): BarcodeCatalogMatch {
+        return matchDecoded(rawValue, true, tenantId, context)
+    }
+
+    override fun matchDecoded(code: String, retail: Boolean, tenantId: String, context: TenantContext?): BarcodeCatalogMatch {
         if (!gateAllows(tenantId, context)) return BarcodeCatalogMatch(productId = null, refused = true)
-        val needle = rawValue.trim()
+        val needle = code.trim()
         if (needle.isEmpty()) return BarcodeCatalogMatch(productId = null, refused = false)
-        return BarcodeCatalogMatch(productId = uniqueBarcodeOrSku(readProducts(tenantId), needle), refused = false)
+        return BarcodeCatalogMatch(productId = uniqueBarcodeOrSku(readProducts(tenantId), needle, retail), refused = false)
     }
 
     override fun matchLabelLines(lines: List<String>, tenantId: String, context: TenantContext?): LabelCatalogMatch {
@@ -132,6 +139,13 @@ class FileTenantBoundCatalog(private val bytes: TenantInventoryBytes) : TenantBo
     }
 
     /** Names for a review list. Refuses without opening a directory. */
+    fun matchedName(code: String, context: TenantContext): String? {
+        if (!gateAllows(context.tenantId, context) || RetailCode.key(code) == null) return null
+        val products = readProducts(context.tenantId)
+        val hit = RetailCode.unique(products, code, barcode = { it.barcode }, sku = { it.sku }) ?: return null
+        return hit.name.takeIf { it.length in 1..100 && it.none(Char::isISOControl) }
+    }
+
     fun productLabels(tenantId: String, context: TenantContext?): Map<String, String> {
         if (!gateAllows(tenantId, context)) return emptyMap()
         return readProducts(tenantId).associate { it.id to it.name }
@@ -157,16 +171,8 @@ internal data class CatalogProduct(
     val barcode: String?,
 )
 
-internal fun uniqueBarcodeOrSku(products: List<CatalogProduct>, rawValue: String): String? {
-    val needle = rawValue.trim().lowercase()
-    if (needle.isEmpty()) return null
-    val hits = products.filter { product ->
-        val barcode = product.barcode?.trim()?.lowercase().orEmpty()
-        val sku = product.sku.trim().lowercase()
-        (barcode.isNotEmpty() && barcode == needle) || (sku.isNotEmpty() && sku == needle)
-    }
-    return hits.singleOrNull()?.id
-}
+internal fun uniqueBarcodeOrSku(products: List<CatalogProduct>, rawValue: String, allowAliases: Boolean = true): String? =
+    RetailCode.unique(products, rawValue, allowAliases, { it.barcode }, { it.sku })?.id
 
 internal fun rankLabelLines(products: List<CatalogProduct>, lines: List<String>): List<LabelCatalogCandidate> {
     return products.mapNotNull { product ->

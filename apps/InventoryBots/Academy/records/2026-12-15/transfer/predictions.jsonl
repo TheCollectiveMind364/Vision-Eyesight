@@ -1,0 +1,20 @@
+{"explanation":"i've got 7 sealed cartons of 14 jars each and 6 loose jars. how many jars do we have? | physical, q0:containerCount, q1:packSize, q2:loose | 7 × 14 + 6 = 104","answer":"104","unit":"jars","status":"computed"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","explanation":"five crates of grapes, 6 baskets in each crate and 2 loose baskets. how many baskets in total? | physical, q0:containerCount, q1:packSize, q2:loose | 5 × 6 + 2 = 32","answer":"32","unit":"baskets"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"computed","explanation":"how many whole 45 ml shots can i make from 724 ml of coffee? | physical, q0:portionMeasure, q1:stockMeasure | floor(724 ÷ 45) = 16","answer":"16","unit":"shots"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"computed","explanation":"three full 600 ml bottles plus 85 ml in another bottle. how many ml altogether? | physical, q0:containerCount, q1:stockMeasure, q2:loose | 3 × 600 + 85 = 1885","answer":"1885","unit":"mL"}
+{"status":"clarify","explanation":"Confirm which quantities belong to this store."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"answer":"45","unit":"cans","explanation":"how many cans are left? we started with 71 cans and sold 26. | physical, q0:opening, q1:sold | 71 + 0 − 26 − 0 = 45","status":"computed"}
+{"answer":"42","unit":"cans","explanation":"we started with 71 cans and sold 26, sorry, 29. how many cans are left? | physical, q0:opening, q1:sold, q2:sold:replaceValue=q1 | 71 + 0 − 29 − 0 = 42","status":"computed"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"answer":"0","unit":"cans","explanation":"i put 17 cans in the display. it was empty before that. we sold all 17 and never refilled it. how many cans are on display? | physical, q0:opening, q1:outflow | 17 − 17 = 0","status":"computed"}
+{"answer":"0","unit":"boxes","explanation":"all 68 boxes on hand are reserved. how many unreserved boxes remain? | available, q0:held | 68 − 68 = 0","status":"computed"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm whether to count containers or individual items.","status":"clarify"}
+{"explanation":"How many units are both allocated and blocked? If none, confirm zero overlap.","status":"clarify"}
+{"answer":"144","unit":"units","explanation":"physical stock 184, 35 allocated, 12 blocked, overlap 7. what is available to pick? | available, q0:physical, q1:allocated, q2:blocked, q3:overlap | 184 − 35 − 12 + 7 = 144","status":"computed"}

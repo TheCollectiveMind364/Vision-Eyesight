@@ -1,0 +1,16 @@
+{"status":"unsupported","explanation":"No interpretation"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"unsupported","explanation":"No interpretation"}
+{"answer":"37","status":"computed","unit":"valves","explanation":"we started the day with 40 valves. ten were received, then 13 were used. how many valves are left? | activity, valves, balance, physical, q0:opening, q1:received, q2:issued | received 40 + 10 − 0 − 0 = 50 | issued 50 − 13 = 37 valves"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"unsupported","explanation":"No interpretation"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"unsupported","explanation":"No interpretation"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"unsupported","explanation":"No interpretation"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm the corrected quantity and its target."}

@@ -1,5 +1,9 @@
 # Project Collective — Master Information Index
 
+**[Start here · Inventory Manager plan, active work and open tasks](../START_HERE.md)**
+
+**Master Inventory Bot priority · December 14, 2026** — [Inventory Academy and review records](../apps/InventoryBots/Academy/README.md). Focus on unfamiliar questions, correct units, safety and useful follow-ups before expanding features.
+
 **Purpose:** A navigational map of the repository. This index organizes existing information; it does not replace, summarize away, or authorize deletion of source documents.
 
 **Preservation status:** Existing source files are to be retained. New organization is additive.
@@ -85,6 +89,10 @@ Based on the repository reviewed on 2026-11-29:
 - Automated test suite and deployment pipeline: not identified.
 
 This snapshot should be updated after future repository reviews.
+
+## December 15, 2026 · Inventory architecture research
+
+[One Inventory Manager with private company workspaces](../apps/InventoryBots/Academy/records/2026-12-15/architecture/README.md) compares deployment choices and records a failed synthetic worker isolation check. Proposed for review only.
 
 ## 7. Addendum — December 7, 2026 — pricing research
 

@@ -111,9 +111,11 @@ enum ProductIdentification {
             return unavailable(code: code, symbology: symbology, lines: lines, note: IdentificationCopy.refused)
         }
         let tenantId = context.tenantId
+        let retail = (symbology == "ean13" && code.utf8.count == 13) ||
+            (symbology == "upca" && code.utf8.count == 12) || (symbology == "itf" && code.utf8.count == 14)
         let barcodeMatch = code.isEmpty
             ? BarcodeCatalogMatch(productId: nil, refused: false)
-            : catalog.matchBarcode(rawValue: code, tenantId: tenantId, context: context)
+            : catalog.matchDecoded(code, retail: retail, tenantId: tenantId, context: context)
         if barcodeMatch.refused {
             return unavailable(code: code, symbology: symbology, lines: lines, note: IdentificationCopy.refused)
         }

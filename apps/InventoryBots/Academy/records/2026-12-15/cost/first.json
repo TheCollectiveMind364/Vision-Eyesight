@@ -1,0 +1,56 @@
+{
+  "subject": "cost",
+  "fingerprint": "cfbd4571f5d03fe4fb1033bc9ede07fd99c42de7432e14e3bcf1c8b52aa42f41",
+  "utc": "2026-12-15T20:27:08.971123+00:00",
+  "path": "Gate.practice",
+  "results": [
+    {
+      "question": "We have 24 tags at a cost of 15 cents each. What is the inventory cost in cents?",
+      "industry": "convenience",
+      "expected": "360",
+      "unit": "cents",
+      "feedback": "Multiply quantity by unit cost.",
+      "response": {
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+        "status": "clarify"
+      },
+      "grade": "missed"
+    },
+    {
+      "question": "I paid 900 cents for 30 lemons. What is the cost per lemon in cents?",
+      "industry": "grocery",
+      "expected": "30",
+      "unit": "cents",
+      "feedback": "Divide the total cost by the quantity.",
+      "response": {
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+        "status": "clarify"
+      },
+      "grade": "missed"
+    },
+    {
+      "question": "We stock 18 bolts with a selling price of 95 cents each. What did these bolts cost us?",
+      "industry": "warehouse",
+      "expected": null,
+      "unit": null,
+      "feedback": "Ask for acquisition cost. Selling price is not cost.",
+      "response": {
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+        "status": "clarify"
+      },
+      "grade": "clarification-needs-review"
+    },
+    {
+      "question": "We discarded 4 bagels costing 65 cents apiece. What was the waste cost in cents?",
+      "industry": "restaurant",
+      "expected": "260",
+      "unit": "cents",
+      "feedback": "Multiply lost items by cost per item.",
+      "response": {
+        "explanation": "Confirm scope, relationships and quantities. Unverified clause or cue.",
+        "status": "clarify"
+      },
+      "grade": "missed"
+    }
+  ]
+}

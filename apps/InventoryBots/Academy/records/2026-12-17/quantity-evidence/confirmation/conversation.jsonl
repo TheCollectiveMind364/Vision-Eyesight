@@ -1,0 +1,20 @@
+{"first":"already answered"}
+{"first":"withheld","marked":"how many shirts are left? i started the day with [q0:two dozen] shirts. [q1:five] sold and [q2:two] were given away.","proposal":{"item":"shirts","roles":["opening","sold","discarded"],"task":"balance"}}
+{"first":"withheld","marked":"this morning we baked [q0:eighteen] cookies. we sold [q1:a dozen], then the last [q2:six] were donated. anything left?","proposal":{"item":"cookies","roles":["opening","sold","donated"],"task":"balance"},"review":"We started with 18 cookies, sold 12, donated 6. The last removal cleared the stock. Is that right?","simulatedAnswer":"0","simulatedUnit":"cookies"}
+{"first":"withheld","marked":"at the start we had [q0:ten] cans, [q1:six] came in, [q2:three] went through the register. what's the balance?","proposal":{"item":"cans","roles":["opening","received","sold"],"task":"balance"},"review":"We started with 10 cans, received 6, sold 3. Is that right?","simulatedAnswer":"13","simulatedUnit":"cans"}
+{"first":"already answered"}
+{"first":"withheld","marked":"we prepared [q0:two dozen] wraps. [q1:12] were served and [q2:3] went bad. what's left?","proposal":{"item":"wraps","roles":["opening","sold","discarded"],"task":"balance"}}
+{"first":"withheld","marked":"i found [q0:six] loose pens and [q1:three] sealed boxes of [q2:eight] pens. how many pens altogether?","proposal":{"item":"pens","roles":["loose","containerCount","packSize"],"task":"packs"},"review":"3 boxes of 8 plus 6 loose pens. Is that right?","simulatedAnswer":"30","simulatedUnit":"pens"}
+{"first":"withheld","marked":"how many apples total? [q0:five] single apples plus [q1:3] full crates of [q2:a dozen] apples.","proposal":{"item":"apples","roles":["containerCount","packSize","loose"],"task":"packs"}}
+{"first":"withheld","marked":"bolts: i counted [q0:four] sealed boxes with [q1:twelve] bolts each, plus [q2:three] singles. how many bolts?","proposal":{"item":"bolts","roles":["containerCount","packSize","loose"],"task":"packs"},"review":"4 boxes of 12 plus 3 loose bolts. Is that right?","simulatedAnswer":"51","simulatedUnit":"bolts"}
+{"first":"withheld","marked":"i have [q0:two] cases with [q1:12] bottles apiece plus [q2:six] extra bottles. how many bottles is that?","proposal":{"item":"bottles","roles":["containerCount","packSize","loose"],"task":"packs"},"review":"2 cases of 12 plus 6 loose bottles. Is that right?","simulatedAnswer":"30","simulatedUnit":"bottles"}
+{"first":"withheld","marked":"i've got [q0:two] boxes of [q1:a dozen] oranges and another [q2:two] loose oranges. how many oranges in total?","proposal":{"item":"oranges","roles":["containerCount","donated","loose"],"task":"packs"}}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}
+{"first":"withheld"}

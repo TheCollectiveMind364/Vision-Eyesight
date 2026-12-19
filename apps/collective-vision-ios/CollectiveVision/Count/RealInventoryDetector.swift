@@ -13,17 +13,19 @@ final class RealInventoryDetector: ItemDetector {
 
     private let frameProvider: () -> UIImage?
     private let productsProvider: () -> [InventoryProduct]
+    private var samples = RepeatedCode()
+    private weak var lastImage: UIImage?
     private let textRecognizer = ProductLabelTextRecognizer()
-
-    /// Lowered for the Kroger test so common grocery labels surface more easily.
-    private let matchThreshold: Double = 0.45
 
     init(frameProvider: @escaping () -> UIImage?, productsProvider: @escaping () -> [InventoryProduct]) {
         self.frameProvider = frameProvider
         self.productsProvider = productsProvider
     }
 
-    func reset(for location: StorageLocation) {}
+    func reset(for location: StorageLocation) {
+        samples = RepeatedCode()
+        lastImage = nil
+    }
 
     func nextDetection(in location: StorageLocation) async throws -> Detection? {
         // A blank frame is normal while the worker moves between shelves. The
@@ -31,13 +33,22 @@ final class RealInventoryDetector: ItemDetector {
         try await Task.sleep(for: .milliseconds(700))
         try Task.checkCancellation()
 
-        guard let image = frameProvider(), let cgImage = image.cgImage else { return nil }
+        guard let image = frameProvider(), let cgImage = image.cgImage else {
+            reset(for: location)
+            return nil
+        }
+        guard lastImage !== image else { return nil }
+        lastImage = image
         let orientation = CGImagePropertyOrientation(image.imageOrientation)
         let products = productsProvider()
 
-        if let barcodeMatch = try? detectBarcodeMatch(cgImage: cgImage, orientation: orientation, products: products) {
-            return barcodeMatch
-        }
+        let codes = VNDetectBarcodesRequest()
+        codes.symbologies = [.ean13, .ean8, .upce, .code128, .qr]
+        do { try VNImageRequestHandler(cgImage: cgImage, orientation: orientation).perform([codes]) }
+        catch { samples = RepeatedCode(); return nil }
+        guard let results = codes.results else { samples = RepeatedCode(); return nil }
+        if !results.isEmpty { return detectBarcodeMatch(results, products: products) }
+        samples = RepeatedCode()
 
         // OCR matching needs a catalog to match against.
         guard !products.isEmpty else { return nil }
@@ -46,24 +57,28 @@ final class RealInventoryDetector: ItemDetector {
         do { lines = try textRecognizer.recognize(cgImage: cgImage, orientation: orientation) } catch { return nil }
         guard !lines.isEmpty else { return nil }
 
-        var best: (product: InventoryProduct, confidence: Double)?
-        for line in lines {
-            let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard text.count >= 3 else { continue }
-            for product in products {
-                let score = matchScore(text: text, product: product)
-                if score > (best?.confidence ?? 0) { best = (product, score) }
-            }
+        // A partial brand or shared package description cannot identify a variant.
+        let words = lines.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        let whole = words.joined(separator: " ").lowercased()
+        guard whole.count >= 3, whole.contains(where: \.isLetter) else { return nil }
+        let matches = products.filter {
+            let parts = $0.name.lowercased().components(separatedBy: " — ")
+            return $0.name.lowercased() == whole || (parts.count == 2 && parts[0] == whole &&
+                ["1 bottle", "1 can", "1 box", "1 jar", "1 bag", "1 unit"].contains(parts[1]))
         }
-        guard let match = best, match.confidence >= matchThreshold else { return nil }
-
+        guard !products.contains(where: {
+            let name = $0.name.lowercased()
+            return name.hasPrefix(whole + " ") && !name.hasPrefix(whole + " — 1 ")
+        }) else { return nil }
+        guard matches.count == 1, let product = matches.first else { return nil }
         return Detection(
-            key: Self.key(for: match.product),
-            name: match.product.name,
-            category: match.product.location,
+            key: Self.key(for: product),
+            name: product.name,
+            category: product.location,
             lowCount: nil,
             highCount: nil,
-            confidence: match.confidence,
+            confidence: 0.9,
             evidence: .labelRecognized
         )
     }
@@ -72,60 +87,42 @@ final class RealInventoryDetector: ItemDetector {
     /// still refines the same row instead of adding a duplicate every frame.
     nonisolated static func key(for product: InventoryProduct) -> String { "sku:" + product.sku.lowercased() }
 
-    private func detectBarcodeMatch(cgImage: CGImage, orientation: CGImagePropertyOrientation, products: [InventoryProduct]) throws -> Detection? {
-        let request = VNDetectBarcodesRequest()
-        request.symbologies = [.ean13, .ean8, .upce, .code128, .qr]
-        let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
-        try handler.perform([request])
-        guard let results = request.results else { return nil }
-
-        for observation in results {
-            guard let payload = observation.payloadStringValue, !payload.isEmpty else { continue }
-            let code = payload.trimmingCharacters(in: .whitespacesAndNewlines)
-            if let product = products.first(where: { $0.barcode == code || $0.sku == code }) {
-                return Detection(
-                    key: Self.key(for: product),
-                    name: product.name,
-                    category: product.location,
-                    lowCount: nil,
-                    highCount: nil,
-                    confidence: 0.98,
-                    evidence: .labelRecognized
-                )
-            }
-            // Barcode not in the catalog: list it for review so the scan is visible.
-            // Identity evidence only; no quantity, and nothing is written to inventory.
+    private func detectBarcodeMatch(_ results: [VNBarcodeObservation], products: [InventoryProduct]) -> Detection? {
+        // Never select the first item on a shelf or fall through to label text on conflict.
+        guard results.count == 1, let observation = results.first,
+              let payload = observation.payloadStringValue else { samples = RepeatedCode(); return nil }
+        let code = payload.trimmingCharacters(in: .whitespacesAndNewlines)
+        if observation.symbology == .ean13 {
+            guard code.utf8.count == 13 else { samples = RepeatedCode(); return nil }
+            guard samples.read(code, now: ProcessInfo.processInfo.systemUptime) else { return nil }
+        } else {
+            samples = RepeatedCode()
+        }
+        guard !code.isEmpty else { return nil }
+        let retail = observation.symbology == .ean13 && code.utf8.count == 13
+        if let product = RetailCode.unique(products, value: code, allowAliases: retail,
+                                           barcode: { $0.barcode }, sku: { $0.sku }) {
             return Detection(
-                key: "barcode:\(code)",
-                name: "Unknown barcode \(code)",
-                category: "Not in catalog · review",
+                key: Self.key(for: product),
+                name: product.name,
+                category: product.location,
                 lowCount: nil,
                 highCount: nil,
-                confidence: 0.90,
+                confidence: 0.98,
                 evidence: .labelRecognized
             )
         }
-        return nil
-    }
-
-    private func matchScore(text: String, product: InventoryProduct) -> Double {
-        let needle = text.lowercased()
-        let name = product.name.lowercased()
-        let sku = product.sku.lowercased()
-        let barcode = product.barcode?.lowercased() ?? ""
-
-        if !barcode.isEmpty && (needle == barcode || barcode.contains(needle) || needle.contains(barcode)) {
-            return 0.96
-        }
-        if name.contains(needle) || sku.contains(needle) {
-            let ratio = Double(needle.count) / Double(max(name.count, 1))
-            return min(0.92, 0.55 + ratio * 0.35)
-        }
-        let textTokens = Set(needle.split(separator: " ").map(String.init).filter { $0.count > 2 })
-        let nameTokens = Set(name.split(separator: " ").map(String.init).filter { $0.count > 2 })
-        let overlap = textTokens.intersection(nameTokens).count
-        if overlap > 0 { return min(0.88, 0.35 + Double(overlap) * 0.18) }
-        return 0
+        // Barcode not in the catalog: list it for review so the scan is visible.
+        // Identity evidence only; no quantity, and nothing is written to inventory.
+        return Detection(
+            key: "barcode:\(code)",
+            name: "Unknown barcode \(code)",
+            category: "Not in catalog · review",
+            lowCount: nil,
+            highCount: nil,
+            confidence: 0.90,
+            evidence: .labelRecognized
+        )
     }
 }
 

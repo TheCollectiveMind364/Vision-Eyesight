@@ -1,0 +1,7 @@
+initial focus 57d96e491f4997d6ee026e7848ea9311877e41eb27d2805430666d3c19f6a275 Counter({'clarify': 16, 'computed': 8})
+initial prior 9db348c4c14e51212dc47bb39c2d6ed2e5b4d7991e69ce715b74254c2c5d910c Counter({'clarify': 39, 'computed': 28})
+final focus 57d96e491f4997d6ee026e7848ea9311877e41eb27d2805430666d3c19f6a275 Counter({'clarify': 16, 'computed': 8})
+final prior b2f84f56f4c63d139ca80e7c6102f11a56a74d81cd21c3189f629b6092ef52ae Counter({'clarify': 38, 'computed': 29})
+trial additional offers 1 check their correctness separately in grade.py
+follow additional offers 1 check their correctness separately in grade.py
+All previous confirmed readings and all app responses agree with the baseline.

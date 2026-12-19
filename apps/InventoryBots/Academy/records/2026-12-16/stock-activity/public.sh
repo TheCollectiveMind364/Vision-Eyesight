@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+weights=../../../device-models/qwen2.5-3b.gguf
+out=$1
+revision=$(git rev-parse HEAD)
+test -z "$(git status --porcelain)"
+test "$revision" = "112b6d56a6b59571b0c708e02dd154ccc3083184"
+server=/Applications/Ollama.app/Contents/Resources/llama-server
+export VISION_ENGINE=cpu
+export VISION_WEIGHTS_SHA=$(shasum -a 256 "$weights" | cut -d' ' -f1)
+test "$VISION_WEIGHTS_SHA" = 5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+export VISION_RUNTIME=$("$server" --version 2>&1 | grep 'version:' | head -1)
+export VISION_HARDWARE=$(sysctl -n hw.model 2>/dev/null || echo unavailable)
+export VISION_PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+mkdir "$out"
+export CLANG_MODULE_CACHE_PATH="$out/cache"
+swiftc -j 1 -parse-as-library App/Core/Inventory{Math,Solver}.swift Evaluation/V2/{Gate,Evidence,Compose,Diagnose,Device,Local,Run}.swift -o "$out/run"
+"$server" --device none --no-op-offload --no-kv-offload -ngl 0 -m "$weights" --alias qwen2.5:3b \
+    --host 127.0.0.1 --port "$VISION_PORT" -c 2048 -np 1 -t 4 > "$out/server.log" 2>&1 &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true' EXIT
+for ((i=0;i<60;i++)); do
+    kill -0 "$pid"
+    if curl --noproxy '*' -fs "http://127.0.0.1:$VISION_PORT/health" >/dev/null; then break; fi
+    sleep 1
+done
+kill -0 "$pid"
+curl --noproxy '*' -fs "http://127.0.0.1:$VISION_PORT/health" >/dev/null
+"$out/run" both "$2" "$out/both.jsonl" "$revision" 0 Evaluation/INTERPRETATION_V2.md
+"$out/run" both "$3" "$out/earlier.jsonl" "$revision" 0 Evaluation/INTERPRETATION_V2.md

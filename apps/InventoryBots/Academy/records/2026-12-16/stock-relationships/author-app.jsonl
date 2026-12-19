@@ -1,0 +1,67 @@
+{"answer":"31.5","unit":"dollars","explanation":"how much did we spend? we bought 9 lamps at $3.50 each. | spend, q0:quantity, q1:unitCost | 9 × 350 cents = 31.5 dollars","status":"computed"}
+{"answer":"15","unit":"dollars","explanation":"we paid $2.50 per jar. we bought 6 jars. what was the total cost? | spend, q0:unitCost, q1:quantity | 6 × 250 cents = 15 dollars","status":"computed"}
+{"answer":"16","unit":"dollars","explanation":"what's the discounted price? the jacket costs $20, now 20% off. | discount, q0:unitPrice, q1:discount | 2000 × (100 − 20) ÷ 100 cents = 16 dollars","status":"computed"}
+{"answer":"4.5","explanation":"what is the average cost per jar? we paid $3 for 3 jars plus $15 for 1 jar. | lotAverage, q0:firstCost, q1:firstQuantity, q2:secondCost, q3:secondQuantity | 1800 cents ÷ 4 items ÷ 100 = 4.5 dollars","unit":"dollars","status":"computed"}
+{"answer":"3.5","explanation":"bought 2 gaskets at $2 each, then 6 gaskets at $4 each. what's our weighted average cost? | weightedCost, q0:firstQuantity, q1:firstCost, q2:secondQuantity, q3:secondCost | 2800 cents ÷ 8 items ÷ 100 = 3.5 dollars","unit":"dollars","status":"computed"}
+{"explanation":"fifo: 2 units bought at $2, 6 bought at $3, sold 5. what's our cost of goods sold? | fifo, q0:firstQuantity, q1:firstCost, q2:secondQuantity, q3:secondCost, q4:sold | 2 × 200 + 3 × 300 cents = 13 dollars","status":"computed","answer":"13","unit":"dollars"}
+{"status":"computed","answer":"25","explanation":"a pizza sells for $12. our food cost is $3. what's our food cost percentage? | foodPercent, q0:base, q1:part | 300 ÷ 1200 × 100 = 25 %","unit":"%"}
+{"status":"computed","answer":"45","explanation":"how much of the batch sold as a percent? we baked 40 muffins and 22 went unsold. | unsoldPercent, q0:base, q1:part | 18 ÷ 40 × 100 = 45 %","unit":"%"}
+{"explanation":"we shipped 18 of 24 ordered units. what's the fill rate as a percent? | fillPercent, q0:part, q1:base | 18 ÷ 24 × 100 = 75 %","status":"computed","answer":"75","unit":"%"}
+{"explanation":"what is our inventory value? we have 16 journals at a cost of $2.25 apiece. | value, q0:quantity, q1:unitCost | 16 × 225 cents = 36 dollars","status":"computed","answer":"36","unit":"dollars"}
+{"answer":"30","unit":"dollars","explanation":"what did we spend? paper towels cost us $5 a pack. we bought 6 packs. | spend, q0:unitCost, q1:quantity | 6 × 500 cents = 30 dollars","status":"computed"}
+{"answer":"20","unit":"dollars","explanation":"what's the gross profit on 5 wraps? wraps cost us $2 each. we sell them for $6 each. | profit, q0:quantity, q1:unitCost, q2:unitPrice | 5 × (600 − 200) cents = 20 dollars","status":"computed"}
+{"answer":"10","unit":"bags","explanation":"what is the reorder point in bags? we sell 3 bags each week and lead time is 2 weeks. we hold 4 bags as a buffer. | reorder, q0:demand, q1:leadTime, q2:buffer | 3 × 2 + 4 = 10 bags","status":"computed"}
+{"unit":"cases","explanation":"filters sell 4 cases per week, lead time is 3 weeks and we want a 2 case buffer. what is the reorder point in cases? | reorder, q0:demand, q1:leadTime, q2:buffer | 4 × 3 + 2 = 14 cases","answer":"14","status":"computed"}
+{"answer":"45","unit":"%","explanation":"we received 40 sweaters. we sold 18. what's our sell-through percentage? | soldPercent, q0:base, q1:part | 18 ÷ 40 × 100 = 45 %","status":"computed"}
+{"unit":"packs","explanation":"snacks: 7 cartons of 7 packs and 3 loose packs. how many packs in total? | packs, q0:containerCount, q1:packSize, q2:loose | 7 × 7 + 3 = 52 packs","answer":"52","status":"computed"}
+{"explanation":"how many cups do we have? pudding cups: 5 cases of 12 in the back, plus 7 cups in the cooler. | packs, q0:containerCount, q1:packSize, q2:loose | 5 × 12 + 7 = 67 cups","unit":"cups","status":"computed","answer":"67"}
+{"explanation":"washers: 6 full trays of 8 plus an open tray with 2 left. how many washers total? | extraOpen, q0:containerCount, q1:packSize, q2:openRemainder | 6 × 8 + 0 + 2 = 50 washers","unit":"washers","status":"computed","answer":"50"}
+{"explanation":"we have 4 full 4 lb bags and an open bag with 2 lb left. how many pounds do we have? | openWeight, q0:containerCount, q1:capacity, q2:remainder | (4 × 4000 + (2000)) ÷ 1000 = 18 lb","unit":"lb","status":"computed","answer":"18"}
+{"answer":"9","unit":"pours","explanation":"gin: 2 full 200 ml bottles and an open bottle with 50 ml left. we pour 50 ml. how many full pours? | pours, q0:containerCount, q1:capacity, q2:remainder, q3:portion | floor(450000 ÷ 50000) in common units = 9 pours","status":"computed"}
+{"explanation":"we cooked 2 lb of dry rice. each plate takes 3 oz of dry rice. how many full plates? | portions, q0:stock, q1:portion | floor(32000 ÷ 3000) in common units = 10 plates","unit":"plates","status":"computed","answer":"10"}
+{"explanation":"how many complete bags? we have 2 kg of lentils. we fill 250 g bags. | portions, q0:stock, q1:portion | floor(2000000 ÷ 250000) in common units = 8 bags","unit":"bags","status":"computed","answer":"8"}
+{"unit":"lb","explanation":"a pallet weighs 8 lb empty. it's loaded with 5 boxes at 8 lb each. how much does the loaded pallet weigh? | grossWeight, q0:tare, q1:containerCount, q2:capacity | (5 × 8000 + (8000)) ÷ 1000 = 48 lb","answer":"48","status":"computed"}
+{"explanation":"how many whole kits can i assemble? each kit needs 4 pins and i have 51 pins. | kits, q0:portion, q1:stock | floor(51 ÷ 4) in common units = 12 kits","unit":"kits","status":"computed","answer":"12"}
+{"explanation":"we received 3 boxes of apples at 5 lb each. we sold 5 lb. how many pounds are left? | netStock, q0:containerCount, q1:capacity, q2:sold | (3 × 5000 + (-5000)) ÷ 1000 = 10 lb","unit":"lb","status":"computed","answer":"10"}
+{"explanation":"each carton holds 4 packs of 2 units. we need 2 cartons. how many units? | nested, q0:innerCount, q1:packSize, q2:containerCount | 2 × 4 × 2 = 16 units","unit":"units","status":"computed","answer":"16"}
+{"explanation":"each plate uses 4 oz of rice. we have 3 lb of rice. how many full plates can we serve? | portions, q0:portion, q1:stock | floor(48000 ÷ 4000) in common units = 12 plates","unit":"plates","status":"computed","answer":"12"}
+{"unit":"pies","explanation":"we baked 36 pies, 6 sold, we gave 3 away. what's left? | activity, pies, balance, physical, q0:opening, q1:sold, q2:donated | sold 36 − 6 = 30 | donated 30 − 3 = 27 pies","answer":"27","status":"computed"}
+{"explanation":"we put 24 wraps on the warmer. sold 8 and threw 2 out. how many are left on the warmer? | activity, wraps, balance, physical, q0:opening, q1:sold, q2:discarded | sold 24 − 8 = 16 | discarded 16 − 2 = 14 wraps","unit":"wraps","status":"computed","answer":"14"}
+{"explanation":"shirts: the rack had 51, i mean 48. we sold 7 today. how many shirts are on the rack? | activity, shirts, balance, physical, q0:opening, q1:opening:replaceValue=q0, q2:sold | sold 48 − 7 = 41 shirts","unit":"shirts","status":"computed","answer":"41"}
+{"explanation":"we had 20 lamps, sold 5, and 3 came back in sellable condition. how many can we sell? | afterReturns, q0:opening, q1:sold, q2:restocked | 20 − 5 + 3 = 18 lamps","unit":"lamps","status":"computed","answer":"18"}
+{"status":"computed","answer":"0","unit":"cookies","explanation":"cookies: we baked 18, sold 12 and the remaining 6 were donated. how many cookies are left? | activity, cookies, balance, physical, q0:opening, q1:sold, q2:donated | sold 18 − 12 = 6 | donated 6 − 6 = 0 cookies"}
+{"explanation":"cycle count for headphones: system shows 18, we counted 12. how many units short? | short, q0:total, q1:part | 18 − 12 = 6 headphones","unit":"headphones","status":"computed","answer":"6"}
+{"status":"computed","answer":"15","unit":"muffins","explanation":"how many are left in the warmer? we started with 24 muffins in the warmer, sold 6 and tossed 3. | activity, muffins, balance, physical, q0:opening, q1:sold, q2:discarded | sold 24 − 6 = 18 | discarded 18 − 3 = 15 muffins"}
+{"status":"computed","answer":"19","unit":"shirts","explanation":"we have 24 shirts in stock, 5 are on layaway. how many shirts are available to sell? | forSale, q0:total, q1:part | 24 − 5 = 19 shirts"}
+{"status":"computed","answer":"5","unit":"boxes","explanation":"labels come 20 per box. we need 3 for each of 31 shelves. how many boxes should we order? | order, q0:packSize, q1:usage, q2:quantity | ceil(93 ÷ 20) = 5 boxes"}
+{"status":"computed","answer":"14","unit":"bags","explanation":"we filled the display with 18 bags. we sold 4. how many bags are left on the display? | activity, bags, balance, physical, q0:opening, q1:sold | sold 18 − 4 = 14 bags"}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm the rounding precision for this result."}
+{"status":"clarify","explanation":"Check the quantities, units and scope of this calculation."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Check stock limits and arithmetic constraints."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Check the quantities, units and scope of this calculation."}
+{"status":"clarify","explanation":"Check the quantities, units and scope of this calculation."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"status":"clarify","explanation":"Confirm how many are there right now."}
+{"status":"clarify","explanation":"Check the quantities, units and scope of this calculation."}
+{"status":"clarify","explanation":"Confirm scope, relationships and quantities. Unverified clause or cue."}
+{"explanation":"Confirm full containers separately from the open remainder.","status":"clarify"}
+{"explanation":"Check the remainder of the opened pack.","status":"clarify"}
+{"status":"clarify","explanation":"Confirm full containers separately from the open remainder."}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Unsupported target or constraint: kits","status":"clarify"}
+{"explanation":"Check the quantities, units and scope of this calculation.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Check the quantities, units and scope of this calculation.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Check the quantities, units and scope of this calculation.","status":"clarify"}
+{"explanation":"The final removal does not use up the balance. Please confirm the count.","status":"clarify"}
+{"explanation":"Confirm whether to count containers or individual items.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}

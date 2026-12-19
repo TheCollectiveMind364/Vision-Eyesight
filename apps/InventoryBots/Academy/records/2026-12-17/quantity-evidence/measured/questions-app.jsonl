@@ -1,0 +1,24 @@
+{"answer":"20","status":"computed","unit":"bowls","explanation":"we have 3 kg of oats. each bowl requires 150 g of oats. how many full bowls can we make? | portions, q0:stock, q1:portion | floor(3000000 ÷ 150000) in common units = 20 bowls"}
+{"answer":"32","status":"computed","explanation":"each bag needs 125 g of sugar. we have 4 kg of sugar. how many whole bags can we fill? | portions, q0:portion, q1:stock | floor(4000000 ÷ 125000) in common units = 32 bags","unit":"bags"}
+{"answer":"12","status":"computed","explanation":"we have 3 lb of coffee and each cup uses 4 oz of coffee. how many full cups? | portions, q0:stock, q1:portion | floor(48000 ÷ 4000) in common units = 12 cups","unit":"cups"}
+{"answer":"14","explanation":"we have 3 full 4 lb sacks plus 1 open sack with 2 lb left. how many pounds total? | openWeight, q0:containerCount, q1:capacity, q2:openCount, q3:remainder | (3 × 4000 + (2000)) ÷ 1000 = 14 lb","status":"computed","unit":"lb"}
+{"answer":"21","unit":"pours","explanation":"we have 2 full 500 ml bottles and 1 open bottle with 50 ml left. we pour 50 ml. how many full pours? | pours, q0:containerCount, q1:capacity, q2:openCount, q3:remainder, q4:portion | floor(1050000 ÷ 50000) in common units = 21 pours","status":"computed"}
+{"answer":"3.5","unit":"dollars","explanation":"we paid $2 per hat for 5 hats and $4 per hat for 15 hats. what's the weighted average cost per hat? | weightedCost, q0:firstCost, q1:firstQuantity, q2:secondCost, q3:secondQuantity | 7000 cents ÷ 20 items ÷ 100 = 3.5 dollars","status":"computed"}
+{"answer":"2.5","unit":"dollars","explanation":"we paid $20 for 8 sodas and $10 for 4 sodas. what's the average cost per soda? | lotAverage, q0:firstCost, q1:firstQuantity, q2:secondCost, q3:secondQuantity | 3000 cents ÷ 12 items ÷ 100 = 2.5 dollars","status":"computed"}
+{"answer":"40","unit":"%","explanation":"a burger sells for $15. food cost is $6. what's the food cost percentage? | foodPercent, q0:base, q1:part | 600 ÷ 1500 × 100 = 40 %","status":"computed"}
+{"answer":"7","unit":"boxes","explanation":"bolts come 25 per box. we need 5 for each of 33 shelves. how many boxes should we order? | order, q0:packSize, q1:usage, q2:quantity | ceil(165 ÷ 25) = 7 boxes","status":"computed"}
+{"answer":"27","unit":"jars","explanation":"jars: 3 full boxes of 8 plus 3 loose jars. how many jars total? | packs, q0:containerCount, q1:packSize, q2:loose | 3 × 8 + 3 = 27 jars","status":"computed"}
+{"explanation":"Confirm whether returns are included in the closing stock.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"answer":"0","unit":"rolls","explanation":"baked 24 rolls this morning. 19 sold and we tossed the last five. how many rolls are left? | activity, rolls, balance, physical, q0:opening, q1:sold, q2:discarded | sold 24 − 19 = 5 | discarded 5 − 5 = 0 rolls","status":"computed"}
+{"explanation":"Check the quantities, units and scope of this calculation.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm active allocations and overlap after cancellation.","status":"clarify"}
+{"explanation":"No interpretation","status":"unsupported"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}
+{"explanation":"Confirm which quantities belong to this store.","status":"clarify"}
+{"explanation":"Confirm scope, relationships and quantities. Unverified clause or cue.","status":"clarify"}

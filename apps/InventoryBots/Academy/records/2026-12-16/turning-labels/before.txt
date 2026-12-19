@@ -1,0 +1,21 @@
+270000 open clear
+270100 read start
+270120 result Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+270130 compare comparing
+271000 read start
+271020 result Label reads · WILLOW RIDGE / Hard / BIDGE BREWING COMPANY
+271030 hold WILLOW RIDGE Hard BIDGE BREWING COMPANY / Hard BIDGE BREWING COMPANY / BIDGE BREWING COMPANY
+271040 stop clear
+300000 open clear
+300100 read start
+300120 result Barcode · 0200000000011\nI don’t know the name yet. Turn the front label toward me.
+300130 compare comparing
+301000 read start
+301020 result Label reads · ORBIT OATS
+301030 hold ORBIT OATS
+302000 read start
+302020 result Label reads · ORBIT OATS
+302030 hold ORBIT OATS
+302050 submit Saved on this phone · ORBIT OATS
+302060 stored 1
+302070 stop clear
