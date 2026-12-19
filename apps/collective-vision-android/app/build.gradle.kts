@@ -35,10 +35,14 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SUPABASE_URL", "\"https://jrdsvofrfvivlimaruru.supabase.co\"")
-        val supabaseAnonKey = localProperties.getProperty("SUPABASE_ANON_KEY")
+        // Prefer the modern publishable key. Keep the legacy anon name as a
+        // migration fallback so existing local.properties and CI secrets continue to work.
+        val supabaseClientKey = localProperties.getProperty("SUPABASE_PUBLISHABLE_KEY")
+            ?: localProperties.getProperty("SUPABASE_ANON_KEY")
+            ?: System.getenv("SUPABASE_PUBLISHABLE_KEY")
             ?: System.getenv("SUPABASE_ANON_KEY")
             ?: ""
-        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey}\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseClientKey}\"")
         // Meta Developer Mode requires both DAT manifest placeholders to be "0".
         // Registered-app credentials override these defaults through local.properties.
         manifestPlaceholders["mwdat_application_id"] =

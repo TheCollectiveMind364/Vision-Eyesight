@@ -72,7 +72,7 @@ jobs:
         id: configure-signing
         working-directory: apps/collective-vision-android
         env:
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
           ANDROID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PASSWORD }}
           ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
@@ -80,8 +80,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${SUPABASE_ANON_KEY:-}" ]]; then
-            echo "::error::Required GitHub Actions secret SUPABASE_ANON_KEY is missing or empty."
+          if [[ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ]]; then
+            echo "::error::Required GitHub Actions secret SUPABASE_PUBLISHABLE_KEY (or legacy SUPABASE_ANON_KEY) is missing or empty."
             exit 1
           fi
           for secret_name in ANDROID_DEBUG_KEYSTORE_BASE64 ANDROID_DEBUG_KEYSTORE_PASSWORD ANDROID_DEBUG_KEY_ALIAS ANDROID_DEBUG_KEY_PASSWORD; do
@@ -119,7 +119,7 @@ jobs:
       - name: Run Meta DAT MockDevice integration test on an Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
         with:
           api-level: 36
           target: google_apis
