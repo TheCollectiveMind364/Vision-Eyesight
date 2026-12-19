@@ -33,3 +33,8 @@ No production schema, data, user, policy, or API exposure settings were changed 
 ## Scope and validation
 
 The integration branch only updates Android build key resolution, Android/iOS CI key injection, and this documentation. It does not modify `MainActivity.kt`, camera code, InventoryBots, or Robbie's bot-training work. CI and live test-account sign-in / tenant isolation checks remain required before this can be considered connected end-to-end.
+
+
+## Owner confirmation — API schema exposure
+
+On 2026-12-18, the project owner confirmed that `inventory` was added to Supabase Dashboard → Project Settings → API → Exposed schemas. The connected database inspection also confirms that the `authenticated` role has schema USAGE, the `anon` role does not, and all 12 inventory tables have RLS enabled. The dashboard selection itself is owner-reported; the connector cannot independently read that Dashboard setting. This is sufficient to proceed to authenticated API smoke tests, but not to claim that live mobile sign-in, tenant isolation, or inventory synchronization has passed.
