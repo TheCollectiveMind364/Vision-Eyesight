@@ -53,14 +53,17 @@ fun AccountAccessScreen(
     val businessStore = remember { ActiveBusinessStore(context) }
     var signedInUserId by remember { mutableStateOf<String?>(null) }
     var businessChoices by remember { mutableStateOf<List<TenantMembership>>(emptyList()) }
+    // Account email used as the display name in named-approver confirmations (2026-12-16). In memory only.
+    var signedInDisplayName by remember { mutableStateOf<String?>(null) }
 
     // One business continues automatically; several require an explicit choice (issue #70).
-    fun proceed(userId: String, active: List<TenantMembership>, noneMessage: String) {
+    fun proceed(userId: String, active: List<TenantMembership>, noneMessage: String, displayName: String? = null) {
         signedInUserId = userId
+        signedInDisplayName = displayName
         when (val resolution = ActiveBusinessResolution.resolve(active, businessStore.load(userId))) {
             is ActiveBusinessResolution.Selected -> {
                 businessStore.save(userId, resolution.membership.tenantId)
-                ActiveTenantSession.select(userId, resolution.membership)
+                ActiveTenantSession.select(userId, resolution.membership, displayName)
                 onAuthenticated()
             }
             is ActiveBusinessResolution.NeedsChoice -> {
@@ -81,7 +84,7 @@ fun AccountAccessScreen(
             val active = client.memberships(current)
             vault.save(current)
             membershipCount = active.size
-            proceed(current.user.id, active, "Signed in, but this account has no active business membership. Ask an owner to add it.")
+            proceed(current.user.id, active, "Signed in, but this account has no active business membership. Ask an owner to add it.", current.user.email)
         } catch (_: Exception) {
             runCatching { vault.clear() }
             error = "Your saved sign-in could not be verified. Please sign in again."
@@ -112,7 +115,7 @@ fun AccountAccessScreen(
                                 onClick = {
                                     signedInUserId?.let {
                                         businessStore.save(it, choice.tenantId)
-                                        ActiveTenantSession.select(it, choice)
+                                        ActiveTenantSession.select(it, choice, signedInDisplayName)
                                     }
                                     businessChoices = emptyList()
                                     onAuthenticated()
@@ -150,7 +153,7 @@ fun AccountAccessScreen(
                                     vault.save(signedIn)
                                     membershipCount = active.size
                                     password = ""
-                                    proceed(signedIn.user.id, active, "Sign-in succeeded, but no active business membership was found. Ask an owner to add this account.")
+                                    proceed(signedIn.user.id, active, "Sign-in succeeded, but no active business membership was found. Ask an owner to add this account.", signedIn.user.email)
                                 } catch (failure: Exception) {
                                     error = failure.localizedMessage ?: "Sign-in failed. Check your details and try again."
                                 } finally {

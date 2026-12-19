@@ -17,6 +17,7 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -26,6 +27,8 @@ import android.widget.TextView
 import android.widget.Toast
 import com.collective.vision.auth.ActiveTenantSession
 import com.collective.vision.inventory.AndroidInventoryStore
+import com.collective.vision.inventory.NamedApproverGate
+import com.collective.vision.inventory.ProductChangeAuditEntry
 import com.collective.vision.inventory.BarcodeSymbologyNormalizer
 import com.collective.vision.inventory.FileTenantBoundCatalog
 import com.collective.vision.inventory.IdentificationMethod
@@ -45,6 +48,12 @@ import com.collective.vision.inventory.InventorySubmissionResult
 import com.collective.vision.inventory.ManagerApprovalMethod
 import com.collective.vision.inventory.ManagerPinVault
 import com.collective.vision.inventory.InventoryTestModeStore
+import com.collective.vision.inventory.HttpUrlConnectionLookupTransport
+import com.collective.vision.inventory.OffProductSuggestion
+import com.collective.vision.inventory.OpenFoodFactsConfig
+import com.collective.vision.inventory.ProductLookupCopy
+import com.collective.vision.inventory.ProductLookupOutcome
+import com.collective.vision.inventory.UnknownBarcodeLookup
 import com.collective.vision.inventory.SAMPLE_CATALOG_EXCLUDED_REASON
 import com.collective.vision.inventory.TEST_SEED_ACTOR_ID
 import com.collective.vision.inventory.TestModeToggleResult
@@ -84,6 +93,27 @@ class InventoryActivity : Activity() {
     private lateinit var reviewModel: IdentificationReviewModel
     private lateinit var reviewPanel: LinearLayout
 
+    // Unknown-barcode lookup (Open Food Facts), added 2026-12-16. Suggestions only.
+    /** Test-only transport override; always null in the running app. */
+    internal var lookupTransportForTests: com.collective.vision.inventory.ProductLookupTransport? = null
+    /** Test-only network override; null uses the real validated-connectivity check. */
+    internal var networkStatusForTests: com.collective.vision.inventory.NetworkStatus? = null
+    private val networkStatus: com.collective.vision.inventory.NetworkStatus by lazy {
+        networkStatusForTests ?: com.collective.vision.inventory.AndroidValidatedNetworkStatus(this)
+    }
+    private val productLookup by lazy {
+        UnknownBarcodeLookup(
+            // Tests replace the transport so no real request leaves the test JVM.
+            transport = lookupTransportForTests ?: HttpUrlConnectionLookupTransport(),
+            userAgent = OpenFoodFactsConfig.userAgent(BuildConfig.VERSION_NAME, BuildConfig.OFF_CONTACT),
+        )
+    }
+    private var lookupGeneration = 0
+    private var lookupCode: String? = null
+    private var lookupPending = false
+    private var lookupOutcome: ProductLookupOutcome? = null
+    private val lookupPrefs by lazy { getSharedPreferences("product_lookup", MODE_PRIVATE) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         thread(name = "face-blur-canary", isDaemon = true) {
@@ -106,7 +136,7 @@ class InventoryActivity : Activity() {
             // the saved product list is empty. Existing products stay in place.
             val decision = decideTestCatalogSeed(
                 state,
-                testModeStore.isEnabled(),
+                testModeStore.isEnabled() && BuildConfig.DEBUG,
                 seedOccurredAtEpochMillis = System.currentTimeMillis(),
             )
             if (decision.persist) {
@@ -182,6 +212,8 @@ class InventoryActivity : Activity() {
         testModeButton = actionButton("TEST MODE OFF — SAMPLE CATALOG") { showTestCatalogMode() }.apply {
             isEnabled = loadError == null
         }
+        // Test mode is debug-only (James, 2026-12-14 11:41 PM PT, via Hive Coordinator). Applied 2026-12-16.
+        if (!BuildConfig.DEBUG) testModeButton.visibility = View.GONE
         productList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         reviewPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -197,6 +229,17 @@ class InventoryActivity : Activity() {
         root.addView(searchInput, matchWidth())
         root.addView(scanButton, matchWidth())
         root.addView(scanNote, matchWidth())
+        // Settings toggle for the online lookup. Default ON. Added 2026-12-16.
+        root.addView(CheckBox(this).apply {
+            text = ProductLookupCopy.TOGGLE_LABEL
+            setTextColor(0xFFF2F0E9.toInt())
+            isChecked = lookupPrefs.getBoolean(KEY_LOOKUP_ENABLED, true)
+            setOnCheckedChangeListener { _, checked ->
+                lookupPrefs.edit().putBoolean(KEY_LOOKUP_ENABLED, checked).apply()
+                if (!checked) clearLookupSuggestion()
+                renderReview()
+            }
+        }, matchWidth())
         root.addView(labelButton, matchWidth())
         root.addView(aimNote, matchWidth())
         root.addView(labelNote, matchWidth())
@@ -323,25 +366,93 @@ class InventoryActivity : Activity() {
             .setMessage(explanation)
             .setNegativeButton("Cancel", null)
             .setPositiveButton(action) { _, _ ->
-                val next = setProductArchived(state, product.id, archived).getOrElse {
-                    toast(it.message ?: "Could not update this product.")
+                // R8 (Privacy Guardian re-review, 2026-12-16): archive/restore goes through the named-approver gate.
+                val decision = NamedApproverGate.evaluate(
+                    context = ActiveTenantSession.context(),
+                    candidateIsSampleCatalog = product.isSampleCatalog,
+                    testModeOn = testModeStore.isEnabled(),
+                    debugBuild = BuildConfig.DEBUG,
+                    networkValidated = networkStatus.hasValidatedInternet(),
+                    displayName = ActiveTenantSession.displayName(),
+                )
+                if (decision is NamedApproverGate.Decision.Blocked) {
+                    showGateBlocked(decision.message)
                     return@setPositiveButton
                 }
-                persist(next)
+                val approver = (decision as NamedApproverGate.Decision.Allowed).approver
+                if (approver == null) {
+                    // Debug test-mode sample product: stays in the sample catalog, no official record.
+                    applyArchiveChange(product, archived, approver = null)
+                    return@setPositiveButton
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Confirm product change")
+                    .setMessage(NamedApproverGate.archiveConfirmationSummary(approver, archived, product))
+                    .setNegativeButton("Back", null)
+                    .setPositiveButton("Confirm and $action") { _, _ ->
+                        // Re-check at confirm time: session, identity, and business (tenant) must be unchanged.
+                        val again = NamedApproverGate.evaluate(
+                            context = ActiveTenantSession.context(),
+                            candidateIsSampleCatalog = product.isSampleCatalog,
+                            testModeOn = testModeStore.isEnabled(),
+                            debugBuild = BuildConfig.DEBUG,
+                            networkValidated = networkStatus.hasValidatedInternet(),
+                            displayName = ActiveTenantSession.displayName(),
+                        )
+                        val confirmed = (again as? NamedApproverGate.Decision.Allowed)?.approver
+                        if (confirmed == null || confirmed.userId != approver.userId || confirmed.tenantId != approver.tenantId) {
+                            val blockedMessage = (again as? NamedApproverGate.Decision.Blocked)?.message
+                                ?: if (confirmed != null && confirmed.tenantId != approver.tenantId) NamedApproverGate.TENANT_CHANGED_MESSAGE
+                                else NamedApproverGate.IDENTITY_MESSAGE
+                            showGateBlocked(blockedMessage)
+                            return@setPositiveButton
+                        }
+                        applyArchiveChange(product, archived, confirmed)
+                    }
+                    .show()
             }
             .show()
     }
 
-    private fun showProductEditor(existing: InventoryProduct?, scannedBarcode: String? = null) {
+    private fun applyArchiveChange(product: InventoryProduct, archived: Boolean, approver: NamedApproverGate.NamedApprover?) {
+        val next = setProductArchived(state, product.id, archived).getOrElse {
+            toast(it.message ?: "Could not update this product.")
+            return
+        }
+        if (approver == null) {
+            persist(next)
+            return
+        }
+        val audit = ProductChangeAuditEntry(
+            id = UUID.randomUUID().toString(),
+            productId = product.id,
+            action = if (archived) "archive" else "restore",
+            productName = product.name,
+            sku = product.sku,
+            approverUserId = approver.userId,
+            approverRole = approver.role.name.lowercase(),
+            tenantId = approver.tenantId,
+            selfApproved = true,
+            occurredAtEpochMillis = System.currentTimeMillis(),
+        )
+        persist(next.copy(productChangeAudit = next.productChangeAudit + audit))
+    }
+
+    private fun showProductEditor(
+        existing: InventoryProduct?,
+        scannedBarcode: String? = null,
+        suggestedName: String? = null,
+        suggestedDescription: String? = null,
+    ) {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), 0)
         }
-        val name = field("Product name", existing?.name.orEmpty())
+        val name = field("Product name", existing?.name ?: suggestedName.orEmpty())
         val sku = field("SKU", existing?.sku.orEmpty())
         val barcode = field("Barcode (optional)", existing?.barcode ?: scannedBarcode.orEmpty())
         val location = field("Location", existing?.location ?: "Unassigned")
-        val description = field("Description (optional)", existing?.description.orEmpty())
+        val description = field("Description (optional)", existing?.description ?: suggestedDescription.orEmpty())
         val threshold = field("Low-stock threshold (optional)", existing?.lowStockThreshold?.toString().orEmpty())
         listOf(name, sku, barcode, location, description, threshold).forEach(form::addView)
 
@@ -374,16 +485,173 @@ class InventoryActivity : Activity() {
                             toast(duplicate)
                             return@setOnClickListener
                         }
-                        val next = if (existing == null) {
-                            state.copy(products = state.products + candidate)
-                        } else {
-                            state.copy(products = state.products.map { if (it.id == candidate.id) candidate else it })
+                        // Named-approver gate (2026-12-16): checked before any official product save.
+                        val decision = NamedApproverGate.evaluate(
+                            context = ActiveTenantSession.context(),
+                            candidateIsSampleCatalog = candidate.isSampleCatalog,
+                            testModeOn = testModeStore.isEnabled(),
+                            debugBuild = BuildConfig.DEBUG,
+                            networkValidated = networkStatus.hasValidatedInternet(),
+                            displayName = ActiveTenantSession.displayName(),
+                        )
+                        if (decision is NamedApproverGate.Decision.Blocked) {
+                            // Policy A and identity rules: explain and write nothing. The editor stays open.
+                            showGateBlocked(decision.message)
+                            return@setOnClickListener
                         }
-                        persist(next)
-                        dialog.dismiss()
+                        val allowed = decision as NamedApproverGate.Decision.Allowed
+                        val approver = allowed.approver
+                        if (approver == null) {
+                            // Debug test-mode sample product: stays in the sample catalog, no official record.
+                            persist(productSaveState(existing, candidate))
+                            dialog.dismiss()
+                            return@setOnClickListener
+                        }
+                        AlertDialog.Builder(this@InventoryActivity)
+                            .setTitle("Confirm product change")
+                            .setMessage(NamedApproverGate.confirmationSummary(approver, existing == null, candidate, existing))
+                            .setNegativeButton("Back", null)
+                            .setPositiveButton("Confirm and save") { _, _ ->
+                                // Re-check at confirm time: the session may have changed or gone offline.
+                                val again = NamedApproverGate.evaluate(
+                                    context = ActiveTenantSession.context(),
+                                    candidateIsSampleCatalog = candidate.isSampleCatalog,
+                                    testModeOn = testModeStore.isEnabled(),
+                                    debugBuild = BuildConfig.DEBUG,
+                                    networkValidated = networkStatus.hasValidatedInternet(),
+                                    displayName = ActiveTenantSession.displayName(),
+                                )
+                                val confirmed = (again as? NamedApproverGate.Decision.Allowed)?.approver
+                                // R9 (Privacy Guardian re-review, 2026-12-16): the business must also be unchanged.
+                                if (confirmed == null || confirmed.userId != approver.userId || confirmed.tenantId != approver.tenantId) {
+                                    val blockedMessage = (again as? NamedApproverGate.Decision.Blocked)?.message
+                                        ?: if (confirmed != null && confirmed.tenantId != approver.tenantId) NamedApproverGate.TENANT_CHANGED_MESSAGE
+                                        else NamedApproverGate.IDENTITY_MESSAGE
+                                    showGateBlocked(blockedMessage)
+                                    return@setPositiveButton
+                                }
+                                val audit = ProductChangeAuditEntry(
+                                    id = UUID.randomUUID().toString(),
+                                    productId = candidate.id,
+                                    action = if (existing == null) "add" else "edit",
+                                    productName = candidate.name,
+                                    sku = candidate.sku,
+                                    approverUserId = confirmed.userId,
+                                    approverRole = confirmed.role.name.lowercase(),
+                                    tenantId = confirmed.tenantId,
+                                    selfApproved = true,
+                                    occurredAtEpochMillis = System.currentTimeMillis(),
+                                )
+                                val next = productSaveState(existing, candidate).let {
+                                    it.copy(productChangeAudit = it.productChangeAudit + audit)
+                                }
+                                persist(next)
+                                dialog.dismiss()
+                            }
+                            .show()
                     }
                 }
             }
+            // dialog.show() added locally 2026-12-16 per Hive Coordinator's relay; flagged for James to veto before any push.
+            .show()
+    }
+
+    private fun productSaveState(existing: InventoryProduct?, candidate: InventoryProduct): InventoryState =
+        if (existing == null) {
+            state.copy(products = state.products + candidate)
+        } else {
+            state.copy(products = state.products.map { if (it.id == candidate.id) candidate else it })
+        }
+
+    // ---- Named-approver helpers for official writes (Privacy Guardian items 3 and 4, 2026-12-16) ----
+
+    private fun evaluateOfficialGate(candidateIsSampleCatalog: Boolean): NamedApproverGate.Decision =
+        NamedApproverGate.evaluate(
+            context = ActiveTenantSession.context(),
+            candidateIsSampleCatalog = candidateIsSampleCatalog,
+            testModeOn = testModeStore.isEnabled(),
+            debugBuild = BuildConfig.DEBUG,
+            networkValidated = networkStatus.hasValidatedInternet(),
+            displayName = ActiveTenantSession.displayName(),
+        )
+
+    /**
+     * Confirm-time re-check: gate again (session, identity, validated network) and require the same
+     * user and the same business (R9). Shows the explanation and returns null when blocked.
+     */
+    private fun recheckOfficialGate(
+        started: NamedApproverGate.NamedApprover,
+        candidateIsSampleCatalog: Boolean,
+        requireManagerOrOwner: Boolean = false,
+        roleMessage: String = NamedApproverGate.MANAGER_ROLE_MESSAGE,
+    ): NamedApproverGate.NamedApprover? {
+        val again = evaluateOfficialGate(candidateIsSampleCatalog)
+        val confirmed = (again as? NamedApproverGate.Decision.Allowed)?.approver
+        if (!NamedApproverGate.sameApprover(started, confirmed)) {
+            val message = (again as? NamedApproverGate.Decision.Blocked)?.message
+                ?: if (confirmed != null && confirmed.tenantId != started.tenantId) NamedApproverGate.TENANT_CHANGED_MESSAGE
+                else NamedApproverGate.IDENTITY_MESSAGE
+            showGateBlocked(message)
+            return null
+        }
+        if (requireManagerOrOwner && !NamedApproverGate.isManagerOrOwner(confirmed!!)) {
+            showGateBlocked(roleMessage)
+            return null
+        }
+        return confirmed
+    }
+
+    /** Starts the gate for an official action. Returns the named approver, or null after showing why it is blocked. */
+    private fun startOfficialGate(
+        candidateIsSampleCatalog: Boolean = false,
+        requireManagerOrOwner: Boolean = false,
+        roleMessage: String = NamedApproverGate.MANAGER_ROLE_MESSAGE,
+    ): NamedApproverGate.NamedApprover? {
+        val decision = evaluateOfficialGate(candidateIsSampleCatalog)
+        if (decision is NamedApproverGate.Decision.Blocked) {
+            showGateBlocked(decision.message)
+            return null
+        }
+        val approver = (decision as NamedApproverGate.Decision.Allowed).approver
+        if (approver == null) {
+            showGateBlocked(NamedApproverGate.TEST_MODE_OFFICIAL_MESSAGE)
+            return null
+        }
+        if (requireManagerOrOwner && !NamedApproverGate.isManagerOrOwner(approver)) {
+            showGateBlocked(roleMessage)
+            return null
+        }
+        return approver
+    }
+
+    private fun withAudit(
+        next: InventoryState,
+        approver: NamedApproverGate.NamedApprover,
+        action: String,
+        productId: String,
+        productName: String,
+        sku: String,
+    ): InventoryState = next.copy(
+        productChangeAudit = next.productChangeAudit + ProductChangeAuditEntry(
+            id = UUID.randomUUID().toString(),
+            productId = productId,
+            action = action,
+            productName = productName,
+            sku = sku,
+            approverUserId = approver.userId,
+            approverRole = approver.role.name.lowercase(),
+            tenantId = approver.tenantId,
+            selfApproved = true,
+            occurredAtEpochMillis = System.currentTimeMillis(),
+        ),
+    )
+
+    private fun showGateBlocked(message: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Product change not saved")
+            .setMessage(message)
+            .setPositiveButton("OK", null)
+            .show()
     }
 
     private fun showStockEditor(product: InventoryProduct) {
@@ -452,29 +720,49 @@ class InventoryActivity : Activity() {
                             toast(it.message ?: "Could not review this change.")
                             return@setOnClickListener
                         }
+                        // Named-approver gate for stock movements (Privacy Guardian item 4, 2026-12-16).
+                        val decision = evaluateOfficialGate(candidateIsSampleCatalog = product.isSampleCatalog)
+                        if (decision is NamedApproverGate.Decision.Blocked) {
+                            showGateBlocked(decision.message)
+                            return@setOnClickListener
+                        }
+                        val approver = (decision as NamedApproverGate.Decision.Allowed).approver
+                        if (approver == null) {
+                            showGateBlocked(NamedApproverGate.TEST_MODE_OFFICIAL_MESSAGE)
+                            return@setOnClickListener
+                        }
                         AlertDialog.Builder(this)
                             .setTitle("Confirm stock change")
                             .setMessage(
-                                "Operation: ${preview.operation}\n" +
-                                    "Product: ${product.name}\n" +
-                                    "Before: ${preview.previousQuantity}\n" +
-                                    "After: ${preview.newQuantity}\n" +
-                                    "Change: ${if (preview.delta >= 0) "+" else ""}${preview.delta}\n" +
-                                    "Reason: ${preview.reason}",
+                                NamedApproverGate.actionConfirmationSummary(
+                                    approver, "Stock change", listOf(
+                                        "Operation: ${preview.operation}",
+                                        "Product: ${product.name}",
+                                        "Before: ${preview.previousQuantity}",
+                                        "After: ${preview.newQuantity}",
+                                        "Change: ${if (preview.delta >= 0) "+" else ""}${preview.delta}",
+                                        "Reason: ${preview.reason}",
+                                        "Scope: This changes stock on this device. Nothing is sent to Square.",
+                                    ),
+                                ).let { summary ->
+                                    // Keep the original detail lines; the summary already lists them.
+                                    summary
+                                },
                             )
                             .setNegativeButton("Go back", null)
                             .setPositiveButton("Confirm") { _, _ ->
+                                val confirmed = recheckOfficialGate(approver, product.isSampleCatalog) ?: return@setPositiveButton
                                 val result = submitInventoryChange(
                                     state = state, request = request, confirmed = true,
                                     approvalId = UUID.randomUUID().toString(),
                                     movementId = UUID.randomUUID().toString(),
-                                    actorId = "local-device-user", source = InventorySource.MANUAL,
+                                    actorId = confirmed.userId, source = InventorySource.MANUAL,
                                     occurredAtEpochMillis = System.currentTimeMillis(),
                                 )
                                 when (result) {
-                                    is InventorySubmissionResult.Applied -> persist(result.state)
+                                    is InventorySubmissionResult.Applied -> persist(withAudit(result.state, confirmed, "stock-change", product.id, product.name, product.sku))
                                     is InventorySubmissionResult.Pending -> {
-                                        persist(result.state)
+                                        persist(withAudit(result.state, confirmed, "stock-change-pending", product.id, product.name, product.sku))
                                         toast("Significant count held for management approval. Official stock is unchanged.")
                                     }
                                     is InventorySubmissionResult.Rejected -> toast(result.reason)
@@ -484,6 +772,8 @@ class InventoryActivity : Activity() {
                         dialog.dismiss()
                     }
                 }
+                // dialog.show() for the stock editor, added locally 2026-12-16: on main the "Update <product>" dialog was created but never shown, so stock changes could not be started. Same kind of fix as the Add/Edit dialog.show(); flagged for James to veto.
+                dialog.show()
             }
     }
 
@@ -596,7 +886,20 @@ class InventoryActivity : Activity() {
      * Google Code Scanner delegates camera access to Google Play services.
      * The app does not request CAMERA permission or receive image frames.
      */
+    /**
+     * Shows the scanner notice every time the scanner opens (named exception for the live
+     * scanners: James, 2026-12-16 12:14 PM PT, via Hive Coordinator), then opens the
+     * unchanged Play services scanner.
+     */
     private fun startBarcodeScan() {
+        AlertDialog.Builder(this)
+            .setMessage(ProductLookupCopy.SCANNER_NOTICE)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Scan") { _, _ -> launchBarcodeScanner() }
+            .show()
+    }
+
+    private fun launchBarcodeScanner() {
         val options = GmsBarcodeScannerOptions.Builder()
             .setBarcodeFormats(
                 Barcode.FORMAT_EAN_13,
@@ -619,12 +922,14 @@ class InventoryActivity : Activity() {
                 }
                 // Matching goes through the selected business's catalog only (issue #68).
                 // The scanner returns a decoded value, not a frame, so label OCR does not run here.
-                reviewModel.acceptScannedBarcode(
+                val result = reviewModel.acceptScannedBarcode(
                     code = value,
                     symbology = barcodeSymbologyName(barcode.format),
                     context = ActiveTenantSession.context(),
                 )
                 renderReview()
+                // Barcode-string level hook: runs after the scanner returned the decoded text.
+                lookUpUnknownBarcode(value, result)
             }
             .addOnCanceledListener {
                 // Cancellation is a normal user choice; no state changes.
@@ -632,6 +937,120 @@ class InventoryActivity : Activity() {
             .addOnFailureListener { error ->
                 toast("Barcode scanner unavailable: ${error.localizedMessage ?: "check Google Play services and try again."}")
             }
+    }
+
+    /**
+     * Local catalog first. Only when neither the on-phone inventory nor the business
+     * catalog matched is Open Food Facts asked, and only for the barcode digits.
+     * The result is shown as a draft suggestion; nothing is saved or written here.
+     */
+    private fun lookUpUnknownBarcode(
+        code: String,
+        result: com.collective.vision.inventory.ProductIdentificationResult?,
+    ) {
+        clearLookupSuggestion()
+        val normalized = code.trim()
+        val inPhoneInventory = state.products.any {
+            it.barcode?.trim() == normalized || it.sku.trim() == normalized
+        }
+        val localMatch = inPhoneInventory ||
+            result == null ||
+            result.status == com.collective.vision.inventory.IdentificationStatus.MATCHED
+        if (localMatch) return
+        if (!lookupPrefs.getBoolean(KEY_LOOKUP_ENABLED, true)) return
+        val generation = ++lookupGeneration
+        lookupCode = normalized
+        lookupPending = true
+        renderReview()
+        val tenantKey = ActiveTenantSession.context()?.tenantId
+        thread(name = "off-barcode-lookup") {
+            val outcome = productLookup.resolve(
+                code = normalized,
+                localMatch = false,
+                tenantKey = tenantKey,
+                lookupEnabled = true,
+            )
+            runOnUiThread {
+                if (isFinishing || isDestroyed || generation != lookupGeneration) return@runOnUiThread
+                lookupPending = false
+                lookupOutcome = outcome
+                renderReview()
+            }
+        }
+    }
+
+    private fun clearLookupSuggestion() {
+        lookupGeneration++
+        lookupCode = null
+        lookupPending = false
+        lookupOutcome = null
+    }
+
+    /** Attribution as a link. Opens the browser only when a person taps it. */
+    private fun attributionLink(text: String, url: String) {
+        reviewPanel.addView(TextView(this).apply {
+            this.text = text
+            textSize = 11f
+            setTextColor(0xFF9BA3AA.toInt())
+            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+            setPadding(0, dp(3), 0, dp(3))
+            setOnClickListener {
+                if (url.startsWith("https://")) {
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                }
+            }
+        })
+    }
+
+    private fun renderLookupSuggestion() {
+        val code = lookupCode ?: return
+        fun line(text: String, color: Int = 0xFFF2F0E9.toInt(), size: Float = 13f) {
+            reviewPanel.addView(TextView(this).apply {
+                this.text = text
+                textSize = size
+                setTextColor(color)
+                setPadding(0, dp(3), 0, dp(3))
+            })
+        }
+        reviewPanel.visibility = View.VISIBLE
+        if (lookupPending) {
+            line(ProductLookupCopy.LOOKING_UP, 0xFF9BA3AA.toInt())
+            return
+        }
+        when (val outcome = lookupOutcome) {
+            is ProductLookupOutcome.Found -> {
+                val s = outcome.suggestion
+                line(ProductLookupCopy.SUGGESTION_LABEL, 0xFFFFC857.toInt())
+                line(s.titleLine())
+                s.brandLine()?.let { line("Brand: $it") }
+                line("Barcode: $code", 0xFF9BA3AA.toInt())
+                reviewPanel.addView(actionButton(ProductLookupCopy.USE_SUGGESTION) {
+                    showProductEditor(
+                        existing = null,
+                        scannedBarcode = code,
+                        suggestedName = s.name,
+                        suggestedDescription = s.descriptionDraft(),
+                    )
+                }, matchWidth())
+                line(ProductLookupCopy.DISCLOSURE, 0xFF9BA3AA.toInt(), 11f)
+                attributionLink(s.attributionText(), s.attributionUrl())
+            }
+            is ProductLookupOutcome.NotAvailable -> {
+                line("${outcome.message} (barcode $code)", 0xFFFFC857.toInt())
+                line(ProductLookupCopy.DISCLOSURE, 0xFF9BA3AA.toInt(), 11f)
+                // No hit: link to the first database's homepage.
+                val first = OpenFoodFactsConfig.SOURCES.first()
+                attributionLink(first.attribution(), first.homepageUrl)
+            }
+            ProductLookupOutcome.InvalidCode -> {
+                line("${ProductLookupCopy.NOT_FOUND} (barcode $code)", 0xFFFFC857.toInt())
+                // Attribution is shown with every lookup result, including invalid codes.
+                line(ProductLookupCopy.DISCLOSURE, 0xFF9BA3AA.toInt(), 11f)
+                val first = OpenFoodFactsConfig.SOURCES.first()
+                attributionLink(first.attribution(), first.homepageUrl)
+            }
+            else -> Unit
+        }
     }
 
     private fun showSquareSetup() {
@@ -750,8 +1169,36 @@ class InventoryActivity : Activity() {
                             toast("Enter units from 1–100000 and percent from 1–1000.")
                             return@setOnClickListener
                         }
-                        persist(state.copy(approvalPolicy = com.collective.vision.inventory.InventoryApprovalPolicy(units, pct)))
-                        dialog.dismiss()
+                        // Threshold change: named manager or owner, online (Privacy Guardian item 4, 2026-12-16).
+                        val approver = startOfficialGate(
+                            requireManagerOrOwner = true, roleMessage = NamedApproverGate.MANAGER_ROLE_MESSAGE,
+                        ) ?: return@setOnClickListener
+                        val previous = state.approvalPolicy
+                        AlertDialog.Builder(this@InventoryActivity)
+                            .setTitle("Confirm product change")
+                            .setMessage(
+                                NamedApproverGate.actionConfirmationSummary(
+                                    approver, "Change approval thresholds",
+                                    listOf(
+                                        "Units: ${previous.absoluteThreshold} → $units",
+                                        "Percent: ${previous.percentThreshold} → $pct",
+                                    ),
+                                ),
+                            )
+                            .setNegativeButton("Back", null)
+                            .setPositiveButton("Confirm and save") { _, _ ->
+                                val confirmed = recheckOfficialGate(approver, false, requireManagerOrOwner = true)
+                                    ?: return@setPositiveButton
+                                persist(
+                                    withAudit(
+                                        state.copy(approvalPolicy = com.collective.vision.inventory.InventoryApprovalPolicy(units, pct)),
+                                        confirmed, "approval-threshold", "", "", "",
+                                    ),
+                                )
+                                dialog.dismiss()
+                            }
+                            .show()
+
                     }
                 }
             }.show()
@@ -813,11 +1260,20 @@ class InventoryActivity : Activity() {
             .create().also { dialog ->
                 dialog.setOnShowListener {
                     fun decide(approved: Boolean) {
+                        // Policy A: the offline manager PIN path cannot make official writes while offline.
+                        // The decision needs a named signed-in manager or owner with a validated network, plus the PIN.
+                        val approver = startOfficialGate(
+                            requireManagerOrOwner = true, roleMessage = NamedApproverGate.MANAGER_ROLE_MESSAGE,
+                        ) ?: return
                         val managerId = managerPinVault.verify(pin.text.toString().toCharArray())
                         if (managerId == null) { toast("Manager PIN was not accepted, or the temporary lockout is active."); return }
-                        val result = decideInventoryApproval(state, requestId, managerId, ManagerApprovalMethod.OFFLINE_PIN, approved, reason.text.toString(), UUID.randomUUID().toString(), System.currentTimeMillis())
+                        val confirmed = recheckOfficialGate(approver, false, requireManagerOrOwner = true) ?: return
+                        val result = decideInventoryApproval(state, requestId, confirmed.userId, ManagerApprovalMethod.OFFLINE_PIN, approved, reason.text.toString(), UUID.randomUUID().toString(), System.currentTimeMillis())
                         when (result) {
-                            is InventorySubmissionResult.Applied -> { persist(result.state); dialog.dismiss() }
+                            is InventorySubmissionResult.Applied -> {
+                                persist(withAudit(result.state, confirmed, if (approved) "approval-approved" else "approval-rejected", pending.preview.productId, productName, ""))
+                                dialog.dismiss()
+                            }
                             is InventorySubmissionResult.Pending -> toast("Unexpected pending result.")
                             is InventorySubmissionResult.Rejected -> toast(result.reason)
                         }
@@ -827,9 +1283,37 @@ class InventoryActivity : Activity() {
                 }
             }.show()
     }
+    /** Shows the named-approver audit records for the active business only (tenant-filtered). */
+    private fun showApprovalRecords() {
+        val tenantId = ActiveTenantSession.context()?.tenantId
+        val entries = NamedApproverGate.auditForTenant(state.productChangeAudit, tenantId).asReversed()
+        val message = if (tenantId == null) {
+            "Sign in to a business to see its approval records."
+        } else if (entries.isEmpty()) {
+            "No approval records for this business yet."
+        } else {
+            entries.take(100).joinToString("\n\n") { e ->
+                "${e.action}  •  ${e.productName} ${e.sku}\nApprover: ${e.approverUserId} (${e.approverRole})" +
+                    (if (e.selfApproved) "  •  self-approved" else "") +
+                    "\n${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(e.occurredAtEpochMillis))}"
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Approval records for this business")
+            .setMessage(message)
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
     private fun showHistory() {
         if (state.movements.isEmpty()) {
-            toast("No stock movements yet.")
+            // Approval records can exist before any stock movement (for example a product add).
+            AlertDialog.Builder(this)
+                .setTitle("Stock history")
+                .setMessage("No stock movements yet.")
+                .setNeutralButton("APPROVAL RECORDS") { _, _ -> showApprovalRecords() }
+                .setPositiveButton("Close", null)
+                .show()
             return
         }
         val movements = state.movements.asReversed().take(100)
@@ -841,6 +1325,7 @@ class InventoryActivity : Activity() {
         }
         AlertDialog.Builder(this)
             .setTitle("Stock history — select a movement")
+            .setNeutralButton("APPROVAL RECORDS") { _, _ -> showApprovalRecords() }
             .setItems(lines.toTypedArray()) { _, index ->
                 val selected = movements[index]
                 val alreadyReversed = state.movements.any { it.reversalOfMovementId == selected.id }
@@ -877,21 +1362,43 @@ class InventoryActivity : Activity() {
                             toast("Enter a reason for the correction.")
                             return@setOnClickListener
                         }
+                        // Reversal: named manager or owner only, online (Privacy Guardian item 4, 2026-12-16).
+                        val reversalApprover = startOfficialGate(
+                            requireManagerOrOwner = true, roleMessage = NamedApproverGate.REVERSAL_ROLE_MESSAGE,
+                        ) ?: return@setOnClickListener
                         AlertDialog.Builder(this)
                             .setTitle("Confirm reversal")
-                            .setMessage("Original movement: $movementId\nCorrection reason: $explanation\n\nThis will append a new stock movement and change the current quantity.")
+                            .setMessage(
+                                NamedApproverGate.actionConfirmationSummary(
+                                    reversalApprover, "Reverse stock movement",
+                                    listOf(
+                                        "Original movement: $movementId",
+                                        "Correction reason: $explanation",
+                                        "This will append a new stock movement and change the current quantity.",
+                                        "The original entry stays in history.",
+                                    ),
+                                ),
+                            )
                             .setNegativeButton("Go back", null)
                             .setPositiveButton("Confirm reversal") { _, _ ->
+                                val confirmed = recheckOfficialGate(
+                                    reversalApprover, false, requireManagerOrOwner = true,
+                                    roleMessage = NamedApproverGate.REVERSAL_ROLE_MESSAGE,
+                                ) ?: return@setPositiveButton
+                                val original = state.movements.firstOrNull { it.id == movementId }
+                                val product = original?.let { m -> state.products.firstOrNull { it.id == m.productId } }
                                 when (val result = reverseInventoryMovement(
                                     state = state,
                                     movementId = movementId,
                                     confirmed = true,
                                     reversalMovementId = UUID.randomUUID().toString(),
-                                    actorId = "local-device-user",
+                                    actorId = confirmed.userId,
                                     reason = explanation,
                                     occurredAtEpochMillis = System.currentTimeMillis(),
                                 )) {
-                                    is InventoryResult.Success -> persist(result.state)
+                                    is InventoryResult.Success -> persist(
+                                        withAudit(result.state, confirmed, "reversal", original?.productId ?: movementId, product?.name ?: "", product?.sku ?: ""),
+                                    )
                                     is InventoryResult.Rejected -> toast(result.reason)
                                 }
                             }
@@ -1082,6 +1589,7 @@ class InventoryActivity : Activity() {
                 setPadding(0, dp(4), 0, dp(4))
             })
         }
+        renderLookupSuggestion()
         reviewPanel.addView(TextView(this).apply {
             text = "Choosing a candidate does not change stock. A named person confirms any count."
             textSize = 11f
@@ -1111,6 +1619,7 @@ class InventoryActivity : Activity() {
 
     private companion object {
         const val REQUEST_LABEL_IMAGE = 4107
+        const val KEY_LOOKUP_ENABLED = "online_lookup_enabled"
     }
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 }

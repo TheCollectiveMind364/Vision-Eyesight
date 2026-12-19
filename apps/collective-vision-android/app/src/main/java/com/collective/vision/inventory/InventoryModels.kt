@@ -113,6 +113,8 @@ data class InventoryState(
     val pendingApprovals: List<PendingInventoryApproval> = emptyList(),
     val approvalHistory: List<InventoryApprovalRecord> = emptyList(),
     val approvalPolicy: InventoryApprovalPolicy = InventoryApprovalPolicy(),
+    /** Named-approver product add/edit records (2026-12-16). Additive; defaults to empty for older snapshots. */
+    val productChangeAudit: List<ProductChangeAuditEntry> = emptyList(),
 )
 
 sealed interface InventoryResult {

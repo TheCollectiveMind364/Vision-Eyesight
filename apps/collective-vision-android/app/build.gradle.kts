@@ -41,6 +41,13 @@ android {
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey}\"")
         // Meta Developer Mode requires both DAT manifest placeholders to be "0".
         // Registered-app credentials override these defaults through local.properties.
+        // Open Food Facts User-Agent contact. Read from uncommitted local.properties
+        // (OFF_CONTACT=...) or the OFF_CONTACT environment variable. When missing, the
+        // placeholder is used. Added 2026-12-16 for the unknown-barcode lookup.
+        val offContact = (localProperties.getProperty("OFF_CONTACT")
+            ?: System.getenv("OFF_CONTACT"))?.trim()?.takeIf { it.isNotBlank() }
+            ?: "set-contact-in-local-config"
+        buildConfigField("String", "OFF_CONTACT", "\"" + offContact.replace("\\", "").replace("\"", "") + "\"")
         manifestPlaceholders["mwdat_application_id"] =
             localProperties.getProperty("mwdat_application_id")?.takeIf { it.isNotBlank() } ?: "0"
         manifestPlaceholders["mwdat_client_token"] =
@@ -80,7 +87,10 @@ android {
             jvmTarget.set(JvmTarget.JVM_17)
         }
     }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -99,8 +109,45 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
     testImplementation(kotlin("test"))
+    // Robolectric drives the real InventoryActivity in JVM unit tests (Privacy Guardian R7, 2026-12-16).
+    testImplementation("org.robolectric:robolectric:4.16.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core-ktx:1.6.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("com.meta.wearable:mwdat-mockdevice:1.1.1")
+}
+
+// Release builds must carry a real Open Food Facts User-Agent contact (Privacy Guardian R2,
+// 2026-12-16). Debug builds keep the placeholder fallback so local debug work still builds.
+// OFF_CONTACT comes from uncommitted local.properties or the OFF_CONTACT environment variable.
+val offContactForReleaseCheck: String =
+    (localProperties.getProperty("OFF_CONTACT") ?: System.getenv("OFF_CONTACT"))?.trim().orEmpty()
+val offContactPlaceholders = listOf("set-contact-in-local-config", "placeholder", "changeme", "your-email", "example")
+val checkReleaseOffContact = tasks.register("checkReleaseOffContact") {
+    group = "verification"
+    description = "Fails release builds when OFF_CONTACT is missing or a placeholder."
+    val contact = offContactForReleaseCheck
+    val placeholders = offContactPlaceholders
+    doLast {
+        val lower = contact.lowercase()
+        val bad = contact.isEmpty() ||
+            placeholders.any { lower.contains(it) } ||
+            !contact.contains("@") && !contact.startsWith("https://")
+        if (bad) {
+            throw GradleException(
+                "Release build refused: OFF_CONTACT is missing or a placeholder. " +
+                    "Set a real contact email or https URL in local.properties (uncommitted) " +
+                    "or the OFF_CONTACT environment variable."
+            )
+        }
+    }
+}
+tasks.configureEach {
+    val n = name
+    val isReleaseArtifact = n.startsWith("assemble") && n.endsWith("Release") ||
+        n.startsWith("bundle") && n.endsWith("Release") ||
+        n == "assembleRelease" || n == "bundleRelease"
+    if (isReleaseArtifact || n == "preReleaseBuild") {
+        dependsOn(checkReleaseOffContact)
+    }
 }

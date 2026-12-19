@@ -31,10 +31,26 @@ final class InventoryScreenModel {
     var pendingChange: InventoryChange?
     var lastConfirmation: String?
     var errorMessage: String?
+    // Unknown-barcode lookup (Open Food Facts), added 2026-12-16. Suggestions only; never writes.
+    var lookupCode: String?
+    /// Business (tenant) id for the lookup cache key; nil falls back to the per-session key.
+    var lookupTenantKey: String?
+    var lookupPending = false
+    var lookupOutcome: ProductLookupOutcome?
+    private var lookupGeneration = 0
+    private let productLookup: UnknownBarcodeLookup
 
-    init(store: InventoryStore = InventoryStore(), initialProducts: [InventoryProduct] = []) {
+    init(
+        store: InventoryStore = InventoryStore(),
+        initialProducts: [InventoryProduct] = [],
+        lookupTransport: any ProductLookupTransport = URLSessionLookupTransport()
+    ) {
         self.store = store
         products = initialProducts
+        productLookup = UnknownBarcodeLookup(
+            transport: lookupTransport,
+            userAgent: OpenFoodFactsConfig.configuredUserAgent()
+        )
         do {
             if let saved = try store.loadSnapshot() {
                 products = saved.products
@@ -50,8 +66,10 @@ final class InventoryScreenModel {
         }
     }
 
-    func acceptScannedBarcode(_ code: String) {
+    func acceptScannedBarcode(_ code: String, tenantKey: String? = nil) {
+        lookupTenantKey = tenantKey
         isScannerPresented = false
+        clearLookupSuggestion()
         let normalizedCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalizedCode.isEmpty else {
             errorMessage = "The scanner did not return a usable barcode. Search for the product manually."
@@ -72,6 +90,31 @@ final class InventoryScreenModel {
         searchText = normalizedCode
         lastConfirmation = "No matching product was found for barcode \(normalizedCode). Review the catalog or add a product manually."
         errorMessage = nil
+        // Barcode-string level hook: runs only after the local inventory had no match.
+        startUnknownBarcodeLookup(normalizedCode)
+    }
+
+    private func clearLookupSuggestion() {
+        lookupGeneration += 1
+        lookupCode = nil
+        lookupPending = false
+        lookupOutcome = nil
+    }
+
+    /// Asks Open Food Facts for the barcode digits only, when online lookup is on.
+    /// The result is a draft suggestion. Nothing is saved and stock is not changed.
+    private func startUnknownBarcodeLookup(_ code: String) {
+        clearLookupSuggestion()
+        guard OpenFoodFactsConfig.lookupEnabled() else { return }
+        let generation = lookupGeneration
+        lookupCode = code
+        lookupPending = true
+        Task { [productLookup] in
+            let outcome = await productLookup.resolve(code: code, localMatch: false, tenantKey: lookupTenantKey)
+            guard generation == self.lookupGeneration else { return }
+            self.lookupPending = false
+            self.lookupOutcome = outcome
+        }
     }
 
     private func persist(_ successMessage: String) {
@@ -314,7 +357,11 @@ final class InventoryScreenModel {
 
 struct InventoryScreen: View {
     @State private var model = InventoryScreenModel()
+    /// Selected business, used only to key the in-memory lookup cache per tenant.
+    @Environment(\.activeBusiness) private var activeBusiness
     @State private var showSquareSetup = false
+    @State private var showScannerNotice = false
+    @State private var onlineLookupEnabled = OpenFoodFactsConfig.lookupEnabled()
     @State private var showManagerPINSetup = false
     @State private var selectedApproval: PendingInventoryApproval?
     @State private var selectedLabelPhoto: PhotosPickerItem?
@@ -341,9 +388,15 @@ struct InventoryScreen: View {
                         .foregroundStyle(.secondary)
                 }
                 Section {
-                    Button { model.isScannerPresented = true } label: {
+                    Button { showScannerNotice = true } label: {
                         Label("Scan product barcode", systemImage: "barcode.viewfinder")
                     }
+                    // Settings toggle for the online lookup. Default ON. Added 2026-12-16.
+                    Toggle(ProductLookupCopy.toggleLabel, isOn: $onlineLookupEnabled)
+                        .font(.caption)
+                        .onChange(of: onlineLookupEnabled) { _, enabled in
+                            UserDefaults.standard.set(enabled, forKey: ProductLookupCopy.toggleDefaultsKey)
+                        }
                 }
                 Section("Read product label") {
                     PhotosPicker(selection: $selectedLabelPhoto, matching: .images) {
@@ -357,6 +410,9 @@ struct InventoryScreen: View {
                     }
                     Text("Text is read on this device. Review it manually; it does not create or change products or stock.")
                         .font(.caption2).foregroundStyle(.secondary)
+                }
+                if model.lookupCode != nil {
+                    lookupSuggestionSection
                 }
                 Section("Stock list") {
                     ForEach(model.filteredProducts) { product in
@@ -548,6 +604,11 @@ struct InventoryScreen: View {
                 Text("The app now includes Square catalog matching and import-preview models. A secure backend is still required for seller OAuth, catalog and inventory downloads, and automatic updates. No Square credentials are stored on this iPhone, and no live connection is active yet.")
             }
             .searchable(text: $model.searchText, prompt: "Search name, SKU, barcode, location")
+            // Named exception for the live scanners: James, 2026-12-16 12:14 PM PT, via Hive Coordinator.
+            .alert(ProductLookupCopy.scannerNotice, isPresented: $showScannerNotice) {
+                Button("Cancel", role: .cancel) { }
+                Button("Scan") { model.isScannerPresented = true }
+            }
             .sheet(isPresented: $showManagerPINSetup) {
                 ManagerPINSetupView { managerID in
                     model.lastConfirmation = "Offline manager PIN enrolled for \(managerID)."
@@ -597,7 +658,7 @@ struct InventoryScreen: View {
                 NavigationStack {
                     Group {
                         if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
-                            BarcodeScannerView(onScan: { model.acceptScannedBarcode($0) }, onCancel: { model.isScannerPresented = false })
+                            BarcodeScannerView(onScan: { model.acceptScannedBarcode($0, tenantKey: activeBusiness?.tenantId.uuidString.lowercased()) }, onCancel: { model.isScannerPresented = false })
                                 .ignoresSafeArea()
                         } else {
                             ContentUnavailableView("Scanner unavailable", systemImage: "barcode.viewfinder", description: Text("This device does not currently support live barcode scanning. You can still manage inventory manually."))
@@ -631,6 +692,48 @@ struct InventoryScreen: View {
             } message: {
                 if let change = model.pendingChange {
                     Text("Current \(change.previousQuantity) → New \(change.newQuantity). Delta \(change.delta > 0 ? "+" : "")\(change.delta).")
+                }
+            }
+        }
+    }
+
+    /// Draft suggestion from Open Food Facts for an unknown barcode. Display only:
+    /// iOS main has no Add product form, so the person enters the product manually.
+    @ViewBuilder
+    private var lookupSuggestionSection: some View {
+        Section("Unknown barcode") {
+            if model.lookupPending {
+                Text(ProductLookupCopy.lookingUp).font(.caption).foregroundStyle(.secondary)
+            } else {
+                switch model.lookupOutcome {
+                case .found(let suggestion, _):
+                    Text(ProductLookupCopy.suggestionLabel).font(.subheadline.weight(.semibold))
+                    Text(suggestion.titleLine)
+                    if let brand = suggestion.brandLine { Text("Brand: \(brand)") }
+                    Text("Barcode: \(suggestion.code)").font(.caption).foregroundStyle(.secondary)
+                    Text("Review these details and enter the product manually. Nothing is saved by this suggestion.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Text(ProductLookupCopy.disclosure).font(.caption2).foregroundStyle(.secondary)
+                    if let url = suggestion.attributionURL {
+                        Link(suggestion.attributionText, destination: url).font(.caption2)
+                    } else {
+                        Text(suggestion.attributionText).font(.caption2).foregroundStyle(.secondary)
+                    }
+                case .notAvailable(let message, _):
+                    Text("\(message) (barcode \(model.lookupCode ?? ""))")
+                    Text(ProductLookupCopy.disclosure).font(.caption2).foregroundStyle(.secondary)
+                    // No hit: link to the first database's homepage.
+                    if let url = OpenFoodFactsConfig.sources[0].homepageURL {
+                        Link(OpenFoodFactsConfig.sources[0].attribution, destination: url).font(.caption2)
+                    }
+                case .invalidCode:
+                    Text("\(ProductLookupCopy.notFound) (barcode \(model.lookupCode ?? ""))")
+                    Text(ProductLookupCopy.disclosure).font(.caption2).foregroundStyle(.secondary)
+                    if let url = OpenFoodFactsConfig.sources[0].homepageURL {
+                        Link(OpenFoodFactsConfig.sources[0].attribution, destination: url).font(.caption2)
+                    }
+                default:
+                    EmptyView()
                 }
             }
         }

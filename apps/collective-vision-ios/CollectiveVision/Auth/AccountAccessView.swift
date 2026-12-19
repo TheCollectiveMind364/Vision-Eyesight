@@ -198,7 +198,8 @@ struct AccountAccessView<Content: View>: View {
 
 // MARK: - Active business for the rest of the app
 
-private struct ActiveBusinessKey: EnvironmentKey {
+// Made internal on 2026-12-16 so the inventory screen can key the lookup cache by business (tenant) id.
+struct ActiveBusinessKey: EnvironmentKey {
     static let defaultValue: TenantMembership? = nil
 }
 

@@ -423,7 +423,7 @@ class MainActivity : ComponentActivity() {
                                 previewBuffer = bitmap
                                 previewImage = bitmap.asImageBitmap()
                                 previewActive = true
-                                cameraLabel = "Camera live — faces blurred before display"
+                                cameraLabel = "Camera live — face check on, may miss faces. Point at shelves and products, not people."
                                 statusMessage = FaceBlurCopy.GLASSES_FLOWING
                                 finishCameraStart(token)
                             }
